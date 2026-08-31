@@ -170,11 +170,11 @@ export type StreamItem = {
   kind: EntryKind;
   title: string;
   href: string;
-  summary?: string;
-  cover?: MediaAsset;
-  date?: string;
-  clientName?: string;
+  summary?: string | undefined;
+  cover?: MediaAsset | undefined;
+  date?: string | undefined;
+  clientName?: string | undefined;
   variant: HomeVariant;
   order: number;
-  isSampleContent?: boolean;
+  isSampleContent?: boolean | undefined;
 };
