@@ -3,7 +3,7 @@
  * Conteúdo de exemplo nunca é servido em produção (ver providers/local.ts),
  * mas quando visível em desenvolvimento precisa estar claramente identificado.
  */
-export function SampleTag({ show }: { show?: boolean }) {
+export function SampleTag({ show }: { show?: boolean | undefined }) {
   if (!show) return null;
   return (
     <span className="meta border border-rule px-2 py-1 text-foreground">
