@@ -30,12 +30,12 @@ function ArtComposition({ lines }: { lines: string[] }) {
         <span className="meta">Publicação viva</span>
         <span className="meta">Vol. 01</span>
       </div>
-      <ul className="relative space-y-1 md:space-y-2">
+      <ul className="relative my-4 space-y-0 md:my-6">
         {lines.map((line, i) => (
           <li
             key={line}
             className={cn(
-              "display-lg leading-[0.9]",
+              "display-md font-bold leading-[1.02]",
               i % 2 === 1 && "pl-[12%] text-muted-foreground",
             )}
           >
