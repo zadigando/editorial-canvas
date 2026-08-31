@@ -30,7 +30,7 @@ function ArtComposition({ lines }: { lines: string[] }) {
         <span className="meta">Publicação viva</span>
         <span className="meta">Vol. 01</span>
       </div>
-      <ul className="relative my-4 space-y-0 md:my-6">
+      <ul className="relative my-4 flex-1 space-y-0 overflow-hidden md:my-6">
         {lines.map((line, i) => (
           <li
             key={line}
@@ -55,7 +55,7 @@ export function HeroMedia({
   mode = "art",
   image,
   video,
-  artLines = ["Histórias", "que se", "sustentam", "no tempo"],
+  artLines = ["Histórias", "que se sustentam", "no tempo"],
   className,
 }: HeroMediaProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
