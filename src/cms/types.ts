@@ -1,0 +1,180 @@
+/**
+ * Modelos de dados da MM Editorial.
+ * Estes tipos são o contrato entre a camada de conteúdo (providers)
+ * e os componentes visuais. Um futuro provider (ex: Notion) deve
+ * normalizar seus dados exatamente para estes modelos.
+ */
+
+export type ContentStatus = "draft" | "published" | "archived";
+
+export type HomeVariant = "standard" | "wide" | "tall" | "text" | "media";
+
+export type EntryKind = "case" | "release" | "event" | "post";
+
+export const entryKindLabel: Record<EntryKind, string> = {
+  case: "CASE",
+  release: "RELEASE",
+  event: "EVENTO",
+  post: "ARTIGO",
+};
+
+export type Seo = {
+  title?: string;
+  description?: string;
+  image?: MediaAsset;
+};
+
+export type MediaAsset = {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  caption?: string;
+};
+
+export type VideoAsset = {
+  src: string;
+  poster?: MediaAsset;
+  /** "ambient" = autoplay mudo decorativo; "narrative" = play pelo visitante */
+  mode: "ambient" | "narrative";
+  captionsSrc?: string;
+  description?: string;
+};
+
+/** Destaque curado pela equipe através do CMS. */
+export type Feature = {
+  featured?: boolean;
+  featuredOnHome?: boolean;
+  homeOrder?: number;
+  homeVariant?: HomeVariant;
+};
+
+export type RichBlock =
+  | { type: "paragraph"; text: string }
+  | { type: "heading"; level: 2 | 3; text: string }
+  | { type: "quote"; text: string; attribution?: string }
+  | { type: "pullquote"; text: string; attribution?: string }
+  | { type: "image"; image: MediaAsset }
+  | { type: "gallery"; images: MediaAsset[] }
+  | { type: "video"; video: VideoAsset }
+  | { type: "list"; ordered?: boolean; items: string[] }
+  | { type: "divider" }
+  | { type: "embed"; provider: "youtube" | "vimeo"; id: string; title: string }
+  | { type: "link"; href: string; label: string; description?: string };
+
+export type RichContent = RichBlock[];
+
+export type BaseEntry = Feature & {
+  id: string;
+  slug: string;
+  title: string;
+  status: ContentStatus;
+  /** Aprovação editorial/jurídica para publicação. */
+  publicationApproved: boolean;
+  publishedAt?: string;
+  updatedAt?: string;
+  summary?: string;
+  cover?: MediaAsset;
+  seo?: Seo;
+  /** Marca conteúdo de exemplo usado apenas em desenvolvimento. */
+  isSampleContent?: boolean;
+};
+
+export type Client = Feature & {
+  id: string;
+  name: string;
+  slug: string;
+  logoLight?: MediaAsset;
+  logoDark?: MediaAsset;
+  sector?: string;
+  summary?: string;
+  relationshipLabel?: string;
+  relationshipStart?: string;
+  relationshipEnd?: string;
+  isCurrent?: boolean;
+  order?: number;
+  publicationApproved: boolean;
+  relatedCaseIds?: string[];
+  relatedReleaseIds?: string[];
+  relatedEventIds?: string[];
+  seo?: Seo;
+  isSampleContent?: boolean;
+};
+
+export type CaseLayoutVariant =
+  | "editorial"
+  | "cinematic"
+  | "text-led"
+  | "image-led";
+
+export type CaseStudy = BaseEntry & {
+  clientId?: string;
+  sector?: string;
+  year?: number;
+  coverVideo?: VideoAsset;
+  body: RichContent;
+  challenge?: RichContent;
+  approach?: RichContent;
+  results?: RichContent;
+  metrics?: { label: string; value: string }[];
+  gallery?: MediaAsset[];
+  credits?: { role: string; name: string }[];
+  layoutVariant?: CaseLayoutVariant;
+  relatedReleaseIds?: string[];
+};
+
+export type Release = BaseEntry & {
+  clientId?: string;
+  category?: string;
+  body: RichContent;
+  relatedCaseIds?: string[];
+};
+
+export type EventEntry = BaseEntry & {
+  startDate?: string;
+  endDate?: string;
+  location?: string;
+  body: RichContent;
+  gallery?: MediaAsset[];
+  externalUrl?: string;
+  relatedClientIds?: string[];
+  relatedCaseIds?: string[];
+};
+
+export type Post = BaseEntry & {
+  author?: string;
+  category?: string;
+  tags?: string[];
+  body: RichContent;
+  relatedCaseIds?: string[];
+  relatedClientIds?: string[];
+};
+
+export type Person = {
+  id: string;
+  name: string;
+  role: string;
+  shortBio?: string;
+  fullBio?: string;
+  portrait?: MediaAsset;
+  linkedin?: string;
+  order?: number;
+  publicationApproved: boolean;
+  enabled: boolean;
+  isSampleContent?: boolean;
+};
+
+/** Item normalizado do fluxo editorial (Home e EditorialStream). */
+export type StreamItem = {
+  id: string;
+  kind: EntryKind;
+  title: string;
+  href: string;
+  summary?: string;
+  cover?: MediaAsset;
+  date?: string;
+  clientName?: string;
+  variant: HomeVariant;
+  order: number;
+  isSampleContent?: boolean;
+};
