@@ -1,10 +1,18 @@
 {
+<<<<<<< HEAD
   "0": "cms/index.ts",
+=======
+  "0": "index.tsx",
+>>>>>>> 57a29f5 (updating graph)
   "1": "cms/types.ts",
   "2": "devDependencies",
   "3": "sidebar.tsx",
   "4": "compilerOptions",
+<<<<<<< HEAD
   "5": "index.tsx",
+=======
+  "5": "__root.tsx",
+>>>>>>> 57a29f5 (updating graph)
   "6": "utils.ts",
   "7": "components.json",
   "8": "server.ts",
@@ -16,7 +24,11 @@
   "14": "dependencies",
   "15": "carousel.tsx",
   "16": "cn",
+<<<<<<< HEAD
   "17": "Project Instructions",
+=======
+  "17": "sheet.tsx",
+>>>>>>> 57a29f5 (updating graph)
   "18": "context-menu.tsx",
   "19": "dropdown-menu.tsx",
   "20": "table.tsx",
@@ -25,8 +37,13 @@
   "23": "navigation-menu.tsx",
   "24": "select.tsx",
   "25": "card.tsx",
+<<<<<<< HEAD
   "26": "toggle-group.tsx",
   "27": "@radix-ui/react-slider",
+=======
+  "26": "site.ts",
+  "27": "alert.tsx",
+>>>>>>> 57a29f5 (updating graph)
   "28": "input-otp.tsx",
   "29": "brand.ts",
   "30": "accordion.tsx",
@@ -34,12 +51,20 @@
   "32": "badge.tsx",
   "33": "tabs.tsx",
   "34": "sonner.tsx",
+<<<<<<< HEAD
+=======
+  "35": "Editorial Canvas",
+>>>>>>> 57a29f5 (updating graph)
   "36": "clsx",
   "37": "cmdk",
   "38": "date-fns",
   "39": "embla-carousel-react",
   "40": "@hookform/resolvers",
+<<<<<<< HEAD
   "41": "input-otp",
+=======
+  "41": "Project Instructions",
+>>>>>>> 57a29f5 (updating graph)
   "42": "lucide-react",
   "43": "@radix-ui/react-accordion",
   "44": "@radix-ui/react-alert-dialog",
@@ -51,7 +76,11 @@
   "50": "@radix-ui/react-dropdown-menu",
   "51": "@radix-ui/react-hover-card",
   "52": "@radix-ui/react-label",
+<<<<<<< HEAD
   "53": "@radix-ui/react-menubar",
+=======
+  "53": "scroll-area.tsx",
+>>>>>>> 57a29f5 (updating graph)
   "54": "@radix-ui/react-popover",
   "55": "@radix-ui/react-progress",
   "56": "@radix-ui/react-scroll-area",
@@ -82,5 +111,15 @@
   "81": "notion.ts",
   "82": "aspect-ratio.tsx",
   "83": "collapsible.tsx",
+<<<<<<< HEAD
   "84": "vite.config.ts"
+=======
+  "84": "vite.config.ts",
+  "85": "Routes",
+  "86": "@fontsource/playfair-display",
+  "87": "@radix-ui/react-navigation-menu",
+  "88": "@radix-ui/react-radio-group",
+  "89": "@radix-ui/react-slider",
+  "90": "AGENTS.md"
+>>>>>>> 57a29f5 (updating graph)
 }
