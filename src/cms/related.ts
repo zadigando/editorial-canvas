@@ -1,7 +1,7 @@
 import { getCases, getClients, getEvents, getReleases } from "./index";
 import type { StreamItem } from "./types";
 
-type RelatedRefs = {
+export type RelatedRefs = {
   caseIds?: string[];
   releaseIds?: string[];
   eventIds?: string[];

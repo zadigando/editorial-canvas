@@ -15,6 +15,8 @@ export const mockClients: Client[] = [
     publicationApproved: false,
     isSampleContent: true,
     order: 1,
+    relatedCaseIds: ["case-exemplo-1"],
+    relatedReleaseIds: ["release-exemplo-1"],
   },
   {
     id: "cli-zf",
@@ -24,6 +26,7 @@ export const mockClients: Client[] = [
     publicationApproved: false,
     isSampleContent: true,
     order: 2,
+    relatedCaseIds: ["case-exemplo-1"],
   },
   {
     id: "cli-trw",

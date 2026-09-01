@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getCases } from "@/cms";
+import { CaseResultsDisclosure } from "@/components/editorial/CaseResultsDisclosure";
 import { ThreadRule } from "@/components/editorial/EditorialThread";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { SampleTag } from "@/components/editorial/SampleNotice";
@@ -84,6 +85,7 @@ function CasesPage() {
                     ) : null}
                   </div>
                 </div>
+                <CaseResultsDisclosure metrics={item.metrics} results={item.results} />
               </article>
             ))}
           </div>

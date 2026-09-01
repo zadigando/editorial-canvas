@@ -355,6 +355,27 @@
   }
 }
 
+/*
+ * Prévia de conteúdo relacionado (HoverCard) — mesma curva/duração do
+ * resto do fio editorial, sem o zoom-pop padrão de UI de produto.
+ */
+@utility thread-hover-card {
+  --tw-duration: 300ms;
+  --tw-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/*
+ * Painel de divulgação (Collapsible) — expande in-place para revelar
+ * métricas/resultados normalmente inacessíveis em listagens sem rota de
+ * detalhe. As keyframes vêm do tw-animate-css; aqui só ajustamos a
+ * duração/curva para o orçamento "base" do motion.ts (600ms).
+ */
+@utility thread-disclosure {
+  overflow: hidden;
+  --tw-duration: 600ms;
+  --tw-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

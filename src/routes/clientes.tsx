@@ -1,11 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getClients } from "@/cms";
+import { resolveRelated } from "@/cms/related";
 import { ThreadRule } from "@/components/editorial/EditorialThread";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
+import { RelatedContentPreview } from "@/components/editorial/RelatedContentPreview";
 import { SampleTag } from "@/components/editorial/SampleNotice";
 
 export const Route = createFileRoute("/clientes")({
-  loader: () => getClients(),
+  loader: async () => {
+    const clients = await getClients();
+    const related = await Promise.all(
+      clients.map((client) =>
+        resolveRelated({
+          ...(client.relatedCaseIds ? { caseIds: client.relatedCaseIds } : {}),
+          ...(client.relatedReleaseIds ? { releaseIds: client.relatedReleaseIds } : {}),
+          ...(client.relatedEventIds ? { eventIds: client.relatedEventIds } : {}),
+        }),
+      ),
+    );
+    return clients.map((client, index) => ({ client, related: related[index] ?? [] }));
+  },
   head: () => ({
     meta: [
       { title: "Clientes — MM Editorial" },
@@ -25,8 +39,9 @@ export const Route = createFileRoute("/clientes")({
 });
 
 function ClientesPage() {
-  const clients = Route.useLoaderData();
-  const [featured, ...rest] = clients;
+  const rows = Route.useLoaderData();
+  const [featuredRow, ...restRows] = rows;
+  const featured = featuredRow?.client;
 
   return (
     <main className="shell py-20 md:py-28">
@@ -60,14 +75,16 @@ function ClientesPage() {
         </NarrativeSection>
       ) : null}
 
-      {rest.length > 0 ? (
+      {restRows.length > 0 ? (
         <ul className="mt-4 border-t border-rule">
-          {rest.map((client) => (
+          {restRows.map(({ client, related }) => (
             <li
               key={client.id}
               className="thread-hover-row editorial-grid items-baseline border-b border-rule py-10"
             >
-              <h2 className="display-lg col-span-4 md:col-span-4 lg:col-span-6">{client.name}</h2>
+              <h2 className="display-lg col-span-4 md:col-span-4 lg:col-span-6">
+                <RelatedContentPreview items={related}>{client.name}</RelatedContentPreview>
+              </h2>
               {client.sector ? (
                 <p className="meta col-span-4 md:col-span-2 lg:col-span-4">{client.sector}</p>
               ) : null}

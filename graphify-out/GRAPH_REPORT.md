@@ -1,455 +1,341 @@
-# Graph Report - editorial-canvas  (2026-08-31)
+# Graph Report - .  (2026-09-01)
 
 ## Corpus Check
-<<<<<<< HEAD
-- 97 files · ~26,379 words
-- Verdict: corpus is large enough that graph structure adds value.
+- Corpus is ~38,738 words - fits in a single context window. You may not need a graph.
 
 ## Summary
-- 679 nodes · 1004 edges · 93 communities (44 shown, 49 thin omitted)
-=======
-- 98 files · ~26,990 words
-- Verdict: corpus is large enough that graph structure adds value.
-
-## Summary
-- 683 nodes · 1023 edges · 91 communities (41 shown, 50 thin omitted)
->>>>>>> 57a29f5 (updating graph)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 11 edges (avg confidence: 0.5)
-- Token cost: 0 input · 0 output
-
-## Graph Freshness
-<<<<<<< HEAD
-- Built from commit: `b3a8d26e`
-=======
-- Built from commit: `9431c559`
->>>>>>> 57a29f5 (updating graph)
-- Run `git rev-parse HEAD` and compare to check if the graph is stale.
-- Run `graphify update .` after code changes (no API cost).
+- 761 nodes · 1121 edges · 97 communities (48 shown, 49 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.64)
+- Token cost: 144,483 input · 0 output
 
 ## Community Hubs (Navigation)
-<<<<<<< HEAD
-- routeTree.gen.ts
-=======
-- index.tsx
->>>>>>> 57a29f5 (updating graph)
-- cms/types.ts
-- devDependencies
-- sidebar.tsx
-- compilerOptions
-<<<<<<< HEAD
-- HeroMedia.tsx
-=======
-- __root.tsx
->>>>>>> 57a29f5 (updating graph)
-- utils.ts
-- components.json
-- server.ts
-- command.tsx
-- menubar.tsx
-<<<<<<< HEAD
-- __root.tsx
-=======
-- routeTree.gen.ts
->>>>>>> 57a29f5 (updating graph)
-- alert-dialog.tsx
-- form.tsx
-- dependencies
-- carousel.tsx
-- cn
-<<<<<<< HEAD
-- Project Instructions
-=======
-- sheet.tsx
->>>>>>> 57a29f5 (updating graph)
-- context-menu.tsx
-- dropdown-menu.tsx
-- table.tsx
-- breadcrumb.tsx
-- drawer.tsx
-- navigation-menu.tsx
-- select.tsx
-- card.tsx
-<<<<<<< HEAD
-- toggle-group.tsx
-- @radix-ui/react-slider
-=======
-- site.ts
-- alert.tsx
->>>>>>> 57a29f5 (updating graph)
-- input-otp.tsx
-- brand.ts
-- accordion.tsx
-- avatar.tsx
-- badge.tsx
-- tabs.tsx
-- sonner.tsx
-<<<<<<< HEAD
-- sheet.tsx
-- clsx
-- chart.tsx
-- date-fns
-- embla-carousel-react
-- @hookform/resolvers
-- input-otp
-=======
-- Editorial Canvas
-- clsx
-- cmdk
-- date-fns
-- embla-carousel-react
-- @hookform/resolvers
-- Project Instructions
->>>>>>> 57a29f5 (updating graph)
-- lucide-react
-- @radix-ui/react-accordion
-- @radix-ui/react-alert-dialog
-- @radix-ui/react-aspect-ratio
-- @radix-ui/react-checkbox
-- @radix-ui/react-collapsible
-- @radix-ui/react-context-menu
-- @radix-ui/react-dialog
-- @radix-ui/react-dropdown-menu
-- @radix-ui/react-hover-card
-- @radix-ui/react-label
-<<<<<<< HEAD
-- @radix-ui/react-menubar
-=======
-- scroll-area.tsx
->>>>>>> 57a29f5 (updating graph)
-- @radix-ui/react-popover
-- @radix-ui/react-progress
-- @radix-ui/react-scroll-area
-- @radix-ui/react-select
-- @radix-ui/react-separator
-- @radix-ui/react-slot
-- @radix-ui/react-switch
-- @radix-ui/react-tabs
-- @radix-ui/react-toggle
-- @radix-ui/react-toggle-group
-- @radix-ui/react-tooltip
-- react-day-picker
-- react-dom
-- react-hook-form
-- react-resizable-panels
-- sonner
-- tailwind-merge
-- tailwindcss
-- @tanstack/react-query
-- @tanstack/react-router
-- @tanstack/react-start
-- @tanstack/router-plugin
-- tw-animate-css
-- vaul
-- vite-tsconfig-paths
-- zod
-<<<<<<< HEAD
-- react
-- site.ts
-- alert.tsx
-- Editorial Canvas
-- scroll-area.tsx
-- Routes
-- class-variance-authority
-=======
-- Routes
-- @fontsource/playfair-display
-- @radix-ui/react-navigation-menu
-- @radix-ui/react-radio-group
-- @radix-ui/react-slider
->>>>>>> 57a29f5 (updating graph)
+- Editorial Content Stream Pipeline
+- ESLint/Prettier Tooling
+- Graphify Export & Integration Commands
+- shadcn Form Inputs (Input/Separator/Sidebar)
+- Mock CMS Sample Content
+- TypeScript/Vite Build Config
+- TanStack Router Route Tree
+- Editorial Hover/Preview UI Primitives
+- MM Editorial Brief: Anti-Pattern & Trust Rules
+- shadcn Component Registry Config
+- Hero Media (Video/Art Composition)
+- Lovable Error Capture Utility
+- shadcn Badge & Pagination
+- shadcn Command Palette
+- shadcn Menubar
+- shadcn Alert Dialog
+- shadcn Form Field Primitives
+- Misc UI Dependencies (CVA, OTP, Avatar, Recharts)
+- shadcn Carousel
+- Footer & Lovable Error Reporting
+- Header & Mobile Sheet Nav
+- shadcn Chart Primitives
+- shadcn Context Menu
+- shadcn Dropdown Menu
+- shadcn Table
+- MM Editorial Brief: Visual Identity & Grid
+- shadcn Custom Hooks
+- Contact Links & Site Nav Config
+- shadcn Breadcrumb
+- shadcn Drawer
+- shadcn Navigation Menu
+- shadcn Select
+- shadcn Card
+- shadcn Toggle/ToggleGroup
+- shadcn Alert
+- shadcn Input OTP
+- Brand Token Config Stubs
+- Lovable Platform Sync Docs
+- Routing Spec Conflict (React Router vs TanStack)
+- shadcn Accordion
+- shadcn Avatar
+- shadcn Tabs
+- Headless CMS Data Layer
+- Graphify Extraction Rules (Hyperedges/Similarity/Vision)
+- shadcn Toast (Sonner)
+- Deploy & DNS Cutover Prep
+- SEO & robots.txt Config
+- Dependency: clsx
+- Dependency: cmdk
+- Dependency: date-fns
+- Dependency: embla-carousel-react
+- Dependency: Playfair Display Font
+- Dependency: @hookform/resolvers
+- Dependency: lucide-react Icons
+- Dependency: Radix Accordion
+- Dependency: Radix Alert Dialog
+- Dependency: Radix Aspect Ratio
+- Dependency: Radix Checkbox
+- Dependency: Radix Collapsible
+- Dependency: Radix Context Menu
+- Dependency: Radix Dialog
+- Dependency: Radix Dropdown Menu
+- Dependency: Radix Hover Card
+- Dependency: Radix Label
+- Dependency: Radix Navigation Menu
+- Dependency: Radix Popover
+- Dependency: Radix Progress
+- Dependency: Radix Radio Group
+- Dependency: Radix Scroll Area
+- Dependency: Radix Select
+- Dependency: Radix Separator
+- Dependency: Radix Slider
+- Dependency: Radix Slot
+- Dependency: Radix Switch
+- Dependency: Radix Tabs
+- Dependency: Radix Toggle
+- Dependency: Radix Toggle Group
+- Dependency: Radix Tooltip
+- Dependency: react-day-picker
+- Dependency: react-dom
+- Dependency: react-hook-form
+- Dependency: react-resizable-panels
+- Dependency: sonner
+- Dependency: tailwind-merge
+- Dependency: tailwindcss
+- Dependency: @tanstack/react-query
+- Dependency: @tanstack/react-router
+- Dependency: @tanstack/react-start
+- Dependency: @tanstack/router-plugin
+- Dependency: tw-animate-css
+- Dependency: vaul
+- Dependency: vite-tsconfig-paths
+- Dependency: zod
 
 ## God Nodes (most connected - your core abstractions)
-1. `cn()` - 82 edges
+1. `cn()` - 84 edges
 2. `compilerOptions` - 22 edges
-3. `buildHomeStream()` - 10 edges
-4. `formatDate()` - 10 edges
+3. `formatDate()` - 12 edges
+4. `buildHomeStream()` - 10 edges
 5. `buildEditorialStream()` - 9 edges
-<<<<<<< HEAD
-6. `SampleTag()` - 9 edges
-7. `react` - 8 edges
-8. `getClients()` - 8 edges
-9. `ThreadRule()` - 8 edges
-10. `FileRoutesByPath` - 8 edges
-=======
 6. `ThreadRule()` - 9 edges
 7. `NarrativeSection()` - 9 edges
 8. `SampleTag()` - 9 edges
 9. `react` - 8 edges
 10. `getClients()` - 8 edges
->>>>>>> 57a29f5 (updating graph)
 
 ## Surprising Connections (you probably didn't know these)
+- `Honesty Rules` --semantically_similar_to--> `Proibição de Conteúdo Falso (Seção 57)`  [INFERRED] [semantically similar]
+  .claude/skills/graphify/SKILL.md → CLAUDE.md
+- `Confidence Score Rubric` --semantically_similar_to--> `Proibição de Conteúdo Falso (Seção 57)`  [INFERRED] [semantically similar]
+  .claude/skills/graphify/references/extraction-spec.md → CLAUDE.md
+- `Lovable Footer / Dev Instructions` --semantically_similar_to--> `Lovable Editor Sync`  [INFERRED] [semantically similar]
+  CLAUDE.md → README.md
+- `Rotas Planejadas (Seção 51)` --conceptually_related_to--> `TanStack Start File-Based Routing Convention`  [AMBIGUOUS]
+  CLAUDE.md → src/routes/README.md
 - `CalendarDayButton()` --references--> `react`  [EXTRACTED]
   src/components/ui/calendar.tsx → package.json
-- `useCarousel()` --references--> `react`  [EXTRACTED]
-  src/components/ui/carousel.tsx → package.json
-- `useChart()` --references--> `react`  [EXTRACTED]
-  src/components/ui/chart.tsx → package.json
-- `useFormField()` --references--> `react`  [EXTRACTED]
-  src/components/ui/form.tsx → package.json
-- `useSidebar()` --references--> `react`  [EXTRACTED]
-  src/components/ui/sidebar.tsx → package.json
 
 ## Import Cycles
 - 2-file cycle: `src/cms/index.ts -> src/cms/related.ts -> src/cms/index.ts`
 
-<<<<<<< HEAD
-## Communities (93 total, 49 thin omitted)
+## Hyperedges (group relationships)
+- **Graphify Sequential Pipeline Steps** — claude_skills_graphify_skill_step2_detect, claude_skills_graphify_skill_step3_extraction, claude_skills_graphify_skill_step4_build_cluster, claude_skills_graphify_skill_step5_label_communities, claude_skills_graphify_skill_step9_manifest_cleanup [EXTRACTED 1.00]
+- **MM Editorial Content Architecture Pattern** — claude_content_data_models, claude_editorial_stream_component, claude_cms_headless_architecture, claude_editorial_thread_concept [INFERRED 0.85]
+- **Lovable Platform Sync & Constraints** — claude_lovable_footer_note, readme_lovable_platform, agents_lovable_git_history_warning [INFERRED 0.85]
 
-### Community 0 - "routeTree.gen.ts"
-Cohesion: 0.07
-Nodes (47): getPeople(), StreamItem, EditorialStream(), span, ThreadFrame(), ThreadRule(), ThreadRuleProps, ThreadSpine() (+39 more)
+## Communities (97 total, 49 thin omitted)
 
-### Community 1 - "cms/types.ts"
-Cohesion: 0.09
-Nodes (37): basePath, buildEditorialStream(), buildHomeStream(), normalize(), sortStream(), cms, getCases(), getClients() (+29 more)
-=======
-## Communities (91 total, 50 thin omitted)
-
-### Community 0 - "index.tsx"
+### Community 0 - "Editorial Content Stream Pipeline"
 Cohesion: 0.08
-Nodes (38): HomeVariant, MediaAsset, VideoAsset, EditorialStream(), span, ThreadFrame(), ThreadRule(), ThreadRuleProps (+30 more)
+Nodes (40): basePath, buildEditorialStream(), buildHomeStream(), normalize(), sortStream(), cms, getCases(), getClients() (+32 more)
 
-### Community 1 - "cms/types.ts"
-Cohesion: 0.09
-Nodes (38): basePath, buildEditorialStream(), buildHomeStream(), normalize(), sortStream(), cms, getCases(), getClients() (+30 more)
->>>>>>> 57a29f5 (updating graph)
-
-### Community 2 - "devDependencies"
+### Community 1 - "ESLint/Prettier Tooling"
 Cohesion: 0.04
 Nodes (48): eslint, eslint-config-prettier, @eslint/js, eslint-plugin-prettier, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, @lovable.dev/vite-tanstack-config (+40 more)
 
-### Community 3 - "sidebar.tsx"
-<<<<<<< HEAD
-Cohesion: 0.07
-Nodes (29): Input, Separator, Sidebar, SidebarContent, SidebarContext, SidebarContextProps, SidebarFooter, SidebarGroup (+21 more)
-=======
+### Community 2 - "Graphify Export & Integration Commands"
 Cohesion: 0.06
-Nodes (31): Input, Separator, Sidebar, SidebarContent, SidebarContext, SidebarContextProps, SidebarFooter, SidebarGroup (+23 more)
->>>>>>> 57a29f5 (updating graph)
+Nodes (36): Token Reduction Benchmark (Step 8), FalkorDB Export / Push, MCP Stdio Server (Step 7d), Neo4j Export / Push, SVG / GraphML Export, graphify export wiki, Node ID Format Spec, graphify clone <url> (+28 more)
 
-### Community 4 - "compilerOptions"
+### Community 3 - "shadcn Form Inputs (Input/Separator/Sidebar)"
+Cohesion: 0.06
+Nodes (30): Input, Separator, Sidebar, SidebarContent, SidebarContext, SidebarContextProps, SidebarFooter, SidebarGroup (+22 more)
+
+### Community 4 - "Mock CMS Sample Content"
+Cohesion: 0.11
+Nodes (23): mockClients, mockCases, mockEvents, mockPeople, mockPosts, mockReleases, localProvider, CmsProvider (+15 more)
+
+### Community 5 - "TypeScript/Vite Build Config"
 Cohesion: 0.06
 Nodes (31): DOM, DOM.Iterable, ES2022, eslint.config.js, src/**/*.ts, src/**/*.tsx, vite/client, vite.config.ts (+23 more)
 
-<<<<<<< HEAD
-### Community 5 - "HeroMedia.tsx"
-Cohesion: 0.14
-Nodes (16): MediaAsset, VideoAsset, HeroCover(), HeroCoverProps, ArtComposition(), HeroMedia(), HeroMediaMode, HeroMediaProps (+8 more)
-
-### Community 6 - "utils.ts"
+### Community 6 - "TanStack Router Route Tree"
 Cohesion: 0.11
-Nodes (9): Checkbox, HoverCardContent, PopoverContent, Progress, RadioGroup, RadioGroupItem, Slider, Switch (+1 more)
-=======
-### Community 5 - "__root.tsx"
-Cohesion: 0.22
-Nodes (6): Footer(), LovableErrorOptions, LovableEvents, reportLovableError(), Window, ErrorComponent()
+Nodes (25): getRouter(), Route, Route, Route, Route, Route, Route, Route (+17 more)
 
-### Community 6 - "utils.ts"
+### Community 7 - "Editorial Hover/Preview UI Primitives"
 Cohesion: 0.09
-Nodes (14): Checkbox, HoverCardContent, PopoverContent, Progress, RadioGroup, RadioGroupItem, Slider, Switch (+6 more)
->>>>>>> 57a29f5 (updating graph)
+Nodes (12): entryKindLabel, Checkbox, HoverCardContent, PopoverContent, Progress, RadioGroup, RadioGroupItem, ScrollArea (+4 more)
 
-### Community 7 - "components.json"
+### Community 8 - "MM Editorial Brief: Anti-Pattern & Trust Rules"
+Cohesion: 0.10
+Nodes (22): Explicit Anti-Pattern Rejection List (Seção 7), Graphify Slash-Command Trigger Rule, DESIGN.md Handoff Document, MM Editorial (Agência Boutique), Proibição de Conteúdo Falso (Seção 57), Approved Reference Sites (Burson, FSB, Máquina, Printer, Casa Rex), /graphify add <url>, --watch Background Watcher (+14 more)
+
+### Community 9 - "shadcn Component Registry Config"
 Cohesion: 0.11
 Nodes (18): aliases, components, hooks, lib, ui, utils, iconLibrary, registries (+10 more)
 
-### Community 8 - "server.ts"
+### Community 10 - "Hero Media (Video/Art Composition)"
+Cohesion: 0.17
+Nodes (14): MediaAsset, VideoAsset, ThreadFrame(), HeroCover(), HeroCoverProps, ArtComposition(), HeroMedia(), HeroMediaMode (+6 more)
+
+### Community 11 - "Lovable Error Capture Utility"
 Cohesion: 0.17
 Nodes (13): consumeLastCapturedError(), describeError(), describeStatus(), originalConsoleError, safeStringify(), renderErrorPage(), fetch(), getServerEntry() (+5 more)
 
-### Community 9 - "command.tsx"
+### Community 12 - "shadcn Badge & Pagination"
+Cohesion: 0.18
+Nodes (14): Badge(), BadgeProps, badgeVariants, Pagination(), PaginationContent, PaginationEllipsis(), PaginationItem, PaginationLink() (+6 more)
+
+### Community 13 - "shadcn Command Palette"
 Cohesion: 0.12
 Nodes (14): Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut() (+6 more)
 
-### Community 10 - "menubar.tsx"
+### Community 14 - "shadcn Menubar"
 Cohesion: 0.12
 Nodes (11): Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarLabel, MenubarRadioItem, MenubarSeparator, MenubarShortcut() (+3 more)
 
-<<<<<<< HEAD
-### Community 11 - "__root.tsx"
-Cohesion: 0.20
-Nodes (7): Footer(), Header(), LovableErrorOptions, LovableEvents, reportLovableError(), Window, ErrorComponent()
-=======
-### Community 11 - "routeTree.gen.ts"
-Cohesion: 0.11
-Nodes (25): getRouter(), Route, Route, Route, Route, Route, Route, Route (+17 more)
->>>>>>> 57a29f5 (updating graph)
+### Community 15 - "shadcn Alert Dialog"
+Cohesion: 0.17
+Nodes (13): AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter(), AlertDialogHeader(), AlertDialogOverlay, AlertDialogTitle (+5 more)
 
-### Community 12 - "alert-dialog.tsx"
-Cohesion: 0.22
-Nodes (8): AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter(), AlertDialogHeader(), AlertDialogOverlay, AlertDialogTitle
-
-### Community 13 - "form.tsx"
+### Community 16 - "shadcn Form Field Primitives"
 Cohesion: 0.15
 Nodes (11): FormControl, FormDescription, FormFieldContext, FormFieldContextValue, FormItem, FormItemContext, FormItemContextValue, FormLabel (+3 more)
 
-### Community 14 - "dependencies"
+### Community 17 - "Misc UI Dependencies (CVA, OTP, Avatar, Recharts)"
 Cohesion: 0.15
-<<<<<<< HEAD
-Nodes (13): cmdk, dependencies, cmdk, @radix-ui/react-avatar, @radix-ui/react-navigation-menu, @radix-ui/react-radio-group, recharts, @tailwindcss/vite (+5 more)
+Nodes (13): class-variance-authority, input-otp, dependencies, class-variance-authority, input-otp, @radix-ui/react-avatar, @radix-ui/react-menubar, recharts (+5 more)
 
-### Community 15 - "carousel.tsx"
+### Community 18 - "shadcn Carousel"
 Cohesion: 0.15
 Nodes (12): Carousel, CarouselApi, CarouselContent, CarouselContext, CarouselContextProps, CarouselItem, CarouselNext, CarouselOptions (+4 more)
 
-### Community 16 - "cn"
-Cohesion: 0.17
-Nodes (17): Button, ButtonProps, buttonVariants, Calendar(), CalendarDayButton(), Pagination(), PaginationContent, PaginationEllipsis() (+9 more)
-=======
-Nodes (13): class-variance-authority, input-otp, dependencies, class-variance-authority, input-otp, @radix-ui/react-avatar, @radix-ui/react-menubar, recharts (+5 more)
+### Community 19 - "Footer & Lovable Error Reporting"
+Cohesion: 0.22
+Nodes (6): Footer(), LovableErrorOptions, LovableEvents, reportLovableError(), Window, ErrorComponent()
 
-### Community 15 - "carousel.tsx"
-Cohesion: 0.07
-Nodes (25): react, react, Carousel, CarouselApi, CarouselContent, CarouselContext, CarouselContextProps, CarouselItem (+17 more)
-
-### Community 16 - "cn"
-Cohesion: 0.19
-Nodes (16): Button, ButtonProps, buttonVariants, Calendar(), CalendarDayButton(), Pagination(), PaginationContent, PaginationEllipsis() (+8 more)
-
-### Community 17 - "sheet.tsx"
+### Community 20 - "Header & Mobile Sheet Nav"
 Cohesion: 0.22
 Nodes (9): Header(), SheetContent, SheetContentProps, SheetDescription, SheetFooter(), SheetHeader(), SheetOverlay, SheetTitle (+1 more)
->>>>>>> 57a29f5 (updating graph)
 
-### Community 18 - "context-menu.tsx"
-Cohesion: 0.20
-Nodes (9): ContextMenuCheckboxItem, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuShortcut(), ContextMenuSubContent (+1 more)
-
-### Community 19 - "dropdown-menu.tsx"
-Cohesion: 0.20
-Nodes (9): DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut(), DropdownMenuSubContent (+1 more)
-
-### Community 20 - "table.tsx"
-Cohesion: 0.22
-Nodes (8): Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow
-
-### Community 21 - "breadcrumb.tsx"
-Cohesion: 0.25
-Nodes (7): Breadcrumb, BreadcrumbEllipsis(), BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator()
-
-### Community 22 - "drawer.tsx"
-Cohesion: 0.25
-Nodes (6): DrawerContent, DrawerDescription, DrawerFooter(), DrawerHeader(), DrawerOverlay, DrawerTitle
-
-### Community 23 - "navigation-menu.tsx"
-Cohesion: 0.25
-Nodes (7): NavigationMenu, NavigationMenuContent, NavigationMenuIndicator, NavigationMenuList, NavigationMenuTrigger, navigationMenuTriggerStyle, NavigationMenuViewport
-
-### Community 24 - "select.tsx"
-Cohesion: 0.25
-Nodes (7): SelectContent, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger
-
-### Community 25 - "card.tsx"
-Cohesion: 0.29
-Nodes (6): Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle
-
-<<<<<<< HEAD
-### Community 26 - "toggle-group.tsx"
-Cohesion: 0.33
-Nodes (5): ToggleGroup, ToggleGroupContext, ToggleGroupItem, Toggle, toggleVariants
-=======
-### Community 26 - "site.ts"
-Cohesion: 0.43
-Nodes (5): ContactLinks(), ContactLink, navigation, siteConfig, SocialLink
-
-### Community 27 - "alert.tsx"
-Cohesion: 0.40
-Nodes (4): Alert, AlertDescription, AlertTitle, alertVariants
->>>>>>> 57a29f5 (updating graph)
-
-### Community 28 - "input-otp.tsx"
-Cohesion: 0.40
-Nodes (4): InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot
-
-### Community 29 - "brand.ts"
-Cohesion: 0.40
-Nodes (4): BRAND_PALETTE_CONFIGURED, BRAND_TYPOGRAPHY_CONFIGURED, brandTokens, typographyRoles
-
-### Community 30 - "accordion.tsx"
-Cohesion: 0.50
-Nodes (3): AccordionContent, AccordionItem, AccordionTrigger
-
-### Community 31 - "avatar.tsx"
-Cohesion: 0.50
-Nodes (3): Avatar, AvatarFallback, AvatarImage
-
-### Community 32 - "badge.tsx"
-Cohesion: 0.67
-Nodes (3): Badge(), BadgeProps, badgeVariants
-
-### Community 33 - "tabs.tsx"
-Cohesion: 0.50
-Nodes (3): TabsContent, TabsList, TabsTrigger
-
-<<<<<<< HEAD
-### Community 35 - "sheet.tsx"
-Cohesion: 0.24
-Nodes (8): SheetContent, SheetContentProps, SheetDescription, SheetFooter(), SheetHeader(), SheetOverlay, SheetTitle, sheetVariants
-
-### Community 37 - "chart.tsx"
+### Community 21 - "shadcn Chart Primitives"
 Cohesion: 0.20
 Nodes (7): ChartConfig, ChartContainer, ChartContext, ChartContextProps, ChartLegendContent, ChartTooltipContent, THEMES
 
-### Community 85 - "react"
+### Community 22 - "shadcn Context Menu"
+Cohesion: 0.20
+Nodes (9): ContextMenuCheckboxItem, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuShortcut(), ContextMenuSubContent (+1 more)
+
+### Community 23 - "shadcn Dropdown Menu"
+Cohesion: 0.20
+Nodes (9): DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut(), DropdownMenuSubContent (+1 more)
+
+### Community 24 - "shadcn Table"
+Cohesion: 0.22
+Nodes (8): Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow
+
+### Community 25 - "MM Editorial Brief: Visual Identity & Grid"
+Cohesion: 0.25
+Nodes (8): CSS Brand Color Tokens (DEV PALETTE placeholder), Conflito 1: Blog É Obrigatório, Conflito 2: Paleta Pendente, 12/6/4-Column Editorial Grid, EditorialThread (Assinatura Visual), Hero Media Modes (art/imagem/vídeo ambiente/vídeo narrativo), Hierarquia das Informações, PENDING_CONTENT.md
+
+### Community 26 - "shadcn Custom Hooks"
 Cohesion: 0.25
 Nodes (7): react, react, useCarousel(), useChart(), useFormField(), useSidebar(), useIsMobile()
 
-### Community 86 - "site.ts"
+### Community 27 - "Contact Links & Site Nav Config"
 Cohesion: 0.43
 Nodes (5): ContactLinks(), ContactLink, navigation, siteConfig, SocialLink
 
-### Community 87 - "alert.tsx"
+### Community 28 - "shadcn Breadcrumb"
+Cohesion: 0.25
+Nodes (7): Breadcrumb, BreadcrumbEllipsis(), BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator()
+
+### Community 29 - "shadcn Drawer"
+Cohesion: 0.25
+Nodes (6): DrawerContent, DrawerDescription, DrawerFooter(), DrawerHeader(), DrawerOverlay, DrawerTitle
+
+### Community 30 - "shadcn Navigation Menu"
+Cohesion: 0.25
+Nodes (7): NavigationMenu, NavigationMenuContent, NavigationMenuIndicator, NavigationMenuList, NavigationMenuTrigger, navigationMenuTriggerStyle, NavigationMenuViewport
+
+### Community 31 - "shadcn Select"
+Cohesion: 0.25
+Nodes (7): SelectContent, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger
+
+### Community 32 - "shadcn Card"
+Cohesion: 0.29
+Nodes (6): Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle
+
+### Community 33 - "shadcn Toggle/ToggleGroup"
+Cohesion: 0.33
+Nodes (5): ToggleGroup, ToggleGroupContext, ToggleGroupItem, Toggle, toggleVariants
+
+### Community 34 - "shadcn Alert"
 Cohesion: 0.40
 Nodes (4): Alert, AlertDescription, AlertTitle, alertVariants
 
-### Community 88 - "Editorial Canvas"
-=======
-### Community 35 - "Editorial Canvas"
->>>>>>> 57a29f5 (updating graph)
+### Community 35 - "shadcn Input OTP"
+Cohesion: 0.40
+Nodes (4): InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot
+
+### Community 36 - "Brand Token Config Stubs"
+Cohesion: 0.40
+Nodes (4): BRAND_PALETTE_CONFIGURED, BRAND_TYPOGRAPHY_CONFIGURED, brandTokens, typographyRoles
+
+### Community 37 - "Lovable Platform Sync Docs"
+Cohesion: 0.67
+Nodes (4): Lovable Git History Warning, Lovable Footer / Dev Instructions, Editorial Canvas (Project README), Lovable Editor Sync
+
+### Community 38 - "Routing Spec Conflict (React Router vs TanStack)"
 Cohesion: 0.50
-Nodes (3): Build with Lovable, Development, Editorial Canvas
+Nodes (4): Rotas Planejadas (Seção 51), Stack Técnica (Seção 50: React + Vite + Tailwind + shadcn/ui + React Router), __root.tsx App Shell, TanStack Start File-Based Routing Convention
+
+### Community 39 - "shadcn Accordion"
+Cohesion: 0.50
+Nodes (3): AccordionContent, AccordionItem, AccordionTrigger
+
+### Community 40 - "shadcn Avatar"
+Cohesion: 0.50
+Nodes (3): Avatar, AvatarFallback, AvatarImage
+
+### Community 41 - "shadcn Tabs"
+Cohesion: 0.50
+Nodes (3): TabsContent, TabsList, TabsTrigger
+
+### Community 42 - "Headless CMS Data Layer"
+Cohesion: 0.67
+Nodes (3): Headless CMS Data Layer (getClients/getCases/...), Content Data Models (Cliente/Case/Release/Evento/Post), EditorialStream Component
+
+### Community 43 - "Graphify Extraction Rules (Hyperedges/Similarity/Vision)"
+Cohesion: 0.67
+Nodes (3): Hyperedge Extraction Rule, semantically_similar_to Edge Type, Vision Extraction Rules by Image Type
+
+## Ambiguous Edges - Review These
+- `Rotas Planejadas (Seção 51)` → `TanStack Start File-Based Routing Convention`  [AMBIGUOUS]
+  CLAUDE.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-<<<<<<< HEAD
-- **346 isolated node(s):** `$schema`, `style`, `rsc`, `tsx`, `css` (+341 more)
+- **371 isolated node(s):** `$schema`, `style`, `rsc`, `tsx`, `css` (+366 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **49 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
-=======
-- **347 isolated node(s):** `$schema`, `style`, `rsc`, `tsx`, `css` (+342 more)
-  These have ≤1 connection - possible missing edges or undocumented components.
-- **50 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
->>>>>>> 57a29f5 (updating graph)
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-<<<<<<< HEAD
-- **Why does `cn()` connect `cn` to `routeTree.gen.ts`, `sidebar.tsx`, `HeroMedia.tsx`, `utils.ts`, `command.tsx`, `menubar.tsx`, `alert-dialog.tsx`, `form.tsx`, `carousel.tsx`, `context-menu.tsx`, `dropdown-menu.tsx`, `table.tsx`, `breadcrumb.tsx`, `drawer.tsx`, `navigation-menu.tsx`, `select.tsx`, `card.tsx`, `toggle-group.tsx`, `input-otp.tsx`, `accordion.tsx`, `avatar.tsx`, `badge.tsx`, `tabs.tsx`, `sheet.tsx`, `chart.tsx`, `alert.tsx`, `scroll-area.tsx`?**
-  _High betweenness centrality (0.453) - this node is a cross-community bridge._
-- **Why does `dependencies` connect `dependencies` to `devDependencies`, `@radix-ui/react-slider`, `clsx`, `date-fns`, `embla-carousel-react`, `@hookform/resolvers`, `input-otp`, `lucide-react`, `@radix-ui/react-accordion`, `@radix-ui/react-alert-dialog`, `@radix-ui/react-aspect-ratio`, `@radix-ui/react-checkbox`, `@radix-ui/react-collapsible`, `@radix-ui/react-context-menu`, `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-hover-card`, `@radix-ui/react-label`, `@radix-ui/react-menubar`, `@radix-ui/react-popover`, `@radix-ui/react-progress`, `@radix-ui/react-scroll-area`, `@radix-ui/react-select`, `@radix-ui/react-separator`, `@radix-ui/react-slot`, `@radix-ui/react-switch`, `@radix-ui/react-tabs`, `@radix-ui/react-toggle`, `@radix-ui/react-toggle-group`, `@radix-ui/react-tooltip`, `react-day-picker`, `react-dom`, `react-hook-form`, `react-resizable-panels`, `sonner`, `tailwind-merge`, `tailwindcss`, `@tanstack/react-query`, `@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`, `tw-animate-css`, `vaul`, `vite-tsconfig-paths`, `zod`, `react`, `class-variance-authority`?**
-  _High betweenness centrality (0.341) - this node is a cross-community bridge._
-- **Why does `react` connect `react` to `cn`, `dependencies`?**
-  _High betweenness centrality (0.301) - this node is a cross-community bridge._
+- **What is the exact relationship between `Rotas Planejadas (Seção 51)` and `TanStack Start File-Based Routing Convention`?**
+  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
+- **Why does `cn()` connect `shadcn Badge & Pagination` to `Editorial Content Stream Pipeline`, `shadcn Form Inputs (Input/Separator/Sidebar)`, `Editorial Hover/Preview UI Primitives`, `Hero Media (Video/Art Composition)`, `shadcn Command Palette`, `shadcn Menubar`, `shadcn Alert Dialog`, `shadcn Form Field Primitives`, `shadcn Carousel`, `Header & Mobile Sheet Nav`, `shadcn Chart Primitives`, `shadcn Context Menu`, `shadcn Dropdown Menu`, `shadcn Table`, `shadcn Breadcrumb`, `shadcn Drawer`, `shadcn Navigation Menu`, `shadcn Select`, `shadcn Card`, `shadcn Toggle/ToggleGroup`, `shadcn Alert`, `shadcn Input OTP`, `shadcn Accordion`, `shadcn Avatar`, `shadcn Tabs`?**
+  _High betweenness centrality (0.372) - this node is a cross-community bridge._
+- **Why does `dependencies` connect `Misc UI Dependencies (CVA, OTP, Avatar, Recharts)` to `ESLint/Prettier Tooling`, `shadcn Custom Hooks`, `Dependency: clsx`, `Dependency: cmdk`, `Dependency: date-fns`, `Dependency: embla-carousel-react`, `Dependency: Playfair Display Font`, `Dependency: @hookform/resolvers`, `Dependency: lucide-react Icons`, `Dependency: Radix Accordion`, `Dependency: Radix Alert Dialog`, `Dependency: Radix Aspect Ratio`, `Dependency: Radix Checkbox`, `Dependency: Radix Collapsible`, `Dependency: Radix Context Menu`, `Dependency: Radix Dialog`, `Dependency: Radix Dropdown Menu`, `Dependency: Radix Hover Card`, `Dependency: Radix Label`, `Dependency: Radix Navigation Menu`, `Dependency: Radix Popover`, `Dependency: Radix Progress`, `Dependency: Radix Radio Group`, `Dependency: Radix Scroll Area`, `Dependency: Radix Select`, `Dependency: Radix Separator`, `Dependency: Radix Slider`, `Dependency: Radix Slot`, `Dependency: Radix Switch`, `Dependency: Radix Tabs`, `Dependency: Radix Toggle`, `Dependency: Radix Toggle Group`, `Dependency: Radix Tooltip`, `Dependency: react-day-picker`, `Dependency: react-dom`, `Dependency: react-hook-form`, `Dependency: react-resizable-panels`, `Dependency: sonner`, `Dependency: tailwind-merge`, `Dependency: tailwindcss`, `Dependency: @tanstack/react-query`, `Dependency: @tanstack/react-router`, `Dependency: @tanstack/react-start`, `Dependency: @tanstack/router-plugin`, `Dependency: tw-animate-css`, `Dependency: vaul`, `Dependency: vite-tsconfig-paths`, `Dependency: zod`?**
+  _High betweenness centrality (0.280) - this node is a cross-community bridge._
+- **Why does `react` connect `shadcn Custom Hooks` to `Misc UI Dependencies (CVA, OTP, Avatar, Recharts)`, `shadcn Alert Dialog`?**
+  _High betweenness centrality (0.247) - this node is a cross-community bridge._
 - **What connects `$schema`, `style`, `rsc` to the rest of the system?**
-  _346 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `routeTree.gen.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06547619047619048 - nodes in this community are weakly interconnected._
-- **Should `cms/types.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08780841799709724 - nodes in this community are weakly interconnected._
-=======
-- **Why does `cn()` connect `cn` to `index.tsx`, `sidebar.tsx`, `utils.ts`, `command.tsx`, `menubar.tsx`, `alert-dialog.tsx`, `form.tsx`, `carousel.tsx`, `sheet.tsx`, `context-menu.tsx`, `dropdown-menu.tsx`, `table.tsx`, `breadcrumb.tsx`, `drawer.tsx`, `navigation-menu.tsx`, `select.tsx`, `card.tsx`, `alert.tsx`, `input-otp.tsx`, `accordion.tsx`, `avatar.tsx`, `badge.tsx`, `tabs.tsx`, `scroll-area.tsx`?**
-  _High betweenness centrality (0.453) - this node is a cross-community bridge._
-- **Why does `dependencies` connect `dependencies` to `devDependencies`, `carousel.tsx`, `clsx`, `cmdk`, `date-fns`, `embla-carousel-react`, `@hookform/resolvers`, `lucide-react`, `@radix-ui/react-accordion`, `@radix-ui/react-alert-dialog`, `@radix-ui/react-aspect-ratio`, `@radix-ui/react-checkbox`, `@radix-ui/react-collapsible`, `@radix-ui/react-context-menu`, `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-hover-card`, `@radix-ui/react-label`, `@radix-ui/react-popover`, `@radix-ui/react-progress`, `@radix-ui/react-scroll-area`, `@radix-ui/react-select`, `@radix-ui/react-separator`, `@radix-ui/react-slot`, `@radix-ui/react-switch`, `@radix-ui/react-tabs`, `@radix-ui/react-toggle`, `@radix-ui/react-toggle-group`, `@radix-ui/react-tooltip`, `react-day-picker`, `react-dom`, `react-hook-form`, `react-resizable-panels`, `sonner`, `tailwind-merge`, `tailwindcss`, `@tanstack/react-query`, `@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`, `tw-animate-css`, `vaul`, `vite-tsconfig-paths`, `zod`, `@fontsource/playfair-display`, `@radix-ui/react-navigation-menu`, `@radix-ui/react-radio-group`, `@radix-ui/react-slider`?**
-  _High betweenness centrality (0.344) - this node is a cross-community bridge._
-- **Why does `react` connect `carousel.tsx` to `cn`, `sidebar.tsx`, `dependencies`?**
-  _High betweenness centrality (0.303) - this node is a cross-community bridge._
-- **What connects `$schema`, `style`, `rsc` to the rest of the system?**
-  _347 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `index.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.07948568088836938 - nodes in this community are weakly interconnected._
-- **Should `cms/types.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0859538784067086 - nodes in this community are weakly interconnected._
->>>>>>> 57a29f5 (updating graph)
-- **Should `devDependencies` be split into smaller, more focused modules?**
+  _371 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Editorial Content Stream Pipeline` be split into smaller, more focused modules?**
+  _Cohesion score 0.08432539682539683 - nodes in this community are weakly interconnected._
+- **Should `ESLint/Prettier Tooling` be split into smaller, more focused modules?**
   _Cohesion score 0.04081632653061224 - nodes in this community are weakly interconnected._
