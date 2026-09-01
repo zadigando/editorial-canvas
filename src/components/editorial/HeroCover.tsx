@@ -1,5 +1,4 @@
 import { Reveal } from "./Reveal";
-import { ThreadRule } from "./EditorialThread";
 import { HeroMedia, type HeroMediaProps } from "./HeroMedia";
 
 type HeroCoverProps = {
@@ -53,10 +52,29 @@ export function HeroCover({
 
       <div className="relative mt-8 flex flex-col md:mt-12 lg:h-[80vh] lg:min-h-[560px] lg:flex-row">
         <Reveal className="relative z-10 flex flex-col justify-center px-[var(--grid-margin)] py-10 lg:w-[58%] lg:py-0 lg:pr-16">
-          <h1 className="display-xl lg:translate-x-[55%]">
-            <span className="block">{primary}</span>
-          </h1>
-          {lede ? <p className="body-text mt-8 max-w-md text-muted-foreground">{lede}</p> : null}
+          {/* Duas cópias sobrepostas, não mix-blend-mode (inconsistente
+              entre motores de renderização): a cópia branca, sem corte,
+              fica embaixo — só aparece onde estiver sobre o campo preto.
+              A cópia preta real (acessível) fica em cima, cortada
+              exatamente na borda do campo branco pelo próprio
+              overflow-hidden do envoltório — garante leitura sólida dos
+              dois lados da costura, travessia deliberada, não recorte. */}
+          <div className="relative">
+            <h1
+              aria-hidden
+              className="display-xl absolute inset-0 text-white lg:translate-x-[55%]"
+            >
+              <span className="block">{primary}</span>
+            </h1>
+            <div className="overflow-hidden">
+              <h1 className="display-xl lg:translate-x-[55%]">
+                <span className="block">{primary}</span>
+              </h1>
+            </div>
+          </div>
+          {lede ? (
+            <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">{lede}</p>
+          ) : null}
         </Reveal>
 
         <span aria-hidden className="block h-[2px] w-full bg-brand lg:hidden" />
@@ -68,10 +86,6 @@ export function HeroCover({
         >
           <HeroMedia {...media} bridge={bridge} secondary={secondary} />
         </Reveal>
-      </div>
-
-      <div className="shell mt-10 md:mt-14">
-        <ThreadRule label="Segue abaixo" />
       </div>
     </header>
   );

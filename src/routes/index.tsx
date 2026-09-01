@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { buildHomeStream, getClients, getPeople } from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
+import { PeopleHistoryMovement } from "@/components/editorial/PeopleHistoryMovement";
 import { EditorialStream } from "@/components/editorial/EditorialStream";
 import { PeopleSection } from "@/components/editorial/PeopleSection";
 import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
@@ -48,83 +49,30 @@ function Home() {
         primary="Redação"
         bridge="antes de"
         secondary="Agência"
-        lede="Uma redação boutique — sócios que apuram, escrevem e atendem cada história de perto. Comunicação corporativa e assessoria de imprensa, feitas por quem escreve."
+        lede="Uma redação boutique — sócios que apuram, escrevem e atendem cada história de perto."
         media={{ mode: "art" }}
       />
 
-      <ThreadSpine />
-
-      {/* 02 — QUEM É A MM */}
-      <NarrativeSection
-        index="02"
-        label="Quem é a MM"
-        width="split"
-        lead="Somos uma redação antes de sermos uma agência."
-        aside={
-          <p className="body-text text-muted-foreground">
-            Trabalhamos com um número deliberadamente pequeno de contas para que
-            cada história receba tempo de apuração, leitura crítica e edição. A
-            estrutura enxuta não é limitação: é o que permite que os sócios
-            estejam dentro de cada pauta, do briefing à checagem final.
-          </p>
-        }
-      >
-        <p className="body-text text-muted-foreground">
-          A MM Editorial nasceu da prática jornalística aplicada ao ambiente
-          corporativo. O que entregamos não é volume de disparos — é a
-          construção de um repertório público consistente para cada cliente.
-        </p>
-      </NarrativeSection>
-
-      {/* 03 — HISTÓRIA EM MOVIMENTO */}
-      <NarrativeSection
-        index="03"
-        label="História em movimento"
-        width="wide"
-        lead="Uma década e meia de pautas que continuaram valendo depois da publicação."
-      >
-        <div className="grid gap-px bg-rule sm:grid-cols-3">
-          {[
-            { k: "Origem", v: "Redação e assessoria aplicadas à indústria" },
-            { k: "Foco", v: "Automotivo, transporte e tecnologia" },
-            { k: "Método", v: "Apuração, edição, relação com imprensa" },
-          ].map((row) => (
-            <div key={row.k} className="bg-background p-5">
-              <p className="meta">{row.k}</p>
-              <p className="body-text mt-3">{row.v}</p>
-            </div>
-          ))}
-        </div>
-      </NarrativeSection>
-
-      <ThreadSpine />
-
-      {/* 04 — ESCALA SEM VOLUME */}
-      <NarrativeSection
-        index="04"
-        label="Escala sem volume"
-        width="aside"
-        lead="Poucas contas. Muita profundidade."
-        aside={
-          <ul className="space-y-4">
-            {[
-              "Atendimento conduzido pelos sócios",
-              "Textos escritos por jornalistas, não por templates",
-              "Relacionamento direto com editorias especializadas",
-            ].map((item) => (
-              <li key={item} className="border-t border-rule pt-3 body-text">
-                {item}
-              </li>
-            ))}
-          </ul>
-        }
-      >
-        <p className="body-text text-muted-foreground">
-          Grandes companhias não precisam de mais barulho; precisam de alguém que
-          entenda o que está em jogo em cada anúncio. Escala, aqui, é medida pela
-          relevância do que é publicado — não pelo tamanho do time.
-        </p>
-      </NarrativeSection>
+      {/* 02-04 — QUEM ESTÁ POR TRÁS / ARQUIVO / PROFUNDIDADE */}
+      <PeopleHistoryMovement
+        people={people}
+        originStatement="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
+        originContinuation="O que entregamos não é volume de disparos — é a construção de um repertório público consistente para cada cliente."
+        proximityNote="Atendimento conduzido pelos sócios, do briefing à checagem final — a estrutura enxuta é o que permite isso, não uma limitação."
+        archiveLabel="Arquivo"
+        archiveFragments={[
+          { label: "Origem", value: "Redação e assessoria aplicadas à indústria." },
+          { label: "Método", value: "Apuração, edição, relação direta com imprensa." },
+          { label: "Tempo", value: "Mais de uma década ao lado de grandes histórias." },
+        ]}
+        depthPull="Poucas contas. Muita profundidade."
+        depthSupport="Grandes companhias não precisam de mais barulho; precisam de alguém que entenda o que está em jogo em cada anúncio. Escala, aqui, é medida pela relevância do que é publicado — não pelo tamanho do time."
+        depthItems={[
+          "Comunicação corporativa e assessoria de imprensa",
+          "Textos escritos por jornalistas, não por templates",
+          "Relacionamento direto com editorias especializadas",
+        ]}
+      />
 
       {/* 05 — AUTOMOTIVO COMO EXPERIÊNCIA */}
       <NarrativeSection
