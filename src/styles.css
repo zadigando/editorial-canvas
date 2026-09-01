@@ -2,17 +2,30 @@
 @source "../src";
 @import "tw-animate-css";
 
+/* Tipografia de marca — serifada de destaque extraída da logo oficial. */
+@import "@fontsource/playfair-display/500.css";
+@import "@fontsource/playfair-display/700.css";
+
 @custom-variant dark (&:is(.dark *));
 
 /*
  * MM EDITORIAL — DESIGN SYSTEM
  *
  * ============================================================
- * DEV PALETTE — MUST BE REPLACED
- * A paleta oficial da marca ainda NÃO foi fornecida pela cliente.
- * Todos os valores abaixo são neutros temporários (preto/branco/cinzas).
- * NÃO tratar laranja/preto (mencionados verbalmente em reunião)
- * como decisão final. Substituir apenas os tokens --brand-*.
+ * PALETA OFICIAL — laranja + preto, extraídos da logo entregue pela
+ * cliente (amostragem de pixel direto do arquivo, não aproximação).
+ *
+ * Como usar a cor: a MM é uma editorial boutique, não uma marca gritada.
+ * O preto continua sendo a cor base (texto, estrutura, a maior parte da
+ * interface). O laranja é acento pontual — grifo de editor, não pintura
+ * de fundo. Há duas variantes:
+ *   --brand-primary  → laranja vívido (#FF8300). Uso em preenchimentos
+ *                       pequenos (botão, selo) e em elementos puramente
+ *                       decorativos (aria-hidden) — nunca como texto
+ *                       pequeno sobre fundo claro (falha contraste AA).
+ *   --brand-accent    → laranja escurecido, com contraste AA garantido
+ *                       sobre o fundo claro. Uso em texto/numeração e em
+ *                       estados de hover/foco de elementos reais de UI.
  * ============================================================
  */
 
@@ -68,20 +81,26 @@
 }
 
 :root {
-  /* ---------- DEV PALETTE — MUST BE REPLACED ---------- */
-  --brand-primary: oklch(0.16 0 0);
+  /* ---------- PALETA OFICIAL — ver nota acima ---------- */
+  --brand-primary: #ff8300;
   --brand-secondary: oklch(0.42 0 0);
-  --brand-accent: oklch(0.28 0 0);
+  --brand-accent: #a35400;
   --brand-background: oklch(0.985 0 0);
   --brand-surface: oklch(0.955 0 0);
-  --brand-ink: oklch(0.16 0 0);
+  --brand-ink: #000000;
   --brand-muted: oklch(0.52 0 0);
   --brand-border: oklch(0.86 0 0);
+  /* Texto sobre o laranja vívido — preto fixo (contraste ~8.5:1).
+     Nunca usar --brand-ink aqui: ele se inverte no modo escuro e o
+     laranja da marca não. */
+  --brand-on-accent: #000000;
   /* ---------------------------------------------------- */
 
-  /* Tipografia por função — oficial pendente de entrega da cliente */
+  /* Tipografia por função. Destaque = serifada de alto contraste (a
+     mesma família da wordmark da logo); corpo e meta seguem grotescos,
+     para o contraste editorial entre voz de manchete e voz de leitura. */
   --font-family-display:
-    Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    "Playfair Display", Georgia, "Times New Roman", serif;
   --font-family-body: Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   --font-family-meta:
     ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
@@ -100,7 +119,7 @@
   --popover: var(--brand-background);
   --popover-foreground: var(--brand-ink);
   --primary: var(--brand-primary);
-  --primary-foreground: var(--brand-background);
+  --primary-foreground: var(--brand-on-accent);
   --secondary: var(--brand-surface);
   --secondary-foreground: var(--brand-ink);
   --muted: var(--brand-surface);
@@ -115,7 +134,7 @@
   --sidebar: var(--brand-background);
   --sidebar-foreground: var(--brand-ink);
   --sidebar-primary: var(--brand-primary);
-  --sidebar-primary-foreground: var(--brand-background);
+  --sidebar-primary-foreground: var(--brand-on-accent);
   --sidebar-accent: var(--brand-surface);
   --sidebar-accent-foreground: var(--brand-ink);
   --sidebar-border: var(--brand-border);
@@ -142,8 +161,8 @@
   --brand-ink: oklch(0.97 0 0);
   --brand-muted: oklch(0.68 0 0);
   --brand-border: oklch(0.32 0 0);
-  --brand-primary: oklch(0.97 0 0);
-  --primary-foreground: oklch(0.14 0 0);
+  /* --brand-primary e --brand-on-accent não mudam: o laranja da marca é
+     o mesmo laranja em qualquer tema, e o texto sobre ele continua preto. */
 }
 
 @layer base {
@@ -166,13 +185,17 @@
   }
 
   ::selection {
-    background-color: var(--brand-ink);
-    color: var(--brand-background);
+    background-color: var(--brand-primary);
+    color: var(--brand-on-accent);
   }
 
+  /* Indicador de foco: o contorno preto sólido é o indicador acessível
+     (contraste ~19:1, sempre AA); o halo laranja é reforço de marca —
+     nunca o único sinal, então pode usar o laranja vívido. */
   :focus-visible {
     outline: 2px solid var(--brand-ink);
     outline-offset: 3px;
+    box-shadow: 0 0 0 5px rgb(255 131 0 / 28%);
   }
 }
 
@@ -269,6 +292,67 @@
 @utility reveal-in {
   opacity: 1;
   transform: none;
+}
+
+/*
+ * Segunda assinatura de movimento do Fio Editorial — distinta do fade
+ * genérico do Reveal. A régua horizontal "se desenha" da esquerda para a
+ * direita ao entrar na viewport (ThreadRule + useInView).
+ */
+@utility thread-rule-line {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@utility thread-rule-line-in {
+  transform: scaleX(1);
+}
+
+/*
+ * Fio reagindo ao hover — um traço laranja fino "acende" sobre a régua
+ * cinza existente quando o item recebe hover/foco. Decorativo
+ * (aria-hidden), por isso pode usar o laranja vívido.
+ */
+@utility thread-hover {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    height: 1px;
+    width: 0%;
+    background-color: var(--brand-primary);
+    transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &:hover::before,
+  &:focus-within::before {
+    width: 100%;
+  }
+}
+
+/* Mesma reação, ancorada na borda inferior — linhas de listagem. */
+@utility thread-hover-row {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    height: 1px;
+    width: 0%;
+    background-color: var(--brand-primary);
+    transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &:hover::after,
+  &:focus-within::after {
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

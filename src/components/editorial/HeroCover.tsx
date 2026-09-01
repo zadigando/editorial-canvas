@@ -26,7 +26,7 @@ export function HeroCover({
   return (
     <header className="shell pb-16 pt-28 md:pb-24 md:pt-36">
       <div className="flex items-baseline gap-4 border-t border-rule pt-3">
-        <span className="meta text-foreground">{index}</span>
+        <span className="meta text-brand-accent">{index}</span>
         {kicker ? <span className="meta">{kicker}</span> : null}
         <span aria-hidden className="ml-auto h-px flex-1 self-center bg-rule" />
       </div>

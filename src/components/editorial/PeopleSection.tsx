@@ -28,7 +28,7 @@ export function PeopleSection({
       <div className="editorial-grid">
         {people.map((person) => (
           <article key={person.id} className="col-span-4 md:col-span-3 lg:col-span-3">
-            <div className="border-t border-rule pt-4">
+            <div className="thread-hover border-t border-rule pt-4">
               {person.portrait ? (
                 <img
                   src={person.portrait.src}

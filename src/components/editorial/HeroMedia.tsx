@@ -24,7 +24,7 @@ export type HeroMediaProps = {
 function ArtComposition({ lines }: { lines: string[] }) {
   return (
     <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-surface px-5 py-6 md:px-8 md:py-10">
-      <span aria-hidden className="absolute left-1/3 top-0 h-full w-px bg-rule" />
+      <span aria-hidden className="absolute left-1/3 top-0 h-full w-px bg-brand" />
       <span aria-hidden className="absolute left-0 top-1/2 h-px w-full bg-rule" />
       <div className="relative flex items-baseline justify-between">
         <span className="meta">Publicação viva</span>

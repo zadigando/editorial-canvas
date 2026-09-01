@@ -139,7 +139,7 @@ function Home() {
           <ul className="editorial-grid mt-2">
             {automotive.map((client) => (
               <li key={client.id} className="col-span-2 md:col-span-2 lg:col-span-3">
-                <div className="border-t border-rule pt-4">
+                <div className="thread-hover border-t border-rule pt-4">
                   <p className="display-md">{client.name}</p>
                   {client.sector ? <p className="meta mt-3">{client.sector}</p> : null}
                   <div className="mt-4">

@@ -1,3 +1,4 @@
+import { useInView } from "@/hooks/use-in-view";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,24 +14,35 @@ type ThreadRuleProps = {
   className?: string;
 };
 
-/** Régua horizontal com marcação de capítulo. */
+/**
+ * Régua horizontal com marcação de capítulo.
+ * A régua se desenha da esquerda para a direita ao entrar na viewport —
+ * a segunda assinatura de movimento do site, distinta do fade do Reveal.
+ */
 export function ThreadRule({ label, index, className }: ThreadRuleProps) {
+  const { ref, inView } = useInView<HTMLDivElement>();
+
   return (
-    <div className={cn("flex items-baseline gap-4 border-t border-rule pt-3", className)}>
-      {index ? <span className="meta text-foreground">{index}</span> : null}
+    <div ref={ref} className={cn("flex items-baseline gap-4 border-t border-rule pt-3", className)}>
+      {index ? <span className="meta text-brand-accent">{index}</span> : null}
       {label ? <span className="meta">{label}</span> : null}
-      <span aria-hidden className="ml-auto h-px flex-1 self-center bg-rule" />
+      <span
+        aria-hidden
+        className={cn(
+          "thread-rule-line ml-auto h-px flex-1 self-center bg-rule",
+          inView && "thread-rule-line-in",
+        )}
+      />
     </div>
   );
 }
 
-/** Segmento vertical do fio, usado entre capítulos. */
+/** Segmento vertical do fio, usado entre capítulos — com um nó laranja discreto. */
 export function ThreadSpine({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden
-      className={cn("mx-auto block h-16 w-px bg-rule md:h-24", className)}
-    />
+    <span aria-hidden className={cn("relative mx-auto block h-16 w-px bg-rule md:h-24", className)}>
+      <span className="absolute left-1/2 top-1/2 h-3 w-px -translate-x-1/2 -translate-y-1/2 bg-brand" />
+    </span>
   );
 }
 

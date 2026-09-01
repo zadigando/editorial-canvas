@@ -1,13 +1,20 @@
 /**
  * Configuração de marca.
  *
- * ATENÇÃO: a paleta e a tipografia oficiais AINDA NÃO FORAM FORNECIDAS.
- * Os valores em uso são neutros de desenvolvimento e vivem em src/styles.css
- * (tokens --brand-*). Não assumir laranja/preto como paleta final.
+ * Paleta e tipografia oficiais, extraídas da logo entregue pela cliente:
+ *  - Laranja #FF8300 e preto #000000 (amostragem de pixel direto do arquivo).
+ *  - Serifada de alto contraste (família Playfair Display) para destaque,
+ *    lida na wordmark da logo; grotesca (Inter) mantida para corpo e meta.
+ *
+ * Os valores reais vivem em src/styles.css (tokens --brand-*, --font-family-*).
+ * Uso do laranja: acento editorial pontual — nunca cor de fundo extensa.
+ * Ver o comentário no topo de styles.css para a divisão entre
+ * --brand-primary (laranja vívido, uso decorativo/preenchimento) e
+ * --brand-accent (laranja escurecido, contraste AA para texto/UI real).
  */
 
-export const BRAND_PALETTE_CONFIGURED = false;
-export const BRAND_TYPOGRAPHY_CONFIGURED = false;
+export const BRAND_PALETTE_CONFIGURED = true;
+export const BRAND_TYPOGRAPHY_CONFIGURED = true;
 
 export const brandTokens = [
   "--brand-primary",
@@ -25,10 +32,3 @@ export const typographyRoles = {
   body: "--font-family-body",
   meta: "--font-family-meta",
 } as const;
-
-if (import.meta.env.DEV && !BRAND_PALETTE_CONFIGURED) {
-  // eslint-disable-next-line no-console
-  console.info(
-    "[MM Editorial] DEV PALETTE em uso — paleta oficial pendente de entrega da cliente.",
-  );
-}

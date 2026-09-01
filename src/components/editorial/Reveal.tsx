@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ElementType, type ReactNode } from "react";
-import { motionConfig, prefersReducedMotion } from "@/config/motion";
+import type { ElementType, ReactNode } from "react";
+import { useInView } from "@/hooks/use-in-view";
 import { cn } from "@/lib/utils";
 
 type RevealProps = {
@@ -16,39 +16,12 @@ type RevealProps = {
  */
 export function Reveal({ children, className, as, delay = 0 }: RevealProps) {
   const Tag = (as ?? "div") as ElementType;
-  const ref = useRef<HTMLElement | null>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
-    }
-    const node = ref.current;
-    if (!node) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            observer.disconnect();
-          }
-        }
-      },
-      {
-        threshold: motionConfig.revealThreshold,
-        rootMargin: motionConfig.revealRootMargin,
-      },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  const { ref, inView } = useInView<HTMLElement>();
 
   return (
     <Tag
       ref={ref}
-      className={cn("reveal", visible && "reveal-in", className)}
+      className={cn("reveal", inView && "reveal-in", className)}
       style={delay ? { transitionDelay: `${delay}ms` } : undefined}
     >
       {children}

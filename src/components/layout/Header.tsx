@@ -24,8 +24,15 @@ export function Header() {
               <li key={item.to}>
                 <Link
                   to={item.to}
-                  className="meta transition-colors hover:text-foreground"
-                  activeProps={{ className: "meta text-foreground" }}
+                  className="meta border-b-2 border-transparent pb-1 transition-colors hover:text-foreground"
+                  activeProps={{
+                    className: "meta border-b-2 pb-1 text-foreground",
+                    // TanStack Router concatena activeProps.className ao className base
+                    // em vez de substituí-lo — border-transparent da base venceria a cor
+                    // de marca por ordem de declaração no CSS gerado. Inline style
+                    // garante a cor certa independente disso.
+                    style: { borderBottomColor: "var(--brand-accent)" },
+                  }}
                   activeOptions={{ exact: item.to === "/" }}
                 >
                   {item.label}

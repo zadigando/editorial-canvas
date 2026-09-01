@@ -18,7 +18,7 @@ export function StoryCard({
   className?: string;
 }) {
   return (
-    <article className={cn("group border-t border-rule pt-4", className)}>
+    <article className={cn("thread-hover group border-t border-rule pt-4", className)}>
       <div className="flex items-baseline justify-between gap-4">
         <span className="meta text-foreground">{entryKindLabel[item.kind]}</span>
         {item.date ? <span className="meta">{formatDate(item.date)}</span> : null}
