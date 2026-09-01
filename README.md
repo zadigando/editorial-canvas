@@ -26,7 +26,7 @@ Verified against `package.json` and the current source:
 - **[TanStack Start](https://tanstack.com/start)** — full-stack React framework (SSR entry in `src/server.ts`, build via Nitro)
 - **[TanStack Router](https://tanstack.com/router)** — file-based routing (see [Routing](#routing)); this project does **not** use React Router, despite that appearing in the historical brief
 - **React 19** + **TypeScript**
-- **Vite** — build tooling, configured through `@lovable.dev/vite-tanstack-config` (bundles the TanStack Start plugin, Tailwind, path aliases, and the Nitro build target)
+- **Vite** — build tooling, configured directly in `vite.config.ts` (TanStack Start plugin, Tailwind, path aliases, and the Nitro build target)
 - **Tailwind CSS v4** — `@theme inline` token-based setup, no separate `tailwind.config`
 - **shadcn/ui-style components** — Radix UI primitives + `class-variance-authority` + `tailwind-merge`, adapted to the project's flat, zero-radius visual language rather than used as-is
 - **TanStack Query** — client-side query cache, wired in `src/router.tsx`
@@ -98,15 +98,14 @@ Both `package-lock.json` and `bun.lock` are present in the repo; either `npm` or
 | [`DESIGN.md`](DESIGN.md) | Current art-direction and design-system doctrine |
 | [`PENDING_CONTENT.md`](PENDING_CONTENT.md) | Content-readiness checklist and publication blockers |
 | [`src/routes/README.md`](src/routes/README.md) | File-based routing conventions |
-| [`AGENTS.md`](AGENTS.md) | Lovable synchronization constraints (git history rules) |
-| [`docs/HISTORICAL_BRIEF.md`](docs/HISTORICAL_BRIEF.md) | Original Lovable build brief — historical context, not current fact |
+| [`docs/HISTORICAL_BRIEF.md`](docs/HISTORICAL_BRIEF.md) | Original build brief — historical context, not current fact |
 
 When sources disagree, `CLAUDE.md` has the full precedence order; in short: **implementation → README/CLAUDE.md → domain docs (DESIGN.md, this table) → historical brief.**
 
 ## Historical context
 
-This project originated as a Lovable-generated scaffold from a detailed build brief, preserved in full at [`docs/HISTORICAL_BRIEF.md`](docs/HISTORICAL_BRIEF.md). The repository remains connected to Lovable; see [`AGENTS.md`](AGENTS.md) for the git-history constraints that come with that sync.
+This project originated as an AI-assisted scaffold from a detailed build brief, preserved in full at [`docs/HISTORICAL_BRIEF.md`](docs/HISTORICAL_BRIEF.md). The project is now developed independently of its original scaffold environment.
 
 ## Deployment
 
-No deployment provider or CI/CD workflow is currently configured in this repository (no `wrangler.toml`, Vercel config, or GitHub Actions deploy workflow). The Lovable-managed Vite configuration defaults its Nitro build target to Cloudflare, but that is a build-tooling default, not an active, documented deployment pipeline — publishing today happens through Lovable's own sync/publish flow.
+No deployment provider or CI/CD workflow is currently configured in this repository (no `wrangler.toml`, Vercel config, or GitHub Actions deploy workflow). The Vite configuration (`vite.config.ts`) defaults its Nitro build target to Cloudflare, but that is a build-tooling default, not an active, documented deployment pipeline.

@@ -15,15 +15,15 @@ Reminder baked into the codebase itself (`CLAUDE.md`, `src/config/site.ts`): nev
 |---|---|---|
 | Color palette | **Ready** | `src/config/brand.ts` / `src/styles.css` — `BRAND_PALETTE_CONFIGURED = true`; `--brand-primary: #ff8300`, sampled from the client's logo file per code comments. |
 | Typography | **Ready** | `BRAND_TYPOGRAPHY_CONFIGURED = true`; Playfair Display (display) + Inter (body/meta) wired into `styles.css`. |
-| Logo file (actual image asset) | **Missing** | No image file anywhere in `public/` or `src/` (`public/` contains only `favicon.ico` and `robots.txt`). The palette was reportedly pixel-sampled from a logo file, but that file itself is not in the repo. The header wordmark (`src/components/layout/Header.tsx`) is rendered as styled text, not a logo image. |
-| Favicon | **Unknown** | `public/favicon.ico` exists and is referenced in `__root.tsx`, but nothing in the repo confirms it's the official brand mark rather than a scaffold default. |
+| Logo file (actual image asset) | **Missing** | No image file anywhere in `public/` or `src/` (`public/` contains only `robots.txt`). The palette was reportedly pixel-sampled from a logo file, but that file itself is not in the repo. The header wordmark (`src/components/layout/Header.tsx`) is rendered as styled text, not a logo image. |
+| Favicon | **Missing** | `public/favicon.ico` turned out to be the Lovable scaffold's own heart-logo icon, not an MM Editorial asset — removed along with its `<link rel="icon">` in `__root.tsx` rather than continuing to ship a vendor's brand mark on the client's site. No favicon ships until a real one is supplied. |
 | Social share image (`og:image`) | **Missing** | `Seo.image` field exists on the content model (`src/cms/types.ts`) but is not set by any route's `head()` (checked `index.tsx`, `cases.tsx`, `clientes.tsx`, `blog.tsx`, `eventos.tsx`, `releases.tsx`). No `og:image`/`twitter:image` meta tag is emitted anywhere. |
 
 ## 2. Site metadata & business information
 
 | Item | Status | Evidence |
 |---|---|---|
-| Root `<head>` placeholder scaffolding | **Missing / placeholder** | `src/routes/__root.tsx` still declares `title: "Lovable App"`, `description: "Lovable Generated Project"`, `author: "Lovable"`, `og:title/description: "Lovable App" / "Lovable Generated Project"`, `twitter:site: "@Lovable"`. Individual routes override `title`/`description`/`og:title`/`og:description`, but **none** override `author` or `twitter:site` — those scaffold values ship on every page in production. |
+| Root `<head>` placeholder scaffolding | **Ready** | `src/routes/__root.tsx` now declares `title`/`description`/`author`/`og:title`/`og:description` from `siteConfig` (`src/config/site.ts`) instead of scaffold defaults. No `twitter:site` is set — no verified handle exists, so the field is omitted rather than invented. |
 | Canonical domain | **Unknown** | `src/config/site.ts`: `url: "https://mmeditorial.com.br"` with an inline comment "Domínio definitivo pendente — ver DNS_CUTOVER.md". That file does not exist in the repo, so the domain cannot be confirmed as final from the current state. |
 | Legal name | **Ready** (verify accuracy) | `siteConfig.legalName = "Araújo e Cassane Editores Associados Ltda - ME"` — populated with a real-looking value, not empty or a sample marker. Repo cannot confirm this is currently correct/up to date. |
 | Official contacts (email, phone, address) | **Missing** | `siteConfig.contacts = []`. Code comment: "Contatos oficiais pendentes de entrega — ver PENDING_CONTENT.md". `ContactLinks.tsx` renders nothing in production when empty (a dev-only placeholder note shows in development). |
@@ -93,22 +93,21 @@ CMS choice is still open: only the local mock provider (`src/cms/providers/local
 
 ## Summary
 
-**Total pending items tracked above: 19**
+**Total pending items tracked above: 18**
 (counts every row above marked Missing, Sample, Needs approval, or Unknown; Ready/Optional-and-present items excluded)
 
 **Publication blockers** — things that leave the site materially non-functional or unprofessional as a real business site if unresolved:
 1. Official contacts (`siteConfig.contacts`) — the Contact chapter and Footer currently show nothing to act on.
-2. Root `<head>` scaffold text ("Lovable App", "Lovable Generated Project", "@Lovable") still shipping in production metadata on every route.
-3. Canonical domain confirmation — affects `og:url`/canonical metadata sitewide.
-4. Client roster approval — `/clientes` and the Home automotive chapter run on fallback copy without it.
-5. At least some real, approved case studies — `/cases` and the Home automotive chapter have no real evidence to show without them.
-6. Homepage narrative copy approval — real, unflagged, visible copy currently live with no confirmable sign-off.
+2. Canonical domain confirmation — affects `og:url`/canonical metadata sitewide.
+3. Client roster approval — `/clientes` and the Home automotive chapter run on fallback copy without it.
+4. At least some real, approved case studies — `/cases` and the Home automotive chapter have no real evidence to show without them.
+5. Homepage narrative copy approval — real, unflagged, visible copy currently live with no confirmable sign-off.
 
 **Requires client input** (MM Editorial and/or their clients):
-Logo file, favicon confirmation, social share image, official contacts, social links, legal/policy documents, canonical domain confirmation, team bios/photos, client authorization + logos (per client), real case studies, real releases, real events, real blog posts, institutional video + poster, homepage copy approval.
+Logo file, favicon, social share image, official contacts, social links, legal/policy documents, canonical domain confirmation, team bios/photos, client authorization + logos (per client), real case studies, real releases, real events, real blog posts, institutional video + poster, homepage copy approval.
 
 **Can be resolved internally** (agency/engineering, no new client asset required):
-Root `<head>` scaffold cleanup (author/twitter:site/default title-description), final CMS provider decision, wiring `Seo.image` through once an asset exists, deciding whether case/release/event/post detail routes are needed before real content migration.
+Final CMS provider decision, wiring `Seo.image` through once an asset exists, deciding whether case/release/event/post detail routes are needed before real content migration.
 
 **Content areas already ready for publication:**
 - Brand color palette (`src/config/brand.ts`, `src/styles.css`)

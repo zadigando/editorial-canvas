@@ -1,19 +1,19 @@
 # Historical Brief
 
 > [!NOTE]
-> This is the **original Lovable master build prompt** used to bootstrap this project. It is preserved here as historical/project context — the reasoning, constraints, and ambition behind the first generation of the site.
+> This is the **original build prompt** used to bootstrap this project in its original AI-assisted development environment. It is preserved here as historical/project context — the reasoning, constraints, and ambition behind the first generation of the site.
 >
 > **It is not the current source of truth.** Some technical and design decisions documented here have since changed or been superseded by the actual implementation (for example: routing runs on TanStack Router, not React Router as section 50/51 below specify; the brand palette referenced as "pending" in section 9 has since been delivered and implemented). Where this document and the current codebase disagree, the codebase wins.
 >
 > For current guidance, see the root [`README.md`](../README.md), [`CLAUDE.md`](../CLAUDE.md), and [`DESIGN.md`](../DESIGN.md).
 >
-> The content below is preserved verbatim, as originally written, and has not been edited to reflect what was actually built.
+> The content below is preserved as originally written, aside from neutralizing references to the original scaffold platform; it has not otherwise been edited to reflect what was actually built.
 
 ---
 
 MM EDITORIAL — WEBSITE EDITORIAL EXPERIENCE
 
-MASTER BUILD PROMPT FOR LOVABLE
+MASTER BUILD PROMPT
 
 Crie e implemente o novo website da MM Editorial.
 
@@ -175,7 +175,7 @@ Durante desenvolvimento, usar somente paleta neutra temporária (preto, branco, 
 
 ================================================== 10. TIPOGRAFIA
 
-Tipografia oficial ainda não fornecida — não inventar fonte proprietária. Criar sistema por função: fonte de destaque (display), fonte de corpo (body), fonte de metadata. Enquanto não houver tipografia aprovada, usar fallback do sistema/fontes já disponíveis no ambiente Lovable (ex: Inter ou equivalente).
+Tipografia oficial ainda não fornecida — não inventar fonte proprietária. Criar sistema por função: fonte de destaque (display), fonte de corpo (body), fonte de metadata. Enquanto não houver tipografia aprovada, usar fallback do sistema/fontes já disponíveis no ambiente de desenvolvimento original (ex: Inter ou equivalente).
 
 Títulos devem depender mais de escala, proporção, composição, quebras de linha e contraste de peso do que de fonte extravagante. Diretriz da cliente: fontes grossas/bold apenas pontualmente — títulos-chave podem ser fortes (peso 700+), mas não usar peso 800/900 em tudo; corpo permanece leve; metadata discreta; criar contraste entre silêncio e impacto.
 
@@ -365,7 +365,7 @@ Seguir diretrizes WCAG nível AA: link de pular para o conteúdo, navegação co
 
 ================================================== 50. STACK TÉCNICA
 
-Usar o stack padrão do ambiente de desenvolvimento atual (Lovable): React com TypeScript, Vite, Tailwind CSS, componentes shadcn/ui nomeados especificamente conforme a necessidade (Card, Separator, Badge, Sheet para o menu mobile — nunca componentes genéricos sem propósito), React Router para as rotas, Framer Motion para animações.
+Usar o stack padrão do ambiente de desenvolvimento original: React com TypeScript, Vite, Tailwind CSS, componentes shadcn/ui nomeados especificamente conforme a necessidade (Card, Separator, Badge, Sheet para o menu mobile — nunca componentes genéricos sem propósito), React Router para as rotas, Framer Motion para animações.
 
 Não utilizar: WordPress, Elementor, temas prontos, Webflow, Framer Sites, Wix, jQuery, Bootstrap. Não tentar migrar o projeto para outro framework ou meta-framework de servidor — a base é uma aplicação Vite, com a camada de dados já preparada (seção 28) para evoluir futuramente sem quebrar os componentes visuais.
 

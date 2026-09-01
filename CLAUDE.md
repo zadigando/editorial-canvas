@@ -62,10 +62,6 @@ When sources disagree, resolve in this order:
 
 If documentation conflicts with the implementation, the implementation wins — *unless* the task at hand is explicitly about changing that implementation to match the documentation.
 
-## Lovable synchronization
-
-This project is connected to Lovable. See `AGENTS.md` for the operational constraint (don't rewrite published git history — no force-push, rebase, or amend on the synced branch) rather than duplicating it here.
-
 ## Graphify
 
 This repository includes a Graphify code graph in `graphify-out/`.
