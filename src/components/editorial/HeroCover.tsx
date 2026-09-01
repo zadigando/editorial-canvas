@@ -5,78 +5,73 @@ import { HeroMedia, type HeroMediaProps } from "./HeroMedia";
 type HeroCoverProps = {
   index?: string;
   kicker?: string;
-  title: string;
+  /** A palavra dominante da capa — hoje "Redação". */
+  primary: string;
+  /** Rótulo pequeno que liga `primary` a `secondary` — hoje "antes de". */
+  bridge?: string;
+  /** A palavra introduzida pelo campo de mídia — hoje "Agência". */
+  secondary: string;
   lede?: string;
-  standfirst?: string[];
   media?: HeroMediaProps;
 };
 
 /**
  * CAPA — capítulo 01.
  *
- * A abertura não é "manchete à esquerda, mídia à direita": a declaração
- * (quem é a MM) ocupa a largura inteira em cima, depois a mídia — maior,
- * dominante, sangrando a margem direita do shell — se opõe a uma coluna
- * pequena de metadado editorial (standfirst). É o único gesto de quebra
- * de grade da capa; o resto da publicação segue a régua normal.
+ * A composição inteira É a relação Redação/Agência — não um slogan
+ * dentro de um cartão. No desktop, "Redação" domina um campo branco e
+ * cruza, deliberadamente, a costura para dentro de um campo preto de
+ * largura generosa (o campo de mídia), de onde "Agência" é introduzida,
+ * menor, em tensão. Preto deixa de ser detalhe e vira massa
+ * compositiva; laranja fica reservado à costura, ao rótulo e à régua de
+ * saída da capa.
  *
- * Hierarquia: 1) declaração da MM · 2) mídia/composição art · 3) metadado
- * de apoio (standfirst) — nessa ordem no mobile, invertida visualmente
- * (mas não na leitura) no desktop via `order`.
+ * No mobile a lógica não é a mesma composição empilhada: o campo de
+ * mídia vira uma interrupção horizontal de borda a borda entre a
+ * declaração e o texto de apoio, não uma coluna lateral.
  */
 export function HeroCover({
   index = "01",
   kicker,
-  title,
+  primary,
+  bridge = "antes de",
+  secondary,
   lede,
-  standfirst = [],
   media,
 }: HeroCoverProps) {
-  // Frase com mais de uma sentença quebra em blocos próprios — cadência de
-  // duas batidas controlada, não um wrap acidental de largura de tela.
-  const titleLines = title.split(/(?<=[.!?])\s+/).filter(Boolean);
-
   return (
-    <header className="pb-16 pt-28 md:pb-24 md:pt-36">
-      <div className="shell">
-        <ThreadRule index={index} {...(kicker ? { label: kicker } : {})} />
+    <header
+      className="relative overflow-hidden bg-background"
+      aria-label={`Capítulo ${index} — ${primary} ${bridge} ${secondary}`}
+    >
+      <div className="shell pt-28 md:pt-32">
+        <p className="meta">
+          <span className="text-brand-accent">{index}</span>
+          {kicker ? <span className="ml-4 text-muted-foreground">{kicker}</span> : null}
+        </p>
       </div>
 
-      <Reveal className="shell mt-10 md:mt-14">
-        <h1 className="display-xl max-w-4xl">
-          {titleLines.map((line) => (
-            <span key={line} className="block">
-              {line}
-            </span>
-          ))}
-        </h1>
-        {lede ? <p className="lede mt-8 max-w-2xl text-muted-foreground">{lede}</p> : null}
-      </Reveal>
+      <div className="relative mt-8 flex flex-col md:mt-12 lg:h-[80vh] lg:min-h-[560px] lg:flex-row">
+        <Reveal className="relative z-10 flex flex-col justify-center px-[var(--grid-margin)] py-10 lg:w-[58%] lg:py-0 lg:pr-16">
+          <h1 className="display-xl lg:translate-x-[55%]">
+            <span className="block">{primary}</span>
+          </h1>
+          {lede ? <p className="body-text mt-8 max-w-md text-muted-foreground">{lede}</p> : null}
+        </Reveal>
 
-      <div className="shell mt-14 md:mt-20">
-        <div className="editorial-grid items-start">
-          <Reveal
-            delay={160}
-            className="order-2 col-span-4 md:col-span-6 lg:order-none lg:col-start-1 lg:col-end-5"
-          >
-            {standfirst.length ? (
-              <div className="space-y-6 border-t border-rule pt-4">
-                {standfirst.map((line) => (
-                  <p key={line} className="body-text text-muted-foreground">
-                    {line}
-                  </p>
-                ))}
-              </div>
-            ) : null}
-          </Reveal>
+        <span aria-hidden className="block h-[2px] w-full bg-brand lg:hidden" />
+        <span aria-hidden className="hidden lg:block lg:w-px lg:bg-brand" />
 
-          <Reveal
-            delay={100}
-            className="order-1 col-span-4 md:col-span-6 lg:order-none lg:col-start-6 lg:col-end-13 lg:mr-[calc(var(--grid-margin)*-1)]"
-          >
-            <HeroMedia {...media} />
-          </Reveal>
-        </div>
+        <Reveal
+          delay={120}
+          className="relative h-[300px] w-full md:h-[380px] lg:h-auto lg:w-[42%]"
+        >
+          <HeroMedia {...media} bridge={bridge} secondary={secondary} />
+        </Reveal>
+      </div>
+
+      <div className="shell mt-10 md:mt-14">
+        <ThreadRule label="Segue abaixo" />
       </div>
     </header>
   );

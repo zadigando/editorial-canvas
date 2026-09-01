@@ -45,12 +45,10 @@ function Home() {
       <HeroCover
         index="01"
         kicker="Edição contínua"
-        title="Pequena para escolher. Grande para durar."
-        lede="A MM Editorial é uma redação boutique — sócios que apuram, escrevem e defendem cada história como se fosse a própria marca. Este site é o registro contínuo desse trabalho, não um catálogo de serviços."
-        standfirst={[
-          "Comunicação corporativa e assessoria de imprensa para companhias que precisam ser lidas, não apenas divulgadas.",
-          "Um novo capítulo começa: a mesma prática editorial, construída ao longo de mais de uma década, agora voltada a novas indústrias.",
-        ]}
+        primary="Redação"
+        bridge="antes de"
+        secondary="Agência"
+        lede="Uma redação boutique — sócios que apuram, escrevem e atendem cada história de perto. Comunicação corporativa e assessoria de imprensa, feitas por quem escreve."
         media={{ mode: "art" }}
       />
 

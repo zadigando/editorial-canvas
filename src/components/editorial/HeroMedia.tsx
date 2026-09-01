@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { MediaAsset, VideoAsset } from "@/cms/types";
-import { ThreadFrame } from "./EditorialThread";
 import { prefersReducedMotion } from "@/config/motion";
 import { cn } from "@/lib/utils";
 
 /**
- * HERO MEDIA — os 4 modos previstos na camada de dados.
- * "art" é o modo ativo hoje (nenhum vídeo oficial entregue ainda):
- * uma composição tipográfica dentro da moldura do Fio Editorial.
- * Trocar de modo depois NÃO exige mudar a estrutura do hero.
+ * HERO MEDIA — o campo de mídia da capa. Os 4 modos previstos na camada
+ * de dados seguem valendo ("art" é o ativo hoje, nenhum vídeo oficial
+ * entregue ainda), mas o campo em si deixou de ser um cartão com moldura:
+ * é um retângulo preto que ocupa a altura inteira do bloco onde é
+ * colocado. Quando existir filmagem real (pessoas, processo editorial,
+ * redação em movimento), ela preenche exatamente esse mesmo espaço via
+ * object-cover — nenhuma mudança estrutural será necessária.
  */
 export type HeroMediaMode = "art" | "image" | "ambient" | "narrative";
 
@@ -16,38 +18,27 @@ export type HeroMediaProps = {
   mode?: HeroMediaMode;
   image?: MediaAsset;
   video?: VideoAsset;
-  /** As três linhas da composição tipográfica do modo "art": grito, sussurro, grito. */
-  artLines?: [string, string, string];
+  /** Rótulo curto que liga `primary` (na capa) a `secondary`, ex. "antes de". */
+  bridge?: string;
+  /** Palavra introduzida pelo campo de mídia no modo "art", ex. "Agência". */
+  secondary?: string;
   className?: string;
 };
 
 /**
- * Composição do modo "art" — usada enquanto nenhum vídeo/imagem oficial
- * existe. Não é um preenchimento genérico: é a assinatura tipográfica da
- * MM, com contraste radical de escala (grito/sussurro/grito) em vez de
- * uma lista uniforme. A linha vertical laranja é o único traço do Fio
- * Editorial aqui — eixo estrutural da composição, não decoração solta.
- * Nenhum número de edição/volume/data é exibido: nada aqui é inventado.
+ * Composição do modo "art" — o campo sem vídeo/imagem oficial ainda não é
+ * um placeholder pálido: é um campo preto com a mesma autoridade
+ * compositiva que uma filmagem real teria. "Agência" mora aqui — é o
+ * próprio campo de mídia que a introduz, em tensão com "Redação" na
+ * capa. O laranja aparece só como marca/interrupção pequena. Nenhum
+ * número de edição, volume ou data é exibido: nada aqui é inventado.
  */
-function ArtComposition({ lines }: { lines: [string, string, string] }) {
-  const [loud1, quiet, loud2] = lines;
-
+function ArtComposition({ bridge, secondary }: { bridge: string; secondary: string }) {
   return (
-    <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-surface px-5 py-6 md:px-8 md:py-10">
-      <span aria-hidden className="absolute left-1/3 top-0 h-full w-px bg-brand" />
-
-      <p className="meta relative">Publicação viva</p>
-
-      <div className="relative my-4 flex-1 md:my-6">
-        <p className="display-lg font-bold leading-[0.95]">{loud1}</p>
-        <p className="meta relative mt-3 pl-[34%] text-brand-accent md:mt-4">{quiet}</p>
-        <p className="display-lg mt-3 font-bold leading-[0.95] text-right md:mt-4">{loud2}</p>
-      </div>
-
-      <div className="relative flex items-baseline justify-between">
-        <span className="meta">Comunicação corporativa</span>
-        <span className="meta">São Paulo</span>
-      </div>
+    <div className="relative flex h-full w-full flex-col justify-end overflow-hidden bg-black px-6 py-8 md:px-10 md:py-12">
+      <span aria-hidden className="absolute left-6 top-8 h-8 w-px bg-brand md:left-10 md:top-12" />
+      <p className="meta text-brand">{bridge}</p>
+      <p className="display-lg mt-2 font-bold leading-[0.95] text-white">{secondary}</p>
     </div>
   );
 }
@@ -56,7 +47,8 @@ export function HeroMedia({
   mode = "art",
   image,
   video,
-  artLines = ["Redação", "antes de", "agência"],
+  bridge = "antes de",
+  secondary = "Agência",
   className,
 }: HeroMediaProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -71,9 +63,7 @@ export function HeroMedia({
   }, [mode, reduced]);
 
   return (
-    <ThreadFrame
-      className={cn("h-[300px] w-full md:h-[380px] lg:h-[440px] xl:h-[480px]", className)}
-    >
+    <div className={cn("relative h-full w-full overflow-hidden bg-black", className)}>
       {mode === "image" && image ? (
         <img
           src={image.src}
@@ -106,8 +96,8 @@ export function HeroMedia({
       {mode === "art" ||
       (mode === "image" && !image) ||
       ((mode === "ambient" || mode === "narrative") && !video) ? (
-        <ArtComposition lines={artLines} />
+        <ArtComposition bridge={bridge} secondary={secondary} />
       ) : null}
-    </ThreadFrame>
+    </div>
   );
 }
