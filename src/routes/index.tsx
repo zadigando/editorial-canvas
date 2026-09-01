@@ -45,11 +45,11 @@ function Home() {
       <HeroCover
         index="01"
         kicker="Edição contínua"
-        title="Pequena em estrutura. Grande nas histórias."
-        lede="A MM Editorial trabalha ao lado de marcas que constroem o que se move: indústria, tecnologia e transporte. Este site é uma publicação — não um catálogo."
+        title="Pequena para escolher. Grande para durar."
+        lede="A MM Editorial é uma redação boutique — sócios que apuram, escrevem e defendem cada história como se fosse a própria marca. Este site é o registro contínuo desse trabalho, não um catálogo de serviços."
         standfirst={[
           "Comunicação corporativa e assessoria de imprensa para companhias que precisam ser lidas, não apenas divulgadas.",
-          "Mais de uma década acompanhando o setor automotivo brasileiro de dentro das redações e das fábricas.",
+          "Um novo capítulo começa: a mesma prática editorial, construída ao longo de mais de uma década, agora voltada a novas indústrias.",
         ]}
         media={{ mode: "art" }}
       />
