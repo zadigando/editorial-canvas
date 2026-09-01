@@ -463,5 +463,30 @@
     "mtime": 1788219329.7689917,
     "ast_hash": "4abe00fd68629a9ce5e4245808f600eb",
     "semantic_hash": "4abe00fd68629a9ce5e4245808f600eb"
+  },
+  "AGENTS.md": {
+    "mtime": 1788218679.280505,
+    "ast_hash": "3da3c4cd15b686e79a248c25735d6aaf",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1788219516.3702493,
+    "ast_hash": "860227592d7af30cc3f336684faf2f37",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1788218679.2807686,
+    "ast_hash": "955a84155cd6e919106af61445040a2d",
+    "semantic_hash": ""
+  },
+  "public/robots.txt": {
+    "mtime": 1788218679.2826066,
+    "ast_hash": "f9dff89adf98833e676de2205921996a",
+    "semantic_hash": ""
+  },
+  "src/routes/README.md": {
+    "mtime": 1788218679.2987297,
+    "ast_hash": "b3a2f259b66fd1a11f54b6d5ac83bf57",
+    "semantic_hash": ""
   }
 }
