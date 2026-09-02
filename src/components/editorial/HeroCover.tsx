@@ -51,23 +51,33 @@ export function HeroCover({
       </div>
 
       <div className="relative mt-8 flex flex-col md:mt-12 lg:h-[80vh] lg:min-h-[560px] lg:flex-row">
-        <Reveal className="relative z-10 flex flex-col justify-center px-[var(--grid-margin)] py-10 lg:w-[58%] lg:py-0 lg:pr-16">
+        <Reveal className="relative z-10 flex flex-col justify-center px-[var(--grid-margin)] py-10 lg:w-[58%] lg:py-0 lg:pr-8">
           {/* Duas cópias sobrepostas, não mix-blend-mode (inconsistente
               entre motores de renderização): a cópia branca, sem corte,
               fica embaixo — só aparece onde estiver sobre o campo preto.
               A cópia preta real (acessível) fica em cima, cortada
               exatamente na borda do campo branco pelo próprio
               overflow-hidden do envoltório — garante leitura sólida dos
-              dois lados da costura, travessia deliberada, não recorte. */}
-          <div className="relative">
+              dois lados da costura, travessia deliberada, não recorte.
+              Empilhadas via CSS grid (mesma célula, não absolute+inset):
+              absolute+inset dependia de dois cálculos de caixa
+              diferentes (posicionamento absoluto vs. fluxo normal) que
+              podiam desalinhar por sub-pixel em certas larguras,
+              deixando um fantasma da cópia branca visível por baixo da
+              preta — o grid garante a mesma caixa para as duas sempre.
+              A cópia branca só existe a partir de lg (onde há travessia
+              de verdade); abaixo disso, a cópia preta sozinha já cobre
+              tudo — evita qualquer fantasma de texto sobreposto no
+              mobile, onde não há transform nenhum. */}
+          <div className="grid">
             <h1
               aria-hidden
-              className="display-xl absolute inset-0 text-white lg:translate-x-[55%]"
+              className="display-xl col-start-1 row-start-1 hidden text-white lg:block lg:translate-x-[72%]"
             >
               <span className="block">{primary}</span>
             </h1>
-            <div className="overflow-hidden">
-              <h1 className="display-xl lg:translate-x-[55%]">
+            <div className="col-start-1 row-start-1 overflow-hidden">
+              <h1 className="display-xl lg:translate-x-[72%]">
                 <span className="block">{primary}</span>
               </h1>
             </div>

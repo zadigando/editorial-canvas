@@ -9,10 +9,13 @@ type ArchiveFragment = { label: string; value: string };
 type PeopleHistoryMovementProps = {
   people: Person[];
 
-  /** Beat 02 — quem está por trás. */
+  /** Beat 02 — a MM por dentro (quieto, abertura). */
   originStatement: string;
   originContinuation: string;
-  proximityNote: string;
+
+  /** Beat novo — proximidade. Duas linhas curtas, sem parágrafo de apoio;
+   * a evidência (papel de pessoas) mora logo abaixo, não ao lado. */
+  proximityLines: [string, string];
 
   /** Beat 03 — arquivo, momento quieto. Traços, não linha do tempo. */
   archiveLabel: string;
@@ -25,21 +28,24 @@ type PeopleHistoryMovementProps = {
 };
 
 /**
- * MOVIMENTO — quem está por trás / arquivo / profundidade.
+ * MOVIMENTO — a MM por dentro / proximidade / arquivo / profundidade.
  *
- * Substitui três `NarrativeSection` idênticas (antigos capítulos 02-04)
- * por UM movimento contínuo: uma declaração (02), um momento quieto de
- * arquivo (03) e um momento denso com mudança de escala (04) — sem a
- * moldura repetida de rótulo+lead+parágrafo+vão em branco. A Home segue
- * predominantemente branca aqui; a Capa já é o campo preto da
- * publicação. O laranja aparece apenas como marca pontual (índice,
- * papel de pessoas), nunca como massa.
+ * Substitui `NarrativeSection`s idênticas (antigos capítulos 02-04) por UM
+ * movimento contínuo, sem a moldura repetida de rótulo+lead+parágrafo+vão
+ * em branco. Quatro momentos com ritmo deliberado — quieto (02, abertura) →
+ * proximidade (declaração curta e esparsa + papel de pessoas como
+ * evidência) → arquivo (03, quieto) → profundidade (04, denso, mudança de
+ * escala) — para que os dois momentos de maior peso tipográfico (a
+ * declaração de proximidade e o pull de profundidade) nunca fiquem
+ * consecutivos. A Home segue predominantemente branca aqui; a Capa já é o
+ * campo preto da publicação. O laranja aparece apenas como marca pontual
+ * (índice, papel de pessoas), nunca como massa.
  */
 export function PeopleHistoryMovement({
   people,
   originStatement,
   originContinuation,
-  proximityNote,
+  proximityLines,
   archiveLabel,
   archiveFragments,
   depthPull,
@@ -48,26 +54,32 @@ export function PeopleHistoryMovement({
 }: PeopleHistoryMovementProps) {
   return (
     <section className="py-20 md:py-28">
-      {/* 02 — QUEM ESTÁ POR TRÁS */}
+      {/* 02 — A MM POR DENTRO (quieto, abertura; sem depender de pessoas
+          cadastradas) */}
       <div className="shell">
-        <ThreadRule index="02" label="Quem está por trás" />
+        <ThreadRule index="02" label="A MM por dentro" />
 
-        <div className="editorial-grid mt-10 items-start md:mt-14">
-          <Reveal className="col-span-4 md:col-span-4 lg:col-span-6">
+        <div className="mt-10 md:mt-14">
+          <Reveal className="max-w-2xl">
             <p className="display-md">{originStatement}</p>
             <p className="body-text mt-6 max-w-lg text-muted-foreground">{originContinuation}</p>
           </Reveal>
-
-          <Reveal
-            delay={100}
-            className="col-span-4 border-t border-rule pt-4 md:col-span-2 lg:col-span-4 lg:col-start-9 lg:mt-2"
-          >
-            <p className="body-text text-muted-foreground">{proximityNote}</p>
-          </Reveal>
         </div>
+      </div>
 
-        {/* Zona pronta para pessoas — some por completo sem cadastro
-            aprovado. Nenhum nome, cargo ou retrato é inventado aqui. */}
+      {/* PROXIMIDADE — declaração curta, não outra Capa: duas linhas,
+          sem parágrafo de apoio, sem lista. O papel de pessoas é a
+          evidência dessa declaração e mora logo abaixo dela; some por
+          completo sem cadastro aprovado — nenhum nome, cargo ou retrato
+          é inventado aqui. */}
+      <div className="shell mt-16 md:mt-20">
+        <Reveal>
+          <p className="display-lg">{proximityLines[0]}</p>
+        </Reveal>
+        <Reveal delay={90}>
+          <p className="display-lg">{proximityLines[1]}</p>
+        </Reveal>
+
         {people.length > 0 ? (
           <div className="mt-16 md:mt-20">
             <PeopleRail people={people} />

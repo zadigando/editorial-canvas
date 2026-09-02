@@ -53,12 +53,12 @@ function Home() {
         media={{ mode: "art" }}
       />
 
-      {/* 02-04 — QUEM ESTÁ POR TRÁS / ARQUIVO / PROFUNDIDADE */}
+      {/* 02-04 — A MM POR DENTRO / PROXIMIDADE / ARQUIVO / PROFUNDIDADE */}
       <PeopleHistoryMovement
         people={people}
         originStatement="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
         originContinuation="O que entregamos não é volume de disparos — é a construção de um repertório público consistente para cada cliente."
-        proximityNote="Atendimento conduzido pelos sócios, do briefing à checagem final — a estrutura enxuta é o que permite isso, não uma limitação."
+        proximityLines={["O sócio atende.", "O sócio escreve."]}
         archiveLabel="Arquivo"
         archiveFragments={[
           { label: "Origem", value: "Redação e assessoria aplicadas à indústria." },
