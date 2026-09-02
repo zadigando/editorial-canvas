@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import { Reveal } from "./Reveal";
 import { HeroMedia, type HeroMediaProps } from "./HeroMedia";
+import { motionConfig, prefersReducedMotion } from "@/config/motion";
+import { cn } from "@/lib/utils";
 
 type HeroCoverProps = {
   index?: string;
@@ -38,6 +41,32 @@ export function HeroCover({
   lede,
   media,
 }: HeroCoverProps) {
+  // Assinatura de entrada da Capa: evento único ao montar, não ligado a
+  // scroll (o Reveal acima continua cuidando do fade genérico). SSR não
+  // sabe a preferência de movimento do cliente, então o primeiro render
+  // é sempre o estado "antes" (campo preto ainda coberto, texto ainda
+  // sem corte) — sem risco de layout shift, já que clip-path/opacity
+  // não afetam layout. Um efeito no cliente resolve para o estado
+  // final: com a varredura visível quando movimento é permitido, ou
+  // direto, sem transição, sob prefers-reduced-motion.
+  const [entered, setEntered] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const reduced = prefersReducedMotion();
+    setReducedMotion(reduced);
+    if (reduced) {
+      setEntered(true);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const sweepDelayStyle = reducedMotion
+    ? undefined
+    : { transitionDelay: `${motionConfig.heroEntrance.sweepDelay}ms` };
+
   return (
     <header
       className="relative overflow-hidden bg-background"
@@ -56,31 +85,45 @@ export function HeroCover({
               entre motores de renderização): a cópia branca, sem corte,
               fica embaixo — só aparece onde estiver sobre o campo preto.
               A cópia preta real (acessível) fica em cima, cortada
-              exatamente na borda do campo branco pelo próprio
-              overflow-hidden do envoltório — garante leitura sólida dos
-              dois lados da costura, travessia deliberada, não recorte.
-              Empilhadas via CSS grid (mesma célula, não absolute+inset):
-              absolute+inset dependia de dois cálculos de caixa
-              diferentes (posicionamento absoluto vs. fluxo normal) que
-              podiam desalinhar por sub-pixel em certas larguras,
-              deixando um fantasma da cópia branca visível por baixo da
-              preta — o grid garante a mesma caixa para as duas sempre.
-              A cópia branca só existe a partir de lg (onde há travessia
-              de verdade); abaixo disso, a cópia preta sozinha já cobre
-              tudo — evita qualquer fantasma de texto sobreposto no
-              mobile, onde não há transform nenhum.
+              exatamente na borda do campo branco por clip-path (não mais
+              overflow-hidden — precisa poder ANIMAR essa borda de corte
+              na entrada, ver hero-sweep-clip abaixo) — garante leitura
+              sólida dos dois lados da costura, travessia deliberada, não
+              recorte. Empilhadas via CSS grid (mesma célula, não
+              absolute+inset): absolute+inset dependia de dois cálculos
+              de caixa diferentes (posicionamento absoluto vs. fluxo
+              normal) que podiam desalinhar por sub-pixel em certas
+              larguras, deixando um fantasma da cópia branca visível por
+              baixo da preta — o grid garante a mesma caixa para as duas
+              sempre. A cópia branca só existe a partir de lg (onde há
+              travessia de verdade); abaixo disso, a cópia preta sozinha
+              já cobre tudo — evita qualquer fantasma de texto sobreposto
+              no mobile, onde não há transform nem varredura.
 
               lg:pr-0 é proposital, não um esquecimento: qualquer padding
-              à direita aqui empurra a borda de corte do overflow-hidden
-              (que define a caixa das duas cópias, incluindo a preta)
-              para AQUÉM da costura visual real — a borda direita
-              verdadeira deste Reveal, onde o campo preto começa.
-              Sobrava uma faixa ainda sobre o fundo branco em que a
-              cópia preta já tinha sido cortada e só a branca (sem
-              corte) aparecia: branco sobre branco, "apagando" um
-              pedaço da palavra. O lede abaixo já é contido por
-              max-w-sm, bem aquém dessa borda — não perde respiro
-              nenhum com o padding removido daqui. */}
+              à direita aqui empurra a borda de corte para AQUÉM da
+              costura visual real — a borda direita verdadeira deste
+              Reveal, onde o campo preto começa. Sobrava uma faixa ainda
+              sobre o fundo branco em que a cópia preta já tinha sido
+              cortada e só a branca (sem corte) aparecia: branco sobre
+              branco, "apagando" um pedaço da palavra. O lede abaixo já é
+              contido por max-w-sm, bem aquém dessa borda — não perde
+              respiro nenhum com o padding removido daqui.
+
+              hero-sweep-clip (lg only): no estado de repouso
+              (hero-sweep-clip-in), clip-path: inset(0 0% 0 0) — idêntico
+              ao overflow-hidden de antes, corta exatamente na borda
+              direita do envoltório. No estado inicial (hero-sweep-clip),
+              inset(0 -72.414% 0 0) — um corte NEGATIVO, que estende a
+              área visível 72,414% além da própria borda do envoltório
+              (= 42/58 × 100, a razão exata entre a largura da coluna de
+              mídia e a largura desta coluna), revelando a palavra
+              INTEIRA em preto antes de qualquer cobertura preta existir.
+              A mesma duração/curva/atraso do painel de cobertura do
+              campo de mídia (ver HeroCover, o <div> irmão de <HeroMedia>)
+              garante que as duas bordas de corte avancem em sincronismo
+              exato, pixel a pixel, do início ao fim da transição — não
+              só nas pontas. */}
           <div className="grid">
             <h1
               aria-hidden
@@ -88,7 +131,13 @@ export function HeroCover({
             >
               <span className="block">{primary}</span>
             </h1>
-            <div className="col-start-1 row-start-1 overflow-hidden">
+            <div
+              className={cn(
+                "col-start-1 row-start-1 lg:hero-sweep-clip",
+                entered && "lg:hero-sweep-clip-in",
+              )}
+              style={sweepDelayStyle}
+            >
               <h1 className="display-xl lg:translate-x-[72%]">
                 <span className="block">{primary}</span>
               </h1>
@@ -106,7 +155,30 @@ export function HeroCover({
           delay={120}
           className="relative h-[300px] w-full md:h-[380px] lg:h-auto lg:w-[42%]"
         >
-          <HeroMedia {...media} bridge={bridge} secondary={secondary} />
+          <HeroMedia
+            {...media}
+            bridge={bridge}
+            secondary={secondary}
+            entranceReady={entered}
+            reducedMotion={reducedMotion}
+          />
+          {/* Painel de cobertura da varredura — some (clip-path) da
+              direita para a esquerda até a posição final, em perfeito
+              sincronismo com o corte do texto acima (mesma duração,
+              curva e atraso): garante que a fronteira "aqui já é preto"
+              e a fronteira "aqui o texto já foi cortado" caiam sempre no
+              mesmo pixel, em qualquer instante da transição — nunca uma
+              cópia branca do texto aparecendo sobre um fundo que ainda
+              não virou preto. Só a partir de lg (onde a varredura de
+              fato existe); mobile preserva sua própria composição. */}
+          <div
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-0 hidden bg-background lg:block lg:hero-sweep-cover",
+              entered && "lg:hero-sweep-cover-in",
+            )}
+            style={sweepDelayStyle}
+          />
         </Reveal>
       </div>
     </header>

@@ -295,6 +295,64 @@
 }
 
 /*
+ * Assinatura de entrada da Capa — evento único ao montar a página, não
+ * ligado a scroll (diferente do Reveal genérico acima, que continua
+ * ativo em paralelo). O campo preto "varre" da direita para a esquerda
+ * até a posição final já aprovada da costura; o clip do texto avança no
+ * MESMO instante, com a MESMA duração e curva, então a inversão
+ * preto/branco acontece exatamente no limite físico da varredura — não
+ * é um efeito de texto desenhado por cima, é uma consequência da própria
+ * varredura. Os valores abaixo espelham motionConfig.heroEntrance /
+ * durations.base (src/config/motion.ts) — sem acoplamento em tempo de
+ * execução, só disciplina de manter os mesmos números, como o resto
+ * deste arquivo já faz com o Reveal genérico.
+ *
+ * -72.414% no clip do texto vem de 42/58 × 100 — a razão exata entre a
+ * largura da coluna de mídia (42%) e a largura da coluna de texto (58%)
+ * já estabelecidas na Capa. Garante que, em qualquer instante da
+ * transição (não só no início/fim), a borda de corte do texto e a
+ * borda revelada do campo preto caem exatamente no mesmo pixel da
+ * tela — não é um valor de folga arredondado, é o cálculo exato.
+ */
+@utility hero-sweep-cover {
+  clip-path: inset(0 0% 0 0);
+  transition: clip-path 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@utility hero-sweep-cover-in {
+  clip-path: inset(0 100% 0 0);
+}
+
+@utility hero-sweep-clip {
+  clip-path: inset(0 -72.414% 0 0);
+  transition: clip-path 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@utility hero-sweep-clip-in {
+  clip-path: inset(0 0% 0 0);
+}
+
+/*
+ * Resolução secundária e restrita de "antes de" / "Agência" / marca
+ * laranja — chega como consequência do campo preto assentar na posição
+ * final, não como um segundo efeito à parte. Deslocamento bem menor que
+ * o Reveal genérico (8px, não 18px): é a chegada de um resultado, não a
+ * entrada de uma seção inteira.
+ */
+@utility hero-secondary-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@utility hero-secondary-reveal-in {
+  opacity: 1;
+  transform: none;
+}
+
+/*
  * Segunda assinatura de movimento do Fio Editorial — distinta do fade
  * genérico do Reveal. A régua horizontal "se desenha" da esquerda para a
  * direita ao entrar na viewport (ThreadRule + useInView).

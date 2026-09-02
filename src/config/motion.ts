@@ -11,6 +11,22 @@ export const motionConfig = {
   easing: "cubic-bezier(0.16, 1, 0.3, 1)",
   /** Deslocamento máximo do quadro de vídeo do hero ao rolar (px). */
   heroFrameShift: 48,
+  /**
+   * Assinatura de entrada da Capa — evento único ao montar a página,
+   * não ligado a scroll (por isso não usa heroFrameShift, reservado a
+   * um deslocamento do quadro DURANTE a rolagem, um comportamento
+   * diferente e ainda não implementado). sweepDuration/secondaryDuration
+   * espelham durations.base/fast; os delays existem só para o
+   * escalonamento (varredura → resolução secundária) via
+   * transition-delay, como o Reveal genérico já faz com sua prop
+   * `delay`.
+   */
+  heroEntrance: {
+    sweepDelay: 150,
+    sweepDuration: 600,
+    secondaryDelay: 550,
+    secondaryDuration: 300,
+  },
 } as const;
 
 export function prefersReducedMotion(): boolean {
