@@ -2,6 +2,7 @@ import type {
   CaseStudy,
   Client,
   EventEntry,
+  HomeProofModule,
   Person,
   Post,
   Release,
@@ -13,6 +14,7 @@ import type {
  * Futuro: `notionProvider` (ver seção 29 do briefing / CMS_SETUP.md).
  */
 export type CmsProvider = {
+  getHomeProofModules(): Promise<HomeProofModule[]>;
   getClients(): Promise<Client[]>;
   getClientBySlug(slug: string): Promise<Client | null>;
   getCases(): Promise<CaseStudy[]>;

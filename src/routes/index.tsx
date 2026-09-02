@@ -1,12 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { buildHomeStream, getClients, getPeople } from "@/cms";
+import {
+  buildHomeStream,
+  getClients,
+  getHomeProofModules,
+  getPeople,
+} from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
+import { AutomotiveProofSection } from "@/components/editorial/AutomotiveProofSection";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { PeopleHistoryMovement } from "@/components/editorial/PeopleHistoryMovement";
 import { EditorialStream } from "@/components/editorial/EditorialStream";
 import { PeopleSection } from "@/components/editorial/PeopleSection";
 import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
-import { SampleTag } from "@/components/editorial/SampleNotice";
 import { ContactLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
 
@@ -16,12 +21,13 @@ const description =
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [stream, clients, people] = await Promise.all([
+    const [stream, clients, proofModules, people] = await Promise.all([
       buildHomeStream(),
       getClients(),
+      getHomeProofModules(),
       getPeople(),
     ]);
-    return { stream, clients, people };
+    return { stream, clients, proofModules, people };
   },
   head: () => ({
     meta: [
@@ -37,8 +43,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { stream, clients, people } = Route.useLoaderData();
-  const automotive = clients.filter((c) => c.sector?.startsWith("Automotivo"));
+  const { stream, clients, proofModules, people } = Route.useLoaderData();
+  const proofModule = proofModules[0];
 
   return (
     <main>
@@ -74,39 +80,10 @@ function Home() {
         ]}
       />
 
-      {/* 05 — AUTOMOTIVO COMO EXPERIÊNCIA */}
-      <NarrativeSection
-        index="05"
-        label="Automotivo como experiência"
-        width="full"
-        lead="O setor que exige entender engenharia, cadeia produtiva e política industrial ao mesmo tempo."
-      >
-        {automotive.length > 0 ? (
-          <ul className="editorial-grid mt-2">
-            {automotive.map((client) => (
-              <li key={client.id} className="col-span-2 md:col-span-2 lg:col-span-3">
-                <div className="thread-hover border-t border-rule pt-4">
-                  <p className="display-md">{client.name}</p>
-                  {client.sector ? <p className="meta mt-3">{client.sector}</p> : null}
-                  <div className="mt-4">
-                    <SampleTag show={client.isSampleContent} />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="body-text max-w-xl text-muted-foreground">
-            A relação de clientes é publicada apenas após aprovação de cada
-            companhia. Enquanto isso, o repertório vive nos cases.
-          </p>
-        )}
-        <p className="mt-8">
-          <Link to="/clientes" className="meta text-foreground underline underline-offset-8">
-            Ver clientes
-          </Link>
-        </p>
-      </NarrativeSection>
+      {/* 05 — PROVA: módulo inteiro sujeito a publicação/aprovação no provider */}
+      {proofModule ? (
+        <AutomotiveProofSection module={proofModule} clients={clients} />
+      ) : null}
 
       <ThreadSpine />
 
@@ -169,7 +146,8 @@ function Home() {
         aside={<ContactLinks className="mt-0" />}
       >
         <p className="body-text text-muted-foreground">
-          {siteConfig.legalName}. Atendimento conduzido diretamente pelos sócios.
+          {siteConfig.legalName}. Atendimento conduzido diretamente pelos
+          sócios.
         </p>
       </NarrativeSection>
     </main>

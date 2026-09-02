@@ -101,6 +101,40 @@ export type Client = Feature & {
   isSampleContent?: boolean;
 };
 
+export type ProofEvidenceKind = "operation" | "event" | "publication" | "press";
+
+/**
+ * Um registro do arquivo usado como prova na Home. A mídia é opcional:
+ * enquanto fotografia/documento não estiver aprovado, a composição
+ * continua funcional sem fabricar um substituto visual.
+ */
+export type ProofEvidence = {
+  id: string;
+  kind: ProofEvidenceKind;
+  label: string;
+  title: string;
+  context?: string;
+  media?: MediaAsset;
+};
+
+/**
+ * Capítulo de prova da Home. A aprovação é atômica: o módulo só pode ser
+ * publicado depois que texto, evidências, mídias e relações citadas tiverem
+ * sido liberados em conjunto.
+ */
+export type HomeProofModule = {
+  id: string;
+  status: ContentStatus;
+  publicationApproved: boolean;
+  isSampleContent?: boolean;
+  label: string;
+  title: string;
+  introduction: string;
+  primary: ProofEvidence;
+  fragments: ProofEvidence[];
+  relationshipClientIds: string[];
+};
+
 export type CaseLayoutVariant =
   | "editorial"
   | "cinematic"

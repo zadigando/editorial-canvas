@@ -2,6 +2,7 @@ import {
   mockCases,
   mockClients,
   mockEvents,
+  mockHomeProofModules,
   mockPeople,
   mockPosts,
   mockReleases,
@@ -10,6 +11,7 @@ import type {
   CaseStudy,
   Client,
   EventEntry,
+  HomeProofModule,
   Person,
   Post,
   Release,
@@ -44,6 +46,19 @@ function byDateDesc<T extends { publishedAt?: string }>(a: T, b: T) {
 }
 
 export const localProvider: CmsProvider = {
+  async getHomeProofModules(): Promise<HomeProofModule[]> {
+    const visibleClientIds = new Set(
+      mockClients.filter(isClientVisible).map((client) => client.id),
+    );
+
+    return mockHomeProofModules
+      .filter(isVisible)
+      .filter((module) =>
+        module.relationshipClientIds.every((clientId) =>
+          visibleClientIds.has(clientId),
+        ),
+      );
+  },
   async getClients(): Promise<Client[]> {
     return mockClients
       .filter(isClientVisible)

@@ -1,6 +1,7 @@
 import type { CaseStudy, EventEntry, Person, Post, Release } from "../types";
 
 export { mockClients } from "./clients";
+export { mockHomeProofModules } from "./home-proof";
 
 /**
  * CONTEÚDO DE EXEMPLO (DESENVOLVIMENTO).

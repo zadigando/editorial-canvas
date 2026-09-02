@@ -4,6 +4,7 @@ import type { CmsProvider } from "./providers/types";
 /** Provider ativo. Trocar aqui quando o CMS real for integrado. */
 export const cms: CmsProvider = localProvider;
 
+export const getHomeProofModules = () => cms.getHomeProofModules();
 export const getClients = () => cms.getClients();
 export const getClientBySlug = (slug: string) => cms.getClientBySlug(slug);
 export const getCases = () => cms.getCases();
