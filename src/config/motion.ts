@@ -28,37 +28,31 @@ export const motionConfig = {
     secondaryDuration: 300,
   },
   /**
-   * Trilho vivo do rótulo "01 / Edição contínua" — sistema ambiente de
-   * baixíssima frequência, não um marquee. Um único segmento laranja
-   * atravessa o trilho e some na maior parte do ciclo. Os valores reais
-   * vivem como @keyframes em styles.css (mesma disciplina do resto do
-   * arquivo: CSS não importa motion.ts em tempo de execução, só mantém
-   * os mesmos números por convenção) — listados aqui para referência.
-   * startDelay conta a partir de `entered` (não do mount): dá tempo da
-   * varredura (heroEntrance) e da resolução de "Agência" terminarem
-   * antes da primeira passagem.
+   * Inversão editorial positivo/negativo — sistema ambiente de
+   * baixíssima frequência que substitui o trilho vivo (o segmento
+   * laranja autônomo não justificou, sozinho, outro sistema de
+   * movimento; o trilho em si permanece como regra estática, sem
+   * animação). Depois que a Capa fica completamente parada, um limite
+   * único varre a composição inteira da esquerda para a direita,
+   * revelando a mesma composição com o par preto/branco invertido —
+   * nunca um novo layout, só paleta. Laranja nunca inverte.
+   *
+   * Os valores reais (percentuais dos @keyframes) vivem em styles.css,
+   * mesma disciplina do resto deste arquivo — startDelay conta a partir
+   * de `entered`, como heroRail fazia. cycleDuration é o período
+   * completo de um ciclo (repouso A → revelação → repouso B → reversão
+   * → repouso A longo, até repetir); reveal/reverseDuration são os dois
+   * limites em movimento (idênticos); holdB é quanto tempo o Estado B
+   * fica firme antes de reverter. O resto do ciclo (~16.4s) é o
+   * "intervalo longo" de repouso em A pedido pela especificação — não
+   * tem constante própria porque é só o que sobra do total.
    */
-  heroRail: {
-    startDelay: 1200,
-    cycleDuration: 13000,
-    travelWindow: 3000,
-  },
-  /**
-   * Abertura sutil ligada ao scroll — o único evento acionado pelo
-   * visitante na Capa (distinto da entrada, evento único ao montar, e
-   * do trilho, ambiente e autônomo). Não é parallax: mapeia os
-   * primeiros `maxScrollPx` de rolagem do documento para um progresso
-   * 0–1, aplicado direto via transform em wrappers dedicados — sem
-   * easing próprio, sem inércia, para parar exatamente quando o scroll
-   * para. Só desktop (>=1024px) e só fora de prefers-reduced-motion.
-   * Diferente do resto deste arquivo, estas constantes SÃO importadas
-   * e usadas em tempo de execução pelo HeroCover — não há CSS aqui
-   * para hardcodear em paralelo.
-   */
-  heroScrollRelease: {
-    maxScrollPx: 300,
-    redacaoShiftPx: -10,
-    agenciaShiftPx: 9,
+  heroInversion: {
+    startDelay: 8000,
+    cycleDuration: 24000,
+    revealDuration: 800,
+    holdBDuration: 6000,
+    reverseDuration: 800,
   },
 } as const;
 

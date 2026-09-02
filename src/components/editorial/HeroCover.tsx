@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Reveal } from "./Reveal";
 import { HeroMedia, type HeroMediaProps } from "./HeroMedia";
 import { motionConfig, prefersReducedMotion } from "@/config/motion";
@@ -67,72 +67,18 @@ export function HeroCover({
     ? undefined
     : { transitionDelay: `${motionConfig.heroEntrance.sweepDelay}ms` };
 
-  // Abertura sutil ligada ao scroll ("Counter-Drift") — o único evento
-  // acionado pelo visitante na Capa, distinto da entrada (evento único
-  // ao montar) e do trilho (ambiente, autônomo). "Redação" e o grupo
-  // "antes de"/Agência" se afastam um pouco um do outro nos primeiros
-  // heroScrollRelease.maxScrollPx de rolagem do documento — só
-  // translateY, nunca horizontal (a matemática da costura nunca é
-  // tocada). Um único listener passivo + rAF aplica direto via
-  // ref/style em wrappers dedicados (ver HeroMedia para o porquê de
-  // não reutilizar os elementos que já têm suas próprias transições) —
-  // sem estado React por frame, sem easing próprio: o deslocamento
-  // segue o scroll 1:1, então parar de rolar já para o movimento, e
-  // voltar ao topo devolve a posição original exatamente.
-  const headerRef = useRef<HTMLElement | null>(null);
-  const redacaoWrapRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    // Checagem síncrona própria, não a prop `reducedMotion` (estado
-    // React): no primeiro commit, o efeito de entrada ainda não
-    // terminou de resolver `setReducedMotion`, então este efeito
-    // rodaria uma vez com o valor inicial (false) mesmo sob
-    // prefers-reduced-motion — chegando a anexar o listener e aplicar
-    // um translateY(0) inofensivo antes do cleanup no commit seguinte.
-    // Visualmente nulo (progress=0 nesse instante), mas não é o
-    // "listener nunca anexado" que a spec pede. Ler direto evita a
-    // corrida inteiramente.
-    if (prefersReducedMotion()) return;
-    if (!window.matchMedia("(min-width: 1024px)").matches) return;
-
-    const marker = headerRef.current?.querySelector<HTMLElement>(
-      '[data-hero-scroll="agencia-marker"]',
-    );
-    const text = headerRef.current?.querySelector<HTMLElement>('[data-hero-scroll="agencia-text"]');
-    const { maxScrollPx, redacaoShiftPx, agenciaShiftPx } = motionConfig.heroScrollRelease;
-
-    let ticking = false;
-
-    function apply() {
-      const progress = Math.min(Math.max(window.scrollY / maxScrollPx, 0), 1);
-      if (redacaoWrapRef.current) {
-        redacaoWrapRef.current.style.transform = `translateY(${(redacaoShiftPx * progress).toFixed(2)}px)`;
-      }
-      const agenciaY = `translateY(${(agenciaShiftPx * progress).toFixed(2)}px)`;
-      if (marker) marker.style.transform = agenciaY;
-      if (text) text.style.transform = agenciaY;
-      ticking = false;
-    }
-
-    function onScroll() {
-      // Nada mais a fazer bem além do trecho endereçável — o progresso
-      // já satura em 1 e a transformação fica congelada; evita
-      // continuar agendando rAF indefinidamente página abaixo.
-      if (window.scrollY > maxScrollPx + 100) return;
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(apply);
-      }
-    }
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    apply();
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  // Gate compartilhado da inversão editorial ambiente (ver styles.css,
+  // hero-inversion-left/-right): mesma disciplina do trilho antigo — só
+  // adiciona a classe "-active" (que liga a animação infinita) depois
+  // que a entrada resolveu E fora de prefers-reduced-motion, nunca as
+  // duas coisas em separado (evita a animação infinita "piscar" quase
+  // instantânea sob motion reduzido, já que o override global de
+  // styles.css comprime toda duration/transition para ~0, não a
+  // remove).
+  const inversionActive = entered && !reducedMotion;
 
   return (
     <header
-      ref={headerRef}
       className="relative overflow-hidden bg-background"
       aria-label={`Capítulo ${index} — ${primary} ${bridge} ${secondary}`}
     >
@@ -142,23 +88,13 @@ export function HeroCover({
             <span className="text-brand-accent">{index}</span>
             {kicker ? <span className="ml-4 text-muted-foreground">{kicker}</span> : null}
           </p>
-          {/* Trilho vivo — só a partir de lg (ver comentário em
-              styles.css). O rótulo em si não se move; só o segmento
-              laranja dentro do trilho, e raramente. */}
-          <span
-            aria-hidden
-            className="relative hidden h-px flex-1 overflow-hidden bg-rule lg:block"
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "absolute inset-0 hero-rail-segment",
-                entered && !reducedMotion && "hero-rail-segment-active",
-              )}
-            >
-              <span aria-hidden className="block h-full w-7 bg-brand" />
-            </span>
-          </span>
+          {/* Régua estática — o trilho vivo (segmento laranja
+              autônomo) foi removido: não melhorou de forma perceptível
+              a sensação de vivacidade da Capa por si só, e foi
+              substituído pela inversão editorial abaixo. A régua em si
+              (sem animação) permanece porque ajuda a composição do
+              cabeçalho — só a partir de lg, como antes. */}
+          <span aria-hidden className="hidden h-px flex-1 bg-rule lg:block" />
         </div>
       </div>
 
@@ -207,21 +143,7 @@ export function HeroCover({
               garante que as duas bordas de corte avancem em sincronismo
               exato, pixel a pixel, do início ao fim da transição — não
               só nas pontas. */}
-          {/* Envoltório dedicado à abertura ligada ao scroll — nunca o
-              Reveal em si, que já tem sua própria transição de
-              transform (900ms) para o fade de entrada; aplicar o
-              deslocamento de scroll ali herdaria aquele easing/atraso,
-              exatamente o "spring" que a especificação probe. Sem
-              classe de largura/posição própria: um único filho aqui
-              dentro de um `flex flex-col justify-center` centraliza
-              igual a dois filhos diretos, então a centralização
-              vertical do Reveal não muda em nada. Sem descendente
-              absolutamente posicionado dentro do grid, então o
-              transform aplicado aqui nunca interfere na matemática do
-              clip-path da costura (ela resolve contra a própria caixa
-              de cada cópia, definida por layout — nunca por um
-              transform de ancestral, que é só pintura). */}
-          <div ref={redacaoWrapRef}>
+          <div>
             <div className="grid">
               <h1
                 aria-hidden
@@ -243,6 +165,72 @@ export function HeroCover({
             </div>
             {lede ? (
               <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">{lede}</p>
+            ) : null}
+          </div>
+
+          {/* Cópia-fantasma do Estado B — irmã direta do Reveal, FORA do
+              envoltório com clip-path abaixo de propósito (ver
+              hero-inversion-ghost em styles.css para a razão exata:
+              clip-path corta o transbordo desta cópia se ela morar
+              dentro de um ancestral cortado; opacity, não). Mesma
+              posição/translate-x-72% do fantasma branco original do
+              Estado A, mesmo texto, cor preta (padrão, sem classe) —
+              só o gate de visibilidade muda (opacity via
+              hero-inversion-ghost, nunca clip-path).
+
+              O parágrafo de apoio invisível abaixo não é decoração: sem
+              ele, lg:justify-center centraliza este h1 sozinho dentro
+              da própria caixa, enquanto o bloco original centraliza
+              h1+lede JUNTOS (a mesma centralização vertical do Reveal
+              "empurra" o grupo inteiro, não cada filho por si) —
+              confirmado por getBoundingClientRect: sem este espaçador,
+              este h1 caía ~35px abaixo do original, mesma largura de
+              coluna, gerando um "fantasma duplo" visível na costura.
+              invisible (não hidden) preserva a altura no layout sem
+              pintar nada. */}
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0 z-20 hidden px-[var(--grid-margin)] py-10 lg:flex lg:flex-col lg:justify-center lg:py-0 lg:pr-0 lg:hero-inversion-ghost",
+              inversionActive && "lg:hero-inversion-ghost-active",
+            )}
+          >
+            <h1 aria-hidden className="display-xl lg:translate-x-[72%]">
+              <span className="block">{primary}</span>
+            </h1>
+            {lede ? (
+              <p className="invisible mt-6 max-w-sm text-sm leading-relaxed">{lede}</p>
+            ) : null}
+          </div>
+
+          {/* ESTADO B (metade esquerda) — inversão editorial ambiente.
+              Nasce completo/estático (nenhuma transição própria): a
+              única coisa que anima é hero-inversion-left, o limite de
+              revelação (ver styles.css para o porquê das duas janelas
+              de tempo e o motivo do "linear"). Só o fundo preto + a
+              cópia branca já cortada exatamente na costura (mesma caixa
+              do Estado A) — a cópia-fantasma que precisa transbordar
+              para a coluna direita mora fora daqui, ver acima. inset-0
+              dentro deste MESMO Reveal (já 58% de largura, já lg:pr-0)
+              garante que esta camada ocupe exatamente a mesma caixa que
+              o Estado A acima — repete os mesmos px/py do Reveal porque
+              inset-0 preenche a caixa de padding do Reveal, não a de
+              conteúdo; sem repetir o padding aqui, "Redação"/o lede
+              desta camada ficariam desalinhados dos originais. */}
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0 z-20 hidden bg-black px-[var(--grid-margin)] py-10 lg:flex lg:flex-col lg:justify-center lg:py-0 lg:pr-0 lg:hero-inversion-left",
+              inversionActive && "lg:hero-inversion-left-active",
+            )}
+          >
+            <div className="overflow-hidden">
+              <h1 className="display-xl text-white lg:translate-x-[72%]">
+                <span className="block">{primary}</span>
+              </h1>
+            </div>
+            {lede ? (
+              <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/65">{lede}</p>
             ) : null}
           </div>
         </Reveal>
@@ -278,6 +266,29 @@ export function HeroCover({
             )}
             style={sweepDelayStyle}
           />
+
+          {/* ESTADO B (metade direita) — espelho da camada acima:
+              fundo branco, "Agência" escura, "antes de" mantido laranja
+              mas na variante hero-secondary-reveal
+              text-brand-accent (a mesma marca, calibrada para AA sobre
+              fundo claro — text-brand é documentado como não seguro
+              para texto pequeno sobre fundo claro em styles.css; não é
+              uma "nova cor" de marca, é a variante que o próprio
+              sistema de tokens já reserva para exatamente este caso).
+              A marca vertical laranja (o "agencia-marker" em
+              HeroMedia) fica de fora das duas camadas de propósito —
+              nunca inverte, então continua única, com z-index acima
+              das duas (ver HeroMedia). */}
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0 z-20 hidden overflow-hidden bg-background px-6 py-8 md:px-10 md:py-12 lg:flex lg:flex-col lg:justify-end lg:hero-inversion-right",
+              inversionActive && "lg:hero-inversion-right-active",
+            )}
+          >
+            <p className="meta text-brand-accent">{bridge}</p>
+            <p className="display-lg mt-2 font-bold leading-[0.95] text-black">{secondary}</p>
+          </div>
         </Reveal>
       </div>
     </header>

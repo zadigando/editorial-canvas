@@ -353,62 +353,160 @@
 }
 
 /*
- * Trilho vivo de "01 / Edição contínua" — sistema ambiente de
- * baixíssima frequência, propositalmente NÃO um marquee: o rótulo em si
- * nunca se move. Um único segmento laranja atravessa um trilho de 1px
- * quase invisível e some pela maior parte de cada ciclo de 13s — a
- * ideia é notar de canto de olho ocasionalmente, nunca acompanhar como
- * uma barra de progresso. Só existe a partir de lg (ver HeroCover);
- * mobile preserva o rótulo exatamente como estava.
+ * Inversão editorial positivo/negativo — sistema ambiente que substitui
+ * o trilho vivo (o segmento laranja autônomo não justificou, sozinho,
+ * outro sistema de movimento próprio; o rótulo "01 / Edição contínua"
+ * mantém só a régua estática abaixo, sem animação). Depois que a Capa
+ * fica completamente parada, a composição inteira (Redação/lede à
+ * esquerda, Agência à direita) revela uma versão de si mesma com o par
+ * preto/branco invertido — mesma geometria, pixel a pixel, só paleta.
+ * Laranja (marca laranja, "antes de", a régua da costura) nunca
+ * inverte: fica de fora dos dois estados-camada abaixo, sempre por
+ * cima, sempre com a mesma cor.
  *
- * O "mover" (elemento que recebe a animação) ocupa 100% da largura do
- * trilho via inset-0 dentro de um pai relative — assim
- * translateX(<porcentagem>) resolve contra a largura do TRILHO, não
- * contra a largura do próprio segmento (28px/1.75rem), permitindo
- * atravessar a largura toda usando só transform (nunca left/width),
- * como pede a diretriz de motion do projeto: transform/opacity, nunca
- * propriedade de layout.
+ * MODELO: duas camadas absolutamente posicionadas, cada uma dentro do
+ * MESMO <Reveal> que já contém sua metade do Estado A (58%/42%, ver
+ * HeroCover) — nunca uma camada nova que reconstrói o layout por conta
+ * própria, então inset-0 garante alinhamento pixel a pixel com a
+ * composição por baixo sem depender de recalcular a matemática do
+ * flex. Cada camada já nasce no seu estado final e completo (Estado B
+ * inteiro, cores já resolvidas, sem transição própria); a ÚNICA coisa
+ * que anima em cada uma é a borda de revelação (clip-path), como o
+ * texto por trás do corte não muda de cor, só de visibilidade —
+ * exatamente a mesma disciplina da varredura de entrada (hero-sweep-*
+ * acima): nunca interpolar uma cor de texto diretamente (produziria
+ * cinza intermediário, o "ghosting" que a especificação proíbe).
  *
- * Estados 23%→100% do keyframe são idênticos de propósito (opacity 0,
- * mesma posição) — o "reset" de transform para o início do próximo
- * ciclo acontece exatamente no limite 100%→0%, mas como a opacidade já
- * está em 0 bem antes disso (desde 23%) e continua em 0 logo depois
- * (0%→3% do próximo ciclo), o salto de posição é sempre invisível —
- * nunca lê como "voltou ao início", como pede a spec.
+ * DUAS DURAÇÕES, UM ÚNICO LIMITE: como as duas camadas têm larguras
+ * diferentes (58% / 42%) mas precisam compartilhar um único limite de
+ * varredura viajando da esquerda para a direita através da linha
+ * INTEIRA, a revelação é dividida em duas janelas sequenciais dentro do
+ * mesmo período de 800ms: a esquerda (58% da largura da fileira) revela
+ * primeiro, terminando aos 58% da janela (464ms); só então a direita
+ * (42% restante) começa a revelar, terminando ao fim da janela (800ms)
+ * — velocidade constante mantida através da fileira inteira, por isso
+ * timing-function: linear (não a curva cubic-bezier do resto do
+ * arquivo — um easing aqui criaria uma descontinuidade de velocidade
+ * bem na costura das duas janelas, o oposto de "matematicamente
+ * limpo"). A reversão faz o espelho temporal exato: a direita (revelada
+ * por último) retrai primeiro; a esquerda (revelada primeiro) retrai
+ * por último — literalmente "tocar a mesma varredura ao contrário".
  *
- * Duração/atraso espelham motionConfig.heroRail (src/config/motion.ts)
- * — mesma disciplina do resto deste arquivo, sem acoplamento em tempo
- * de execução. O atraso de 1200ms conta a partir de `entered`: a
- * varredura (150+600=750ms) e a resolução de "Agência" (550+300=850ms)
- * já terminaram nesse ponto — a primeira passagem nunca compete com a
- * entrada aprovada.
+ * Percentuais do keyframe (sobre um ciclo de 24000ms, ver
+ * motionConfig.heroInversion): 0% início da revelação · 1.93% esquerda
+ * revelada (=464ms) · 3.33% direita revelada, fim da revelação (=800ms)
+ * · 28.33% fim do repouso em B (=6800ms) · 29.73% direita já retraída
+ * (=7136ms) · 31.67% esquerda já retraída, fim da reversão (=7600ms) ·
+ * 100% fim do ciclo, volta a 0% sem salto visível (repouso em A dos
+ * dois lados). O atraso de 8000ms conta a partir de `entered` — mesma
+ * convenção do trilho antigo.
  */
-@utility hero-rail-segment {
-  opacity: 0;
-  transform: translateX(0);
+@utility hero-inversion-left {
+  clip-path: inset(0 100% 0 0);
 }
 
-@utility hero-rail-segment-active {
-  animation: hero-rail-pass 13000ms cubic-bezier(0.16, 1, 0.3, 1) 1200ms infinite;
+@utility hero-inversion-left-active {
+  animation: hero-inversion-left 24000ms linear 8000ms infinite;
 }
 
-@keyframes hero-rail-pass {
+@keyframes hero-inversion-left {
   0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  1.93% {
+    clip-path: inset(0 0% 0 0);
+  }
+  29.73% {
+    clip-path: inset(0 0% 0 0);
+  }
+  31.67%,
+  100% {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@utility hero-inversion-right {
+  clip-path: inset(0 100% 0 0);
+}
+
+@utility hero-inversion-right-active {
+  animation: hero-inversion-right 24000ms linear 8000ms infinite;
+}
+
+@keyframes hero-inversion-right {
+  0%,
+  1.93% {
+    clip-path: inset(0 100% 0 0);
+  }
+  3.33% {
+    clip-path: inset(0 0% 0 0);
+  }
+  28.33% {
+    clip-path: inset(0 0% 0 0);
+  }
+  29.73%,
+  100% {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/*
+ * Cópia-fantasma do Estado B — a metade esquerda da inversão (acima)
+ * troca de cor SEM se mover: o corte que revela hero-inversion-left
+ * cobre só o próprio bloco preto + a cópia branca cortada nele dentro.
+ * Mas exatamente como a cópia-fantasma branca do Estado A já faz hoje
+ * (ver o h1 "hidden text-white" na composição original, sem nenhum
+ * envoltório de corte), o cruzamento da manchete continua exigindo uma
+ * SEGUNDA cópia — agora preta — livre para transbordar (translate-x-72%)
+ * para dentro da coluna direita, e só aparecer onde essa coluna já
+ * tiver virado branca.
+ *
+ * Por que não é só outra cópia dentro de hero-inversion-left: clip-path
+ * corta o SUBTREE inteiro do elemento em que está, inclusive qualquer
+ * descendente que transborde a própria caixa via transform (a
+ * referência do clip-path é calculada ANTES do transform — diferente
+ * dele, transform não reduz o que já foi cortado). Colocar a
+ * cópia-fantasma dentro do envoltório cortado por hero-inversion-left
+ * cortava exatamente a parte que precisa transbordar — confirmado via
+ * elementFromPoint durante a verificação: o fantasma branco antigo
+ * (do Estado A) continuava vencendo ali, porque o novo fantasma preto
+ * nunca chegava a pintar.
+ *
+ * Correção: esta cópia mora FORA de qualquer envoltório com clip-path
+ * (irmã direta dentro do <Reveal>, não dentro do hero-inversion-left),
+ * e usa opacity — não clip-path — como seu próprio gate. opacity não
+ * tem noção de caixa de referência: esconde o elemento inteiro,
+ * transbordo incluído, sem recortar nada. A janela [1.93%, 29.73%]
+ * espelha exatamente a janela em que hero-inversion-right tem ALGUM
+ * grau de revelação (parcial ou total) — fora dela, mantê-la em
+ * opacity:0 é indispensável, não só uma otimização: sem isso, esta
+ * cópia preta (sempre no mesmo lugar/z-index que a original) pintaria
+ * por cima do fantasma branco original do Estado A durante o repouso
+ * comum, e preto-sobre-preto (o campo real, ainda não revelado) apaga
+ * os dois — quebrando a travessia já aprovada da entrada. Com o gate,
+ * as duas cópias nunca precisam de ordem de pilha entre si: uma sempre
+ * está ausente (opacity:0) exatamente quando a outra seria a errada.
+ */
+@utility hero-inversion-ghost {
+  opacity: 0;
+}
+
+@utility hero-inversion-ghost-active {
+  animation: hero-inversion-ghost 24000ms linear 8000ms infinite;
+}
+
+@keyframes hero-inversion-ghost {
+  0%,
+  1.93% {
     opacity: 0;
-    transform: translateX(0);
   }
-  3% {
+  1.93%,
+  29.73% {
     opacity: 1;
-    transform: translateX(0);
   }
-  20% {
-    opacity: 1;
-    transform: translateX(calc(100% - 1.75rem));
-  }
-  23%,
+  29.73%,
   100% {
     opacity: 0;
-    transform: translateX(calc(100% - 1.75rem));
   }
 }
 

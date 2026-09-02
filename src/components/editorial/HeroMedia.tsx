@@ -66,22 +66,17 @@ function ArtComposition({
 
   return (
     <div className="relative flex h-full w-full flex-col justify-start overflow-hidden bg-black px-6 py-8 md:px-10 md:py-12 lg:justify-end">
-      {/* Envoltório dedicado à abertura ligada ao scroll (ver HeroCover):
-          o deslocamento da marca fica NELE, não no <span> — um <span>
-          absolutamente posicionado dentro de um pai que ganhasse
-          transform passaria a resolver left/top contra ESSE pai (regra
-          do CSS: transform cria novo bloco de contenção para
-          descendentes absolutos), somando o offset em dobro. Aqui é o
-          contrário: a posição absoluta mora no envoltório (mesma
-          referência de sempre, o campo preto), e o <span> vira um bloco
-          comum lá dentro — só ele carrega a revelação de entrada
-          (hero-secondary-reveal), intacta. data-hero-scroll é onde o
-          listener único do HeroCover encontra este nó. */}
-      <div
-        data-hero-scroll="agencia-marker"
-        aria-hidden
-        className="absolute left-6 top-8 md:left-10 md:top-12"
-      >
+      {/* Marca vertical laranja — só a partir de lg. Abaixo disso a
+          divisão do campo de mídia é HORIZONTAL (ver a régua de 2px que
+          já existe logo acima deste componente, em HeroCover), não
+          vertical: sem essa restrição, a marca renderizava em todas as
+          larguras e, sozinha, sem a barra horizontal ao lado para dar
+          contexto, lia como um cursor de texto piscando — um bug, não
+          uma escolha. z-30 (acima das duas camadas da inversão
+          editorial ambiente, ver HeroCover): laranja nunca inverte,
+          então esta marca fica sempre por cima, sempre com a mesma
+          cor/posição, em ambos os estados. */}
+      <div aria-hidden className="absolute left-6 top-8 z-30 hidden md:left-10 md:top-12 lg:block">
         <span
           aria-hidden
           className={cn(
@@ -91,12 +86,7 @@ function ArtComposition({
           style={secondaryDelayStyle}
         />
       </div>
-      {/* Mesmo motivo: o deslocamento do scroll fica num envoltório novo,
-          nunca no elemento que já tem a transição de entrada
-          (hero-secondary-reveal, transition: transform 300ms) — misturar
-          os dois faria o deslocamento de scroll herdar aquele easing,
-          exatamente o "spring"/atraso que a especificação proíbe. */}
-      <div data-hero-scroll="agencia-text">
+      <div>
         <div
           className={cn(
             "lg:hero-secondary-reveal",
