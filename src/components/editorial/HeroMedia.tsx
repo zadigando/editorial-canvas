@@ -72,11 +72,12 @@ function ArtComposition({
           vertical: sem essa restrição, a marca renderizava em todas as
           larguras e, sozinha, sem a barra horizontal ao lado para dar
           contexto, lia como um cursor de texto piscando — um bug, não
-          uma escolha. z-30 (acima das duas camadas da inversão
-          editorial ambiente, ver HeroCover): laranja nunca inverte,
-          então esta marca fica sempre por cima, sempre com a mesma
-          cor/posição, em ambos os estados. */}
-      <div aria-hidden className="absolute left-6 top-8 z-30 hidden md:left-10 md:top-12 lg:block">
+          uma escolha. A cópia registrada do Estado B repete esta marca
+          na mesma posição e cor; visualmente o laranja nunca inverte. */}
+      <div
+        aria-hidden
+        className="absolute left-6 top-8 z-30 hidden md:left-10 md:top-12 lg:block"
+      >
         <span
           aria-hidden
           className={cn(
@@ -95,7 +96,9 @@ function ArtComposition({
           style={secondaryDelayStyle}
         >
           <p className="meta text-brand">{bridge}</p>
-          <p className="display-lg mt-2 font-bold leading-[0.95] text-white">{secondary}</p>
+          <p className="display-lg mt-2 font-bold leading-[0.95] text-white">
+            {secondary}
+          </p>
         </div>
       </div>
     </div>
@@ -124,7 +127,12 @@ export function HeroMedia({
   }, [mode, reduced]);
 
   return (
-    <div className={cn("relative h-full w-full overflow-hidden bg-black", className)}>
+    <div
+      className={cn(
+        "relative h-full w-full overflow-hidden bg-black",
+        className,
+      )}
+    >
       {mode === "image" && image ? (
         <img
           src={image.src}
@@ -149,7 +157,12 @@ export function HeroMedia({
           aria-label={video.description ?? "Vídeo de abertura"}
         >
           {video.captionsSrc ? (
-            <track kind="captions" src={video.captionsSrc} srcLang="pt-BR" default />
+            <track
+              kind="captions"
+              src={video.captionsSrc}
+              srcLang="pt-BR"
+              default
+            />
           ) : null}
         </video>
       ) : null}

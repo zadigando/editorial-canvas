@@ -99,9 +99,9 @@
   /* Tipografia por função. Destaque = serifada de alto contraste (a
      mesma família da wordmark da logo); corpo e meta seguem grotescos,
      para o contraste editorial entre voz de manchete e voz de leitura. */
-  --font-family-display:
-    "Playfair Display", Georgia, "Times New Roman", serif;
-  --font-family-body: Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-family-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-family-body:
+    Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   --font-family-meta:
     ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
 
@@ -353,176 +353,67 @@
 }
 
 /*
- * Inversão editorial positivo/negativo — sistema ambiente que substitui
- * o trilho vivo (o segmento laranja autônomo não justificou, sozinho,
- * outro sistema de movimento próprio; o rótulo "01 / Edição contínua"
- * mantém só a régua estática abaixo, sem animação). Depois que a Capa
- * fica completamente parada, a composição inteira (Redação/lede à
- * esquerda, Agência à direita) revela uma versão de si mesma com o par
- * preto/branco invertido — mesma geometria, pixel a pixel, só paleta.
- * Laranja (marca laranja, "antes de", a régua da costura) nunca
- * inverte: fica de fora dos dois estados-camada abaixo, sempre por
- * cima, sempre com a mesma cor.
+ * Inversão editorial positivo/negativo — passe ambiente único.
  *
- * MODELO: duas camadas absolutamente posicionadas, cada uma dentro do
- * MESMO <Reveal> que já contém sua metade do Estado A (58%/42%, ver
- * HeroCover) — nunca uma camada nova que reconstrói o layout por conta
- * própria, então inset-0 garante alinhamento pixel a pixel com a
- * composição por baixo sem depender de recalcular a matemática do
- * flex. Cada camada já nasce no seu estado final e completo (Estado B
- * inteiro, cores já resolvidas, sem transição própria); a ÚNICA coisa
- * que anima em cada uma é a borda de revelação (clip-path), como o
- * texto por trás do corte não muda de cor, só de visibilidade —
- * exatamente a mesma disciplina da varredura de entrada (hero-sweep-*
- * acima): nunca interpolar uma cor de texto diretamente (produziria
- * cinza intermediário, o "ghosting" que a especificação proíbe).
+ * A versão anterior animava clip-path em dois painéis grandes e ainda
+ * sincronizava uma terceira cópia por opacity. Essa composição dependia
+ * da invalidação coordenada de três camadas, exatamente o caminho que
+ * apresentava frames visuais obsoletos em carga fria no build publicado.
  *
- * DUAS DURAÇÕES, UM ÚNICO LIMITE: como as duas camadas têm larguras
- * diferentes (58% / 42%) mas precisam compartilhar um único limite de
- * varredura viajando da esquerda para a direita através da linha
- * INTEIRA, a revelação é dividida em duas janelas sequenciais dentro do
- * mesmo período de 800ms: a esquerda (58% da largura da fileira) revela
- * primeiro, terminando aos 58% da janela (464ms); só então a direita
- * (42% restante) começa a revelar, terminando ao fim da janela (800ms)
- * — velocidade constante mantida através da fileira inteira, por isso
- * timing-function: linear (não a curva cubic-bezier do resto do
- * arquivo — um easing aqui criaria uma descontinuidade de velocidade
- * bem na costura das duas janelas, o oposto de "matematicamente
- * limpo"). A reversão faz o espelho temporal exato: a direita (revelada
- * por último) retrai primeiro; a esquerda (revelada primeiro) retrai
- * por último — literalmente "tocar a mesma varredura ao contrário".
+ * Aqui o Estado B inteiro tem geometria fixa. Uma janela full-size com
+ * overflow:hidden parte 100% à esquerda; seu filho full-size parte 100%
+ * à direita. As duas transforms usam a mesma timeline e se cancelam no
+ * espaço da tela, mantendo texto, fundos e costura registrados enquanto
+ * somente a borda direita da janela percorre a Capa. A reversão repete o
+ * movimento ao contrário. Não há clip-path ambiente, opacity gate,
+ * leitura de layout ou loop de repaint.
  *
- * UM ÚNICO PASSE, NÃO UM LOOP: animation-iteration-count: 1 +
- * fill-mode: forwards (não infinite) — a sequência inteira acontece
- * exatamente uma vez por montagem da Capa e nunca reinicia. Isso é
- * estrutural, não um efeito colateral "visualmente inerte": sem
- * iteration-count:1, não existe segundo evento a suprimir. forwards
- * garante que, ao terminar, a propriedade animada continue congelada no
- * valor do keyframe final (100%) — que já É o mesmo valor de repouso da
- * utility base (Estado A, oculto/opacity:0), então "terminar" e
- * "manter Estado A para sempre" são a mesma coisa aqui, sem salto.
- *
- * Percentuais do keyframe (sobre uma janela de 24000ms, ver
- * motionConfig.heroInversion — o valor em si é só o comprimento da
- * animação CSS, não um período que se repete): 0% início da revelação
- * · 1.93% esquerda revelada (=464ms) · 3.33% direita revelada, fim da
- * revelação (=800ms) · 28.33% fim do repouso em B (=6800ms) · 29.73%
- * direita já retraída (=7136ms) · 31.67% esquerda já retraída, fim da
- * reversão (=7600ms) — a sequência inteira, do ponto de vista visual,
- * termina aqui. Os 16.4s restantes até 100% não fazem nada (o valor já
- * está no repouso de Estado A e permanece idêntico) — existem só porque
- * a duração/percentuais do keyframe não foram retunados nesta passagem
- * (só o iteration-count/fill-mode mudaram), não por necessidade
- * funcional. O atraso de 8000ms conta a partir de `entered` e só se
- * aplica a este único passe (não há "próximo ciclo" para atrasar de
- * novo).
+ * 800ms de revelação + 6000ms em B + 800ms de reversão = 7600ms.
+ * O atraso de 8000ms só começa depois do transitionend da entrada.
  */
-@utility hero-inversion-left {
-  clip-path: inset(0 100% 0 0);
+@utility hero-inversion-window {
+  transform: translate3d(-100%, 0, 0);
 }
 
-@utility hero-inversion-left-active {
-  animation: hero-inversion-left 24000ms linear 8000ms 1 forwards;
+@utility hero-inversion-window-active {
+  animation: hero-inversion-window 7600ms linear 8000ms 1 forwards;
 }
 
-@keyframes hero-inversion-left {
+@utility hero-inversion-content {
+  transform: translate3d(100%, 0, 0);
+}
+
+@utility hero-inversion-content-active {
+  animation: hero-inversion-content 7600ms linear 8000ms 1 forwards;
+}
+
+@keyframes hero-inversion-window {
   0% {
-    clip-path: inset(0 100% 0 0);
+    transform: translate3d(-100%, 0, 0);
   }
-  1.93% {
-    clip-path: inset(0 0% 0 0);
+  10.526315% {
+    transform: translate3d(0, 0, 0);
   }
-  29.73% {
-    clip-path: inset(0 0% 0 0);
+  89.473684% {
+    transform: translate3d(0, 0, 0);
   }
-  31.67%,
   100% {
-    clip-path: inset(0 100% 0 0);
+    transform: translate3d(-100%, 0, 0);
   }
 }
 
-@utility hero-inversion-right {
-  clip-path: inset(0 100% 0 0);
-}
-
-@utility hero-inversion-right-active {
-  animation: hero-inversion-right 24000ms linear 8000ms 1 forwards;
-}
-
-@keyframes hero-inversion-right {
-  0%,
-  1.93% {
-    clip-path: inset(0 100% 0 0);
+@keyframes hero-inversion-content {
+  0% {
+    transform: translate3d(100%, 0, 0);
   }
-  3.33% {
-    clip-path: inset(0 0% 0 0);
+  10.526315% {
+    transform: translate3d(0, 0, 0);
   }
-  28.33% {
-    clip-path: inset(0 0% 0 0);
+  89.473684% {
+    transform: translate3d(0, 0, 0);
   }
-  29.73%,
   100% {
-    clip-path: inset(0 100% 0 0);
-  }
-}
-
-/*
- * Cópia-fantasma do Estado B — a metade esquerda da inversão (acima)
- * troca de cor SEM se mover: o corte que revela hero-inversion-left
- * cobre só o próprio bloco preto + a cópia branca cortada nele dentro.
- * Mas exatamente como a cópia-fantasma branca do Estado A já faz hoje
- * (ver o h1 "hidden text-white" na composição original, sem nenhum
- * envoltório de corte), o cruzamento da manchete continua exigindo uma
- * SEGUNDA cópia — agora preta — livre para transbordar (translate-x-72%)
- * para dentro da coluna direita, e só aparecer onde essa coluna já
- * tiver virado branca.
- *
- * Por que não é só outra cópia dentro de hero-inversion-left: clip-path
- * corta o SUBTREE inteiro do elemento em que está, inclusive qualquer
- * descendente que transborde a própria caixa via transform (a
- * referência do clip-path é calculada ANTES do transform — diferente
- * dele, transform não reduz o que já foi cortado). Colocar a
- * cópia-fantasma dentro do envoltório cortado por hero-inversion-left
- * cortava exatamente a parte que precisa transbordar — confirmado via
- * elementFromPoint durante a verificação: o fantasma branco antigo
- * (do Estado A) continuava vencendo ali, porque o novo fantasma preto
- * nunca chegava a pintar.
- *
- * Correção: esta cópia mora FORA de qualquer envoltório com clip-path
- * (irmã direta dentro do <Reveal>, não dentro do hero-inversion-left),
- * e usa opacity — não clip-path — como seu próprio gate. opacity não
- * tem noção de caixa de referência: esconde o elemento inteiro,
- * transbordo incluído, sem recortar nada. A janela [1.93%, 29.73%]
- * espelha exatamente a janela em que hero-inversion-right tem ALGUM
- * grau de revelação (parcial ou total) — fora dela, mantê-la em
- * opacity:0 é indispensável, não só uma otimização: sem isso, esta
- * cópia preta (sempre no mesmo lugar/z-index que a original) pintaria
- * por cima do fantasma branco original do Estado A durante o repouso
- * comum, e preto-sobre-preto (o campo real, ainda não revelado) apaga
- * os dois — quebrando a travessia já aprovada da entrada. Com o gate,
- * as duas cópias nunca precisam de ordem de pilha entre si: uma sempre
- * está ausente (opacity:0) exatamente quando a outra seria a errada.
- */
-@utility hero-inversion-ghost {
-  opacity: 0;
-}
-
-@utility hero-inversion-ghost-active {
-  animation: hero-inversion-ghost 24000ms linear 8000ms 1 forwards;
-}
-
-@keyframes hero-inversion-ghost {
-  0%,
-  1.93% {
-    opacity: 0;
-  }
-  1.93%,
-  29.73% {
-    opacity: 1;
-  }
-  29.73%,
-  100% {
-    opacity: 0;
+    transform: translate3d(100%, 0, 0);
   }
 }
 

@@ -36,20 +36,14 @@ export const motionConfig = {
    * Capa permanece em Estado A dali em diante — sem reinício, sem
    * temporizador periódico. Laranja nunca inverte.
    *
-   * Os valores reais (percentuais dos @keyframes, iteration-count: 1 +
-   * fill-mode: forwards em vez de infinite) vivem em styles.css, mesma
-   * disciplina do resto deste arquivo — startDelay conta a partir de
-   * `entered` e só se aplica a este único passe. sequenceDuration é só
-   * o comprimento da animação CSS (não um período que se repete);
-   * reveal/reverseDuration são os dois limites em movimento (idênticos);
-   * holdB é quanto tempo o Estado B fica firme antes de reverter. A
-   * sequência inteira, do ponto de vista visual, termina bem antes do
-   * fim de sequenceDuration (ver styles.css) — o restante é só folga
-   * não retunada nesta passagem, sem efeito funcional.
+   * Os valores reais (duas transforms sincronizadas, iteration-count: 1
+   * e fill-mode: forwards) vivem em styles.css. startDelay começa após
+   * o transitionend confirmado da entrada. sequenceDuration é exatamente
+   * revealDuration + holdBDuration + reverseDuration, sem cauda ociosa.
    */
   heroInversion: {
     startDelay: 8000,
-    sequenceDuration: 24000,
+    sequenceDuration: 7600,
     revealDuration: 800,
     holdBDuration: 6000,
     reverseDuration: 800,
