@@ -68,13 +68,15 @@ export function HeroCover({
     : { transitionDelay: `${motionConfig.heroEntrance.sweepDelay}ms` };
 
   // Gate compartilhado da inversão editorial ambiente (ver styles.css,
-  // hero-inversion-left/-right): mesma disciplina do trilho antigo — só
-  // adiciona a classe "-active" (que liga a animação infinita) depois
-  // que a entrada resolveu E fora de prefers-reduced-motion, nunca as
-  // duas coisas em separado (evita a animação infinita "piscar" quase
-  // instantânea sob motion reduzido, já que o override global de
-  // styles.css comprime toda duration/transition para ~0, não a
-  // remove).
+  // hero-inversion-left/-right/-ghost): só adiciona a classe "-active"
+  // (que liga a animação — um único passe, iteration-count: 1, nunca
+  // reinicia) depois que a entrada resolveu E fora de
+  // prefers-reduced-motion, nunca as duas coisas em separado (evita o
+  // passe único "piscar" quase instantâneo sob motion reduzido, já que
+  // o override global de styles.css comprime toda duration/transition
+  // para ~0, não a remove — sob motion reduzido a classe "-active"
+  // nunca é adicionada, então nem chega a existir animação para
+  // comprimir).
   const inversionActive = entered && !reducedMotion;
 
   return (

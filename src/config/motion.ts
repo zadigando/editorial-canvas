@@ -28,28 +28,28 @@ export const motionConfig = {
     secondaryDuration: 300,
   },
   /**
-   * Inversão editorial positivo/negativo — sistema ambiente de
-   * baixíssima frequência que substitui o trilho vivo (o segmento
-   * laranja autônomo não justificou, sozinho, outro sistema de
-   * movimento; o trilho em si permanece como regra estática, sem
-   * animação). Depois que a Capa fica completamente parada, um limite
-   * único varre a composição inteira da esquerda para a direita,
-   * revelando a mesma composição com o par preto/branco invertido —
-   * nunca um novo layout, só paleta. Laranja nunca inverte.
+   * Inversão editorial positivo/negativo — evento ambiente ÚNICO por
+   * montagem da Capa, não um loop. Depois que a Capa fica completamente
+   * parada, um limite único varre a composição inteira da esquerda para
+   * a direita, revelando a mesma composição com o par preto/branco
+   * invertido (nunca um novo layout, só paleta), segura, reverte, e a
+   * Capa permanece em Estado A dali em diante — sem reinício, sem
+   * temporizador periódico. Laranja nunca inverte.
    *
-   * Os valores reais (percentuais dos @keyframes) vivem em styles.css,
-   * mesma disciplina do resto deste arquivo — startDelay conta a partir
-   * de `entered`, como heroRail fazia. cycleDuration é o período
-   * completo de um ciclo (repouso A → revelação → repouso B → reversão
-   * → repouso A longo, até repetir); reveal/reverseDuration são os dois
-   * limites em movimento (idênticos); holdB é quanto tempo o Estado B
-   * fica firme antes de reverter. O resto do ciclo (~16.4s) é o
-   * "intervalo longo" de repouso em A pedido pela especificação — não
-   * tem constante própria porque é só o que sobra do total.
+   * Os valores reais (percentuais dos @keyframes, iteration-count: 1 +
+   * fill-mode: forwards em vez de infinite) vivem em styles.css, mesma
+   * disciplina do resto deste arquivo — startDelay conta a partir de
+   * `entered` e só se aplica a este único passe. sequenceDuration é só
+   * o comprimento da animação CSS (não um período que se repete);
+   * reveal/reverseDuration são os dois limites em movimento (idênticos);
+   * holdB é quanto tempo o Estado B fica firme antes de reverter. A
+   * sequência inteira, do ponto de vista visual, termina bem antes do
+   * fim de sequenceDuration (ver styles.css) — o restante é só folga
+   * não retunada nesta passagem, sem efeito funcional.
    */
   heroInversion: {
     startDelay: 8000,
-    cycleDuration: 24000,
+    sequenceDuration: 24000,
     revealDuration: 800,
     holdBDuration: 6000,
     reverseDuration: 800,

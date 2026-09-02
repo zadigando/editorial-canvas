@@ -392,21 +392,37 @@
  * por último) retrai primeiro; a esquerda (revelada primeiro) retrai
  * por último — literalmente "tocar a mesma varredura ao contrário".
  *
- * Percentuais do keyframe (sobre um ciclo de 24000ms, ver
- * motionConfig.heroInversion): 0% início da revelação · 1.93% esquerda
- * revelada (=464ms) · 3.33% direita revelada, fim da revelação (=800ms)
- * · 28.33% fim do repouso em B (=6800ms) · 29.73% direita já retraída
- * (=7136ms) · 31.67% esquerda já retraída, fim da reversão (=7600ms) ·
- * 100% fim do ciclo, volta a 0% sem salto visível (repouso em A dos
- * dois lados). O atraso de 8000ms conta a partir de `entered` — mesma
- * convenção do trilho antigo.
+ * UM ÚNICO PASSE, NÃO UM LOOP: animation-iteration-count: 1 +
+ * fill-mode: forwards (não infinite) — a sequência inteira acontece
+ * exatamente uma vez por montagem da Capa e nunca reinicia. Isso é
+ * estrutural, não um efeito colateral "visualmente inerte": sem
+ * iteration-count:1, não existe segundo evento a suprimir. forwards
+ * garante que, ao terminar, a propriedade animada continue congelada no
+ * valor do keyframe final (100%) — que já É o mesmo valor de repouso da
+ * utility base (Estado A, oculto/opacity:0), então "terminar" e
+ * "manter Estado A para sempre" são a mesma coisa aqui, sem salto.
+ *
+ * Percentuais do keyframe (sobre uma janela de 24000ms, ver
+ * motionConfig.heroInversion — o valor em si é só o comprimento da
+ * animação CSS, não um período que se repete): 0% início da revelação
+ * · 1.93% esquerda revelada (=464ms) · 3.33% direita revelada, fim da
+ * revelação (=800ms) · 28.33% fim do repouso em B (=6800ms) · 29.73%
+ * direita já retraída (=7136ms) · 31.67% esquerda já retraída, fim da
+ * reversão (=7600ms) — a sequência inteira, do ponto de vista visual,
+ * termina aqui. Os 16.4s restantes até 100% não fazem nada (o valor já
+ * está no repouso de Estado A e permanece idêntico) — existem só porque
+ * a duração/percentuais do keyframe não foram retunados nesta passagem
+ * (só o iteration-count/fill-mode mudaram), não por necessidade
+ * funcional. O atraso de 8000ms conta a partir de `entered` e só se
+ * aplica a este único passe (não há "próximo ciclo" para atrasar de
+ * novo).
  */
 @utility hero-inversion-left {
   clip-path: inset(0 100% 0 0);
 }
 
 @utility hero-inversion-left-active {
-  animation: hero-inversion-left 24000ms linear 8000ms infinite;
+  animation: hero-inversion-left 24000ms linear 8000ms 1 forwards;
 }
 
 @keyframes hero-inversion-left {
@@ -430,7 +446,7 @@
 }
 
 @utility hero-inversion-right-active {
-  animation: hero-inversion-right 24000ms linear 8000ms infinite;
+  animation: hero-inversion-right 24000ms linear 8000ms 1 forwards;
 }
 
 @keyframes hero-inversion-right {
@@ -492,7 +508,7 @@
 }
 
 @utility hero-inversion-ghost-active {
-  animation: hero-inversion-ghost 24000ms linear 8000ms infinite;
+  animation: hero-inversion-ghost 24000ms linear 8000ms 1 forwards;
 }
 
 @keyframes hero-inversion-ghost {
