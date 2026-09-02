@@ -72,7 +72,7 @@ export function HeroCover({
       className="relative overflow-hidden bg-background"
       aria-label={`Capítulo ${index} — ${primary} ${bridge} ${secondary}`}
     >
-      <div className="shell pt-28 md:pt-32">
+      <div className="shell pt-16 md:pt-20">
         <p className="meta">
           <span className="text-brand-accent">{index}</span>
           {kicker ? <span className="ml-4 text-muted-foreground">{kicker}</span> : null}
@@ -153,7 +153,7 @@ export function HeroCover({
 
         <Reveal
           delay={120}
-          className="relative h-[300px] w-full md:h-[380px] lg:h-auto lg:w-[42%]"
+          className="relative h-[240px] w-full md:h-[280px] lg:h-auto lg:w-[42%]"
         >
           <HeroMedia
             {...media}

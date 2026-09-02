@@ -65,7 +65,7 @@ function ArtComposition({
     : { transitionDelay: `${motionConfig.heroEntrance.secondaryDelay}ms` };
 
   return (
-    <div className="relative flex h-full w-full flex-col justify-end overflow-hidden bg-black px-6 py-8 md:px-10 md:py-12">
+    <div className="relative flex h-full w-full flex-col justify-start overflow-hidden bg-black px-6 py-8 md:px-10 md:py-12 lg:justify-end">
       <span
         aria-hidden
         className={cn(
