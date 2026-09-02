@@ -12,10 +12,8 @@ type AutomotiveProofSectionProps = {
 const fragmentPlacement = [
   "col-span-4 md:col-span-4 lg:col-span-5 lg:col-start-2",
   "col-span-3 col-start-2 md:col-span-2 md:col-start-5 md:mt-16 lg:col-span-3 lg:col-start-9 lg:mt-24",
-  "col-span-4 md:col-span-3 md:col-start-2 lg:col-span-4 lg:col-start-5 lg:mt-4",
+  "col-span-3 col-start-1 md:col-span-3 md:col-start-2 lg:col-span-4 lg:col-start-5 lg:mt-4",
 ];
-
-const fragmentHeight = ["min-h-64", "min-h-52", "min-h-72"];
 
 /**
  * Um capítulo-prova, não uma vitrine de logos. A peça principal estabelece
@@ -46,11 +44,11 @@ export function AutomotiveProofSection({
         </div>
 
         <div className="editorial-grid mt-8 items-start md:mt-12">
-          <Reveal className="col-span-4 md:col-span-4 lg:col-span-3">
+          <Reveal className="col-span-4 md:col-span-4 lg:col-span-3 lg:pt-20">
             <h2 id="automotive-proof-title" className="display-md font-bold">
               {module.title}
             </h2>
-            <p className="body-text mt-5 max-w-md text-muted-foreground">
+            <p className="body-text mt-5 max-w-md font-normal text-muted-foreground">
               {module.introduction}
             </p>
             <div className="mt-6">
@@ -62,7 +60,7 @@ export function AutomotiveProofSection({
             delay={80}
             className="col-span-4 md:col-span-6 lg:col-span-8 lg:col-start-5"
           >
-            <EvidenceFrame evidence={module.primary} primary />
+            <PrimaryEvidence evidence={module.primary} />
           </Reveal>
         </div>
 
@@ -76,14 +74,7 @@ export function AutomotiveProofSection({
                 fragmentPlacement[0]!
               }
             >
-              <EvidenceFrame
-                evidence={fragment}
-                index={index + 2}
-                className={
-                  fragmentHeight[index % fragmentHeight.length] ??
-                  fragmentHeight[0]!
-                }
-              />
+              <EvidenceFragment evidence={fragment} index={index + 2} />
             </Reveal>
           ))}
         </div>
@@ -92,7 +83,7 @@ export function AutomotiveProofSection({
           <div className="editorial-grid mt-20 items-start md:mt-28">
             <Reveal className="col-span-4 md:col-span-2 lg:col-span-3">
               <p className="meta text-brand-accent">Relações no arquivo</p>
-              <p className="body-text mt-4 max-w-xs text-muted-foreground">
+              <p className="body-text mt-4 max-w-sm font-normal text-muted-foreground">
                 Um índice de relações em validação — nomes, não marcas em uma
                 parede.
               </p>
@@ -115,7 +106,7 @@ export function AutomotiveProofSection({
                       {client.name}
                     </span>
                     {client.sector ? (
-                      <span className="col-start-2 mt-2 text-sm leading-snug text-muted-foreground md:col-start-auto md:mt-0 md:max-w-56 md:text-right">
+                      <span className="col-start-2 mt-2 text-[0.9375rem] leading-snug text-muted-foreground md:col-start-auto md:mt-0 md:max-w-64 md:text-right md:text-base">
                         {client.sector}
                       </span>
                     ) : null}
@@ -130,17 +121,7 @@ export function AutomotiveProofSection({
   );
 }
 
-function EvidenceFrame({
-  evidence,
-  primary = false,
-  index = 1,
-  className,
-}: {
-  evidence: ProofEvidence;
-  primary?: boolean;
-  index?: number;
-  className?: string;
-}) {
+function PrimaryEvidence({ evidence }: { evidence: ProofEvidence }) {
   return (
     <ThreadFrame className="overflow-hidden bg-surface">
       {evidence.media ? (
@@ -151,51 +132,25 @@ function EvidenceFrame({
             width={evidence.media.width}
             height={evidence.media.height}
             loading="lazy"
-            className={cn(
-              "w-full object-cover",
-              primary ? "aspect-[16/10]" : "aspect-[4/3]",
-            )}
+            className="aspect-[16/10] w-full object-cover"
           />
-          <EvidenceCaption
-            evidence={evidence}
-            primary={primary}
-            index={index}
-          />
+          <PrimaryCaption evidence={evidence} />
         </figure>
       ) : (
-        <div
-          className={cn(
-            "flex flex-col p-5 md:p-7",
-            primary ? "min-h-[23rem] md:min-h-[30rem] md:p-9" : "min-h-56",
-            className,
-          )}
-        >
-          <div className="flex items-start justify-between gap-6">
-            <p className="meta text-brand-accent">{evidence.label}</p>
-            <span className="meta text-foreground">
-              {String(index).padStart(2, "0")}
-            </span>
-          </div>
+        <div className="flex min-h-[23rem] flex-col p-5 md:min-h-[30rem] md:p-9">
+          <EvidenceMeta evidence={evidence} index={1} />
+          <span aria-hidden className="mt-7 block h-px w-24 bg-brand" />
 
           <div className="mt-auto pt-16">
             {evidence.context ? (
-              <p className="mb-3 text-sm font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <p className="mb-3 text-[0.9375rem] font-medium uppercase tracking-[0.1em] text-muted-foreground md:text-base">
                 {evidence.context}
               </p>
             ) : null}
-            <h3
-              className={cn(
-                "font-display font-bold leading-[0.94] tracking-[-0.035em]",
-                primary
-                  ? "text-[clamp(3rem,7vw,7.5rem)]"
-                  : "text-[clamp(2rem,4vw,4.25rem)]",
-              )}
-            >
+            <h3 className="font-display text-[clamp(3rem,7vw,7.5rem)] font-bold leading-[0.94] tracking-[-0.035em]">
               {evidence.title}
             </h3>
-            <p className="mt-6 max-w-xs border-t border-rule pt-3 text-sm leading-snug text-muted-foreground">
-              Registro visual pendente de aprovação.
-            </p>
+            <span aria-hidden className="mt-7 block h-px w-full bg-rule" />
           </div>
         </div>
       )}
@@ -203,32 +158,210 @@ function EvidenceFrame({
   );
 }
 
-function EvidenceCaption({
+function EvidenceFragment({
   evidence,
-  primary,
   index,
 }: {
   evidence: ProofEvidence;
-  primary: boolean;
+  index: number;
+}) {
+  if (evidence.kind === "press") {
+    return <TypographyEvidence evidence={evidence} index={index} />;
+  }
+
+  if (evidence.kind === "event") {
+    return <DocumentEvidence evidence={evidence} index={index} />;
+  }
+
+  if (evidence.kind === "publication") {
+    return <PublicationEvidence evidence={evidence} index={index} />;
+  }
+
+  return <FramedEvidence evidence={evidence} index={index} />;
+}
+
+function TypographyEvidence({
+  evidence,
+  index,
+}: {
+  evidence: ProofEvidence;
   index: number;
 }) {
   return (
-    <figcaption className="grid grid-cols-[auto_1fr] gap-x-4 border-t border-rule p-5 md:p-7">
-      <span className="meta text-brand-accent">
+    <article className="border-y border-foreground py-5 md:py-7">
+      <EvidenceMeta evidence={evidence} index={index} />
+      {evidence.media ? (
+        <EvidenceImage evidence={evidence} className="mt-7 aspect-[16/10]" />
+      ) : null}
+      <div className="mt-12 md:mt-16">
+        <EvidenceContext evidence={evidence} />
+        <EvidenceTitle evidence={evidence} />
+      </div>
+      <div aria-hidden className="mt-8 flex items-center gap-3">
+        <span className="h-1 w-14 bg-brand" />
+        <span className="h-px flex-1 bg-rule" />
+      </div>
+    </article>
+  );
+}
+
+function DocumentEvidence({
+  evidence,
+  index,
+}: {
+  evidence: ProofEvidence;
+  index: number;
+}) {
+  return (
+    <article className="relative border-y border-rule py-3 pl-6 pr-3 md:pl-7">
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-0 w-1 bg-foreground"
+      />
+      <span
+        aria-hidden
+        className="absolute bottom-0 left-0 h-14 w-1 bg-brand"
+      />
+      <EvidenceMeta evidence={evidence} index={index} />
+      {evidence.media ? (
+        <EvidenceImage evidence={evidence} className="mt-6 aspect-[4/5]" />
+      ) : null}
+      <div className="mb-3 mt-16 md:mt-20">
+        <EvidenceContext evidence={evidence} />
+        <EvidenceTitle evidence={evidence} compact />
+      </div>
+    </article>
+  );
+}
+
+function PublicationEvidence({
+  evidence,
+  index,
+}: {
+  evidence: ProofEvidence;
+  index: number;
+}) {
+  return (
+    <article className="border border-foreground p-2">
+      <div className="flex min-h-72 flex-col border border-rule p-5 md:min-h-80 md:p-7">
+        <EvidenceMeta evidence={evidence} index={index} />
+        {evidence.media ? (
+          <EvidenceImage
+            evidence={evidence}
+            className="mt-7 aspect-[3/4] bg-surface object-contain"
+          />
+        ) : null}
+        <div className="mt-auto pt-16">
+          <EvidenceContext evidence={evidence} />
+          <EvidenceTitle evidence={evidence} />
+          <span aria-hidden className="mt-7 block h-1 w-16 bg-brand" />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function FramedEvidence({
+  evidence,
+  index,
+}: {
+  evidence: ProofEvidence;
+  index: number;
+}) {
+  return (
+    <ThreadFrame className="flex min-h-64 flex-col p-5 md:p-7">
+      <EvidenceMeta evidence={evidence} index={index} />
+      {evidence.media ? (
+        <EvidenceImage evidence={evidence} className="mt-7 aspect-[4/3]" />
+      ) : null}
+      <div className="mt-auto pt-14">
+        <EvidenceContext evidence={evidence} />
+        <EvidenceTitle evidence={evidence} />
+      </div>
+    </ThreadFrame>
+  );
+}
+
+function EvidenceMeta({
+  evidence,
+  index,
+}: {
+  evidence: ProofEvidence;
+  index: number;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-5">
+      <p className="meta text-brand-accent">{evidence.label}</p>
+      <span className="meta text-foreground">
         {String(index).padStart(2, "0")}
       </span>
+    </div>
+  );
+}
+
+function EvidenceContext({ evidence }: { evidence: ProofEvidence }) {
+  if (!evidence.context) return null;
+
+  return (
+    <p className="mb-3 text-[0.9375rem] font-medium uppercase tracking-[0.1em] text-muted-foreground md:text-base">
+      {evidence.context}
+    </p>
+  );
+}
+
+function EvidenceTitle({
+  evidence,
+  compact = false,
+}: {
+  evidence: ProofEvidence;
+  compact?: boolean;
+}) {
+  return (
+    <h3
+      className={cn(
+        "font-display font-bold leading-[0.96] tracking-[-0.035em]",
+        compact
+          ? "text-[clamp(2rem,3.5vw,3.5rem)]"
+          : "text-[clamp(2rem,4vw,4.25rem)]",
+      )}
+    >
+      {evidence.title}
+    </h3>
+  );
+}
+
+function EvidenceImage({
+  evidence,
+  className,
+}: {
+  evidence: ProofEvidence;
+  className?: string;
+}) {
+  if (!evidence.media) return null;
+
+  return (
+    <img
+      src={evidence.media.src}
+      alt={evidence.media.alt}
+      width={evidence.media.width}
+      height={evidence.media.height}
+      loading="lazy"
+      className={cn("w-full object-cover", className)}
+    />
+  );
+}
+
+function PrimaryCaption({ evidence }: { evidence: ProofEvidence }) {
+  return (
+    <figcaption className="grid grid-cols-[auto_1fr] gap-x-4 border-t border-rule p-5 md:p-7">
+      <span className="meta text-brand-accent">01</span>
       <div>
         <p className="meta">{evidence.label}</p>
-        <h3
-          className={cn(
-            "mt-2 font-display font-bold leading-none tracking-[-0.025em]",
-            primary ? "text-3xl md:text-5xl" : "text-2xl md:text-3xl",
-          )}
-        >
+        <h3 className="mt-2 font-display text-3xl font-bold leading-none tracking-[-0.025em] md:text-5xl">
           {evidence.title}
         </h3>
         {evidence.context ? (
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-3 text-base leading-snug text-muted-foreground">
             {evidence.context}
           </p>
         ) : null}
