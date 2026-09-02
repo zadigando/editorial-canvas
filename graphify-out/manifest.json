@@ -410,8 +410,8 @@
     "semantic_hash": "8f905e713b0eba7fa8148b7995a708c9"
   },
   "src/routes/__root.tsx": {
-    "mtime": 1788300293.4455194,
-    "ast_hash": "f584eee2efb50c165263896363f8d6be",
+    "mtime": 1788302265.3021336,
+    "ast_hash": "af54cd35e2a63376694b0c7eabb0bde1",
     "semantic_hash": ""
   },
   "src/routes/blog.tsx": {
@@ -550,13 +550,18 @@
     "semantic_hash": ""
   },
   "PENDING_CONTENT.md": {
-    "mtime": 1788300344.0046427,
-    "ast_hash": "885d8c3d8bf6d4ce2c05e9a318677bd2",
+    "mtime": 1788302290.986829,
+    "ast_hash": "110a1bbe07c72833d11e7d25f1ac0c45",
     "semantic_hash": ""
   },
   "docs/HISTORICAL_BRIEF.md": {
     "mtime": 1788300362.5368662,
     "ast_hash": "74a3b7058a5f40ae165c697cae60e2a7",
+    "semantic_hash": ""
+  },
+  "public/logo-mm.png": {
+    "mtime": 1788302357.1087577,
+    "ast_hash": "c08e1dc6f310f6a31e0b9a655f602bb6",
     "semantic_hash": ""
   }
 }
