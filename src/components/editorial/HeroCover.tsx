@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Reveal } from "./Reveal";
 import { HeroMedia, type HeroMediaProps } from "./HeroMedia";
 import { motionConfig, prefersReducedMotion } from "@/config/motion";
@@ -67,8 +67,72 @@ export function HeroCover({
     ? undefined
     : { transitionDelay: `${motionConfig.heroEntrance.sweepDelay}ms` };
 
+  // Abertura sutil ligada ao scroll ("Counter-Drift") — o único evento
+  // acionado pelo visitante na Capa, distinto da entrada (evento único
+  // ao montar) e do trilho (ambiente, autônomo). "Redação" e o grupo
+  // "antes de"/Agência" se afastam um pouco um do outro nos primeiros
+  // heroScrollRelease.maxScrollPx de rolagem do documento — só
+  // translateY, nunca horizontal (a matemática da costura nunca é
+  // tocada). Um único listener passivo + rAF aplica direto via
+  // ref/style em wrappers dedicados (ver HeroMedia para o porquê de
+  // não reutilizar os elementos que já têm suas próprias transições) —
+  // sem estado React por frame, sem easing próprio: o deslocamento
+  // segue o scroll 1:1, então parar de rolar já para o movimento, e
+  // voltar ao topo devolve a posição original exatamente.
+  const headerRef = useRef<HTMLElement | null>(null);
+  const redacaoWrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    // Checagem síncrona própria, não a prop `reducedMotion` (estado
+    // React): no primeiro commit, o efeito de entrada ainda não
+    // terminou de resolver `setReducedMotion`, então este efeito
+    // rodaria uma vez com o valor inicial (false) mesmo sob
+    // prefers-reduced-motion — chegando a anexar o listener e aplicar
+    // um translateY(0) inofensivo antes do cleanup no commit seguinte.
+    // Visualmente nulo (progress=0 nesse instante), mas não é o
+    // "listener nunca anexado" que a spec pede. Ler direto evita a
+    // corrida inteiramente.
+    if (prefersReducedMotion()) return;
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+
+    const marker = headerRef.current?.querySelector<HTMLElement>(
+      '[data-hero-scroll="agencia-marker"]',
+    );
+    const text = headerRef.current?.querySelector<HTMLElement>('[data-hero-scroll="agencia-text"]');
+    const { maxScrollPx, redacaoShiftPx, agenciaShiftPx } = motionConfig.heroScrollRelease;
+
+    let ticking = false;
+
+    function apply() {
+      const progress = Math.min(Math.max(window.scrollY / maxScrollPx, 0), 1);
+      if (redacaoWrapRef.current) {
+        redacaoWrapRef.current.style.transform = `translateY(${(redacaoShiftPx * progress).toFixed(2)}px)`;
+      }
+      const agenciaY = `translateY(${(agenciaShiftPx * progress).toFixed(2)}px)`;
+      if (marker) marker.style.transform = agenciaY;
+      if (text) text.style.transform = agenciaY;
+      ticking = false;
+    }
+
+    function onScroll() {
+      // Nada mais a fazer bem além do trecho endereçável — o progresso
+      // já satura em 1 e a transformação fica congelada; evita
+      // continuar agendando rAF indefinidamente página abaixo.
+      if (window.scrollY > maxScrollPx + 100) return;
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(apply);
+      }
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    apply();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <header
+      ref={headerRef}
       className="relative overflow-hidden bg-background"
       aria-label={`Capítulo ${index} — ${primary} ${bridge} ${secondary}`}
     >
@@ -143,28 +207,44 @@ export function HeroCover({
               garante que as duas bordas de corte avancem em sincronismo
               exato, pixel a pixel, do início ao fim da transição — não
               só nas pontas. */}
-          <div className="grid">
-            <h1
-              aria-hidden
-              className="display-xl col-start-1 row-start-1 hidden text-white lg:block lg:translate-x-[72%]"
-            >
-              <span className="block">{primary}</span>
-            </h1>
-            <div
-              className={cn(
-                "col-start-1 row-start-1 lg:hero-sweep-clip",
-                entered && "lg:hero-sweep-clip-in",
-              )}
-              style={sweepDelayStyle}
-            >
-              <h1 className="display-xl lg:translate-x-[72%]">
+          {/* Envoltório dedicado à abertura ligada ao scroll — nunca o
+              Reveal em si, que já tem sua própria transição de
+              transform (900ms) para o fade de entrada; aplicar o
+              deslocamento de scroll ali herdaria aquele easing/atraso,
+              exatamente o "spring" que a especificação probe. Sem
+              classe de largura/posição própria: um único filho aqui
+              dentro de um `flex flex-col justify-center` centraliza
+              igual a dois filhos diretos, então a centralização
+              vertical do Reveal não muda em nada. Sem descendente
+              absolutamente posicionado dentro do grid, então o
+              transform aplicado aqui nunca interfere na matemática do
+              clip-path da costura (ela resolve contra a própria caixa
+              de cada cópia, definida por layout — nunca por um
+              transform de ancestral, que é só pintura). */}
+          <div ref={redacaoWrapRef}>
+            <div className="grid">
+              <h1
+                aria-hidden
+                className="display-xl col-start-1 row-start-1 hidden text-white lg:block lg:translate-x-[72%]"
+              >
                 <span className="block">{primary}</span>
               </h1>
+              <div
+                className={cn(
+                  "col-start-1 row-start-1 lg:hero-sweep-clip",
+                  entered && "lg:hero-sweep-clip-in",
+                )}
+                style={sweepDelayStyle}
+              >
+                <h1 className="display-xl lg:translate-x-[72%]">
+                  <span className="block">{primary}</span>
+                </h1>
+              </div>
             </div>
+            {lede ? (
+              <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">{lede}</p>
+            ) : null}
           </div>
-          {lede ? (
-            <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">{lede}</p>
-          ) : null}
         </Reveal>
 
         <span aria-hidden className="block h-[2px] w-full bg-brand lg:hidden" />

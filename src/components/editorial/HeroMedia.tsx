@@ -66,20 +66,47 @@ function ArtComposition({
 
   return (
     <div className="relative flex h-full w-full flex-col justify-start overflow-hidden bg-black px-6 py-8 md:px-10 md:py-12 lg:justify-end">
-      <span
-        aria-hidden
-        className={cn(
-          "absolute left-6 top-8 h-8 w-px bg-brand md:left-10 md:top-12 lg:hero-secondary-reveal",
-          entranceReady && "lg:hero-secondary-reveal-in",
-        )}
-        style={secondaryDelayStyle}
-      />
+      {/* Envoltório dedicado à abertura ligada ao scroll (ver HeroCover):
+          o deslocamento da marca fica NELE, não no <span> — um <span>
+          absolutamente posicionado dentro de um pai que ganhasse
+          transform passaria a resolver left/top contra ESSE pai (regra
+          do CSS: transform cria novo bloco de contenção para
+          descendentes absolutos), somando o offset em dobro. Aqui é o
+          contrário: a posição absoluta mora no envoltório (mesma
+          referência de sempre, o campo preto), e o <span> vira um bloco
+          comum lá dentro — só ele carrega a revelação de entrada
+          (hero-secondary-reveal), intacta. data-hero-scroll é onde o
+          listener único do HeroCover encontra este nó. */}
       <div
-        className={cn("lg:hero-secondary-reveal", entranceReady && "lg:hero-secondary-reveal-in")}
-        style={secondaryDelayStyle}
+        data-hero-scroll="agencia-marker"
+        aria-hidden
+        className="absolute left-6 top-8 md:left-10 md:top-12"
       >
-        <p className="meta text-brand">{bridge}</p>
-        <p className="display-lg mt-2 font-bold leading-[0.95] text-white">{secondary}</p>
+        <span
+          aria-hidden
+          className={cn(
+            "block h-8 w-px bg-brand lg:hero-secondary-reveal",
+            entranceReady && "lg:hero-secondary-reveal-in",
+          )}
+          style={secondaryDelayStyle}
+        />
+      </div>
+      {/* Mesmo motivo: o deslocamento do scroll fica num envoltório novo,
+          nunca no elemento que já tem a transição de entrada
+          (hero-secondary-reveal, transition: transform 300ms) — misturar
+          os dois faria o deslocamento de scroll herdar aquele easing,
+          exatamente o "spring"/atraso que a especificação proíbe. */}
+      <div data-hero-scroll="agencia-text">
+        <div
+          className={cn(
+            "lg:hero-secondary-reveal",
+            entranceReady && "lg:hero-secondary-reveal-in",
+          )}
+          style={secondaryDelayStyle}
+        >
+          <p className="meta text-brand">{bridge}</p>
+          <p className="display-lg mt-2 font-bold leading-[0.95] text-white">{secondary}</p>
+        </div>
       </div>
     </div>
   );

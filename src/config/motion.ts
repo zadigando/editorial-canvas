@@ -43,6 +43,23 @@ export const motionConfig = {
     cycleDuration: 13000,
     travelWindow: 3000,
   },
+  /**
+   * Abertura sutil ligada ao scroll — o único evento acionado pelo
+   * visitante na Capa (distinto da entrada, evento único ao montar, e
+   * do trilho, ambiente e autônomo). Não é parallax: mapeia os
+   * primeiros `maxScrollPx` de rolagem do documento para um progresso
+   * 0–1, aplicado direto via transform em wrappers dedicados — sem
+   * easing próprio, sem inércia, para parar exatamente quando o scroll
+   * para. Só desktop (>=1024px) e só fora de prefers-reduced-motion.
+   * Diferente do resto deste arquivo, estas constantes SÃO importadas
+   * e usadas em tempo de execução pelo HeroCover — não há CSS aqui
+   * para hardcodear em paralelo.
+   */
+  heroScrollRelease: {
+    maxScrollPx: 300,
+    redacaoShiftPx: -10,
+    agenciaShiftPx: 9,
+  },
 } as const;
 
 export function prefersReducedMotion(): boolean {
