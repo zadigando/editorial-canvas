@@ -27,6 +27,22 @@ export const motionConfig = {
     secondaryDelay: 550,
     secondaryDuration: 300,
   },
+  /**
+   * Trilho vivo do rótulo "01 / Edição contínua" — sistema ambiente de
+   * baixíssima frequência, não um marquee. Um único segmento laranja
+   * atravessa o trilho e some na maior parte do ciclo. Os valores reais
+   * vivem como @keyframes em styles.css (mesma disciplina do resto do
+   * arquivo: CSS não importa motion.ts em tempo de execução, só mantém
+   * os mesmos números por convenção) — listados aqui para referência.
+   * startDelay conta a partir de `entered` (não do mount): dá tempo da
+   * varredura (heroEntrance) e da resolução de "Agência" terminarem
+   * antes da primeira passagem.
+   */
+  heroRail: {
+    startDelay: 1200,
+    cycleDuration: 13000,
+    travelWindow: 3000,
+  },
 } as const;
 
 export function prefersReducedMotion(): boolean {

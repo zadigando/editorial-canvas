@@ -72,14 +72,33 @@ export function HeroCover({
       className="relative overflow-hidden bg-background"
       aria-label={`Capítulo ${index} — ${primary} ${bridge} ${secondary}`}
     >
-      <div className="shell pt-8 md:pt-8">
-        <p className="meta">
-          <span className="text-brand-accent">{index}</span>
-          {kicker ? <span className="ml-4 text-muted-foreground">{kicker}</span> : null}
-        </p>
+      <div className="shell pt-6 md:pt-6">
+        <div className="flex items-center gap-6 lg:max-w-[58%]">
+          <p className="meta shrink-0">
+            <span className="text-brand-accent">{index}</span>
+            {kicker ? <span className="ml-4 text-muted-foreground">{kicker}</span> : null}
+          </p>
+          {/* Trilho vivo — só a partir de lg (ver comentário em
+              styles.css). O rótulo em si não se move; só o segmento
+              laranja dentro do trilho, e raramente. */}
+          <span
+            aria-hidden
+            className="relative hidden h-px flex-1 overflow-hidden bg-rule lg:block"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "absolute inset-0 hero-rail-segment",
+                entered && !reducedMotion && "hero-rail-segment-active",
+              )}
+            >
+              <span aria-hidden className="block h-full w-7 bg-brand" />
+            </span>
+          </span>
+        </div>
       </div>
 
-      <div className="relative mt-8 flex flex-col md:mt-12 lg:h-[80vh] lg:min-h-[560px] lg:flex-row">
+      <div className="relative mt-6 flex flex-col md:mt-8 lg:h-[80vh] lg:min-h-[560px] lg:flex-row">
         <Reveal className="relative z-10 flex flex-col justify-center px-[var(--grid-margin)] py-10 lg:w-[58%] lg:py-0 lg:pr-0">
           {/* Duas cópias sobrepostas, não mix-blend-mode (inconsistente
               entre motores de renderização): a cópia branca, sem corte,
