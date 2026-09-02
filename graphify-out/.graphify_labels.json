@@ -99,7 +99,7 @@
   "97": "react",
   "98": "package.json",
   "99": "scripts",
-  "100": "eslint",
+  "100": "vite",
   "101": "eslint-config-prettier",
   "102": "@eslint/js",
   "103": "eslint-plugin-prettier",
