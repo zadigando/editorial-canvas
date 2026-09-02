@@ -51,7 +51,7 @@ export function HeroCover({
       </div>
 
       <div className="relative mt-8 flex flex-col md:mt-12 lg:h-[80vh] lg:min-h-[560px] lg:flex-row">
-        <Reveal className="relative z-10 flex flex-col justify-center px-[var(--grid-margin)] py-10 lg:w-[58%] lg:py-0 lg:pr-8">
+        <Reveal className="relative z-10 flex flex-col justify-center px-[var(--grid-margin)] py-10 lg:w-[58%] lg:py-0 lg:pr-0">
           {/* Duas cópias sobrepostas, não mix-blend-mode (inconsistente
               entre motores de renderização): a cópia branca, sem corte,
               fica embaixo — só aparece onde estiver sobre o campo preto.
@@ -68,7 +68,19 @@ export function HeroCover({
               A cópia branca só existe a partir de lg (onde há travessia
               de verdade); abaixo disso, a cópia preta sozinha já cobre
               tudo — evita qualquer fantasma de texto sobreposto no
-              mobile, onde não há transform nenhum. */}
+              mobile, onde não há transform nenhum.
+
+              lg:pr-0 é proposital, não um esquecimento: qualquer padding
+              à direita aqui empurra a borda de corte do overflow-hidden
+              (que define a caixa das duas cópias, incluindo a preta)
+              para AQUÉM da costura visual real — a borda direita
+              verdadeira deste Reveal, onde o campo preto começa.
+              Sobrava uma faixa ainda sobre o fundo branco em que a
+              cópia preta já tinha sido cortada e só a branca (sem
+              corte) aparecia: branco sobre branco, "apagando" um
+              pedaço da palavra. O lede abaixo já é contido por
+              max-w-sm, bem aquém dessa borda — não perde respiro
+              nenhum com o padding removido daqui. */}
           <div className="grid">
             <h1
               aria-hidden
