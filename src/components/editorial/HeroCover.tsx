@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Reveal } from "./Reveal";
 import { HeroMedia, type HeroMediaProps } from "./HeroMedia";
 import { motionConfig, prefersReducedMotion } from "@/config/motion";
@@ -67,17 +67,73 @@ export function HeroCover({
     ? undefined
     : { transitionDelay: `${motionConfig.heroEntrance.sweepDelay}ms` };
 
+  // BUG DE CARGA FRIA (corrigido aqui): a inversão editorial ambiente
+  // costumava ligar sua própria animação (8000ms de atraso interno,
+  // ver styles.css) assim que `entered` virava true — ou seja, a
+  // contagem daquele atraso começava perto do MOMENTO EM QUE O REACT
+  // MONTA, não de um evento real confirmando que a entrada já foi
+  // PINTADA na tela. CSS transition/animation contam tempo de relógio
+  // desde que a propriedade mudou, não frames renderizados: se a
+  // thread principal ficasse ocupada (hidratação, JS pesado, fontes,
+  // um dev server frio) por tempo suficiente ANTES do navegador
+  // conseguir pintar algo, o primeiro paint de verdade podia cair já
+  // no meio (ou depois) do próprio atraso de 8s — mostrando a Capa já
+  // parcialmente ou totalmente invertida como primeiro quadro visível,
+  // sem nunca ter mostrado o Estado A resolvido antes. Confirmado
+  // determinística e repetidamente: bloquear a thread principal por
+  // ≥8500ms logo depois da classe "-active" ligar já resulta em
+  // clip-path/opacity fora do repouso na primeira leitura possível —
+  // exatamente o "salto para preto/estado errado" relatado, e por que
+  // interação parecia importar (qualquer coisa que force um paint mais
+  // cedo passava a esconder o problema por acidente, não por conserto).
+  //
+  // Correção: a inversão só pode começar a contar seu próprio atraso
+  // DEPOIS que a varredura de entrada de verdade terminou de rodar — um
+  // evento real (transitionend na propriedade clip-path do envoltório
+  // cortado, ver sweepClipRef abaixo), nunca tempo decorrido desde a
+  // montagem. Como hero-sweep-clip já é uma CSS transition (não
+  // @keyframes), transitionend é o sincronizador confiável que a
+  // própria entrada já expõe — sem inventar um novo temporizador.
+  // Mais um requestAnimationFrame depois do evento garante pelo menos
+  // um paint estável do Estado A resolvido antes de sequer considerar
+  // ligar a classe "-active". Sob prefers-reduced-motion a transição
+  // em si roda em 0.001ms (override global) mas a inversão nunca ativa
+  // de qualquer forma (guarda reducedMotion abaixo) — não depende deste
+  // mecanismo para nada.
+  const sweepClipRef = useRef<HTMLDivElement | null>(null);
+  const [entranceSettled, setEntranceSettled] = useState(false);
+
+  useEffect(() => {
+    if (!entered || reducedMotion) return;
+    const node = sweepClipRef.current;
+    if (!node) return;
+
+    let settleFrame = 0;
+
+    function handleTransitionEnd(event: TransitionEvent) {
+      if (event.target !== node || event.propertyName !== "clip-path") return;
+      settleFrame = requestAnimationFrame(() => setEntranceSettled(true));
+    }
+
+    node.addEventListener("transitionend", handleTransitionEnd);
+    return () => {
+      node.removeEventListener("transitionend", handleTransitionEnd);
+      cancelAnimationFrame(settleFrame);
+    };
+  }, [entered, reducedMotion]);
+
   // Gate compartilhado da inversão editorial ambiente (ver styles.css,
   // hero-inversion-left/-right/-ghost): só adiciona a classe "-active"
   // (que liga a animação — um único passe, iteration-count: 1, nunca
-  // reinicia) depois que a entrada resolveu E fora de
+  // reinicia) depois que a VARREDURA DE ENTRADA REALMENTE terminou de
+  // pintar (entranceSettled, não `entered`) E fora de
   // prefers-reduced-motion, nunca as duas coisas em separado (evita o
   // passe único "piscar" quase instantâneo sob motion reduzido, já que
   // o override global de styles.css comprime toda duration/transition
   // para ~0, não a remove — sob motion reduzido a classe "-active"
   // nunca é adicionada, então nem chega a existir animação para
   // comprimir).
-  const inversionActive = entered && !reducedMotion;
+  const inversionActive = entranceSettled && !reducedMotion;
 
   return (
     <header
@@ -154,6 +210,7 @@ export function HeroCover({
                 <span className="block">{primary}</span>
               </h1>
               <div
+                ref={sweepClipRef}
                 className={cn(
                   "col-start-1 row-start-1 lg:hero-sweep-clip",
                   entered && "lg:hero-sweep-clip-in",
