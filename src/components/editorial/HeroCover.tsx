@@ -72,7 +72,7 @@ export function HeroCover({
       className="relative overflow-hidden bg-background"
       aria-label={`Capítulo ${index} — ${primary} ${bridge} ${secondary}`}
     >
-      <div className="shell pt-16 md:pt-20">
+      <div className="shell pt-8 md:pt-8">
         <p className="meta">
           <span className="text-brand-accent">{index}</span>
           {kicker ? <span className="ml-4 text-muted-foreground">{kicker}</span> : null}
