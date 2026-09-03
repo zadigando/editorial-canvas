@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["tests/**/*.ts", "src/content/**/*.ts"],
+  "include": ["tests/**/*.ts", "src/content/**/*.ts", "tools/wordpress-probe/**/*.ts"],
   "compilerOptions": {
     "types": ["node", "vite/client"]
   }

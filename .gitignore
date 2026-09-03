@@ -20,6 +20,9 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Read-only migration probe: untrusted raw staging and generated reports
+.content-probe/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

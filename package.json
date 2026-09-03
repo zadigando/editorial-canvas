@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit && tsc --project tsconfig.tests.json"
+    "typecheck": "tsc --noEmit && tsc --project tsconfig.tests.json",
+    "content:probe": "node --experimental-strip-types tools/wordpress-probe/cli.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -87,6 +88,7 @@
     "lightningcss": "^1.33.0",
     "nitro": "3.0.260603-beta",
     "prettier": "^3.7.3",
+    "parse5": "8.0.1",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "8.1.5"

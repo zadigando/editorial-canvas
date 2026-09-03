@@ -242,3 +242,9 @@ and unchanged.
 Deferred: active adapters/consumers, persistent revisions, importer, rich bodies,
 asset/evidence entities, authorship policy, CMS, routes, public dependency selection
 and redirect infrastructure. No environment flags belong to archive entities.
+
+## Slice 03 — isolated legacy probe
+
+See [WORDPRESS_PROBE.md](WORDPRESS_PROBE.md) for the bounded GET-only sample,
+raw-staging boundary, diagnostics and metadata-only candidate validation.
+The active CMS and all Slice 01/02 domain contracts remain unchanged.
