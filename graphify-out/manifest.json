@@ -75,14 +75,14 @@
     "semantic_hash": "016cf2e6646060c6213d43b57f399cbb"
   },
   "src/components/editorial/HeroCover.tsx": {
-    "mtime": 1788222817.784439,
-    "ast_hash": "b5d090ff174829290670d010b096f5cb",
-    "semantic_hash": "b5d090ff174829290670d010b096f5cb"
+    "mtime": 1788361595.9605103,
+    "ast_hash": "53951ab1adfa83e64c8616f41725e6c4",
+    "semantic_hash": ""
   },
   "src/components/editorial/HeroMedia.tsx": {
-    "mtime": 1788222817.7847824,
-    "ast_hash": "4248bc41fe7f96da3607371f1078144d",
-    "semantic_hash": "4248bc41fe7f96da3607371f1078144d"
+    "mtime": 1788354125.1225653,
+    "ast_hash": "cff93ea36b1e565b23f69983fb380e34",
+    "semantic_hash": ""
   },
   "src/components/editorial/NarrativeSection.tsx": {
     "mtime": 1788222817.785109,
@@ -360,9 +360,9 @@
     "semantic_hash": "93069ab9b3a4189da33b646324095fd1"
   },
   "src/config/motion.ts": {
-    "mtime": 1788218679.2966664,
-    "ast_hash": "4d2d0ba502609b320372b7f7b3c5c188",
-    "semantic_hash": "4d2d0ba502609b320372b7f7b3c5c188"
+    "mtime": 1788354029.5987737,
+    "ast_hash": "d6d04363ad49f99d4e60822bc9901ef6",
+    "semantic_hash": ""
   },
   "src/config/site.ts": {
     "mtime": 1788218679.2968333,
@@ -435,9 +435,9 @@
     "semantic_hash": "4215e7ab26c871c4eb928111712d0083"
   },
   "src/routes/index.tsx": {
-    "mtime": 1788222817.789785,
-    "ast_hash": "a6d8bbda641478156ab134acf49b8e8d",
-    "semantic_hash": "a6d8bbda641478156ab134acf49b8e8d"
+    "mtime": 1788361487.0793598,
+    "ast_hash": "534307ff45d9f21bee901a34b558c597",
+    "semantic_hash": ""
   },
   "src/routes/releases.tsx": {
     "mtime": 1788222817.7901447,
@@ -562,6 +562,11 @@
   "public/logo-mm.png": {
     "mtime": 1788302357.1087577,
     "ast_hash": "c08e1dc6f310f6a31e0b9a655f602bb6",
+    "semantic_hash": ""
+  },
+  "src/components/editorial/PeopleHistoryMovement.tsx": {
+    "mtime": 1788346709.4197147,
+    "ast_hash": "222d12021f77d6822e9f16656cb949df",
     "semantic_hash": ""
   }
 }

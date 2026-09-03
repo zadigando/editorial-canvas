@@ -1,5 +1,5 @@
 {
-  "0": "routeTree.gen.ts",
+  "0": "cms/index.ts",
   "1": "devDependencies",
   "2": "Part B - Semantic Extraction (Parallel Subagents)",
   "3": "sidebar.tsx",
@@ -9,7 +9,7 @@
   "7": "utils.ts",
   "8": "/graphify Full Pipeline",
   "9": "components.json",
-  "10": "Reveal.tsx",
+  "10": "routeTree.gen.ts",
   "11": "server.ts",
   "12": "badge.tsx",
   "13": "command.tsx",
@@ -40,7 +40,6 @@
   "38": "Rotas Planejadas (Seção 51)",
   "39": "accordion.tsx",
   "40": "avatar.tsx",
-  "41": "tabs.tsx",
   "42": "Content Data Models (Cliente/Case/Release/Evento/Post)",
   "43": "semantically_similar_to Edge Type",
   "44": "sonner.tsx",

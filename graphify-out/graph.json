@@ -36,15 +36,48 @@
   },
   "nodes": [
     {
+      "label": "HeroCover.tsx",
+      "file_type": "code",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "src_components_editorial_herocover",
+      "community": 4,
+      "community_name": "cms/types.ts",
+      "norm_label": "herocover.tsx"
+    },
+    {
+      "label": "HeroCoverProps",
+      "file_type": "code",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L7",
+      "_origin": "ast",
+      "id": "src_components_editorial_herocover_herocoverprops",
+      "community": 4,
+      "community_name": "cms/types.ts",
+      "norm_label": "herocoverprops"
+    },
+    {
+      "label": "HeroCover()",
+      "file_type": "code",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L35",
+      "_origin": "ast",
+      "id": "src_components_editorial_herocover_herocover",
+      "community": 4,
+      "community_name": "cms/types.ts",
+      "norm_label": "herocover()"
+    },
+    {
       "label": "PENDING_CONTENT.md",
       "file_type": "document",
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "pending_content",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "pending_content.md"
+      "norm_label": "pending_content.md",
+      "id": "pending_content"
     },
     {
       "label": "PENDING_CONTENT.md \u2014 MM Editorial",
@@ -52,10 +85,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "pending_content_pending_content_md_mm_editorial",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "pending_content.md \u2014 mm editorial"
+      "norm_label": "pending_content.md \u2014 mm editorial",
+      "id": "pending_content_pending_content_md_mm_editorial"
     },
     {
       "label": "1. Brand & visual identity",
@@ -63,10 +96,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L12",
       "_origin": "ast",
-      "id": "pending_content_1_brand_visual_identity",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "1. brand & visual identity"
+      "norm_label": "1. brand & visual identity",
+      "id": "pending_content_1_brand_visual_identity"
     },
     {
       "label": "2. Site metadata & business information",
@@ -74,10 +107,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L22",
       "_origin": "ast",
-      "id": "pending_content_2_site_metadata_business_information",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "2. site metadata & business information"
+      "norm_label": "2. site metadata & business information",
+      "id": "pending_content_2_site_metadata_business_information"
     },
     {
       "label": "3. Team (\"Pessoas\")",
@@ -85,10 +118,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L33",
       "_origin": "ast",
-      "id": "pending_content_3_team_pessoas",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "3. team (\"pessoas\")"
+      "norm_label": "3. team (\"pessoas\")",
+      "id": "pending_content_3_team_pessoas"
     },
     {
       "label": "4. Clients (\"Clientes\")",
@@ -96,10 +129,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L39",
       "_origin": "ast",
-      "id": "pending_content_4_clients_clientes",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "4. clients (\"clientes\")"
+      "norm_label": "4. clients (\"clientes\")",
+      "id": "pending_content_4_clients_clientes"
     },
     {
       "label": "5. Cases",
@@ -107,10 +140,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L49",
       "_origin": "ast",
-      "id": "pending_content_5_cases",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "5. cases"
+      "norm_label": "5. cases",
+      "id": "pending_content_5_cases"
     },
     {
       "label": "6. Releases",
@@ -118,10 +151,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L58",
       "_origin": "ast",
-      "id": "pending_content_6_releases",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "6. releases"
+      "norm_label": "6. releases",
+      "id": "pending_content_6_releases"
     },
     {
       "label": "7. Events",
@@ -129,10 +162,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L64",
       "_origin": "ast",
-      "id": "pending_content_7_events",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "7. events"
+      "norm_label": "7. events",
+      "id": "pending_content_7_events"
     },
     {
       "label": "8. Blog / editorial articles",
@@ -140,10 +173,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L70",
       "_origin": "ast",
-      "id": "pending_content_8_blog_editorial_articles",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "8. blog / editorial articles"
+      "norm_label": "8. blog / editorial articles",
+      "id": "pending_content_8_blog_editorial_articles"
     },
     {
       "label": "9. Hero media (institutional video)",
@@ -151,10 +184,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L76",
       "_origin": "ast",
-      "id": "pending_content_9_hero_media_institutional_video",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "9. hero media (institutional video)"
+      "norm_label": "9. hero media (institutional video)",
+      "id": "pending_content_9_hero_media_institutional_video"
     },
     {
       "label": "10. Homepage narrative copy",
@@ -162,10 +195,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L82",
       "_origin": "ast",
-      "id": "pending_content_10_homepage_narrative_copy",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "10. homepage narrative copy"
+      "norm_label": "10. homepage narrative copy",
+      "id": "pending_content_10_homepage_narrative_copy"
     },
     {
       "label": "11. Platform note (not a content item)",
@@ -173,10 +206,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L88",
       "_origin": "ast",
-      "id": "pending_content_11_platform_note_not_a_content_item",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "11. platform note (not a content item)"
+      "norm_label": "11. platform note (not a content item)",
+      "id": "pending_content_11_platform_note_not_a_content_item"
     },
     {
       "label": "Summary",
@@ -184,10 +217,10 @@
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L94",
       "_origin": "ast",
-      "id": "pending_content_summary",
       "community": 19,
       "community_name": "PENDING_CONTENT.md \u2014 MM Editorial",
-      "norm_label": "summary"
+      "norm_label": "summary",
+      "id": "pending_content_summary"
     },
     {
       "label": "HISTORICAL_BRIEF.md",
@@ -195,10 +228,10 @@
       "source_file": "docs/HISTORICAL_BRIEF.md",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "docs_historical_brief",
       "community": 18,
       "community_name": "DESIGN.md \u2014 MM Editorial",
-      "norm_label": "historical_brief.md"
+      "norm_label": "historical_brief.md",
+      "id": "docs_historical_brief"
     },
     {
       "label": "Historical Brief",
@@ -206,10 +239,10 @@
       "source_file": "docs/HISTORICAL_BRIEF.md",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "docs_historical_brief_historical_brief",
       "community": 18,
       "community_name": "DESIGN.md \u2014 MM Editorial",
-      "norm_label": "historical brief"
+      "norm_label": "historical brief",
+      "id": "docs_historical_brief_historical_brief"
     },
     {
       "label": "package.json",
@@ -217,10 +250,10 @@
       "source_file": "package.json",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "package",
       "community": 98,
       "community_name": "package.json",
-      "norm_label": "package.json"
+      "norm_label": "package.json",
+      "id": "package"
     },
     {
       "label": "name",
@@ -228,10 +261,10 @@
       "source_file": "package.json",
       "source_location": "L2",
       "_origin": "ast",
-      "id": "package_name",
       "community": 98,
       "community_name": "package.json",
-      "norm_label": "name"
+      "norm_label": "name",
+      "id": "package_name"
     },
     {
       "label": "private",
@@ -239,10 +272,10 @@
       "source_file": "package.json",
       "source_location": "L3",
       "_origin": "ast",
-      "id": "package_private",
       "community": 98,
       "community_name": "package.json",
-      "norm_label": "private"
+      "norm_label": "private",
+      "id": "package_private"
     },
     {
       "label": "sideEffects",
@@ -250,10 +283,10 @@
       "source_file": "package.json",
       "source_location": "L4",
       "_origin": "ast",
-      "id": "package_sideeffects",
       "community": 98,
       "community_name": "package.json",
-      "norm_label": "sideeffects"
+      "norm_label": "sideeffects",
+      "id": "package_sideeffects"
     },
     {
       "label": "type",
@@ -261,10 +294,10 @@
       "source_file": "package.json",
       "source_location": "L5",
       "_origin": "ast",
-      "id": "package_type",
       "community": 98,
       "community_name": "package.json",
-      "norm_label": "type"
+      "norm_label": "type",
+      "id": "package_type"
     },
     {
       "label": "scripts",
@@ -272,10 +305,10 @@
       "source_file": "package.json",
       "source_location": "L6",
       "_origin": "ast",
-      "id": "package_scripts",
       "community": 99,
       "community_name": "scripts",
-      "norm_label": "scripts"
+      "norm_label": "scripts",
+      "id": "package_scripts"
     },
     {
       "label": "dev",
@@ -283,10 +316,10 @@
       "source_file": "package.json",
       "source_location": "L7",
       "_origin": "ast",
-      "id": "package_scripts_dev",
       "community": 99,
       "community_name": "scripts",
-      "norm_label": "dev"
+      "norm_label": "dev",
+      "id": "package_scripts_dev"
     },
     {
       "label": "build",
@@ -294,10 +327,10 @@
       "source_file": "package.json",
       "source_location": "L8",
       "_origin": "ast",
-      "id": "package_scripts_build",
       "community": 99,
       "community_name": "scripts",
-      "norm_label": "build"
+      "norm_label": "build",
+      "id": "package_scripts_build"
     },
     {
       "label": "build:dev",
@@ -305,10 +338,10 @@
       "source_file": "package.json",
       "source_location": "L9",
       "_origin": "ast",
-      "id": "package_scripts_build_dev",
       "community": 99,
       "community_name": "scripts",
-      "norm_label": "build:dev"
+      "norm_label": "build:dev",
+      "id": "package_scripts_build_dev"
     },
     {
       "label": "preview",
@@ -316,10 +349,10 @@
       "source_file": "package.json",
       "source_location": "L10",
       "_origin": "ast",
-      "id": "package_scripts_preview",
       "community": 99,
       "community_name": "scripts",
-      "norm_label": "preview"
+      "norm_label": "preview",
+      "id": "package_scripts_preview"
     },
     {
       "label": "lint",
@@ -327,10 +360,10 @@
       "source_file": "package.json",
       "source_location": "L11",
       "_origin": "ast",
-      "id": "package_scripts_lint",
       "community": 99,
       "community_name": "scripts",
-      "norm_label": "lint"
+      "norm_label": "lint",
+      "id": "package_scripts_lint"
     },
     {
       "label": "format",
@@ -338,10 +371,10 @@
       "source_file": "package.json",
       "source_location": "L12",
       "_origin": "ast",
-      "id": "package_scripts_format",
       "community": 99,
       "community_name": "scripts",
-      "norm_label": "format"
+      "norm_label": "format",
+      "id": "package_scripts_format"
     },
     {
       "label": "overrides",
@@ -349,10 +382,10 @@
       "source_file": "package.json",
       "source_location": "L14",
       "_origin": "ast",
-      "id": "package_overrides",
       "community": 98,
       "community_name": "package.json",
-      "norm_label": "overrides"
+      "norm_label": "overrides",
+      "id": "package_overrides"
     },
     {
       "label": "rolldown",
@@ -360,10 +393,10 @@
       "source_file": "package.json",
       "source_location": "L15",
       "_origin": "ast",
-      "id": "package_overrides_rolldown",
       "community": 98,
       "community_name": "package.json",
-      "norm_label": "rolldown"
+      "norm_label": "rolldown",
+      "id": "package_overrides_rolldown"
     },
     {
       "label": "dependencies",
@@ -371,10 +404,10 @@
       "source_file": "package.json",
       "source_location": "L17",
       "_origin": "ast",
-      "id": "package_dependencies",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "dependencies"
+      "norm_label": "dependencies",
+      "id": "package_dependencies"
     },
     {
       "label": "@fontsource/playfair-display",
@@ -382,10 +415,10 @@
       "source_file": "package.json",
       "source_location": "L18",
       "_origin": "ast",
-      "id": "package_dependencies_fontsource_playfair_display",
       "community": 51,
       "community_name": "@fontsource/playfair-display",
-      "norm_label": "@fontsource/playfair-display"
+      "norm_label": "@fontsource/playfair-display",
+      "id": "package_dependencies_fontsource_playfair_display"
     },
     {
       "label": "@fontsource/playfair-display",
@@ -393,10 +426,10 @@
       "source_file": "package.json",
       "source_location": "L18",
       "_origin": "ast",
-      "id": "fontsource_playfair_display",
       "community": 51,
       "community_name": "@fontsource/playfair-display",
-      "norm_label": "@fontsource/playfair-display"
+      "norm_label": "@fontsource/playfair-display",
+      "id": "fontsource_playfair_display"
     },
     {
       "label": "@hookform/resolvers",
@@ -404,10 +437,10 @@
       "source_file": "package.json",
       "source_location": "L19",
       "_origin": "ast",
-      "id": "package_dependencies_hookform_resolvers",
       "community": 52,
       "community_name": "@hookform/resolvers",
-      "norm_label": "@hookform/resolvers"
+      "norm_label": "@hookform/resolvers",
+      "id": "package_dependencies_hookform_resolvers"
     },
     {
       "label": "@hookform/resolvers",
@@ -415,10 +448,10 @@
       "source_file": "package.json",
       "source_location": "L19",
       "_origin": "ast",
-      "id": "hookform_resolvers",
       "community": 52,
       "community_name": "@hookform/resolvers",
-      "norm_label": "@hookform/resolvers"
+      "norm_label": "@hookform/resolvers",
+      "id": "hookform_resolvers"
     },
     {
       "label": "@radix-ui/react-accordion",
@@ -426,10 +459,10 @@
       "source_file": "package.json",
       "source_location": "L20",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_accordion",
       "community": 54,
       "community_name": "@radix-ui/react-accordion",
-      "norm_label": "@radix-ui/react-accordion"
+      "norm_label": "@radix-ui/react-accordion",
+      "id": "package_dependencies_radix_ui_react_accordion"
     },
     {
       "label": "@radix-ui/react-accordion",
@@ -437,10 +470,10 @@
       "source_file": "package.json",
       "source_location": "L20",
       "_origin": "ast",
-      "id": "radix_ui_react_accordion",
       "community": 54,
       "community_name": "@radix-ui/react-accordion",
-      "norm_label": "@radix-ui/react-accordion"
+      "norm_label": "@radix-ui/react-accordion",
+      "id": "radix_ui_react_accordion"
     },
     {
       "label": "@radix-ui/react-alert-dialog",
@@ -448,10 +481,10 @@
       "source_file": "package.json",
       "source_location": "L21",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_alert_dialog",
       "community": 55,
       "community_name": "@radix-ui/react-alert-dialog",
-      "norm_label": "@radix-ui/react-alert-dialog"
+      "norm_label": "@radix-ui/react-alert-dialog",
+      "id": "package_dependencies_radix_ui_react_alert_dialog"
     },
     {
       "label": "@radix-ui/react-alert-dialog",
@@ -459,10 +492,10 @@
       "source_file": "package.json",
       "source_location": "L21",
       "_origin": "ast",
-      "id": "radix_ui_react_alert_dialog",
       "community": 55,
       "community_name": "@radix-ui/react-alert-dialog",
-      "norm_label": "@radix-ui/react-alert-dialog"
+      "norm_label": "@radix-ui/react-alert-dialog",
+      "id": "radix_ui_react_alert_dialog"
     },
     {
       "label": "@radix-ui/react-aspect-ratio",
@@ -470,10 +503,10 @@
       "source_file": "package.json",
       "source_location": "L22",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_aspect_ratio",
       "community": 56,
       "community_name": "@radix-ui/react-aspect-ratio",
-      "norm_label": "@radix-ui/react-aspect-ratio"
+      "norm_label": "@radix-ui/react-aspect-ratio",
+      "id": "package_dependencies_radix_ui_react_aspect_ratio"
     },
     {
       "label": "@radix-ui/react-aspect-ratio",
@@ -481,10 +514,10 @@
       "source_file": "package.json",
       "source_location": "L22",
       "_origin": "ast",
-      "id": "radix_ui_react_aspect_ratio",
       "community": 56,
       "community_name": "@radix-ui/react-aspect-ratio",
-      "norm_label": "@radix-ui/react-aspect-ratio"
+      "norm_label": "@radix-ui/react-aspect-ratio",
+      "id": "radix_ui_react_aspect_ratio"
     },
     {
       "label": "@radix-ui/react-avatar",
@@ -492,10 +525,10 @@
       "source_file": "package.json",
       "source_location": "L23",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_avatar",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "@radix-ui/react-avatar"
+      "norm_label": "@radix-ui/react-avatar",
+      "id": "package_dependencies_radix_ui_react_avatar"
     },
     {
       "label": "@radix-ui/react-avatar",
@@ -503,10 +536,10 @@
       "source_file": "package.json",
       "source_location": "L23",
       "_origin": "ast",
-      "id": "radix_ui_react_avatar",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "@radix-ui/react-avatar"
+      "norm_label": "@radix-ui/react-avatar",
+      "id": "radix_ui_react_avatar"
     },
     {
       "label": "@radix-ui/react-checkbox",
@@ -514,10 +547,10 @@
       "source_file": "package.json",
       "source_location": "L24",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_checkbox",
       "community": 57,
       "community_name": "@radix-ui/react-checkbox",
-      "norm_label": "@radix-ui/react-checkbox"
+      "norm_label": "@radix-ui/react-checkbox",
+      "id": "package_dependencies_radix_ui_react_checkbox"
     },
     {
       "label": "@radix-ui/react-checkbox",
@@ -525,10 +558,10 @@
       "source_file": "package.json",
       "source_location": "L24",
       "_origin": "ast",
-      "id": "radix_ui_react_checkbox",
       "community": 57,
       "community_name": "@radix-ui/react-checkbox",
-      "norm_label": "@radix-ui/react-checkbox"
+      "norm_label": "@radix-ui/react-checkbox",
+      "id": "radix_ui_react_checkbox"
     },
     {
       "label": "@radix-ui/react-collapsible",
@@ -536,10 +569,10 @@
       "source_file": "package.json",
       "source_location": "L25",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_collapsible",
       "community": 58,
       "community_name": "@radix-ui/react-collapsible",
-      "norm_label": "@radix-ui/react-collapsible"
+      "norm_label": "@radix-ui/react-collapsible",
+      "id": "package_dependencies_radix_ui_react_collapsible"
     },
     {
       "label": "@radix-ui/react-collapsible",
@@ -547,10 +580,10 @@
       "source_file": "package.json",
       "source_location": "L25",
       "_origin": "ast",
-      "id": "radix_ui_react_collapsible",
       "community": 58,
       "community_name": "@radix-ui/react-collapsible",
-      "norm_label": "@radix-ui/react-collapsible"
+      "norm_label": "@radix-ui/react-collapsible",
+      "id": "radix_ui_react_collapsible"
     },
     {
       "label": "@radix-ui/react-context-menu",
@@ -558,10 +591,10 @@
       "source_file": "package.json",
       "source_location": "L26",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_context_menu",
       "community": 59,
       "community_name": "@radix-ui/react-context-menu",
-      "norm_label": "@radix-ui/react-context-menu"
+      "norm_label": "@radix-ui/react-context-menu",
+      "id": "package_dependencies_radix_ui_react_context_menu"
     },
     {
       "label": "@radix-ui/react-context-menu",
@@ -569,10 +602,10 @@
       "source_file": "package.json",
       "source_location": "L26",
       "_origin": "ast",
-      "id": "radix_ui_react_context_menu",
       "community": 59,
       "community_name": "@radix-ui/react-context-menu",
-      "norm_label": "@radix-ui/react-context-menu"
+      "norm_label": "@radix-ui/react-context-menu",
+      "id": "radix_ui_react_context_menu"
     },
     {
       "label": "@radix-ui/react-dialog",
@@ -580,10 +613,10 @@
       "source_file": "package.json",
       "source_location": "L27",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_dialog",
       "community": 60,
       "community_name": "@radix-ui/react-dialog",
-      "norm_label": "@radix-ui/react-dialog"
+      "norm_label": "@radix-ui/react-dialog",
+      "id": "package_dependencies_radix_ui_react_dialog"
     },
     {
       "label": "@radix-ui/react-dialog",
@@ -591,10 +624,10 @@
       "source_file": "package.json",
       "source_location": "L27",
       "_origin": "ast",
-      "id": "radix_ui_react_dialog",
       "community": 60,
       "community_name": "@radix-ui/react-dialog",
-      "norm_label": "@radix-ui/react-dialog"
+      "norm_label": "@radix-ui/react-dialog",
+      "id": "radix_ui_react_dialog"
     },
     {
       "label": "@radix-ui/react-dropdown-menu",
@@ -602,10 +635,10 @@
       "source_file": "package.json",
       "source_location": "L28",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_dropdown_menu",
       "community": 61,
       "community_name": "@radix-ui/react-dropdown-menu",
-      "norm_label": "@radix-ui/react-dropdown-menu"
+      "norm_label": "@radix-ui/react-dropdown-menu",
+      "id": "package_dependencies_radix_ui_react_dropdown_menu"
     },
     {
       "label": "@radix-ui/react-dropdown-menu",
@@ -613,10 +646,10 @@
       "source_file": "package.json",
       "source_location": "L28",
       "_origin": "ast",
-      "id": "radix_ui_react_dropdown_menu",
       "community": 61,
       "community_name": "@radix-ui/react-dropdown-menu",
-      "norm_label": "@radix-ui/react-dropdown-menu"
+      "norm_label": "@radix-ui/react-dropdown-menu",
+      "id": "radix_ui_react_dropdown_menu"
     },
     {
       "label": "@radix-ui/react-hover-card",
@@ -624,10 +657,10 @@
       "source_file": "package.json",
       "source_location": "L29",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_hover_card",
       "community": 62,
       "community_name": "@radix-ui/react-hover-card",
-      "norm_label": "@radix-ui/react-hover-card"
+      "norm_label": "@radix-ui/react-hover-card",
+      "id": "package_dependencies_radix_ui_react_hover_card"
     },
     {
       "label": "@radix-ui/react-hover-card",
@@ -635,10 +668,10 @@
       "source_file": "package.json",
       "source_location": "L29",
       "_origin": "ast",
-      "id": "radix_ui_react_hover_card",
       "community": 62,
       "community_name": "@radix-ui/react-hover-card",
-      "norm_label": "@radix-ui/react-hover-card"
+      "norm_label": "@radix-ui/react-hover-card",
+      "id": "radix_ui_react_hover_card"
     },
     {
       "label": "@radix-ui/react-label",
@@ -646,10 +679,10 @@
       "source_file": "package.json",
       "source_location": "L30",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_label",
       "community": 63,
       "community_name": "@radix-ui/react-label",
-      "norm_label": "@radix-ui/react-label"
+      "norm_label": "@radix-ui/react-label",
+      "id": "package_dependencies_radix_ui_react_label"
     },
     {
       "label": "@radix-ui/react-label",
@@ -657,10 +690,10 @@
       "source_file": "package.json",
       "source_location": "L30",
       "_origin": "ast",
-      "id": "radix_ui_react_label",
       "community": 63,
       "community_name": "@radix-ui/react-label",
-      "norm_label": "@radix-ui/react-label"
+      "norm_label": "@radix-ui/react-label",
+      "id": "radix_ui_react_label"
     },
     {
       "label": "@radix-ui/react-menubar",
@@ -668,10 +701,10 @@
       "source_file": "package.json",
       "source_location": "L31",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_menubar",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "@radix-ui/react-menubar"
+      "norm_label": "@radix-ui/react-menubar",
+      "id": "package_dependencies_radix_ui_react_menubar"
     },
     {
       "label": "@radix-ui/react-menubar",
@@ -679,10 +712,10 @@
       "source_file": "package.json",
       "source_location": "L31",
       "_origin": "ast",
-      "id": "radix_ui_react_menubar",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "@radix-ui/react-menubar"
+      "norm_label": "@radix-ui/react-menubar",
+      "id": "radix_ui_react_menubar"
     },
     {
       "label": "@radix-ui/react-navigation-menu",
@@ -690,10 +723,10 @@
       "source_file": "package.json",
       "source_location": "L32",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_navigation_menu",
       "community": 64,
       "community_name": "@radix-ui/react-navigation-menu",
-      "norm_label": "@radix-ui/react-navigation-menu"
+      "norm_label": "@radix-ui/react-navigation-menu",
+      "id": "package_dependencies_radix_ui_react_navigation_menu"
     },
     {
       "label": "@radix-ui/react-navigation-menu",
@@ -701,10 +734,10 @@
       "source_file": "package.json",
       "source_location": "L32",
       "_origin": "ast",
-      "id": "radix_ui_react_navigation_menu",
       "community": 64,
       "community_name": "@radix-ui/react-navigation-menu",
-      "norm_label": "@radix-ui/react-navigation-menu"
+      "norm_label": "@radix-ui/react-navigation-menu",
+      "id": "radix_ui_react_navigation_menu"
     },
     {
       "label": "@radix-ui/react-popover",
@@ -712,10 +745,10 @@
       "source_file": "package.json",
       "source_location": "L33",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_popover",
       "community": 65,
       "community_name": "@radix-ui/react-popover",
-      "norm_label": "@radix-ui/react-popover"
+      "norm_label": "@radix-ui/react-popover",
+      "id": "package_dependencies_radix_ui_react_popover"
     },
     {
       "label": "@radix-ui/react-popover",
@@ -723,10 +756,10 @@
       "source_file": "package.json",
       "source_location": "L33",
       "_origin": "ast",
-      "id": "radix_ui_react_popover",
       "community": 65,
       "community_name": "@radix-ui/react-popover",
-      "norm_label": "@radix-ui/react-popover"
+      "norm_label": "@radix-ui/react-popover",
+      "id": "radix_ui_react_popover"
     },
     {
       "label": "@radix-ui/react-progress",
@@ -734,10 +767,10 @@
       "source_file": "package.json",
       "source_location": "L34",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_progress",
       "community": 66,
       "community_name": "@radix-ui/react-progress",
-      "norm_label": "@radix-ui/react-progress"
+      "norm_label": "@radix-ui/react-progress",
+      "id": "package_dependencies_radix_ui_react_progress"
     },
     {
       "label": "@radix-ui/react-progress",
@@ -745,10 +778,10 @@
       "source_file": "package.json",
       "source_location": "L34",
       "_origin": "ast",
-      "id": "radix_ui_react_progress",
       "community": 66,
       "community_name": "@radix-ui/react-progress",
-      "norm_label": "@radix-ui/react-progress"
+      "norm_label": "@radix-ui/react-progress",
+      "id": "radix_ui_react_progress"
     },
     {
       "label": "@radix-ui/react-radio-group",
@@ -756,10 +789,10 @@
       "source_file": "package.json",
       "source_location": "L35",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_radio_group",
       "community": 67,
       "community_name": "@radix-ui/react-radio-group",
-      "norm_label": "@radix-ui/react-radio-group"
+      "norm_label": "@radix-ui/react-radio-group",
+      "id": "package_dependencies_radix_ui_react_radio_group"
     },
     {
       "label": "@radix-ui/react-radio-group",
@@ -767,10 +800,10 @@
       "source_file": "package.json",
       "source_location": "L35",
       "_origin": "ast",
-      "id": "radix_ui_react_radio_group",
       "community": 67,
       "community_name": "@radix-ui/react-radio-group",
-      "norm_label": "@radix-ui/react-radio-group"
+      "norm_label": "@radix-ui/react-radio-group",
+      "id": "radix_ui_react_radio_group"
     },
     {
       "label": "@radix-ui/react-scroll-area",
@@ -778,10 +811,10 @@
       "source_file": "package.json",
       "source_location": "L36",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_scroll_area",
       "community": 68,
       "community_name": "@radix-ui/react-scroll-area",
-      "norm_label": "@radix-ui/react-scroll-area"
+      "norm_label": "@radix-ui/react-scroll-area",
+      "id": "package_dependencies_radix_ui_react_scroll_area"
     },
     {
       "label": "@radix-ui/react-scroll-area",
@@ -789,10 +822,10 @@
       "source_file": "package.json",
       "source_location": "L36",
       "_origin": "ast",
-      "id": "radix_ui_react_scroll_area",
       "community": 68,
       "community_name": "@radix-ui/react-scroll-area",
-      "norm_label": "@radix-ui/react-scroll-area"
+      "norm_label": "@radix-ui/react-scroll-area",
+      "id": "radix_ui_react_scroll_area"
     },
     {
       "label": "@radix-ui/react-select",
@@ -800,10 +833,10 @@
       "source_file": "package.json",
       "source_location": "L37",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_select",
       "community": 69,
       "community_name": "@radix-ui/react-select",
-      "norm_label": "@radix-ui/react-select"
+      "norm_label": "@radix-ui/react-select",
+      "id": "package_dependencies_radix_ui_react_select"
     },
     {
       "label": "@radix-ui/react-select",
@@ -811,10 +844,10 @@
       "source_file": "package.json",
       "source_location": "L37",
       "_origin": "ast",
-      "id": "radix_ui_react_select",
       "community": 69,
       "community_name": "@radix-ui/react-select",
-      "norm_label": "@radix-ui/react-select"
+      "norm_label": "@radix-ui/react-select",
+      "id": "radix_ui_react_select"
     },
     {
       "label": "@radix-ui/react-separator",
@@ -822,10 +855,10 @@
       "source_file": "package.json",
       "source_location": "L38",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_separator",
       "community": 70,
       "community_name": "@radix-ui/react-separator",
-      "norm_label": "@radix-ui/react-separator"
+      "norm_label": "@radix-ui/react-separator",
+      "id": "package_dependencies_radix_ui_react_separator"
     },
     {
       "label": "@radix-ui/react-separator",
@@ -833,10 +866,10 @@
       "source_file": "package.json",
       "source_location": "L38",
       "_origin": "ast",
-      "id": "radix_ui_react_separator",
       "community": 70,
       "community_name": "@radix-ui/react-separator",
-      "norm_label": "@radix-ui/react-separator"
+      "norm_label": "@radix-ui/react-separator",
+      "id": "radix_ui_react_separator"
     },
     {
       "label": "@radix-ui/react-slider",
@@ -844,10 +877,10 @@
       "source_file": "package.json",
       "source_location": "L39",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_slider",
       "community": 71,
       "community_name": "@radix-ui/react-slider",
-      "norm_label": "@radix-ui/react-slider"
+      "norm_label": "@radix-ui/react-slider",
+      "id": "package_dependencies_radix_ui_react_slider"
     },
     {
       "label": "@radix-ui/react-slider",
@@ -855,10 +888,10 @@
       "source_file": "package.json",
       "source_location": "L39",
       "_origin": "ast",
-      "id": "radix_ui_react_slider",
       "community": 71,
       "community_name": "@radix-ui/react-slider",
-      "norm_label": "@radix-ui/react-slider"
+      "norm_label": "@radix-ui/react-slider",
+      "id": "radix_ui_react_slider"
     },
     {
       "label": "@radix-ui/react-slot",
@@ -866,10 +899,10 @@
       "source_file": "package.json",
       "source_location": "L40",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_slot",
       "community": 72,
       "community_name": "@radix-ui/react-slot",
-      "norm_label": "@radix-ui/react-slot"
+      "norm_label": "@radix-ui/react-slot",
+      "id": "package_dependencies_radix_ui_react_slot"
     },
     {
       "label": "@radix-ui/react-slot",
@@ -877,10 +910,10 @@
       "source_file": "package.json",
       "source_location": "L40",
       "_origin": "ast",
-      "id": "radix_ui_react_slot",
       "community": 72,
       "community_name": "@radix-ui/react-slot",
-      "norm_label": "@radix-ui/react-slot"
+      "norm_label": "@radix-ui/react-slot",
+      "id": "radix_ui_react_slot"
     },
     {
       "label": "@radix-ui/react-switch",
@@ -888,10 +921,10 @@
       "source_file": "package.json",
       "source_location": "L41",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_switch",
       "community": 73,
       "community_name": "@radix-ui/react-switch",
-      "norm_label": "@radix-ui/react-switch"
+      "norm_label": "@radix-ui/react-switch",
+      "id": "package_dependencies_radix_ui_react_switch"
     },
     {
       "label": "@radix-ui/react-switch",
@@ -899,10 +932,10 @@
       "source_file": "package.json",
       "source_location": "L41",
       "_origin": "ast",
-      "id": "radix_ui_react_switch",
       "community": 73,
       "community_name": "@radix-ui/react-switch",
-      "norm_label": "@radix-ui/react-switch"
+      "norm_label": "@radix-ui/react-switch",
+      "id": "radix_ui_react_switch"
     },
     {
       "label": "@radix-ui/react-tabs",
@@ -910,10 +943,10 @@
       "source_file": "package.json",
       "source_location": "L42",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_tabs",
       "community": 74,
       "community_name": "@radix-ui/react-tabs",
-      "norm_label": "@radix-ui/react-tabs"
+      "norm_label": "@radix-ui/react-tabs",
+      "id": "package_dependencies_radix_ui_react_tabs"
     },
     {
       "label": "@radix-ui/react-tabs",
@@ -921,10 +954,10 @@
       "source_file": "package.json",
       "source_location": "L42",
       "_origin": "ast",
-      "id": "radix_ui_react_tabs",
       "community": 74,
       "community_name": "@radix-ui/react-tabs",
-      "norm_label": "@radix-ui/react-tabs"
+      "norm_label": "@radix-ui/react-tabs",
+      "id": "radix_ui_react_tabs"
     },
     {
       "label": "@radix-ui/react-toggle",
@@ -932,10 +965,10 @@
       "source_file": "package.json",
       "source_location": "L43",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_toggle",
       "community": 75,
       "community_name": "@radix-ui/react-toggle",
-      "norm_label": "@radix-ui/react-toggle"
+      "norm_label": "@radix-ui/react-toggle",
+      "id": "package_dependencies_radix_ui_react_toggle"
     },
     {
       "label": "@radix-ui/react-toggle",
@@ -943,10 +976,10 @@
       "source_file": "package.json",
       "source_location": "L43",
       "_origin": "ast",
-      "id": "radix_ui_react_toggle",
       "community": 75,
       "community_name": "@radix-ui/react-toggle",
-      "norm_label": "@radix-ui/react-toggle"
+      "norm_label": "@radix-ui/react-toggle",
+      "id": "radix_ui_react_toggle"
     },
     {
       "label": "@radix-ui/react-toggle-group",
@@ -954,10 +987,10 @@
       "source_file": "package.json",
       "source_location": "L44",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_toggle_group",
       "community": 76,
       "community_name": "@radix-ui/react-toggle-group",
-      "norm_label": "@radix-ui/react-toggle-group"
+      "norm_label": "@radix-ui/react-toggle-group",
+      "id": "package_dependencies_radix_ui_react_toggle_group"
     },
     {
       "label": "@radix-ui/react-toggle-group",
@@ -965,10 +998,10 @@
       "source_file": "package.json",
       "source_location": "L44",
       "_origin": "ast",
-      "id": "radix_ui_react_toggle_group",
       "community": 76,
       "community_name": "@radix-ui/react-toggle-group",
-      "norm_label": "@radix-ui/react-toggle-group"
+      "norm_label": "@radix-ui/react-toggle-group",
+      "id": "radix_ui_react_toggle_group"
     },
     {
       "label": "@radix-ui/react-tooltip",
@@ -976,10 +1009,10 @@
       "source_file": "package.json",
       "source_location": "L45",
       "_origin": "ast",
-      "id": "package_dependencies_radix_ui_react_tooltip",
       "community": 77,
       "community_name": "@radix-ui/react-tooltip",
-      "norm_label": "@radix-ui/react-tooltip"
+      "norm_label": "@radix-ui/react-tooltip",
+      "id": "package_dependencies_radix_ui_react_tooltip"
     },
     {
       "label": "@radix-ui/react-tooltip",
@@ -987,10 +1020,10 @@
       "source_file": "package.json",
       "source_location": "L45",
       "_origin": "ast",
-      "id": "radix_ui_react_tooltip",
       "community": 77,
       "community_name": "@radix-ui/react-tooltip",
-      "norm_label": "@radix-ui/react-tooltip"
+      "norm_label": "@radix-ui/react-tooltip",
+      "id": "radix_ui_react_tooltip"
     },
     {
       "label": "@tailwindcss/vite",
@@ -998,10 +1031,10 @@
       "source_file": "package.json",
       "source_location": "L46",
       "_origin": "ast",
-      "id": "package_dependencies_tailwindcss_vite",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "@tailwindcss/vite"
+      "norm_label": "@tailwindcss/vite",
+      "id": "package_dependencies_tailwindcss_vite"
     },
     {
       "label": "@tailwindcss/vite",
@@ -1009,10 +1042,10 @@
       "source_file": "package.json",
       "source_location": "L46",
       "_origin": "ast",
-      "id": "tailwindcss_vite",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "@tailwindcss/vite"
+      "norm_label": "@tailwindcss/vite",
+      "id": "tailwindcss_vite"
     },
     {
       "label": "@tanstack/react-query",
@@ -1020,10 +1053,10 @@
       "source_file": "package.json",
       "source_location": "L47",
       "_origin": "ast",
-      "id": "package_dependencies_tanstack_react_query",
       "community": 85,
       "community_name": "@tanstack/react-query",
-      "norm_label": "@tanstack/react-query"
+      "norm_label": "@tanstack/react-query",
+      "id": "package_dependencies_tanstack_react_query"
     },
     {
       "label": "@tanstack/react-query",
@@ -1031,10 +1064,10 @@
       "source_file": "package.json",
       "source_location": "L47",
       "_origin": "ast",
-      "id": "tanstack_react_query",
       "community": 85,
       "community_name": "@tanstack/react-query",
-      "norm_label": "@tanstack/react-query"
+      "norm_label": "@tanstack/react-query",
+      "id": "tanstack_react_query"
     },
     {
       "label": "@tanstack/react-router",
@@ -1042,10 +1075,10 @@
       "source_file": "package.json",
       "source_location": "L48",
       "_origin": "ast",
-      "id": "package_dependencies_tanstack_react_router",
       "community": 86,
       "community_name": "@tanstack/react-router",
-      "norm_label": "@tanstack/react-router"
+      "norm_label": "@tanstack/react-router",
+      "id": "package_dependencies_tanstack_react_router"
     },
     {
       "label": "@tanstack/react-router",
@@ -1053,10 +1086,10 @@
       "source_file": "package.json",
       "source_location": "L48",
       "_origin": "ast",
-      "id": "tanstack_react_router",
       "community": 86,
       "community_name": "@tanstack/react-router",
-      "norm_label": "@tanstack/react-router"
+      "norm_label": "@tanstack/react-router",
+      "id": "tanstack_react_router"
     },
     {
       "label": "@tanstack/react-start",
@@ -1064,10 +1097,10 @@
       "source_file": "package.json",
       "source_location": "L49",
       "_origin": "ast",
-      "id": "package_dependencies_tanstack_react_start",
       "community": 87,
       "community_name": "@tanstack/react-start",
-      "norm_label": "@tanstack/react-start"
+      "norm_label": "@tanstack/react-start",
+      "id": "package_dependencies_tanstack_react_start"
     },
     {
       "label": "@tanstack/react-start",
@@ -1075,10 +1108,10 @@
       "source_file": "package.json",
       "source_location": "L49",
       "_origin": "ast",
-      "id": "tanstack_react_start",
       "community": 87,
       "community_name": "@tanstack/react-start",
-      "norm_label": "@tanstack/react-start"
+      "norm_label": "@tanstack/react-start",
+      "id": "tanstack_react_start"
     },
     {
       "label": "@tanstack/router-plugin",
@@ -1086,10 +1119,10 @@
       "source_file": "package.json",
       "source_location": "L50",
       "_origin": "ast",
-      "id": "package_dependencies_tanstack_router_plugin",
       "community": 88,
       "community_name": "@tanstack/router-plugin",
-      "norm_label": "@tanstack/router-plugin"
+      "norm_label": "@tanstack/router-plugin",
+      "id": "package_dependencies_tanstack_router_plugin"
     },
     {
       "label": "@tanstack/router-plugin",
@@ -1097,10 +1130,10 @@
       "source_file": "package.json",
       "source_location": "L50",
       "_origin": "ast",
-      "id": "tanstack_router_plugin",
       "community": 88,
       "community_name": "@tanstack/router-plugin",
-      "norm_label": "@tanstack/router-plugin"
+      "norm_label": "@tanstack/router-plugin",
+      "id": "tanstack_router_plugin"
     },
     {
       "label": "class-variance-authority",
@@ -1108,10 +1141,10 @@
       "source_file": "package.json",
       "source_location": "L51",
       "_origin": "ast",
-      "id": "package_dependencies_class_variance_authority",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "class-variance-authority"
+      "norm_label": "class-variance-authority",
+      "id": "package_dependencies_class_variance_authority"
     },
     {
       "label": "class-variance-authority",
@@ -1119,10 +1152,10 @@
       "source_file": "package.json",
       "source_location": "L51",
       "_origin": "ast",
-      "id": "class_variance_authority",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "class-variance-authority"
+      "norm_label": "class-variance-authority",
+      "id": "class_variance_authority"
     },
     {
       "label": "clsx",
@@ -1130,10 +1163,10 @@
       "source_file": "package.json",
       "source_location": "L52",
       "_origin": "ast",
-      "id": "package_dependencies_clsx",
       "community": 47,
       "community_name": "clsx",
-      "norm_label": "clsx"
+      "norm_label": "clsx",
+      "id": "package_dependencies_clsx"
     },
     {
       "label": "clsx",
@@ -1141,10 +1174,10 @@
       "source_file": "package.json",
       "source_location": "L52",
       "_origin": "ast",
-      "id": "clsx",
       "community": 47,
       "community_name": "clsx",
-      "norm_label": "clsx"
+      "norm_label": "clsx",
+      "id": "clsx"
     },
     {
       "label": "cmdk",
@@ -1152,10 +1185,10 @@
       "source_file": "package.json",
       "source_location": "L53",
       "_origin": "ast",
-      "id": "package_dependencies_cmdk",
       "community": 48,
       "community_name": "cmdk",
-      "norm_label": "cmdk"
+      "norm_label": "cmdk",
+      "id": "package_dependencies_cmdk"
     },
     {
       "label": "cmdk",
@@ -1163,10 +1196,10 @@
       "source_file": "package.json",
       "source_location": "L53",
       "_origin": "ast",
-      "id": "cmdk",
       "community": 48,
       "community_name": "cmdk",
-      "norm_label": "cmdk"
+      "norm_label": "cmdk",
+      "id": "cmdk"
     },
     {
       "label": "date-fns",
@@ -1174,10 +1207,10 @@
       "source_file": "package.json",
       "source_location": "L54",
       "_origin": "ast",
-      "id": "package_dependencies_date_fns",
       "community": 49,
       "community_name": "date-fns",
-      "norm_label": "date-fns"
+      "norm_label": "date-fns",
+      "id": "package_dependencies_date_fns"
     },
     {
       "label": "date-fns",
@@ -1185,10 +1218,10 @@
       "source_file": "package.json",
       "source_location": "L54",
       "_origin": "ast",
-      "id": "date_fns",
       "community": 49,
       "community_name": "date-fns",
-      "norm_label": "date-fns"
+      "norm_label": "date-fns",
+      "id": "date_fns"
     },
     {
       "label": "embla-carousel-react",
@@ -1196,10 +1229,10 @@
       "source_file": "package.json",
       "source_location": "L55",
       "_origin": "ast",
-      "id": "package_dependencies_embla_carousel_react",
       "community": 50,
       "community_name": "embla-carousel-react",
-      "norm_label": "embla-carousel-react"
+      "norm_label": "embla-carousel-react",
+      "id": "package_dependencies_embla_carousel_react"
     },
     {
       "label": "embla-carousel-react",
@@ -1207,10 +1240,10 @@
       "source_file": "package.json",
       "source_location": "L55",
       "_origin": "ast",
-      "id": "embla_carousel_react",
       "community": 50,
       "community_name": "embla-carousel-react",
-      "norm_label": "embla-carousel-react"
+      "norm_label": "embla-carousel-react",
+      "id": "embla_carousel_react"
     },
     {
       "label": "input-otp",
@@ -1218,10 +1251,10 @@
       "source_file": "package.json",
       "source_location": "L56",
       "_origin": "ast",
-      "id": "package_dependencies_input_otp",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "input-otp"
+      "norm_label": "input-otp",
+      "id": "package_dependencies_input_otp"
     },
     {
       "label": "input-otp",
@@ -1229,10 +1262,10 @@
       "source_file": "package.json",
       "source_location": "L56",
       "_origin": "ast",
-      "id": "input_otp",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "input-otp"
+      "norm_label": "input-otp",
+      "id": "input_otp"
     },
     {
       "label": "lucide-react",
@@ -1240,10 +1273,10 @@
       "source_file": "package.json",
       "source_location": "L57",
       "_origin": "ast",
-      "id": "package_dependencies_lucide_react",
       "community": 53,
       "community_name": "lucide-react",
-      "norm_label": "lucide-react"
+      "norm_label": "lucide-react",
+      "id": "package_dependencies_lucide_react"
     },
     {
       "label": "lucide-react",
@@ -1251,10 +1284,10 @@
       "source_file": "package.json",
       "source_location": "L57",
       "_origin": "ast",
-      "id": "lucide_react",
       "community": 53,
       "community_name": "lucide-react",
-      "norm_label": "lucide-react"
+      "norm_label": "lucide-react",
+      "id": "lucide_react"
     },
     {
       "label": "react",
@@ -1262,10 +1295,10 @@
       "source_file": "package.json",
       "source_location": "L58",
       "_origin": "ast",
-      "id": "package_dependencies_react",
       "community": 97,
       "community_name": "react",
-      "norm_label": "react"
+      "norm_label": "react",
+      "id": "package_dependencies_react"
     },
     {
       "label": "react",
@@ -1273,10 +1306,10 @@
       "source_file": "package.json",
       "source_location": "L58",
       "_origin": "ast",
-      "id": "react",
       "community": 97,
       "community_name": "react",
-      "norm_label": "react"
+      "norm_label": "react",
+      "id": "react"
     },
     {
       "label": "react-day-picker",
@@ -1284,10 +1317,10 @@
       "source_file": "package.json",
       "source_location": "L59",
       "_origin": "ast",
-      "id": "package_dependencies_react_day_picker",
       "community": 78,
       "community_name": "react-day-picker",
-      "norm_label": "react-day-picker"
+      "norm_label": "react-day-picker",
+      "id": "package_dependencies_react_day_picker"
     },
     {
       "label": "react-day-picker",
@@ -1295,10 +1328,10 @@
       "source_file": "package.json",
       "source_location": "L59",
       "_origin": "ast",
-      "id": "react_day_picker",
       "community": 78,
       "community_name": "react-day-picker",
-      "norm_label": "react-day-picker"
+      "norm_label": "react-day-picker",
+      "id": "react_day_picker"
     },
     {
       "label": "react-dom",
@@ -1306,10 +1339,10 @@
       "source_file": "package.json",
       "source_location": "L60",
       "_origin": "ast",
-      "id": "package_dependencies_react_dom",
       "community": 79,
       "community_name": "react-dom",
-      "norm_label": "react-dom"
+      "norm_label": "react-dom",
+      "id": "package_dependencies_react_dom"
     },
     {
       "label": "react-dom",
@@ -1317,10 +1350,10 @@
       "source_file": "package.json",
       "source_location": "L60",
       "_origin": "ast",
-      "id": "react_dom",
       "community": 79,
       "community_name": "react-dom",
-      "norm_label": "react-dom"
+      "norm_label": "react-dom",
+      "id": "react_dom"
     },
     {
       "label": "react-hook-form",
@@ -1328,10 +1361,10 @@
       "source_file": "package.json",
       "source_location": "L61",
       "_origin": "ast",
-      "id": "package_dependencies_react_hook_form",
       "community": 80,
       "community_name": "react-hook-form",
-      "norm_label": "react-hook-form"
+      "norm_label": "react-hook-form",
+      "id": "package_dependencies_react_hook_form"
     },
     {
       "label": "react-hook-form",
@@ -1339,10 +1372,10 @@
       "source_file": "package.json",
       "source_location": "L61",
       "_origin": "ast",
-      "id": "react_hook_form",
       "community": 80,
       "community_name": "react-hook-form",
-      "norm_label": "react-hook-form"
+      "norm_label": "react-hook-form",
+      "id": "react_hook_form"
     },
     {
       "label": "react-resizable-panels",
@@ -1350,10 +1383,10 @@
       "source_file": "package.json",
       "source_location": "L62",
       "_origin": "ast",
-      "id": "package_dependencies_react_resizable_panels",
       "community": 81,
       "community_name": "react-resizable-panels",
-      "norm_label": "react-resizable-panels"
+      "norm_label": "react-resizable-panels",
+      "id": "package_dependencies_react_resizable_panels"
     },
     {
       "label": "react-resizable-panels",
@@ -1361,10 +1394,10 @@
       "source_file": "package.json",
       "source_location": "L62",
       "_origin": "ast",
-      "id": "react_resizable_panels",
       "community": 81,
       "community_name": "react-resizable-panels",
-      "norm_label": "react-resizable-panels"
+      "norm_label": "react-resizable-panels",
+      "id": "react_resizable_panels"
     },
     {
       "label": "recharts",
@@ -1372,10 +1405,10 @@
       "source_file": "package.json",
       "source_location": "L63",
       "_origin": "ast",
-      "id": "package_dependencies_recharts",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "recharts"
+      "norm_label": "recharts",
+      "id": "package_dependencies_recharts"
     },
     {
       "label": "recharts",
@@ -1383,10 +1416,10 @@
       "source_file": "package.json",
       "source_location": "L63",
       "_origin": "ast",
-      "id": "recharts",
       "community": 17,
       "community_name": "dependencies",
-      "norm_label": "recharts"
+      "norm_label": "recharts",
+      "id": "recharts"
     },
     {
       "label": "sonner",
@@ -1394,10 +1427,10 @@
       "source_file": "package.json",
       "source_location": "L64",
       "_origin": "ast",
-      "id": "package_dependencies_sonner",
       "community": 82,
       "community_name": "sonner",
-      "norm_label": "sonner"
+      "norm_label": "sonner",
+      "id": "package_dependencies_sonner"
     },
     {
       "label": "sonner",
@@ -1405,10 +1438,10 @@
       "source_file": "package.json",
       "source_location": "L64",
       "_origin": "ast",
-      "id": "sonner",
       "community": 82,
       "community_name": "sonner",
-      "norm_label": "sonner"
+      "norm_label": "sonner",
+      "id": "sonner"
     },
     {
       "label": "tailwind-merge",
@@ -1416,10 +1449,10 @@
       "source_file": "package.json",
       "source_location": "L65",
       "_origin": "ast",
-      "id": "package_dependencies_tailwind_merge",
       "community": 83,
       "community_name": "tailwind-merge",
-      "norm_label": "tailwind-merge"
+      "norm_label": "tailwind-merge",
+      "id": "package_dependencies_tailwind_merge"
     },
     {
       "label": "tailwind-merge",
@@ -1427,10 +1460,10 @@
       "source_file": "package.json",
       "source_location": "L65",
       "_origin": "ast",
-      "id": "tailwind_merge",
       "community": 83,
       "community_name": "tailwind-merge",
-      "norm_label": "tailwind-merge"
+      "norm_label": "tailwind-merge",
+      "id": "tailwind_merge"
     },
     {
       "label": "tailwindcss",
@@ -1438,10 +1471,10 @@
       "source_file": "package.json",
       "source_location": "L66",
       "_origin": "ast",
-      "id": "package_dependencies_tailwindcss",
       "community": 84,
       "community_name": "tailwindcss",
-      "norm_label": "tailwindcss"
+      "norm_label": "tailwindcss",
+      "id": "package_dependencies_tailwindcss"
     },
     {
       "label": "tailwindcss",
@@ -1449,10 +1482,10 @@
       "source_file": "package.json",
       "source_location": "L66",
       "_origin": "ast",
-      "id": "tailwindcss",
       "community": 84,
       "community_name": "tailwindcss",
-      "norm_label": "tailwindcss"
+      "norm_label": "tailwindcss",
+      "id": "tailwindcss"
     },
     {
       "label": "tw-animate-css",
@@ -1460,10 +1493,10 @@
       "source_file": "package.json",
       "source_location": "L67",
       "_origin": "ast",
-      "id": "package_dependencies_tw_animate_css",
       "community": 89,
       "community_name": "tw-animate-css",
-      "norm_label": "tw-animate-css"
+      "norm_label": "tw-animate-css",
+      "id": "package_dependencies_tw_animate_css"
     },
     {
       "label": "tw-animate-css",
@@ -1471,10 +1504,10 @@
       "source_file": "package.json",
       "source_location": "L67",
       "_origin": "ast",
-      "id": "tw_animate_css",
       "community": 89,
       "community_name": "tw-animate-css",
-      "norm_label": "tw-animate-css"
+      "norm_label": "tw-animate-css",
+      "id": "tw_animate_css"
     },
     {
       "label": "vaul",
@@ -1482,10 +1515,10 @@
       "source_file": "package.json",
       "source_location": "L68",
       "_origin": "ast",
-      "id": "package_dependencies_vaul",
       "community": 90,
       "community_name": "vaul",
-      "norm_label": "vaul"
+      "norm_label": "vaul",
+      "id": "package_dependencies_vaul"
     },
     {
       "label": "vaul",
@@ -1493,10 +1526,10 @@
       "source_file": "package.json",
       "source_location": "L68",
       "_origin": "ast",
-      "id": "vaul",
       "community": 90,
       "community_name": "vaul",
-      "norm_label": "vaul"
+      "norm_label": "vaul",
+      "id": "vaul"
     },
     {
       "label": "vite-tsconfig-paths",
@@ -1504,10 +1537,10 @@
       "source_file": "package.json",
       "source_location": "L69",
       "_origin": "ast",
-      "id": "package_dependencies_vite_tsconfig_paths",
       "community": 91,
       "community_name": "vite-tsconfig-paths",
-      "norm_label": "vite-tsconfig-paths"
+      "norm_label": "vite-tsconfig-paths",
+      "id": "package_dependencies_vite_tsconfig_paths"
     },
     {
       "label": "vite-tsconfig-paths",
@@ -1515,10 +1548,10 @@
       "source_file": "package.json",
       "source_location": "L69",
       "_origin": "ast",
-      "id": "vite_tsconfig_paths",
       "community": 91,
       "community_name": "vite-tsconfig-paths",
-      "norm_label": "vite-tsconfig-paths"
+      "norm_label": "vite-tsconfig-paths",
+      "id": "vite_tsconfig_paths"
     },
     {
       "label": "zod",
@@ -1526,10 +1559,10 @@
       "source_file": "package.json",
       "source_location": "L70",
       "_origin": "ast",
-      "id": "package_dependencies_zod",
       "community": 92,
       "community_name": "zod",
-      "norm_label": "zod"
+      "norm_label": "zod",
+      "id": "package_dependencies_zod"
     },
     {
       "label": "zod",
@@ -1537,10 +1570,10 @@
       "source_file": "package.json",
       "source_location": "L70",
       "_origin": "ast",
-      "id": "zod",
       "community": 92,
       "community_name": "zod",
-      "norm_label": "zod"
+      "norm_label": "zod",
+      "id": "zod"
     },
     {
       "label": "devDependencies",
@@ -1548,10 +1581,10 @@
       "source_file": "package.json",
       "source_location": "L72",
       "_origin": "ast",
-      "id": "package_devdependencies",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "devdependencies"
+      "norm_label": "devdependencies",
+      "id": "package_devdependencies"
     },
     {
       "label": "@eslint/js",
@@ -1559,10 +1592,10 @@
       "source_file": "package.json",
       "source_location": "L73",
       "_origin": "ast",
-      "id": "package_devdependencies_eslint_js",
       "community": 102,
       "community_name": "@eslint/js",
-      "norm_label": "@eslint/js"
+      "norm_label": "@eslint/js",
+      "id": "package_devdependencies_eslint_js"
     },
     {
       "label": "@eslint/js",
@@ -1570,10 +1603,10 @@
       "source_file": "package.json",
       "source_location": "L73",
       "_origin": "ast",
-      "id": "eslint_js",
       "community": 102,
       "community_name": "@eslint/js",
-      "norm_label": "@eslint/js"
+      "norm_label": "@eslint/js",
+      "id": "eslint_js"
     },
     {
       "label": "@tanstack/devtools-vite",
@@ -1581,10 +1614,10 @@
       "source_file": "package.json",
       "source_location": "L74",
       "_origin": "ast",
-      "id": "package_devdependencies_tanstack_devtools_vite",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "@tanstack/devtools-vite"
+      "norm_label": "@tanstack/devtools-vite",
+      "id": "package_devdependencies_tanstack_devtools_vite"
     },
     {
       "label": "@tanstack/devtools-vite",
@@ -1592,10 +1625,10 @@
       "source_file": "package.json",
       "source_location": "L74",
       "_origin": "ast",
-      "id": "tanstack_devtools_vite",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "@tanstack/devtools-vite"
+      "norm_label": "@tanstack/devtools-vite",
+      "id": "tanstack_devtools_vite"
     },
     {
       "label": "@types/node",
@@ -1603,10 +1636,10 @@
       "source_file": "package.json",
       "source_location": "L75",
       "_origin": "ast",
-      "id": "package_devdependencies_types_node",
       "community": 108,
       "community_name": "@types/node",
-      "norm_label": "@types/node"
+      "norm_label": "@types/node",
+      "id": "package_devdependencies_types_node"
     },
     {
       "label": "@types/node",
@@ -1614,10 +1647,10 @@
       "source_file": "package.json",
       "source_location": "L75",
       "_origin": "ast",
-      "id": "types_node",
       "community": 108,
       "community_name": "@types/node",
-      "norm_label": "@types/node"
+      "norm_label": "@types/node",
+      "id": "types_node"
     },
     {
       "label": "@types/react",
@@ -1625,10 +1658,10 @@
       "source_file": "package.json",
       "source_location": "L76",
       "_origin": "ast",
-      "id": "package_devdependencies_types_react",
       "community": 109,
       "community_name": "@types/react",
-      "norm_label": "@types/react"
+      "norm_label": "@types/react",
+      "id": "package_devdependencies_types_react"
     },
     {
       "label": "@types/react",
@@ -1636,10 +1669,10 @@
       "source_file": "package.json",
       "source_location": "L76",
       "_origin": "ast",
-      "id": "types_react",
       "community": 109,
       "community_name": "@types/react",
-      "norm_label": "@types/react"
+      "norm_label": "@types/react",
+      "id": "types_react"
     },
     {
       "label": "@types/react-dom",
@@ -1647,10 +1680,10 @@
       "source_file": "package.json",
       "source_location": "L77",
       "_origin": "ast",
-      "id": "package_devdependencies_types_react_dom",
       "community": 110,
       "community_name": "@types/react-dom",
-      "norm_label": "@types/react-dom"
+      "norm_label": "@types/react-dom",
+      "id": "package_devdependencies_types_react_dom"
     },
     {
       "label": "@types/react-dom",
@@ -1658,10 +1691,10 @@
       "source_file": "package.json",
       "source_location": "L77",
       "_origin": "ast",
-      "id": "types_react_dom",
       "community": 110,
       "community_name": "@types/react-dom",
-      "norm_label": "@types/react-dom"
+      "norm_label": "@types/react-dom",
+      "id": "types_react_dom"
     },
     {
       "label": "@vitejs/plugin-react",
@@ -1669,10 +1702,10 @@
       "source_file": "package.json",
       "source_location": "L78",
       "_origin": "ast",
-      "id": "package_devdependencies_vitejs_plugin_react",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "@vitejs/plugin-react"
+      "norm_label": "@vitejs/plugin-react",
+      "id": "package_devdependencies_vitejs_plugin_react"
     },
     {
       "label": "@vitejs/plugin-react",
@@ -1680,10 +1713,10 @@
       "source_file": "package.json",
       "source_location": "L78",
       "_origin": "ast",
-      "id": "vitejs_plugin_react",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "@vitejs/plugin-react"
+      "norm_label": "@vitejs/plugin-react",
+      "id": "vitejs_plugin_react"
     },
     {
       "label": "eslint",
@@ -1691,10 +1724,10 @@
       "source_file": "package.json",
       "source_location": "L79",
       "_origin": "ast",
-      "id": "package_devdependencies_eslint",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "eslint"
+      "norm_label": "eslint",
+      "id": "package_devdependencies_eslint"
     },
     {
       "label": "eslint",
@@ -1702,10 +1735,10 @@
       "source_file": "package.json",
       "source_location": "L79",
       "_origin": "ast",
-      "id": "eslint",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "eslint"
+      "norm_label": "eslint",
+      "id": "eslint"
     },
     {
       "label": "eslint-config-prettier",
@@ -1713,10 +1746,10 @@
       "source_file": "package.json",
       "source_location": "L80",
       "_origin": "ast",
-      "id": "package_devdependencies_eslint_config_prettier",
       "community": 101,
       "community_name": "eslint-config-prettier",
-      "norm_label": "eslint-config-prettier"
+      "norm_label": "eslint-config-prettier",
+      "id": "package_devdependencies_eslint_config_prettier"
     },
     {
       "label": "eslint-config-prettier",
@@ -1724,10 +1757,10 @@
       "source_file": "package.json",
       "source_location": "L80",
       "_origin": "ast",
-      "id": "eslint_config_prettier",
       "community": 101,
       "community_name": "eslint-config-prettier",
-      "norm_label": "eslint-config-prettier"
+      "norm_label": "eslint-config-prettier",
+      "id": "eslint_config_prettier"
     },
     {
       "label": "eslint-plugin-prettier",
@@ -1735,10 +1768,10 @@
       "source_file": "package.json",
       "source_location": "L81",
       "_origin": "ast",
-      "id": "package_devdependencies_eslint_plugin_prettier",
       "community": 103,
       "community_name": "eslint-plugin-prettier",
-      "norm_label": "eslint-plugin-prettier"
+      "norm_label": "eslint-plugin-prettier",
+      "id": "package_devdependencies_eslint_plugin_prettier"
     },
     {
       "label": "eslint-plugin-prettier",
@@ -1746,10 +1779,10 @@
       "source_file": "package.json",
       "source_location": "L81",
       "_origin": "ast",
-      "id": "eslint_plugin_prettier",
       "community": 103,
       "community_name": "eslint-plugin-prettier",
-      "norm_label": "eslint-plugin-prettier"
+      "norm_label": "eslint-plugin-prettier",
+      "id": "eslint_plugin_prettier"
     },
     {
       "label": "eslint-plugin-react-hooks",
@@ -1757,10 +1790,10 @@
       "source_file": "package.json",
       "source_location": "L82",
       "_origin": "ast",
-      "id": "package_devdependencies_eslint_plugin_react_hooks",
       "community": 104,
       "community_name": "eslint-plugin-react-hooks",
-      "norm_label": "eslint-plugin-react-hooks"
+      "norm_label": "eslint-plugin-react-hooks",
+      "id": "package_devdependencies_eslint_plugin_react_hooks"
     },
     {
       "label": "eslint-plugin-react-hooks",
@@ -1768,10 +1801,10 @@
       "source_file": "package.json",
       "source_location": "L82",
       "_origin": "ast",
-      "id": "eslint_plugin_react_hooks",
       "community": 104,
       "community_name": "eslint-plugin-react-hooks",
-      "norm_label": "eslint-plugin-react-hooks"
+      "norm_label": "eslint-plugin-react-hooks",
+      "id": "eslint_plugin_react_hooks"
     },
     {
       "label": "eslint-plugin-react-refresh",
@@ -1779,10 +1812,10 @@
       "source_file": "package.json",
       "source_location": "L83",
       "_origin": "ast",
-      "id": "package_devdependencies_eslint_plugin_react_refresh",
       "community": 105,
       "community_name": "eslint-plugin-react-refresh",
-      "norm_label": "eslint-plugin-react-refresh"
+      "norm_label": "eslint-plugin-react-refresh",
+      "id": "package_devdependencies_eslint_plugin_react_refresh"
     },
     {
       "label": "eslint-plugin-react-refresh",
@@ -1790,10 +1823,10 @@
       "source_file": "package.json",
       "source_location": "L83",
       "_origin": "ast",
-      "id": "eslint_plugin_react_refresh",
       "community": 105,
       "community_name": "eslint-plugin-react-refresh",
-      "norm_label": "eslint-plugin-react-refresh"
+      "norm_label": "eslint-plugin-react-refresh",
+      "id": "eslint_plugin_react_refresh"
     },
     {
       "label": "globals",
@@ -1801,10 +1834,10 @@
       "source_file": "package.json",
       "source_location": "L84",
       "_origin": "ast",
-      "id": "package_devdependencies_globals",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "globals"
+      "norm_label": "globals",
+      "id": "package_devdependencies_globals"
     },
     {
       "label": "globals",
@@ -1812,10 +1845,10 @@
       "source_file": "package.json",
       "source_location": "L84",
       "_origin": "ast",
-      "id": "globals",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "globals"
+      "norm_label": "globals",
+      "id": "globals"
     },
     {
       "label": "lightningcss",
@@ -1823,10 +1856,10 @@
       "source_file": "package.json",
       "source_location": "L85",
       "_origin": "ast",
-      "id": "package_devdependencies_lightningcss",
       "community": 106,
       "community_name": "lightningcss",
-      "norm_label": "lightningcss"
+      "norm_label": "lightningcss",
+      "id": "package_devdependencies_lightningcss"
     },
     {
       "label": "lightningcss",
@@ -1834,10 +1867,10 @@
       "source_file": "package.json",
       "source_location": "L85",
       "_origin": "ast",
-      "id": "lightningcss",
       "community": 106,
       "community_name": "lightningcss",
-      "norm_label": "lightningcss"
+      "norm_label": "lightningcss",
+      "id": "lightningcss"
     },
     {
       "label": "nitro",
@@ -1845,10 +1878,10 @@
       "source_file": "package.json",
       "source_location": "L86",
       "_origin": "ast",
-      "id": "package_devdependencies_nitro",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "nitro"
+      "norm_label": "nitro",
+      "id": "package_devdependencies_nitro"
     },
     {
       "label": "nitro",
@@ -1856,10 +1889,10 @@
       "source_file": "package.json",
       "source_location": "L86",
       "_origin": "ast",
-      "id": "nitro",
       "community": 1,
       "community_name": "devDependencies",
-      "norm_label": "nitro"
+      "norm_label": "nitro",
+      "id": "nitro"
     },
     {
       "label": "prettier",
@@ -1867,10 +1900,10 @@
       "source_file": "package.json",
       "source_location": "L87",
       "_origin": "ast",
-      "id": "package_devdependencies_prettier",
       "community": 107,
       "community_name": "prettier",
-      "norm_label": "prettier"
+      "norm_label": "prettier",
+      "id": "package_devdependencies_prettier"
     },
     {
       "label": "prettier",
@@ -1878,10 +1911,10 @@
       "source_file": "package.json",
       "source_location": "L87",
       "_origin": "ast",
-      "id": "prettier",
       "community": 107,
       "community_name": "prettier",
-      "norm_label": "prettier"
+      "norm_label": "prettier",
+      "id": "prettier"
     },
     {
       "label": "typescript",
@@ -1889,10 +1922,10 @@
       "source_file": "package.json",
       "source_location": "L88",
       "_origin": "ast",
-      "id": "package_devdependencies_typescript",
       "community": 111,
       "community_name": "typescript",
-      "norm_label": "typescript"
+      "norm_label": "typescript",
+      "id": "package_devdependencies_typescript"
     },
     {
       "label": "typescript",
@@ -1900,10 +1933,10 @@
       "source_file": "package.json",
       "source_location": "L88",
       "_origin": "ast",
-      "id": "typescript",
       "community": 111,
       "community_name": "typescript",
-      "norm_label": "typescript"
+      "norm_label": "typescript",
+      "id": "typescript"
     },
     {
       "label": "typescript-eslint",
@@ -1911,10 +1944,10 @@
       "source_file": "package.json",
       "source_location": "L89",
       "_origin": "ast",
-      "id": "package_devdependencies_typescript_eslint",
       "community": 112,
       "community_name": "typescript-eslint",
-      "norm_label": "typescript-eslint"
+      "norm_label": "typescript-eslint",
+      "id": "package_devdependencies_typescript_eslint"
     },
     {
       "label": "typescript-eslint",
@@ -1922,10 +1955,10 @@
       "source_file": "package.json",
       "source_location": "L89",
       "_origin": "ast",
-      "id": "typescript_eslint",
       "community": 112,
       "community_name": "typescript-eslint",
-      "norm_label": "typescript-eslint"
+      "norm_label": "typescript-eslint",
+      "id": "typescript_eslint"
     },
     {
       "label": "vite",
@@ -1933,10 +1966,10 @@
       "source_file": "package.json",
       "source_location": "L90",
       "_origin": "ast",
-      "id": "package_devdependencies_vite",
       "community": 100,
       "community_name": "vite",
-      "norm_label": "vite"
+      "norm_label": "vite",
+      "id": "package_devdependencies_vite"
     },
     {
       "label": "vite",
@@ -1944,10 +1977,10 @@
       "source_file": "package.json",
       "source_location": "L90",
       "_origin": "ast",
-      "id": "vite",
       "community": 100,
       "community_name": "vite",
-      "norm_label": "vite"
+      "norm_label": "vite",
+      "id": "vite"
     },
     {
       "label": "__root.tsx",
@@ -1955,10 +1988,10 @@
       "source_file": "src/routes/__root.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "src_routes_root",
       "community": 6,
       "community_name": "__root.tsx",
-      "norm_label": "__root.tsx"
+      "norm_label": "__root.tsx",
+      "id": "src_routes_root"
     },
     {
       "label": "NotFoundComponent()",
@@ -1966,10 +1999,10 @@
       "source_file": "src/routes/__root.tsx",
       "source_location": "L17",
       "_origin": "ast",
-      "id": "src_routes_root_notfoundcomponent",
       "community": 6,
       "community_name": "__root.tsx",
-      "norm_label": "notfoundcomponent()"
+      "norm_label": "notfoundcomponent()",
+      "id": "src_routes_root_notfoundcomponent"
     },
     {
       "label": "ErrorComponent()",
@@ -1977,10 +2010,10 @@
       "source_file": "src/routes/__root.tsx",
       "source_location": "L39",
       "_origin": "ast",
-      "id": "src_routes_root_errorcomponent",
       "community": 6,
       "community_name": "__root.tsx",
-      "norm_label": "errorcomponent()"
+      "norm_label": "errorcomponent()",
+      "id": "src_routes_root_errorcomponent"
     },
     {
       "label": "Route",
@@ -1988,10 +2021,10 @@
       "source_file": "src/routes/__root.tsx",
       "source_location": "L74",
       "_origin": "ast",
-      "id": "src_routes_root_route",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
-      "norm_label": "route"
+      "norm_label": "route",
+      "id": "src_routes_root_route"
     },
     {
       "label": "RootShell()",
@@ -1999,10 +2032,10 @@
       "source_file": "src/routes/__root.tsx",
       "source_location": "L100",
       "_origin": "ast",
-      "id": "src_routes_root_rootshell",
       "community": 6,
       "community_name": "__root.tsx",
-      "norm_label": "rootshell()"
+      "norm_label": "rootshell()",
+      "id": "src_routes_root_rootshell"
     },
     {
       "label": "RootComponent()",
@@ -2010,10 +2043,10 @@
       "source_file": "src/routes/__root.tsx",
       "source_location": "L114",
       "_origin": "ast",
-      "id": "src_routes_root_rootcomponent",
       "community": 6,
       "community_name": "__root.tsx",
-      "norm_label": "rootcomponent()"
+      "norm_label": "rootcomponent()",
+      "id": "src_routes_root_rootcomponent"
     },
     {
       "label": "vite.config.ts",
@@ -2021,10 +2054,10 @@
       "source_file": "vite.config.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "vite_config",
       "community": 96,
       "community_name": "vite.config.ts",
-      "norm_label": "vite.config.ts"
+      "norm_label": "vite.config.ts",
+      "id": "vite_config"
     },
     {
       "label": "components.json",
@@ -2252,8 +2285,8 @@
       "source_file": "src/cms/home-stream.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "home-stream.ts",
       "id": "src_cms_home_stream"
     },
@@ -2263,8 +2296,8 @@
       "source_file": "src/cms/home-stream.ts",
       "source_location": "L16",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "basepath",
       "id": "src_cms_home_stream_basepath"
     },
@@ -2274,8 +2307,8 @@
       "source_file": "src/cms/home-stream.ts",
       "source_location": "L23",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "normalize()",
       "id": "src_cms_home_stream_normalize"
     },
@@ -2285,8 +2318,8 @@
       "source_file": "src/cms/home-stream.ts",
       "source_location": "L44",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "sortstream()",
       "id": "src_cms_home_stream_sortstream"
     },
@@ -2296,8 +2329,8 @@
       "source_file": "src/cms/home-stream.ts",
       "source_location": "L52",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "buildhomestream()",
       "id": "src_cms_home_stream_buildhomestream"
     },
@@ -2307,8 +2340,8 @@
       "source_file": "src/cms/home-stream.ts",
       "source_location": "L72",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "buildeditorialstream()",
       "id": "src_cms_home_stream_buildeditorialstream"
     },
@@ -2318,8 +2351,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "cms/index.ts",
       "id": "src_cms_index"
     },
@@ -2329,8 +2362,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L5",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "cms",
       "id": "src_cms_index_cms"
     },
@@ -2340,8 +2373,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L7",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getclients()",
       "id": "src_cms_index_getclients"
     },
@@ -2351,8 +2384,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L8",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getclientbyslug()",
       "id": "src_cms_index_getclientbyslug"
     },
@@ -2362,8 +2395,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L9",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getcases()",
       "id": "src_cms_index_getcases"
     },
@@ -2373,8 +2406,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L10",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getcasebyslug()",
       "id": "src_cms_index_getcasebyslug"
     },
@@ -2384,8 +2417,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L11",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getreleases()",
       "id": "src_cms_index_getreleases"
     },
@@ -2395,8 +2428,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L12",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getreleasebyslug()",
       "id": "src_cms_index_getreleasebyslug"
     },
@@ -2406,8 +2439,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L13",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getevents()",
       "id": "src_cms_index_getevents"
     },
@@ -2417,8 +2450,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L14",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "geteventbyslug()",
       "id": "src_cms_index_geteventbyslug"
     },
@@ -2428,8 +2461,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L15",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getposts()",
       "id": "src_cms_index_getposts"
     },
@@ -2439,8 +2472,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L16",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getpostbyslug()",
       "id": "src_cms_index_getpostbyslug"
     },
@@ -2450,8 +2483,8 @@
       "source_file": "src/cms/index.ts",
       "source_location": "L17",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "getpeople()",
       "id": "src_cms_index_getpeople"
     },
@@ -2637,8 +2670,8 @@
       "source_file": "src/cms/related.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "related.ts",
       "id": "src_cms_related"
     },
@@ -2648,8 +2681,8 @@
       "source_file": "src/cms/related.ts",
       "source_location": "L4",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "relatedrefs",
       "id": "src_cms_related_relatedrefs"
     },
@@ -2659,8 +2692,8 @@
       "source_file": "src/cms/related.ts",
       "source_location": "L15",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "resolverelated()",
       "id": "src_cms_related_resolverelated"
     },
@@ -2693,7 +2726,7 @@
       "source_location": "L10",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "homevariant",
       "id": "src_cms_types_homevariant"
     },
@@ -2715,7 +2748,7 @@
       "source_location": "L14",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "entrykindlabel",
       "id": "src_cms_types_entrykindlabel"
     },
@@ -2879,8 +2912,8 @@
       "source_file": "src/cms/types.ts",
       "source_location": "L168",
       "_origin": "ast",
-      "community": 4,
-      "community_name": "cms/types.ts",
+      "community": 0,
+      "community_name": "cms/index.ts",
       "norm_label": "streamitem",
       "id": "src_cms_types_streamitem"
     },
@@ -2924,7 +2957,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "editorialstream.tsx",
       "id": "src_components_editorial_editorialstream"
     },
@@ -2935,7 +2968,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "span",
       "id": "src_components_editorial_editorialstream_span"
     },
@@ -2946,7 +2979,7 @@
       "source_location": "L19",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "editorialstream()",
       "id": "src_components_editorial_editorialstream_editorialstream"
     },
@@ -2957,7 +2990,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "editorialthread.tsx",
       "id": "src_components_editorial_editorialthread"
     },
@@ -2968,7 +3001,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "threadruleprops",
       "id": "src_components_editorial_editorialthread_threadruleprops"
     },
@@ -2979,7 +3012,7 @@
       "source_location": "L22",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "threadrule()",
       "id": "src_components_editorial_editorialthread_threadrule"
     },
@@ -2990,7 +3023,7 @@
       "source_location": "L41",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "threadspine()",
       "id": "src_components_editorial_editorialthread_threadspine"
     },
@@ -3004,39 +3037,6 @@
       "community_name": "cms/types.ts",
       "norm_label": "threadframe()",
       "id": "src_components_editorial_editorialthread_threadframe"
-    },
-    {
-      "label": "HeroCover.tsx",
-      "file_type": "code",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
-      "norm_label": "herocover.tsx",
-      "id": "src_components_editorial_herocover"
-    },
-    {
-      "label": "HeroCoverProps",
-      "file_type": "code",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L4",
-      "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
-      "norm_label": "herocoverprops",
-      "id": "src_components_editorial_herocover_herocoverprops"
-    },
-    {
-      "label": "HeroCover()",
-      "file_type": "code",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L18",
-      "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
-      "norm_label": "herocover()",
-      "id": "src_components_editorial_herocover_herocover"
     },
     {
       "label": "HeroMedia.tsx",
@@ -3066,8 +3066,8 @@
       "source_file": "src/components/editorial/HeroMedia.tsx",
       "source_location": "L15",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "heromediaprops",
       "id": "src_components_editorial_heromedia_heromediaprops"
     },
@@ -3088,8 +3088,8 @@
       "source_file": "src/components/editorial/HeroMedia.tsx",
       "source_location": "L54",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "heromedia()",
       "id": "src_components_editorial_heromedia_heromedia"
     },
@@ -3100,7 +3100,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "narrativesection.tsx",
       "id": "src_components_editorial_narrativesection"
     },
@@ -3111,7 +3111,7 @@
       "source_location": "L10",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "narrativewidth",
       "id": "src_components_editorial_narrativesection_narrativewidth"
     },
@@ -3122,7 +3122,7 @@
       "source_location": "L12",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "narrativesectionprops",
       "id": "src_components_editorial_narrativesection_narrativesectionprops"
     },
@@ -3133,7 +3133,7 @@
       "source_location": "L25",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "bodywidth",
       "id": "src_components_editorial_narrativesection_bodywidth"
     },
@@ -3144,7 +3144,7 @@
       "source_location": "L33",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "asidewidth",
       "id": "src_components_editorial_narrativesection_asidewidth"
     },
@@ -3155,7 +3155,7 @@
       "source_location": "L41",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "narrativesection()",
       "id": "src_components_editorial_narrativesection_narrativesection"
     },
@@ -3166,7 +3166,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "peoplesection.tsx",
       "id": "src_components_editorial_peoplesection"
     },
@@ -3177,7 +3177,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "peoplesection()",
       "id": "src_components_editorial_peoplesection_peoplesection"
     },
@@ -3188,7 +3188,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "relatedcontentpreview.tsx",
       "id": "src_components_editorial_relatedcontentpreview"
     },
@@ -3199,7 +3199,7 @@
       "source_location": "L14",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "relatedcontentpreview()",
       "id": "src_components_editorial_relatedcontentpreview_relatedcontentpreview"
     },
@@ -3209,8 +3209,8 @@
       "source_file": "src/components/editorial/Reveal.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "reveal.tsx",
       "id": "src_components_editorial_reveal"
     },
@@ -3220,8 +3220,8 @@
       "source_file": "src/components/editorial/Reveal.tsx",
       "source_location": "L5",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "revealprops",
       "id": "src_components_editorial_reveal_revealprops"
     },
@@ -3231,8 +3231,8 @@
       "source_file": "src/components/editorial/Reveal.tsx",
       "source_location": "L17",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "reveal()",
       "id": "src_components_editorial_reveal_reveal"
     },
@@ -3243,7 +3243,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "samplenotice.tsx",
       "id": "src_components_editorial_samplenotice"
     },
@@ -3254,7 +3254,7 @@
       "source_location": "L6",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "sampletag()",
       "id": "src_components_editorial_samplenotice_sampletag"
     },
@@ -3265,7 +3265,7 @@
       "source_location": "L15",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "emptymodule()",
       "id": "src_components_editorial_samplenotice_emptymodule"
     },
@@ -3276,7 +3276,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "storycard.tsx",
       "id": "src_components_editorial_storycard"
     },
@@ -3287,7 +3287,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "storycard()",
       "id": "src_components_editorial_storycard_storycard"
     },
@@ -4838,7 +4838,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "hover-card.tsx",
       "id": "src_components_ui_hover_card"
     },
@@ -4849,7 +4849,7 @@
       "source_location": "L10",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "hovercardcontent",
       "id": "src_components_ui_hover_card_hovercardcontent"
     },
@@ -6201,8 +6201,8 @@
       "source_file": "src/components/ui/tabs.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 41,
-      "community_name": "tabs.tsx",
+      "community": 7,
+      "community_name": "utils.ts",
       "norm_label": "tabs.tsx",
       "id": "src_components_ui_tabs"
     },
@@ -6212,8 +6212,8 @@
       "source_file": "src/components/ui/tabs.tsx",
       "source_location": "L8",
       "_origin": "ast",
-      "community": 41,
-      "community_name": "tabs.tsx",
+      "community": 7,
+      "community_name": "utils.ts",
       "norm_label": "tabslist",
       "id": "src_components_ui_tabs_tabslist"
     },
@@ -6223,8 +6223,8 @@
       "source_file": "src/components/ui/tabs.tsx",
       "source_location": "L23",
       "_origin": "ast",
-      "community": 41,
-      "community_name": "tabs.tsx",
+      "community": 7,
+      "community_name": "utils.ts",
       "norm_label": "tabstrigger",
       "id": "src_components_ui_tabs_tabstrigger"
     },
@@ -6234,8 +6234,8 @@
       "source_file": "src/components/ui/tabs.tsx",
       "source_location": "L38",
       "_origin": "ast",
-      "community": 41,
-      "community_name": "tabs.tsx",
+      "community": 7,
+      "community_name": "utils.ts",
       "norm_label": "tabscontent",
       "id": "src_components_ui_tabs_tabscontent"
     },
@@ -6421,8 +6421,8 @@
       "source_file": "src/config/motion.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "motion.ts",
       "id": "src_config_motion"
     },
@@ -6432,8 +6432,8 @@
       "source_file": "src/config/motion.ts",
       "source_location": "L7",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "motionconfig",
       "id": "src_config_motion_motionconfig"
     },
@@ -6443,8 +6443,8 @@
       "source_file": "src/config/motion.ts",
       "source_location": "L16",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "prefersreducedmotion()",
       "id": "src_config_motion_prefersreducedmotion"
     },
@@ -6509,8 +6509,8 @@
       "source_file": "src/hooks/use-in-view.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "use-in-view.ts",
       "id": "src_hooks_use_in_view"
     },
@@ -6520,8 +6520,8 @@
       "source_file": "src/hooks/use-in-view.ts",
       "source_location": "L9",
       "_origin": "ast",
-      "community": 10,
-      "community_name": "Reveal.tsx",
+      "community": 4,
+      "community_name": "cms/types.ts",
       "norm_label": "useinview()",
       "id": "src_hooks_use_in_view_useinview"
     },
@@ -6664,7 +6664,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "format.ts",
       "id": "src_lib_format"
     },
@@ -6675,7 +6675,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "dateformatter",
       "id": "src_lib_format_dateformatter"
     },
@@ -6686,7 +6686,7 @@
       "source_location": "L8",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "shortformatter",
       "id": "src_lib_format_shortformatter"
     },
@@ -6697,7 +6697,7 @@
       "source_location": "L15",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "formatdate()",
       "id": "src_lib_format_formatdate"
     },
@@ -6708,7 +6708,7 @@
       "source_location": "L22",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "formatshortdate()",
       "id": "src_lib_format_formatshortdate"
     },
@@ -6719,7 +6719,7 @@
       "source_location": "L29",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "formatdaterange()",
       "id": "src_lib_format_formatdaterange"
     },
@@ -6730,7 +6730,7 @@
       "source_location": "L36",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "isupcoming()",
       "id": "src_lib_format_isupcoming"
     },
@@ -6762,7 +6762,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "routetree.gen.ts",
       "id": "src_routetree_gen"
@@ -6773,7 +6773,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L19",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "indexroute",
       "id": "src_routetree_gen_indexroute"
@@ -6784,7 +6784,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L24",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "blogroute",
       "id": "src_routetree_gen_blogroute"
@@ -6795,7 +6795,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L29",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "casesroute",
       "id": "src_routetree_gen_casesroute"
@@ -6806,7 +6806,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L34",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "clientesroute",
       "id": "src_routetree_gen_clientesroute"
@@ -6817,7 +6817,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L39",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "eventosroute",
       "id": "src_routetree_gen_eventosroute"
@@ -6828,7 +6828,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L44",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "releasesroute",
       "id": "src_routetree_gen_releasesroute"
@@ -6839,7 +6839,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L50",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "fileroutesbyfullpath",
       "id": "src_routetree_gen_fileroutesbyfullpath"
@@ -6850,7 +6850,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L58",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "fileroutesbyto",
       "id": "src_routetree_gen_fileroutesbyto"
@@ -6861,7 +6861,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L66",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "fileroutesbyid",
       "id": "src_routetree_gen_fileroutesbyid"
@@ -6872,7 +6872,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L75",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "fileroutetypes",
       "id": "src_routetree_gen_fileroutetypes"
@@ -6883,7 +6883,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L90",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "rootroutechildren",
       "id": "src_routetree_gen_rootroutechildren"
@@ -6894,7 +6894,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L99",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "@tanstack/react-router",
       "id": "src_routetree_gen_tanstack_react_router"
@@ -6905,7 +6905,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L100",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "fileroutesbypath",
       "id": "src_routetree_gen_fileroutesbypath"
@@ -6916,7 +6916,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L154",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "routetree",
       "id": "src_routetree_gen_routetree"
@@ -6927,7 +6927,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L160",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "@tanstack/react-start",
       "id": "src_routetree_gen_tanstack_react_start"
@@ -6938,7 +6938,7 @@
       "source_file": "src/routeTree.gen.ts",
       "source_location": "L161",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "register",
       "id": "src_routetree_gen_register"
@@ -6949,7 +6949,7 @@
       "source_file": "src/router.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "router.tsx",
       "id": "src_router"
@@ -6960,7 +6960,7 @@
       "source_file": "src/router.tsx",
       "source_location": "L5",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "getrouter()",
       "id": "src_router_getrouter"
@@ -6972,7 +6972,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "blog.tsx",
       "id": "src_routes_blog"
     },
@@ -6982,7 +6982,7 @@
       "source_file": "src/routes/blog.tsx",
       "source_location": "L8",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "route",
       "id": "src_routes_blog_route"
@@ -6994,7 +6994,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "blogpage()",
       "id": "src_routes_blog_blogpage"
     },
@@ -7005,7 +7005,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "cases.tsx",
       "id": "src_routes_cases"
     },
@@ -7015,7 +7015,7 @@
       "source_file": "src/routes/cases.tsx",
       "source_location": "L9",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "route",
       "id": "src_routes_cases_route"
@@ -7027,7 +7027,7 @@
       "source_location": "L29",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "casespage()",
       "id": "src_routes_cases_casespage"
     },
@@ -7038,7 +7038,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "clientes.tsx",
       "id": "src_routes_clientes"
     },
@@ -7048,7 +7048,7 @@
       "source_file": "src/routes/clientes.tsx",
       "source_location": "L9",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "route",
       "id": "src_routes_clientes_route"
@@ -7060,7 +7060,7 @@
       "source_location": "L41",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "clientespage()",
       "id": "src_routes_clientes_clientespage"
     },
@@ -7071,7 +7071,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "eventos.tsx",
       "id": "src_routes_eventos"
     },
@@ -7081,7 +7081,7 @@
       "source_file": "src/routes/eventos.tsx",
       "source_location": "L8",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "route",
       "id": "src_routes_eventos_route"
@@ -7093,7 +7093,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "eventospage()",
       "id": "src_routes_eventos_eventospage"
     },
@@ -7104,7 +7104,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "index.tsx",
       "id": "src_routes_index"
     },
@@ -7114,7 +7114,7 @@
       "source_file": "src/routes/index.tsx",
       "source_location": "L16",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "route",
       "id": "src_routes_index_route"
@@ -7126,7 +7126,7 @@
       "source_location": "L38",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "home()",
       "id": "src_routes_index_home"
     },
@@ -7137,7 +7137,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "releases.tsx",
       "id": "src_routes_releases"
     },
@@ -7147,7 +7147,7 @@
       "source_file": "src/routes/releases.tsx",
       "source_location": "L8",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "route",
       "id": "src_routes_releases_route"
@@ -7159,7 +7159,7 @@
       "source_location": "L28",
       "_origin": "ast",
       "community": 0,
-      "community_name": "routeTree.gen.ts",
+      "community_name": "cms/index.ts",
       "norm_label": "releasespage()",
       "id": "src_routes_releases_releasespage"
     },
@@ -7268,7 +7268,7 @@
       "source_file": "src/start.ts",
       "source_location": "L27",
       "_origin": "ast",
-      "community": 0,
+      "community": 10,
       "community_name": "routeTree.gen.ts",
       "norm_label": "startinstance",
       "id": "src_start_startinstance"
@@ -9077,13 +9077,179 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L35",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_components_editorial_herocover_herocover",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_components_editorial_herocover_herocoverprops",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_components_editorial_heromedia",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_components_editorial_heromedia_heromedia",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_components_editorial_heromedia_heromediaprops",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_components_editorial_reveal",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_components_editorial_reveal_reveal",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_config_motion",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_config_motion_motionconfig",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_config_motion_prefersreducedmotion",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_lib_utils",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/editorial/HeroCover.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_editorial_herocover",
+      "target": "src_lib_utils_cn",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/routes/index.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "src_routes_index",
+      "target": "src_components_editorial_herocover"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/routes/index.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "src_routes_index",
+      "target": "src_components_editorial_herocover_herocover"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "PENDING_CONTENT.md",
       "source_location": "L1",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content",
-      "target": "pending_content_pending_content_md_mm_editorial",
-      "confidence_score": 1.0
+      "target": "pending_content_pending_content_md_mm_editorial"
     },
     {
       "relation": "contains",
@@ -9092,9 +9258,9 @@
       "source_location": "L82",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_10_homepage_narrative_copy",
-      "confidence_score": 1.0
+      "target": "pending_content_10_homepage_narrative_copy"
     },
     {
       "relation": "contains",
@@ -9103,9 +9269,9 @@
       "source_location": "L88",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_11_platform_note_not_a_content_item",
-      "confidence_score": 1.0
+      "target": "pending_content_11_platform_note_not_a_content_item"
     },
     {
       "relation": "contains",
@@ -9114,9 +9280,9 @@
       "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_1_brand_visual_identity",
-      "confidence_score": 1.0
+      "target": "pending_content_1_brand_visual_identity"
     },
     {
       "relation": "contains",
@@ -9125,9 +9291,9 @@
       "source_location": "L22",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_2_site_metadata_business_information",
-      "confidence_score": 1.0
+      "target": "pending_content_2_site_metadata_business_information"
     },
     {
       "relation": "contains",
@@ -9136,9 +9302,9 @@
       "source_location": "L33",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_3_team_pessoas",
-      "confidence_score": 1.0
+      "target": "pending_content_3_team_pessoas"
     },
     {
       "relation": "contains",
@@ -9147,9 +9313,9 @@
       "source_location": "L39",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_4_clients_clientes",
-      "confidence_score": 1.0
+      "target": "pending_content_4_clients_clientes"
     },
     {
       "relation": "contains",
@@ -9158,9 +9324,9 @@
       "source_location": "L49",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_5_cases",
-      "confidence_score": 1.0
+      "target": "pending_content_5_cases"
     },
     {
       "relation": "contains",
@@ -9169,9 +9335,9 @@
       "source_location": "L58",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_6_releases",
-      "confidence_score": 1.0
+      "target": "pending_content_6_releases"
     },
     {
       "relation": "contains",
@@ -9180,9 +9346,9 @@
       "source_location": "L64",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_7_events",
-      "confidence_score": 1.0
+      "target": "pending_content_7_events"
     },
     {
       "relation": "contains",
@@ -9191,9 +9357,9 @@
       "source_location": "L70",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_8_blog_editorial_articles",
-      "confidence_score": 1.0
+      "target": "pending_content_8_blog_editorial_articles"
     },
     {
       "relation": "contains",
@@ -9202,9 +9368,9 @@
       "source_location": "L76",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_9_hero_media_institutional_video",
-      "confidence_score": 1.0
+      "target": "pending_content_9_hero_media_institutional_video"
     },
     {
       "relation": "contains",
@@ -9213,9 +9379,9 @@
       "source_location": "L94",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "pending_content_pending_content_md_mm_editorial",
-      "target": "pending_content_summary",
-      "confidence_score": 1.0
+      "target": "pending_content_summary"
     },
     {
       "relation": "references",
@@ -9224,9 +9390,9 @@
       "source_location": "L8",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "docs_historical_brief",
-      "target": "design",
-      "confidence_score": 1.0
+      "target": "design"
     },
     {
       "relation": "contains",
@@ -9235,9 +9401,9 @@
       "source_location": "L1",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "docs_historical_brief",
-      "target": "docs_historical_brief_historical_brief",
-      "confidence_score": 1.0
+      "target": "docs_historical_brief_historical_brief"
     },
     {
       "relation": "contains",
@@ -9246,9 +9412,9 @@
       "source_location": "L17",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package",
-      "target": "package_dependencies",
-      "confidence_score": 1.0
+      "target": "package_dependencies"
     },
     {
       "relation": "contains",
@@ -9257,9 +9423,9 @@
       "source_location": "L72",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package",
-      "target": "package_devdependencies",
-      "confidence_score": 1.0
+      "target": "package_devdependencies"
     },
     {
       "relation": "contains",
@@ -9268,9 +9434,9 @@
       "source_location": "L2",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package",
-      "target": "package_name",
-      "confidence_score": 1.0
+      "target": "package_name"
     },
     {
       "relation": "contains",
@@ -9279,9 +9445,9 @@
       "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package",
-      "target": "package_overrides",
-      "confidence_score": 1.0
+      "target": "package_overrides"
     },
     {
       "relation": "contains",
@@ -9290,9 +9456,9 @@
       "source_location": "L3",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package",
-      "target": "package_private",
-      "confidence_score": 1.0
+      "target": "package_private"
     },
     {
       "relation": "contains",
@@ -9301,9 +9467,9 @@
       "source_location": "L6",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package",
-      "target": "package_scripts",
-      "confidence_score": 1.0
+      "target": "package_scripts"
     },
     {
       "relation": "contains",
@@ -9312,9 +9478,9 @@
       "source_location": "L4",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package",
-      "target": "package_sideeffects",
-      "confidence_score": 1.0
+      "target": "package_sideeffects"
     },
     {
       "relation": "contains",
@@ -9323,9 +9489,9 @@
       "source_location": "L5",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package",
-      "target": "package_type",
-      "confidence_score": 1.0
+      "target": "package_type"
     },
     {
       "relation": "contains",
@@ -9334,9 +9500,9 @@
       "source_location": "L8",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_scripts",
-      "target": "package_scripts_build",
-      "confidence_score": 1.0
+      "target": "package_scripts_build"
     },
     {
       "relation": "contains",
@@ -9345,9 +9511,9 @@
       "source_location": "L9",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_scripts",
-      "target": "package_scripts_build_dev",
-      "confidence_score": 1.0
+      "target": "package_scripts_build_dev"
     },
     {
       "relation": "contains",
@@ -9356,9 +9522,9 @@
       "source_location": "L7",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_scripts",
-      "target": "package_scripts_dev",
-      "confidence_score": 1.0
+      "target": "package_scripts_dev"
     },
     {
       "relation": "contains",
@@ -9367,9 +9533,9 @@
       "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_scripts",
-      "target": "package_scripts_format",
-      "confidence_score": 1.0
+      "target": "package_scripts_format"
     },
     {
       "relation": "contains",
@@ -9378,9 +9544,9 @@
       "source_location": "L11",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_scripts",
-      "target": "package_scripts_lint",
-      "confidence_score": 1.0
+      "target": "package_scripts_lint"
     },
     {
       "relation": "contains",
@@ -9389,9 +9555,9 @@
       "source_location": "L10",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_scripts",
-      "target": "package_scripts_preview",
-      "confidence_score": 1.0
+      "target": "package_scripts_preview"
     },
     {
       "relation": "contains",
@@ -9400,9 +9566,9 @@
       "source_location": "L15",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_overrides",
-      "target": "package_overrides_rolldown",
-      "confidence_score": 1.0
+      "target": "package_overrides_rolldown"
     },
     {
       "relation": "contains",
@@ -9411,9 +9577,9 @@
       "source_location": "L51",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_class_variance_authority",
-      "confidence_score": 1.0
+      "target": "package_dependencies_class_variance_authority"
     },
     {
       "relation": "contains",
@@ -9422,9 +9588,9 @@
       "source_location": "L52",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_clsx",
-      "confidence_score": 1.0
+      "target": "package_dependencies_clsx"
     },
     {
       "relation": "contains",
@@ -9433,9 +9599,9 @@
       "source_location": "L53",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_cmdk",
-      "confidence_score": 1.0
+      "target": "package_dependencies_cmdk"
     },
     {
       "relation": "contains",
@@ -9444,9 +9610,9 @@
       "source_location": "L54",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_date_fns",
-      "confidence_score": 1.0
+      "target": "package_dependencies_date_fns"
     },
     {
       "relation": "contains",
@@ -9455,9 +9621,9 @@
       "source_location": "L55",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_embla_carousel_react",
-      "confidence_score": 1.0
+      "target": "package_dependencies_embla_carousel_react"
     },
     {
       "relation": "contains",
@@ -9466,9 +9632,9 @@
       "source_location": "L18",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_fontsource_playfair_display",
-      "confidence_score": 1.0
+      "target": "package_dependencies_fontsource_playfair_display"
     },
     {
       "relation": "contains",
@@ -9477,9 +9643,9 @@
       "source_location": "L19",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_hookform_resolvers",
-      "confidence_score": 1.0
+      "target": "package_dependencies_hookform_resolvers"
     },
     {
       "relation": "contains",
@@ -9488,9 +9654,9 @@
       "source_location": "L56",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_input_otp",
-      "confidence_score": 1.0
+      "target": "package_dependencies_input_otp"
     },
     {
       "relation": "contains",
@@ -9499,9 +9665,9 @@
       "source_location": "L57",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_lucide_react",
-      "confidence_score": 1.0
+      "target": "package_dependencies_lucide_react"
     },
     {
       "relation": "contains",
@@ -9510,9 +9676,9 @@
       "source_location": "L20",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_accordion",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_accordion"
     },
     {
       "relation": "contains",
@@ -9521,9 +9687,9 @@
       "source_location": "L21",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_alert_dialog",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_alert_dialog"
     },
     {
       "relation": "contains",
@@ -9532,9 +9698,9 @@
       "source_location": "L22",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_aspect_ratio",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_aspect_ratio"
     },
     {
       "relation": "contains",
@@ -9543,9 +9709,9 @@
       "source_location": "L23",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_avatar",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_avatar"
     },
     {
       "relation": "contains",
@@ -9554,9 +9720,9 @@
       "source_location": "L24",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_checkbox",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_checkbox"
     },
     {
       "relation": "contains",
@@ -9565,9 +9731,9 @@
       "source_location": "L25",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_collapsible",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_collapsible"
     },
     {
       "relation": "contains",
@@ -9576,9 +9742,9 @@
       "source_location": "L26",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_context_menu",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_context_menu"
     },
     {
       "relation": "contains",
@@ -9587,9 +9753,9 @@
       "source_location": "L27",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_dialog",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_dialog"
     },
     {
       "relation": "contains",
@@ -9598,9 +9764,9 @@
       "source_location": "L28",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_dropdown_menu",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_dropdown_menu"
     },
     {
       "relation": "contains",
@@ -9609,9 +9775,9 @@
       "source_location": "L29",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_hover_card",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_hover_card"
     },
     {
       "relation": "contains",
@@ -9620,9 +9786,9 @@
       "source_location": "L30",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_label",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_label"
     },
     {
       "relation": "contains",
@@ -9631,9 +9797,9 @@
       "source_location": "L31",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_menubar",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_menubar"
     },
     {
       "relation": "contains",
@@ -9642,9 +9808,9 @@
       "source_location": "L32",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_navigation_menu",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_navigation_menu"
     },
     {
       "relation": "contains",
@@ -9653,9 +9819,9 @@
       "source_location": "L33",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_popover",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_popover"
     },
     {
       "relation": "contains",
@@ -9664,9 +9830,9 @@
       "source_location": "L34",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_progress",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_progress"
     },
     {
       "relation": "contains",
@@ -9675,9 +9841,9 @@
       "source_location": "L35",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_radio_group",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_radio_group"
     },
     {
       "relation": "contains",
@@ -9686,9 +9852,9 @@
       "source_location": "L36",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_scroll_area",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_scroll_area"
     },
     {
       "relation": "contains",
@@ -9697,9 +9863,9 @@
       "source_location": "L37",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_select",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_select"
     },
     {
       "relation": "contains",
@@ -9708,9 +9874,9 @@
       "source_location": "L38",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_separator",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_separator"
     },
     {
       "relation": "contains",
@@ -9719,9 +9885,9 @@
       "source_location": "L39",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_slider",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_slider"
     },
     {
       "relation": "contains",
@@ -9730,9 +9896,9 @@
       "source_location": "L40",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_slot",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_slot"
     },
     {
       "relation": "contains",
@@ -9741,9 +9907,9 @@
       "source_location": "L41",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_switch",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_switch"
     },
     {
       "relation": "contains",
@@ -9752,9 +9918,9 @@
       "source_location": "L42",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_tabs",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_tabs"
     },
     {
       "relation": "contains",
@@ -9763,9 +9929,9 @@
       "source_location": "L43",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_toggle",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_toggle"
     },
     {
       "relation": "contains",
@@ -9774,9 +9940,9 @@
       "source_location": "L44",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_toggle_group",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_toggle_group"
     },
     {
       "relation": "contains",
@@ -9785,9 +9951,9 @@
       "source_location": "L45",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_tooltip",
-      "confidence_score": 1.0
+      "target": "package_dependencies_radix_ui_react_tooltip"
     },
     {
       "relation": "contains",
@@ -9796,9 +9962,9 @@
       "source_location": "L58",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_react",
-      "confidence_score": 1.0
+      "target": "package_dependencies_react"
     },
     {
       "relation": "contains",
@@ -9807,9 +9973,9 @@
       "source_location": "L59",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_react_day_picker",
-      "confidence_score": 1.0
+      "target": "package_dependencies_react_day_picker"
     },
     {
       "relation": "contains",
@@ -9818,9 +9984,9 @@
       "source_location": "L60",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_react_dom",
-      "confidence_score": 1.0
+      "target": "package_dependencies_react_dom"
     },
     {
       "relation": "contains",
@@ -9829,9 +9995,9 @@
       "source_location": "L61",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_react_hook_form",
-      "confidence_score": 1.0
+      "target": "package_dependencies_react_hook_form"
     },
     {
       "relation": "contains",
@@ -9840,9 +10006,9 @@
       "source_location": "L62",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_react_resizable_panels",
-      "confidence_score": 1.0
+      "target": "package_dependencies_react_resizable_panels"
     },
     {
       "relation": "contains",
@@ -9851,9 +10017,9 @@
       "source_location": "L63",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_recharts",
-      "confidence_score": 1.0
+      "target": "package_dependencies_recharts"
     },
     {
       "relation": "contains",
@@ -9862,9 +10028,9 @@
       "source_location": "L64",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_sonner",
-      "confidence_score": 1.0
+      "target": "package_dependencies_sonner"
     },
     {
       "relation": "contains",
@@ -9873,9 +10039,9 @@
       "source_location": "L65",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_tailwind_merge",
-      "confidence_score": 1.0
+      "target": "package_dependencies_tailwind_merge"
     },
     {
       "relation": "contains",
@@ -9884,9 +10050,9 @@
       "source_location": "L66",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_tailwindcss",
-      "confidence_score": 1.0
+      "target": "package_dependencies_tailwindcss"
     },
     {
       "relation": "contains",
@@ -9895,9 +10061,9 @@
       "source_location": "L46",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_tailwindcss_vite",
-      "confidence_score": 1.0
+      "target": "package_dependencies_tailwindcss_vite"
     },
     {
       "relation": "contains",
@@ -9906,9 +10072,9 @@
       "source_location": "L47",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_tanstack_react_query",
-      "confidence_score": 1.0
+      "target": "package_dependencies_tanstack_react_query"
     },
     {
       "relation": "contains",
@@ -9917,9 +10083,9 @@
       "source_location": "L48",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_tanstack_react_router",
-      "confidence_score": 1.0
+      "target": "package_dependencies_tanstack_react_router"
     },
     {
       "relation": "contains",
@@ -9928,9 +10094,9 @@
       "source_location": "L49",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_tanstack_react_start",
-      "confidence_score": 1.0
+      "target": "package_dependencies_tanstack_react_start"
     },
     {
       "relation": "contains",
@@ -9939,9 +10105,9 @@
       "source_location": "L50",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_tanstack_router_plugin",
-      "confidence_score": 1.0
+      "target": "package_dependencies_tanstack_router_plugin"
     },
     {
       "relation": "contains",
@@ -9950,9 +10116,9 @@
       "source_location": "L67",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_tw_animate_css",
-      "confidence_score": 1.0
+      "target": "package_dependencies_tw_animate_css"
     },
     {
       "relation": "contains",
@@ -9961,9 +10127,9 @@
       "source_location": "L68",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_vaul",
-      "confidence_score": 1.0
+      "target": "package_dependencies_vaul"
     },
     {
       "relation": "contains",
@@ -9972,9 +10138,9 @@
       "source_location": "L69",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_vite_tsconfig_paths",
-      "confidence_score": 1.0
+      "target": "package_dependencies_vite_tsconfig_paths"
     },
     {
       "relation": "contains",
@@ -9983,9 +10149,9 @@
       "source_location": "L70",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies",
-      "target": "package_dependencies_zod",
-      "confidence_score": 1.0
+      "target": "package_dependencies_zod"
     },
     {
       "relation": "imports",
@@ -9995,9 +10161,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_fontsource_playfair_display",
-      "target": "fontsource_playfair_display",
-      "confidence_score": 1.0
+      "target": "fontsource_playfair_display"
     },
     {
       "relation": "imports",
@@ -10007,9 +10173,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_hookform_resolvers",
-      "target": "hookform_resolvers",
-      "confidence_score": 1.0
+      "target": "hookform_resolvers"
     },
     {
       "relation": "imports",
@@ -10019,9 +10185,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_accordion",
-      "target": "radix_ui_react_accordion",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_accordion"
     },
     {
       "relation": "imports",
@@ -10031,9 +10197,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_alert_dialog",
-      "target": "radix_ui_react_alert_dialog",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_alert_dialog"
     },
     {
       "relation": "imports",
@@ -10043,9 +10209,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_aspect_ratio",
-      "target": "radix_ui_react_aspect_ratio",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_aspect_ratio"
     },
     {
       "relation": "imports",
@@ -10055,9 +10221,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_avatar",
-      "target": "radix_ui_react_avatar",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_avatar"
     },
     {
       "relation": "imports",
@@ -10067,9 +10233,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_checkbox",
-      "target": "radix_ui_react_checkbox",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_checkbox"
     },
     {
       "relation": "imports",
@@ -10079,9 +10245,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_collapsible",
-      "target": "radix_ui_react_collapsible",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_collapsible"
     },
     {
       "relation": "imports",
@@ -10091,9 +10257,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_context_menu",
-      "target": "radix_ui_react_context_menu",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_context_menu"
     },
     {
       "relation": "imports",
@@ -10103,9 +10269,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_dialog",
-      "target": "radix_ui_react_dialog",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_dialog"
     },
     {
       "relation": "imports",
@@ -10115,9 +10281,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_dropdown_menu",
-      "target": "radix_ui_react_dropdown_menu",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_dropdown_menu"
     },
     {
       "relation": "imports",
@@ -10127,9 +10293,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_hover_card",
-      "target": "radix_ui_react_hover_card",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_hover_card"
     },
     {
       "relation": "imports",
@@ -10139,9 +10305,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_label",
-      "target": "radix_ui_react_label",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_label"
     },
     {
       "relation": "imports",
@@ -10151,9 +10317,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_menubar",
-      "target": "radix_ui_react_menubar",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_menubar"
     },
     {
       "relation": "imports",
@@ -10163,9 +10329,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_navigation_menu",
-      "target": "radix_ui_react_navigation_menu",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_navigation_menu"
     },
     {
       "relation": "imports",
@@ -10175,9 +10341,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_popover",
-      "target": "radix_ui_react_popover",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_popover"
     },
     {
       "relation": "imports",
@@ -10187,9 +10353,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_progress",
-      "target": "radix_ui_react_progress",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_progress"
     },
     {
       "relation": "imports",
@@ -10199,9 +10365,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_radio_group",
-      "target": "radix_ui_react_radio_group",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_radio_group"
     },
     {
       "relation": "imports",
@@ -10211,9 +10377,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_scroll_area",
-      "target": "radix_ui_react_scroll_area",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_scroll_area"
     },
     {
       "relation": "imports",
@@ -10223,9 +10389,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_select",
-      "target": "radix_ui_react_select",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_select"
     },
     {
       "relation": "imports",
@@ -10235,9 +10401,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_separator",
-      "target": "radix_ui_react_separator",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_separator"
     },
     {
       "relation": "imports",
@@ -10247,9 +10413,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_slider",
-      "target": "radix_ui_react_slider",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_slider"
     },
     {
       "relation": "imports",
@@ -10259,9 +10425,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_slot",
-      "target": "radix_ui_react_slot",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_slot"
     },
     {
       "relation": "imports",
@@ -10271,9 +10437,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_switch",
-      "target": "radix_ui_react_switch",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_switch"
     },
     {
       "relation": "imports",
@@ -10283,9 +10449,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_tabs",
-      "target": "radix_ui_react_tabs",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_tabs"
     },
     {
       "relation": "imports",
@@ -10295,9 +10461,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_toggle",
-      "target": "radix_ui_react_toggle",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_toggle"
     },
     {
       "relation": "imports",
@@ -10307,9 +10473,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_toggle_group",
-      "target": "radix_ui_react_toggle_group",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_toggle_group"
     },
     {
       "relation": "imports",
@@ -10319,9 +10485,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_radix_ui_react_tooltip",
-      "target": "radix_ui_react_tooltip",
-      "confidence_score": 1.0
+      "target": "radix_ui_react_tooltip"
     },
     {
       "relation": "imports",
@@ -10331,9 +10497,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_tailwindcss_vite",
-      "target": "tailwindcss_vite",
-      "confidence_score": 1.0
+      "target": "tailwindcss_vite"
     },
     {
       "relation": "imports",
@@ -10343,9 +10509,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_tanstack_react_query",
-      "target": "tanstack_react_query",
-      "confidence_score": 1.0
+      "target": "tanstack_react_query"
     },
     {
       "relation": "imports",
@@ -10355,9 +10521,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_tanstack_react_router",
-      "target": "tanstack_react_router",
-      "confidence_score": 1.0
+      "target": "tanstack_react_router"
     },
     {
       "relation": "imports",
@@ -10367,9 +10533,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_tanstack_react_start",
-      "target": "tanstack_react_start",
-      "confidence_score": 1.0
+      "target": "tanstack_react_start"
     },
     {
       "relation": "imports",
@@ -10379,9 +10545,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_tanstack_router_plugin",
-      "target": "tanstack_router_plugin",
-      "confidence_score": 1.0
+      "target": "tanstack_router_plugin"
     },
     {
       "relation": "imports",
@@ -10391,9 +10557,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_class_variance_authority",
-      "target": "class_variance_authority",
-      "confidence_score": 1.0
+      "target": "class_variance_authority"
     },
     {
       "relation": "imports",
@@ -10403,9 +10569,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_clsx",
-      "target": "clsx",
-      "confidence_score": 1.0
+      "target": "clsx"
     },
     {
       "relation": "imports",
@@ -10415,9 +10581,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_cmdk",
-      "target": "cmdk",
-      "confidence_score": 1.0
+      "target": "cmdk"
     },
     {
       "relation": "imports",
@@ -10427,9 +10593,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_date_fns",
-      "target": "date_fns",
-      "confidence_score": 1.0
+      "target": "date_fns"
     },
     {
       "relation": "imports",
@@ -10439,9 +10605,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_embla_carousel_react",
-      "target": "embla_carousel_react",
-      "confidence_score": 1.0
+      "target": "embla_carousel_react"
     },
     {
       "relation": "imports",
@@ -10451,9 +10617,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_input_otp",
-      "target": "input_otp",
-      "confidence_score": 1.0
+      "target": "input_otp"
     },
     {
       "relation": "imports",
@@ -10463,9 +10629,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_lucide_react",
-      "target": "lucide_react",
-      "confidence_score": 1.0
+      "target": "lucide_react"
     },
     {
       "relation": "imports",
@@ -10475,9 +10641,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_react",
-      "target": "react",
-      "confidence_score": 1.0
+      "target": "react"
     },
     {
       "relation": "references",
@@ -10559,9 +10725,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_react_day_picker",
-      "target": "react_day_picker",
-      "confidence_score": 1.0
+      "target": "react_day_picker"
     },
     {
       "relation": "imports",
@@ -10571,9 +10737,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_react_dom",
-      "target": "react_dom",
-      "confidence_score": 1.0
+      "target": "react_dom"
     },
     {
       "relation": "imports",
@@ -10583,9 +10749,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_react_hook_form",
-      "target": "react_hook_form",
-      "confidence_score": 1.0
+      "target": "react_hook_form"
     },
     {
       "relation": "imports",
@@ -10595,9 +10761,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_react_resizable_panels",
-      "target": "react_resizable_panels",
-      "confidence_score": 1.0
+      "target": "react_resizable_panels"
     },
     {
       "relation": "imports",
@@ -10607,9 +10773,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_recharts",
-      "target": "recharts",
-      "confidence_score": 1.0
+      "target": "recharts"
     },
     {
       "relation": "imports",
@@ -10619,9 +10785,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_sonner",
-      "target": "sonner",
-      "confidence_score": 1.0
+      "target": "sonner"
     },
     {
       "relation": "imports",
@@ -10631,9 +10797,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_tailwind_merge",
-      "target": "tailwind_merge",
-      "confidence_score": 1.0
+      "target": "tailwind_merge"
     },
     {
       "relation": "imports",
@@ -10643,9 +10809,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_tailwindcss",
-      "target": "tailwindcss",
-      "confidence_score": 1.0
+      "target": "tailwindcss"
     },
     {
       "relation": "imports",
@@ -10655,9 +10821,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_tw_animate_css",
-      "target": "tw_animate_css",
-      "confidence_score": 1.0
+      "target": "tw_animate_css"
     },
     {
       "relation": "imports",
@@ -10667,9 +10833,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_vaul",
-      "target": "vaul",
-      "confidence_score": 1.0
+      "target": "vaul"
     },
     {
       "relation": "imports",
@@ -10679,9 +10845,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_vite_tsconfig_paths",
-      "target": "vite_tsconfig_paths",
-      "confidence_score": 1.0
+      "target": "vite_tsconfig_paths"
     },
     {
       "relation": "imports",
@@ -10691,9 +10857,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_dependencies_zod",
-      "target": "zod",
-      "confidence_score": 1.0
+      "target": "zod"
     },
     {
       "relation": "contains",
@@ -10702,9 +10868,9 @@
       "source_location": "L79",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_eslint",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_eslint"
     },
     {
       "relation": "contains",
@@ -10713,9 +10879,9 @@
       "source_location": "L80",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_eslint_config_prettier",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_eslint_config_prettier"
     },
     {
       "relation": "contains",
@@ -10724,9 +10890,9 @@
       "source_location": "L73",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_eslint_js",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_eslint_js"
     },
     {
       "relation": "contains",
@@ -10735,9 +10901,9 @@
       "source_location": "L81",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_eslint_plugin_prettier",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_eslint_plugin_prettier"
     },
     {
       "relation": "contains",
@@ -10746,9 +10912,9 @@
       "source_location": "L82",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_eslint_plugin_react_hooks",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_eslint_plugin_react_hooks"
     },
     {
       "relation": "contains",
@@ -10757,9 +10923,9 @@
       "source_location": "L83",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_eslint_plugin_react_refresh",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_eslint_plugin_react_refresh"
     },
     {
       "relation": "contains",
@@ -10768,9 +10934,9 @@
       "source_location": "L84",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_globals",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_globals"
     },
     {
       "relation": "contains",
@@ -10779,9 +10945,9 @@
       "source_location": "L85",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_lightningcss",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_lightningcss"
     },
     {
       "relation": "contains",
@@ -10790,9 +10956,9 @@
       "source_location": "L86",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_nitro",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_nitro"
     },
     {
       "relation": "contains",
@@ -10801,9 +10967,9 @@
       "source_location": "L87",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_prettier",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_prettier"
     },
     {
       "relation": "contains",
@@ -10812,9 +10978,9 @@
       "source_location": "L74",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_tanstack_devtools_vite",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_tanstack_devtools_vite"
     },
     {
       "relation": "contains",
@@ -10823,9 +10989,9 @@
       "source_location": "L75",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_types_node",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_types_node"
     },
     {
       "relation": "contains",
@@ -10834,9 +11000,9 @@
       "source_location": "L76",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_types_react",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_types_react"
     },
     {
       "relation": "contains",
@@ -10845,9 +11011,9 @@
       "source_location": "L77",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_types_react_dom",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_types_react_dom"
     },
     {
       "relation": "contains",
@@ -10856,9 +11022,9 @@
       "source_location": "L88",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_typescript",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_typescript"
     },
     {
       "relation": "contains",
@@ -10867,9 +11033,9 @@
       "source_location": "L89",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_typescript_eslint",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_typescript_eslint"
     },
     {
       "relation": "contains",
@@ -10878,9 +11044,9 @@
       "source_location": "L90",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_vite",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_vite"
     },
     {
       "relation": "contains",
@@ -10889,9 +11055,9 @@
       "source_location": "L78",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies",
-      "target": "package_devdependencies_vitejs_plugin_react",
-      "confidence_score": 1.0
+      "target": "package_devdependencies_vitejs_plugin_react"
     },
     {
       "relation": "imports",
@@ -10901,9 +11067,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_eslint_js",
-      "target": "eslint_js",
-      "confidence_score": 1.0
+      "target": "eslint_js"
     },
     {
       "relation": "imports",
@@ -10913,9 +11079,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_tanstack_devtools_vite",
-      "target": "tanstack_devtools_vite",
-      "confidence_score": 1.0
+      "target": "tanstack_devtools_vite"
     },
     {
       "relation": "imports",
@@ -10925,9 +11091,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_types_node",
-      "target": "types_node",
-      "confidence_score": 1.0
+      "target": "types_node"
     },
     {
       "relation": "imports",
@@ -10937,9 +11103,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_types_react",
-      "target": "types_react",
-      "confidence_score": 1.0
+      "target": "types_react"
     },
     {
       "relation": "imports",
@@ -10949,9 +11115,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_types_react_dom",
-      "target": "types_react_dom",
-      "confidence_score": 1.0
+      "target": "types_react_dom"
     },
     {
       "relation": "imports",
@@ -10961,9 +11127,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_vitejs_plugin_react",
-      "target": "vitejs_plugin_react",
-      "confidence_score": 1.0
+      "target": "vitejs_plugin_react"
     },
     {
       "relation": "imports",
@@ -10973,9 +11139,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_eslint",
-      "target": "eslint",
-      "confidence_score": 1.0
+      "target": "eslint"
     },
     {
       "relation": "imports",
@@ -10985,9 +11151,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_eslint_config_prettier",
-      "target": "eslint_config_prettier",
-      "confidence_score": 1.0
+      "target": "eslint_config_prettier"
     },
     {
       "relation": "imports",
@@ -10997,9 +11163,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_eslint_plugin_prettier",
-      "target": "eslint_plugin_prettier",
-      "confidence_score": 1.0
+      "target": "eslint_plugin_prettier"
     },
     {
       "relation": "imports",
@@ -11009,9 +11175,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_eslint_plugin_react_hooks",
-      "target": "eslint_plugin_react_hooks",
-      "confidence_score": 1.0
+      "target": "eslint_plugin_react_hooks"
     },
     {
       "relation": "imports",
@@ -11021,9 +11187,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_eslint_plugin_react_refresh",
-      "target": "eslint_plugin_react_refresh",
-      "confidence_score": 1.0
+      "target": "eslint_plugin_react_refresh"
     },
     {
       "relation": "imports",
@@ -11033,9 +11199,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_globals",
-      "target": "globals",
-      "confidence_score": 1.0
+      "target": "globals"
     },
     {
       "relation": "imports",
@@ -11045,9 +11211,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_lightningcss",
-      "target": "lightningcss",
-      "confidence_score": 1.0
+      "target": "lightningcss"
     },
     {
       "relation": "imports",
@@ -11057,9 +11223,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_nitro",
-      "target": "nitro",
-      "confidence_score": 1.0
+      "target": "nitro"
     },
     {
       "relation": "imports",
@@ -11069,9 +11235,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_prettier",
-      "target": "prettier",
-      "confidence_score": 1.0
+      "target": "prettier"
     },
     {
       "relation": "imports",
@@ -11081,9 +11247,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_typescript",
-      "target": "typescript",
-      "confidence_score": 1.0
+      "target": "typescript"
     },
     {
       "relation": "imports",
@@ -11093,9 +11259,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_typescript_eslint",
-      "target": "typescript_eslint",
-      "confidence_score": 1.0
+      "target": "typescript_eslint"
     },
     {
       "relation": "imports",
@@ -11105,9 +11271,9 @@
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "package_devdependencies_vite",
-      "target": "vite",
-      "confidence_score": 1.0
+      "target": "vite"
     },
     {
       "relation": "imports_from",
@@ -11117,9 +11283,9 @@
       "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "src_routes_root",
-      "target": "src_components_layout_footer",
-      "confidence_score": 1.0
+      "target": "src_components_layout_footer"
     },
     {
       "relation": "imports",
@@ -11129,9 +11295,9 @@
       "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "src_routes_root",
-      "target": "src_components_layout_footer_footer",
-      "confidence_score": 1.0
+      "target": "src_components_layout_footer_footer"
     },
     {
       "relation": "imports_from",
@@ -11141,9 +11307,9 @@
       "source_location": "L13",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "src_routes_root",
-      "target": "src_components_layout_header",
-      "confidence_score": 1.0
+      "target": "src_components_layout_header"
     },
     {
       "relation": "imports",
@@ -11153,9 +11319,9 @@
       "source_location": "L13",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "src_routes_root",
-      "target": "src_components_layout_header_header",
-      "confidence_score": 1.0
+      "target": "src_components_layout_header_header"
     },
     {
       "relation": "imports_from",
@@ -11165,9 +11331,9 @@
       "source_location": "L15",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "src_routes_root",
-      "target": "src_config_site",
-      "confidence_score": 1.0
+      "target": "src_config_site"
     },
     {
       "relation": "imports",
@@ -11177,9 +11343,9 @@
       "source_location": "L15",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "src_routes_root",
-      "target": "src_config_site_siteconfig",
-      "confidence_score": 1.0
+      "target": "src_config_site_siteconfig"
     },
     {
       "relation": "indirect_call",
@@ -11189,9 +11355,9 @@
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",
+      "confidence_score": 0.5,
       "source": "src_routes_root",
-      "target": "src_routes_root_errorcomponent",
-      "confidence_score": 0.5
+      "target": "src_routes_root_errorcomponent"
     },
     {
       "relation": "indirect_call",
@@ -11201,9 +11367,9 @@
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",
+      "confidence_score": 0.5,
       "source": "src_routes_root",
-      "target": "src_routes_root_notfoundcomponent",
-      "confidence_score": 0.5
+      "target": "src_routes_root_notfoundcomponent"
     },
     {
       "relation": "indirect_call",
@@ -11213,9 +11379,9 @@
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",
+      "confidence_score": 0.5,
       "source": "src_routes_root",
-      "target": "src_routes_root_rootcomponent",
-      "confidence_score": 0.5
+      "target": "src_routes_root_rootcomponent"
     },
     {
       "relation": "indirect_call",
@@ -11225,9 +11391,9 @@
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",
+      "confidence_score": 0.5,
       "source": "src_routes_root",
-      "target": "src_routes_root_rootshell",
-      "confidence_score": 0.5
+      "target": "src_routes_root_rootshell"
     },
     {
       "relation": "contains",
@@ -11236,9 +11402,9 @@
       "source_location": "L74",
       "weight": 1.0,
       "_origin": "ast",
+      "confidence_score": 1.0,
       "source": "src_routes_root",
-      "target": "src_routes_root_route",
-      "confidence_score": 1.0
+      "target": "src_routes_root_route"
     },
     {
       "relation": "imports_from",
@@ -13852,112 +14018,6 @@
       "confidence_score": 1.0,
       "source": "src_components_editorial_heromedia",
       "target": "src_components_editorial_editorialthread_threadframe"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L18",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "src_components_editorial_herocover",
-      "target": "src_components_editorial_herocover_herocover"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L4",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "src_components_editorial_herocover",
-      "target": "src_components_editorial_herocover_herocoverprops"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L2",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "src_components_editorial_herocover",
-      "target": "src_components_editorial_heromedia"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L2",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "src_components_editorial_herocover",
-      "target": "src_components_editorial_heromedia_heromedia"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L2",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "src_components_editorial_herocover",
-      "target": "src_components_editorial_heromedia_heromediaprops"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L1",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "src_components_editorial_herocover",
-      "target": "src_components_editorial_reveal"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/components/editorial/HeroCover.tsx",
-      "source_location": "L1",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "src_components_editorial_herocover",
-      "target": "src_components_editorial_reveal_reveal"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/routes/index.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "src_routes_index",
-      "target": "src_components_editorial_herocover"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/routes/index.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "src_routes_index",
-      "target": "src_components_editorial_herocover_herocover"
     },
     {
       "relation": "contains",
@@ -22258,5 +22318,5 @@
       "source_file": "CLAUDE.md"
     }
   ],
-  "built_at_commit": "d3ba4aa920bf5d8db3839346ed482f8eee01ad05"
+  "built_at_commit": "f8a7d18b83deb711101feb20966701f6c3bf184d"
 }

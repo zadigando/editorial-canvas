@@ -1,21 +1,21 @@
-# Graph Report - editorial-canvas  (2026-09-01)
+# Graph Report - editorial-canvas  (2026-09-02)
 
 ## Corpus Check
-- 111 files · ~46,380 words
+- 112 files · ~47,970 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 789 nodes · 1146 edges · 116 communities (51 shown, 65 thin omitted)
+- 789 nodes · 1151 edges · 115 communities (50 shown, 65 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 21 edges (avg confidence: 0.62)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d3ba4aa9`
+- Built from commit: `f8a7d18b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- routeTree.gen.ts
+- cms/index.ts
 - devDependencies
 - Part B - Semantic Extraction (Parallel Subagents)
 - sidebar.tsx
@@ -25,7 +25,7 @@
 - utils.ts
 - /graphify Full Pipeline
 - components.json
-- Reveal.tsx
+- routeTree.gen.ts
 - server.ts
 - badge.tsx
 - command.tsx
@@ -56,7 +56,6 @@
 - Rotas Planejadas (Seção 51)
 - accordion.tsx
 - avatar.tsx
-- tabs.tsx
 - Content Data Models (Cliente/Case/Release/Evento/Post)
 - semantically_similar_to Edge Type
 - sonner.tsx
@@ -129,7 +128,7 @@
 - tooltip.tsx
 
 ## God Nodes (most connected - your core abstractions)
-1. `cn()` - 84 edges
+1. `cn()` - 85 edges
 2. `compilerOptions` - 22 edges
 3. `DESIGN.md — MM Editorial` - 15 edges
 4. `PENDING_CONTENT.md — MM Editorial` - 13 edges
@@ -159,11 +158,11 @@
 - **Graphify Sequential Pipeline Steps** — claude_skills_graphify_skill_step2_detect, claude_skills_graphify_skill_step3_extraction, claude_skills_graphify_skill_step4_build_cluster, claude_skills_graphify_skill_step5_label_communities, claude_skills_graphify_skill_step9_manifest_cleanup [EXTRACTED 1.00]
 - **MM Editorial Content Architecture Pattern** — claude_content_data_models, claude_editorial_stream_component, claude_cms_headless_architecture, claude_editorial_thread_concept [INFERRED 0.85]
 
-## Communities (116 total, 65 thin omitted)
+## Communities (115 total, 65 thin omitted)
 
-### Community 0 - "routeTree.gen.ts"
-Cohesion: 0.06
-Nodes (52): entryKindLabel, HomeVariant, EditorialStream(), span, ThreadRule(), ThreadRuleProps, ThreadSpine(), asideWidth (+44 more)
+### Community 0 - "cms/index.ts"
+Cohesion: 0.08
+Nodes (42): basePath, buildEditorialStream(), buildHomeStream(), normalize(), sortStream(), cms, getCases(), getClients() (+34 more)
 
 ### Community 1 - "devDependencies"
 Cohesion: 0.18
@@ -179,7 +178,7 @@ Nodes (26): Sidebar, SidebarContent, SidebarContext, SidebarContextProps, Sideba
 
 ### Community 4 - "cms/types.ts"
 Cohesion: 0.07
-Nodes (43): basePath, buildEditorialStream(), buildHomeStream(), normalize(), sortStream(), cms, getCases(), getClients() (+35 more)
+Nodes (37): mockClients, mockCases, mockEvents, mockPeople, mockPosts, mockReleases, localProvider, CmsProvider (+29 more)
 
 ### Community 5 - "compilerOptions"
 Cohesion: 0.06
@@ -190,8 +189,8 @@ Cohesion: 0.23
 Nodes (7): ContactLinks(), Footer(), Header(), ContactLink, navigation, siteConfig, SocialLink
 
 ### Community 7 - "utils.ts"
-Cohesion: 0.11
-Nodes (10): Checkbox, PopoverContent, Progress, RadioGroup, RadioGroupItem, ScrollArea, ScrollBar, Slider (+2 more)
+Cohesion: 0.09
+Nodes (13): Checkbox, PopoverContent, Progress, RadioGroup, RadioGroupItem, ScrollArea, ScrollBar, Slider (+5 more)
 
 ### Community 8 - "/graphify Full Pipeline"
 Cohesion: 0.10
@@ -201,9 +200,9 @@ Nodes (22): Explicit Anti-Pattern Rejection List (Seção 7), Graphify Slash-Com
 Cohesion: 0.11
 Nodes (18): aliases, components, hooks, lib, ui, utils, iconLibrary, registries (+10 more)
 
-### Community 10 - "Reveal.tsx"
-Cohesion: 0.24
-Nodes (9): HeroCover(), HeroCoverProps, HeroMedia(), HeroMediaProps, Reveal(), RevealProps, motionConfig, prefersReducedMotion() (+1 more)
+### Community 10 - "routeTree.gen.ts"
+Cohesion: 0.11
+Nodes (25): getRouter(), Route, Route, Route, Route, Route, Route, Route (+17 more)
 
 ### Community 11 - "server.ts"
 Cohesion: 0.17
@@ -325,10 +324,6 @@ Nodes (3): AccordionContent, AccordionItem, AccordionTrigger
 Cohesion: 0.50
 Nodes (3): Avatar, AvatarFallback, AvatarImage
 
-### Community 41 - "tabs.tsx"
-Cohesion: 0.50
-Nodes (3): TabsContent, TabsList, TabsTrigger
-
 ### Community 42 - "Content Data Models (Cliente/Case/Release/Evento/Post)"
 Cohesion: 0.67
 Nodes (3): Headless CMS Data Layer (getClients/getCases/...), Content Data Models (Cliente/Case/Release/Evento/Post), EditorialStream Component
@@ -354,7 +349,7 @@ Nodes (7): scripts, build, build:dev, dev, format, lint, preview
   CLAUDE.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **397 isolated node(s):** `1. Brand & visual identity`, `2. Site metadata & business information`, `3. Team ("Pessoas")`, `4. Clients ("Clientes")`, `5. Cases` (+392 more)
+- **397 isolated node(s):** `HeroCoverProps`, `1. Brand & visual identity`, `2. Site metadata & business information`, `3. Team ("Pessoas")`, `4. Clients ("Clientes")` (+392 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **65 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -363,15 +358,15 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **What is the exact relationship between `Rotas Planejadas (Seção 51)` and `TanStack Start File-Based Routing Convention`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **Why does `cn()` connect `cn` to `routeTree.gen.ts`, `sidebar.tsx`, `cms/types.ts`, `utils.ts`, `Reveal.tsx`, `badge.tsx`, `command.tsx`, `menubar.tsx`, `form.tsx`, `carousel.tsx`, `chart.tsx`, `context-menu.tsx`, `dropdown-menu.tsx`, `table.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `breadcrumb.tsx`, `drawer.tsx`, `navigation-menu.tsx`, `select.tsx`, `card.tsx`, `toggle-group.tsx`, `alert.tsx`, `input-otp.tsx`, `accordion.tsx`, `avatar.tsx`, `tabs.tsx`, `input.tsx`, `separator.tsx`, `tooltip.tsx`?**
-  _High betweenness centrality (0.346) - this node is a cross-community bridge._
+- **Why does `cn()` connect `cn` to `cms/index.ts`, `sidebar.tsx`, `cms/types.ts`, `utils.ts`, `badge.tsx`, `command.tsx`, `menubar.tsx`, `form.tsx`, `carousel.tsx`, `chart.tsx`, `context-menu.tsx`, `dropdown-menu.tsx`, `table.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `breadcrumb.tsx`, `drawer.tsx`, `navigation-menu.tsx`, `select.tsx`, `card.tsx`, `toggle-group.tsx`, `alert.tsx`, `input-otp.tsx`, `accordion.tsx`, `avatar.tsx`, `input.tsx`, `separator.tsx`, `tooltip.tsx`?**
+  _High betweenness centrality (0.345) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `clsx`, `cmdk`, `date-fns`, `embla-carousel-react`, `@fontsource/playfair-display`, `@hookform/resolvers`, `lucide-react`, `@radix-ui/react-accordion`, `@radix-ui/react-alert-dialog`, `@radix-ui/react-aspect-ratio`, `@radix-ui/react-checkbox`, `@radix-ui/react-collapsible`, `@radix-ui/react-context-menu`, `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-hover-card`, `@radix-ui/react-label`, `@radix-ui/react-navigation-menu`, `@radix-ui/react-popover`, `@radix-ui/react-progress`, `@radix-ui/react-radio-group`, `@radix-ui/react-scroll-area`, `@radix-ui/react-select`, `@radix-ui/react-separator`, `@radix-ui/react-slider`, `@radix-ui/react-slot`, `@radix-ui/react-switch`, `@radix-ui/react-tabs`, `@radix-ui/react-toggle`, `@radix-ui/react-toggle-group`, `@radix-ui/react-tooltip`, `react-day-picker`, `react-dom`, `react-hook-form`, `react-resizable-panels`, `sonner`, `tailwind-merge`, `tailwindcss`, `@tanstack/react-query`, `@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`, `tw-animate-css`, `vaul`, `vite-tsconfig-paths`, `zod`, `react`, `package.json`?**
   _High betweenness centrality (0.262) - this node is a cross-community bridge._
 - **Why does `react` connect `react` to `dependencies`, `cn`?**
   _High betweenness centrality (0.230) - this node is a cross-community bridge._
-- **What connects `1. Brand & visual identity`, `2. Site metadata & business information`, `3. Team ("Pessoas")` to the rest of the system?**
+- **What connects `HeroCoverProps`, `1. Brand & visual identity`, `2. Site metadata & business information` to the rest of the system?**
   _397 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `routeTree.gen.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06142410015649452 - nodes in this community are weakly interconnected._
+- **Should `cms/index.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.07901668129938542 - nodes in this community are weakly interconnected._
 - **Should `Part B - Semantic Extraction (Parallel Subagents)` be split into smaller, more focused modules?**
   _Cohesion score 0.06031746031746032 - nodes in this community are weakly interconnected._
