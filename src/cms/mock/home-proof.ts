@@ -15,12 +15,13 @@ import type { HomeProofModule } from "../types";
  * desenvolvimento ou em build de apresentação explícito, nunca em
  * produção final por padrão.
  *
- * `detail` em cada evidência é uma frase ancorada no que já está
- * documentado aqui (kind/label/contexto) — nenhum número, data ou escala
- * não verificados foi adicionado. A descrição da Fenatran como "a
- * principal feira de transporte rodoviário de cargas da América Latina"
- * é um fato público verificado (fenatran.com.br), não uma alegação sobre
- * a operação específica da MM.
+ * Os fatos usados em `detail` foram rechecados no material histórico
+ * publicado pela própria MM:
+ * - https://mmeditorial.com.br/portfolio_page/hi-way/
+ * - https://mmeditorial.com.br/portfolio_page/fenatran-2013/
+ *
+ * A redação abaixo resume somente o papel e a escala documentados nessas
+ * páginas. Nenhum número, data ou atribuição foi inferido.
  */
 export const mockHomeProofModules: HomeProofModule[] = [
   {
@@ -40,7 +41,7 @@ export const mockHomeProofModules: HomeProofModule[] = [
       title: "Iveco HI-WAY",
       context: "Lançamento no Chile",
       detail:
-        "A MM conduziu a operação de assessoria de imprensa para o lançamento do Iveco HI-WAY no Chile — coordenação com a imprensa local, fora do Brasil, em nome do cliente.",
+        "No lançamento do Iveco HI-WAY no Chile, a MM teve responsabilidade total pela imprensa em uma operação que reuniu 100 jornalistas brasileiros.",
     },
     fragments: [
       {
@@ -49,7 +50,7 @@ export const mockHomeProofModules: HomeProofModule[] = [
         label: "Evento e imprensa",
         title: "Fenatran",
         detail:
-          "Cobertura de imprensa da MM na Fenatran, a principal feira de transporte rodoviário de cargas da América Latina, em São Paulo.",
+          "A MM participou ativamente de seis edições seguidas da Fenatran, formando o pool de imprensa em operações com até 500 profissionais por edição.",
       },
     ],
     relationshipClientIds: [

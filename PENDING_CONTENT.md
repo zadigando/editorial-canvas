@@ -25,7 +25,8 @@ Reminder baked into the codebase itself (`CLAUDE.md`, `src/config/site.ts`): nev
 |---|---|---|
 | Root `<head>` placeholder scaffolding | **Ready** | `src/routes/__root.tsx` now declares `title`/`description`/`author`/`og:title`/`og:description` from `siteConfig` (`src/config/site.ts`) instead of scaffold defaults. No `twitter:site` is set — no verified handle exists, so the field is omitted rather than invented. |
 | Canonical domain | **Unknown** | `src/config/site.ts`: `url: "https://mmeditorial.com.br"` with an inline comment "Domínio definitivo pendente — ver DNS_CUTOVER.md". That file does not exist in the repo, so the domain cannot be confirmed as final from the current state. |
-| Legal name | **Ready** (verify accuracy) | `siteConfig.legalName = "Araújo e Cassane Editores Associados Ltda - ME"` — populated with a real-looking value, not empty or a sample marker. Repo cannot confirm this is currently correct/up to date. |
+| Legal name | **Ready** | Confirmed directly by the client and stored in `siteConfig.legalCompany.name` for the public footer: `Araújo e Cassane Editores Associados Ltda. – ME`. |
+| CNPJ | **Ready** | Confirmed directly by the client and stored in `siteConfig.legalCompany.cnpj` for the public footer. |
 | Official contacts (email, phone, address) | **Missing** | `siteConfig.contacts = []`. `ContactLinks.tsx` renders nothing — in any environment — when empty; no on-page note either, since that read as CMS-internal language in a presentation context. This file (PENDING_CONTENT.md) is the only place this gap is now recorded. |
 | Social media links | **Missing** | `siteConfig.socials = []`. `Footer.tsx` conditionally hides the social list when empty — no broken UI, just absent. |
 | Legal/policy links (privacy, terms) | **Missing** | `siteConfig.legalLinks = []`. Code comment: "adicionar quando os documentos existirem." Footer hides the row when empty. |

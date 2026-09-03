@@ -15,8 +15,13 @@ export function Footer() {
             className="h-12 w-auto md:h-16 lg:h-20"
           />
           <p className="body-text mt-6 max-w-md text-muted-foreground">
-            Agência boutique de comunicação corporativa e assessoria de imprensa.
+            Agência boutique de comunicação corporativa e assessoria de
+            imprensa.
           </p>
+          <div className="mt-8 space-y-1 text-sm leading-relaxed text-muted-foreground">
+            <p>{siteConfig.legalCompany.name}</p>
+            <p>CNPJ {siteConfig.legalCompany.cnpj}</p>
+          </div>
         </div>
 
         <nav
@@ -26,7 +31,10 @@ export function Footer() {
           <ul className="space-y-3">
             {navigation.map((item) => (
               <li key={item.to}>
-                <Link to={item.to} className="body-text underline-offset-8 hover:underline">
+                <Link
+                  to={item.to}
+                  className="body-text underline-offset-8 hover:underline"
+                >
                   {item.label}
                 </Link>
               </li>
@@ -57,7 +65,7 @@ export function Footer() {
 
       <div className="shell flex flex-col gap-2 border-t border-rule py-8 md:flex-row md:items-center md:justify-between">
         <p className="meta">
-          © {year} {siteConfig.name} — {siteConfig.legalName}
+          © {year} {siteConfig.name}
         </p>
         {siteConfig.legalLinks.length > 0 ? (
           <ul className="flex gap-6">

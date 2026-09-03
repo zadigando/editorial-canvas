@@ -19,6 +19,10 @@ export type SocialLink = {
 export const siteConfig = {
   name: "MM Editorial",
   legalName: "Araújo e Cassane Editores Associados Ltda - ME",
+  legalCompany: {
+    name: "Araújo e Cassane Editores Associados Ltda. – ME",
+    cnpj: "07.242.273/0001-91",
+  },
   locale: "pt-BR",
   /** Domínio definitivo pendente — ver DNS_CUTOVER.md */
   url: "https://mmeditorial.com.br",
