@@ -10,12 +10,8 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-rule bg-background/95 backdrop-blur-[2px]">
       <div className="shell flex h-16 items-center justify-between gap-6 md:h-20">
-        <Link
-          to="/"
-          className="font-display text-sm font-bold uppercase tracking-[0.28em]"
-          aria-label={`${siteConfig.name} — página inicial`}
-        >
-          MM<span className="text-muted-foreground"> Editorial</span>
+        <Link to="/" aria-label={`${siteConfig.name} — página inicial`}>
+          <img src="/logo-mm.png" alt={siteConfig.name} className="h-8 w-auto md:h-9" />
         </Link>
 
         <nav aria-label="Navegação principal" className="hidden md:block">

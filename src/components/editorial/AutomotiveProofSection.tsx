@@ -2,7 +2,6 @@ import type { Client, HomeProofModule, ProofEvidence } from "@/cms/types";
 import { cn } from "@/lib/utils";
 import { ThreadFrame } from "./EditorialThread";
 import { Reveal } from "./Reveal";
-import { SampleTag } from "./SampleNotice";
 
 type AutomotiveProofSectionProps = {
   module: HomeProofModule;
@@ -51,9 +50,6 @@ export function AutomotiveProofSection({
             <p className="body-text mt-5 max-w-md font-normal text-muted-foreground">
               {module.introduction}
             </p>
-            <div className="mt-6">
-              <SampleTag show={module.isSampleContent} />
-            </div>
           </Reveal>
 
           <Reveal
@@ -84,8 +80,7 @@ export function AutomotiveProofSection({
             <Reveal className="col-span-4 md:col-span-2 lg:col-span-3">
               <p className="meta text-brand-accent">Relações no arquivo</p>
               <p className="body-text mt-4 max-w-sm font-normal text-muted-foreground">
-                Um índice de relações em validação — nomes, não marcas em uma
-                parede.
+                Um índice de relações — nomes, não marcas em uma parede.
               </p>
             </Reveal>
 

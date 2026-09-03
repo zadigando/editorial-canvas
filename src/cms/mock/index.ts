@@ -21,7 +21,12 @@ export const mockCases: CaseStudy[] = [
     summary:
       "Rascunho de estrutura para demonstrar o template de case. Conteúdo real pendente de entrega.",
     layoutVariant: "editorial",
-    featuredOnHome: true,
+    // featuredOnHome ligado aqui era um artefato de desenvolvimento, não
+    // uma curadoria editorial real: fazia este case de exemplo vazar
+    // para o Fluxo Editorial da Home (capítulo 08) em qualquer ambiente
+    // com SHOW_SAMPLE_CONTENT ativo. Nada aqui muda status/aprovação —
+    // só a curadoria de destaque na Home.
+    featuredOnHome: false,
     homeOrder: 2,
     homeVariant: "wide",
     body: [

@@ -1,7 +1,6 @@
 import type { HomeVariant, StreamItem } from "@/cms/types";
 import { Reveal } from "./Reveal";
 import { StoryCard } from "./StoryCard";
-import { EmptyModule } from "./SampleNotice";
 
 /**
  * EDITORIAL STREAM — fluxo curado da Home.
@@ -24,7 +23,6 @@ export function EditorialStream({ items }: { items: StreamItem[] }) {
           O fluxo editorial é montado a partir do conteúdo publicado e aprovado.
           Nenhum destaque está no ar neste momento.
         </p>
-        <EmptyModule note="EditorialStream vazio — marcar conteúdo com featuredOnHome no CMS." />
       </div>
     );
   }

@@ -3,16 +3,16 @@ import { siteConfig } from "@/config/site";
 /**
  * Links de contato baseados em configuração central.
  * Sem formulário, sem CRM, sem newsletter — fora do escopo.
- * Se não houver contato oficial configurado, nada é exibido em produção.
+ * Se não houver contato oficial configurado, nada é exibido — em
+ * qualquer modo. O lembrete para a equipe de engenharia mora em
+ * PENDING_CONTENT.md, não numa nota visível na página: um aviso em tela
+ * ("pendente de entrega... ver PENDING_CONTENT.md") é exatamente o tipo
+ * de linguagem interna de CMS que uma apresentação ao cliente não pode
+ * expor, mesmo em desenvolvimento.
  */
 export function ContactLinks({ className }: { className?: string }) {
   if (siteConfig.contacts.length === 0) {
-    if (!import.meta.env.DEV) return null;
-    return (
-      <p className={`meta ${className ?? ""}`}>
-        Contatos oficiais pendentes de entrega — ver PENDING_CONTENT.md
-      </p>
-    );
+    return null;
   }
 
   return (

@@ -15,7 +15,7 @@ Reminder baked into the codebase itself (`CLAUDE.md`, `src/config/site.ts`): nev
 |---|---|---|
 | Color palette | **Ready** | `src/config/brand.ts` / `src/styles.css` — `BRAND_PALETTE_CONFIGURED = true`; `--brand-primary: #ff8300`, sampled from the client's logo file per code comments. |
 | Typography | **Ready** | `BRAND_TYPOGRAPHY_CONFIGURED = true`; Playfair Display (display) + Inter (body/meta) wired into `styles.css`. |
-| Logo file (actual image asset) | **Missing** | No image file anywhere in `public/` or `src/` (`public/` contains only `robots.txt`). The palette was reportedly pixel-sampled from a logo file, but that file itself is not in the repo. The header wordmark (`src/components/layout/Header.tsx`) is rendered as styled text, not a logo image. |
+| Logo file (actual image asset) | **Ready** | `public/logo-mm.png` — the real official lockup (overlapping orange/black MM + "EDITORIAL"), added to the repo, transparent background, already tightly cropped. `public/logo-mm-symbol.png` is a derived crop (monogram only, no wordmark) generated from it for compact/header use — the original file is untouched. `Header.tsx` uses the full lockup at small scale; `Footer.tsx` uses it larger as the closing brand moment. No source vector (SVG/AI/EPS) was found in the repo — only the raster PNG — so any future need for a true vector should still be requested from the client. |
 | Favicon | **Missing** | `public/favicon.ico` turned out to be the Lovable scaffold's own heart-logo icon, not an MM Editorial asset — removed along with its `<link rel="icon">` in `__root.tsx` rather than continuing to ship a vendor's brand mark on the client's site. No favicon ships until a real one is supplied. |
 | Social share image (`og:image`) | **Missing** | `Seo.image` field exists on the content model (`src/cms/types.ts`) but is not set by any route's `head()` (checked `index.tsx`, `cases.tsx`, `clientes.tsx`, `blog.tsx`, `eventos.tsx`, `releases.tsx`). No `og:image`/`twitter:image` meta tag is emitted anywhere. |
 
@@ -26,7 +26,7 @@ Reminder baked into the codebase itself (`CLAUDE.md`, `src/config/site.ts`): nev
 | Root `<head>` placeholder scaffolding | **Ready** | `src/routes/__root.tsx` now declares `title`/`description`/`author`/`og:title`/`og:description` from `siteConfig` (`src/config/site.ts`) instead of scaffold defaults. No `twitter:site` is set — no verified handle exists, so the field is omitted rather than invented. |
 | Canonical domain | **Unknown** | `src/config/site.ts`: `url: "https://mmeditorial.com.br"` with an inline comment "Domínio definitivo pendente — ver DNS_CUTOVER.md". That file does not exist in the repo, so the domain cannot be confirmed as final from the current state. |
 | Legal name | **Ready** (verify accuracy) | `siteConfig.legalName = "Araújo e Cassane Editores Associados Ltda - ME"` — populated with a real-looking value, not empty or a sample marker. Repo cannot confirm this is currently correct/up to date. |
-| Official contacts (email, phone, address) | **Missing** | `siteConfig.contacts = []`. Code comment: "Contatos oficiais pendentes de entrega — ver PENDING_CONTENT.md". `ContactLinks.tsx` renders nothing in production when empty (a dev-only placeholder note shows in development). |
+| Official contacts (email, phone, address) | **Missing** | `siteConfig.contacts = []`. `ContactLinks.tsx` renders nothing — in any environment — when empty; no on-page note either, since that read as CMS-internal language in a presentation context. This file (PENDING_CONTENT.md) is the only place this gap is now recorded. |
 | Social media links | **Missing** | `siteConfig.socials = []`. `Footer.tsx` conditionally hides the social list when empty — no broken UI, just absent. |
 | Legal/policy links (privacy, terms) | **Missing** | `siteConfig.legalLinks = []`. Code comment: "adicionar quando os documentos existirem." Footer hides the row when empty. |
 
@@ -43,8 +43,9 @@ Reminder baked into the codebase itself (`CLAUDE.md`, `src/config/site.ts`): nev
 | Client roster (5 entries: Iveco, ZF, TRW, Foton, Librelato) | **Sample / Needs approval** | `src/cms/mock/clients.ts` — every entry has `isSampleContent: true` and `publicationApproved: false`. Comment: "nomes abaixo constam do briefing, porém logos e exposição pública dependem de aprovação." All 5 are hidden in production. |
 | Client logos | **Missing** | No client in `clients.ts` declares `logoLight` or `logoDark`. Comment confirms this is deliberate ("nenhuma logo é declarada"). |
 | Relationship metadata (`relationshipLabel`, `relationshipStart/End`, `isCurrent`) | **Missing** | Not set on any of the 5 sample clients. |
+| Home "Automotivo como prova" module | **Sample / Needs approval** | `src/cms/mock/home-proof.ts` (`mockHomeProofModules`) — `isSampleContent: true`, `publicationApproved: false`, referencing the same 5 sample clients above by ID. Comment: names/operations were located auditing the previous public site, which "demonstrates the architecture but does NOT constitute approval for the new site." Hidden in production like everything else sample-tagged; visible in development as the approved visual treatment for this chapter, evidenced by real (if historical, previously-public) operations — not fabricated. |
 
-Effect while unresolved: the `/clientes` page and the Home "Automotivo como experiência" chapter both render their empty-state fallback copy in production (`src/routes/clientes.tsx`, `src/routes/index.tsx`), not the client list.
+Effect while unresolved: the Home "Automotivo como prova" chapter (`src/components/editorial/AutomotiveProofSection.tsx`) is entirely absent in production (`src/routes/index.tsx` renders nothing when no proof module passes the gate). `/clientes` (like `/cases`, `/releases`, `/eventos`, `/blog` — see below) currently shows a deliberate temporary "chapter em edição" state instead of a client list, regardless of environment.
 
 ## 5. Cases
 
@@ -73,6 +74,8 @@ Effect while unresolved: the `/clientes` page and the Home "Automotivo como expe
 |---|---|---|
 | Posts (1 entry) | **Sample** | `mockPosts` — one entry, `draft` / unapproved / sample, placeholder body, `publishedAt: "2026-02-02"` stub. |
 
+**Current state of all five list routes (Clientes/Cases/Releases/Eventos/Blog):** as of the presentation-polish pass, `src/routes/{clientes,cases,releases,eventos,blog}.tsx` no longer load or render the CMS/sample data described in sections 4–8 above at all — each route now renders a single shared, deliberate "chapter em edição" state (`src/components/editorial/ChapterInProgress.tsx`: site header, chapter index/label, page title, one line — "Este capítulo está em edição." — an optional rule, footer). This was a presentation-readiness decision, not a content resolution: the sample data, mock arrays, `isSampleContent`/`publicationApproved` flags, and their own dedicated components (`RelatedContentPreview`, `CaseResultsDisclosure`, `SampleTag` usage on these pages) are all still intact and unused-but-ready in the codebase for when each route gets its real redesign/content pass. Nothing in sections 4–8 below is stale because of this — the sample data still exists exactly as described, it's just not rendered by these five routes anymore.
+
 ## 9. Hero media (institutional video)
 
 | Item | Status | Evidence |
@@ -93,24 +96,25 @@ CMS choice is still open: only the local mock provider (`src/cms/providers/local
 
 ## Summary
 
-**Total pending items tracked above: 18**
-(counts every row above marked Missing, Sample, Needs approval, or Unknown; Ready/Optional-and-present items excluded)
+**Total pending items tracked above: 20**
+(counts every row above marked Missing, Sample, Needs approval, Unknown, or a variant of those — e.g. "Missing (Optional for now)", "Partially present, sample-only"; Ready/Optional-and-present items excluded. Recounted during the presentation-polish pass — the logo row moved to Ready and a new Home proof module row was added, which is why this number reads differently than it used to.)
 
 **Publication blockers** — things that leave the site materially non-functional or unprofessional as a real business site if unresolved:
 1. Official contacts (`siteConfig.contacts`) — the Contact chapter and Footer currently show nothing to act on.
 2. Canonical domain confirmation — affects `og:url`/canonical metadata sitewide.
-3. Client roster approval — `/clientes` and the Home automotive chapter run on fallback copy without it.
-4. At least some real, approved case studies — `/cases` and the Home automotive chapter have no real evidence to show without them.
+3. Client roster approval — the Home "Automotivo como prova" chapter has no real evidence to show without it (and stays entirely absent in production either way).
+4. At least some real, approved case studies — needed before `/cases` (or any of the other four list routes) can carry real content again.
 5. Homepage narrative copy approval — real, unflagged, visible copy currently live with no confirmable sign-off.
 
 **Requires client input** (MM Editorial and/or their clients):
-Logo file, favicon, social share image, official contacts, social links, legal/policy documents, canonical domain confirmation, team bios/photos, client authorization + logos (per client), real case studies, real releases, real events, real blog posts, institutional video + poster, homepage copy approval.
+Favicon, social share image, official contacts, social links, legal/policy documents, canonical domain confirmation, team bios/photos, client authorization + logos (per client), real case studies, real releases, real events, real blog posts, institutional video + poster, homepage copy approval. A source vector file for the logo (SVG/AI/EPS) would help too, though the current PNG is usable as-is.
 
 **Can be resolved internally** (agency/engineering, no new client asset required):
-Final CMS provider decision, wiring `Seo.image` through once an asset exists, deciding whether case/release/event/post detail routes are needed before real content migration.
+Final CMS provider decision, wiring `Seo.image` through once an asset exists, deciding whether case/release/event/post detail routes are needed before real content migration, the real redesign/content pass for the five list routes currently showing a temporary "chapter em edição" state.
 
 **Content areas already ready for publication:**
 - Brand color palette (`src/config/brand.ts`, `src/styles.css`)
 - Typography system (Playfair Display + Inter)
+- Official logo (`public/logo-mm.png`, plus a derived `logo-mm-symbol.png` crop), integrated in the header and footer
 - Site navigation / information architecture (`src/config/site.ts` — Clientes, Cases, Eventos, Releases, Blog)
 - Legal name field (populated; accuracy not independently verifiable from the repo)

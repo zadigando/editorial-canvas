@@ -9,7 +9,11 @@ export function Footer() {
     <footer className="mt-32 border-t border-rule">
       <div className="shell editorial-grid py-16 md:py-24">
         <div className="col-span-4 md:col-span-6 lg:col-span-5">
-          <p className="display-lg">MM Editorial</p>
+          <img
+            src="/logo-mm.png"
+            alt={siteConfig.name}
+            className="h-12 w-auto md:h-16 lg:h-20"
+          />
           <p className="body-text mt-6 max-w-md text-muted-foreground">
             Agência boutique de comunicação corporativa e assessoria de imprensa.
           </p>
