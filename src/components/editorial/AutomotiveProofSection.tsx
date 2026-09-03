@@ -4,25 +4,36 @@ import { ThreadFrame } from "./EditorialThread";
 import { Reveal } from "./Reveal";
 
 type AutomotiveProofSectionProps = {
+  index: string;
   module: HomeProofModule;
   clients: Client[];
+  /** Declaração de profundidade — voz de marca, não conteúdo de CMS. */
+  depthPull: string;
+  depthSupport: string;
+  depthItems: string[];
 };
 
-const fragmentPlacement = [
-  "col-span-4 md:col-span-4 lg:col-span-5 lg:col-start-2",
-  "col-span-3 col-start-2 md:col-span-2 md:col-start-5 md:mt-16 lg:col-span-3 lg:col-start-9 lg:mt-24",
-  "col-span-3 col-start-1 md:col-span-3 md:col-start-2 lg:col-span-4 lg:col-start-5 lg:mt-4",
-];
-
 /**
- * Um capítulo-prova, não uma vitrine de logos. A peça principal estabelece
- * peso; fragmentos assimétricos acumulam repertório; nomes entram por último,
- * como índice documental. Sem mídia aprovada, os quadros assumem honestamente
- * a forma de registros tipográficos — nunca de fotografias/documentos falsos.
+ * PROFUNDIDADE + PROVA HISTÓRICA + RELAÇÕES — um único capítulo, não três.
+ *
+ * Abre com a ideia abstrata ("Poucas contas. Muita profundidade."),
+ * desce para UMA evidência dominante e UMA evidência secundária — cada
+ * uma com uma frase que explica o que aconteceu, qual foi a operação da
+ * MM e por que isso demonstra profundidade, não só um rótulo bonito e
+ * indecifrável — e fecha com o índice de relações. Não é uma vitrine de
+ * logos; a peça principal estabelece peso, a secundária complementa sem
+ * repetir a mesma leitura, os nomes entram por último, como índice
+ * documental. Sem mídia aprovada, os quadros assumem honestamente a
+ * forma de registros tipográficos — nunca de fotografias/documentos
+ * falsos.
  */
 export function AutomotiveProofSection({
+  index,
   module,
   clients,
+  depthPull,
+  depthSupport,
+  depthItems,
 }: AutomotiveProofSectionProps) {
   const relationships = module.relationshipClientIds
     .map((id) => clients.find((client) => client.id === id))
@@ -30,23 +41,48 @@ export function AutomotiveProofSection({
 
   return (
     <section
-      aria-labelledby="automotive-proof-title"
-      className="relative -mt-8 pb-24 md:-mt-12 md:pb-32"
+      aria-labelledby="depth-proof-title"
+      className="relative -mt-8 pb-16 md:-mt-12 md:pb-20"
     >
       <div className="shell">
         <span aria-hidden className="block h-14 w-px bg-brand md:h-20" />
 
         <div className="flex items-baseline gap-4 border-t border-rule pt-3">
-          <span className="meta text-brand-accent">05</span>
+          <span className="meta text-brand-accent">{index}</span>
           <span className="meta">{module.label}</span>
           <span aria-hidden className="ml-auto h-px flex-1 bg-rule" />
         </div>
 
-        <div className="editorial-grid mt-8 items-start md:mt-12">
-          <Reveal className="col-span-4 md:col-span-4 lg:col-span-3 lg:pt-20">
-            <h2 id="automotive-proof-title" className="display-md font-bold">
-              {module.title}
+        {/* DECLARAÇÃO DE PROFUNDIDADE */}
+        <div className="editorial-grid mt-10 items-start md:mt-14">
+          <Reveal
+            delay={100}
+            className="order-2 col-span-4 md:col-span-2 lg:order-1 lg:col-span-3"
+          >
+            <ul>
+              {depthItems.map((item) => (
+                <li key={item} className="border-t border-rule py-4 body-text">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+
+          <Reveal className="order-1 col-span-4 md:col-span-6 lg:order-2 lg:col-span-8 lg:col-start-5">
+            <h2
+              id="depth-proof-title"
+              className="display-lg max-w-2xl font-bold leading-[0.98]"
+            >
+              {depthPull}
             </h2>
+            <p className="body-text mt-6 max-w-md text-muted-foreground">{depthSupport}</p>
+          </Reveal>
+        </div>
+
+        {/* PONTE + EVIDÊNCIA PRINCIPAL */}
+        <div className="editorial-grid mt-16 items-start md:mt-20 lg:mt-24">
+          <Reveal className="col-span-4 md:col-span-4 lg:col-span-3 lg:pt-20">
+            <h3 className="display-md font-bold">{module.title}</h3>
             <p className="body-text mt-5 max-w-md font-normal text-muted-foreground">
               {module.introduction}
             </p>
@@ -60,27 +96,27 @@ export function AutomotiveProofSection({
           </Reveal>
         </div>
 
-        <div className="editorial-grid mt-12 items-start md:mt-16 lg:mt-20">
-          {module.fragments.map((fragment, index) => (
-            <Reveal
-              key={fragment.id}
-              delay={index * 60}
-              className={
-                fragmentPlacement[index % fragmentPlacement.length] ??
-                fragmentPlacement[0]!
-              }
-            >
-              <EvidenceFragment evidence={fragment} index={index + 2} />
-            </Reveal>
-          ))}
-        </div>
+        {/* EVIDÊNCIA SECUNDÁRIA — uma só, escolhida pela evidência factual mais
+            clara; as demais operações do arquivo ficam para Cases/Clientes. */}
+        {module.fragments.length > 0 ? (
+          <div className="editorial-grid mt-12 items-start md:mt-16 lg:mt-20">
+            {module.fragments.map((fragment) => (
+              <Reveal
+                key={fragment.id}
+                className="col-span-4 md:col-span-4 lg:col-span-5 lg:col-start-8 lg:mt-12"
+              >
+                <EvidenceFragment evidence={fragment} index={2} />
+              </Reveal>
+            ))}
+          </div>
+        ) : null}
 
         {relationships.length > 0 ? (
           <div className="editorial-grid mt-20 items-start md:mt-28">
             <Reveal className="col-span-4 md:col-span-2 lg:col-span-3">
               <p className="meta text-brand-accent">Relações no arquivo</p>
               <p className="body-text mt-4 max-w-sm font-normal text-muted-foreground">
-                Um índice de relações — nomes, não marcas em uma parede.
+                Marcas e operações que já passaram pela redação.
               </p>
             </Reveal>
 
@@ -89,13 +125,13 @@ export function AutomotiveProofSection({
               className="col-span-4 md:col-span-4 lg:col-span-8 lg:col-start-5"
             >
               <ol className="border-t border-foreground">
-                {relationships.map((client, index) => (
+                {relationships.map((client, idx) => (
                   <li
                     key={client.id}
                     className="grid grid-cols-[2.5rem_1fr] items-baseline gap-x-3 border-b border-rule py-4 md:grid-cols-[3rem_1fr_auto] md:gap-x-5 md:py-5"
                   >
                     <span className="meta text-brand-accent">
-                      {String(index + 1).padStart(2, "0")}
+                      {String(idx + 1).padStart(2, "0")}
                     </span>
                     <span className="font-display text-2xl font-bold leading-none tracking-[-0.025em] md:text-3xl">
                       {client.name}
@@ -145,6 +181,9 @@ function PrimaryEvidence({ evidence }: { evidence: ProofEvidence }) {
             <h3 className="font-display text-[clamp(3rem,7vw,7.5rem)] font-bold leading-[0.94] tracking-[-0.035em]">
               {evidence.title}
             </h3>
+            {evidence.detail ? (
+              <p className="body-text mt-6 max-w-md text-muted-foreground">{evidence.detail}</p>
+            ) : null}
             <span aria-hidden className="mt-7 block h-px w-full bg-rule" />
           </div>
         </div>
@@ -191,6 +230,7 @@ function TypographyEvidence({
       <div className="mt-12 md:mt-16">
         <EvidenceContext evidence={evidence} />
         <EvidenceTitle evidence={evidence} />
+        <EvidenceDetail evidence={evidence} />
       </div>
       <div aria-hidden className="mt-8 flex items-center gap-3">
         <span className="h-1 w-14 bg-brand" />
@@ -224,6 +264,7 @@ function DocumentEvidence({
       <div className="mb-3 mt-16 md:mt-20">
         <EvidenceContext evidence={evidence} />
         <EvidenceTitle evidence={evidence} compact />
+        <EvidenceDetail evidence={evidence} />
       </div>
     </article>
   );
@@ -249,6 +290,7 @@ function PublicationEvidence({
         <div className="mt-auto pt-16">
           <EvidenceContext evidence={evidence} />
           <EvidenceTitle evidence={evidence} />
+          <EvidenceDetail evidence={evidence} />
           <span aria-hidden className="mt-7 block h-1 w-16 bg-brand" />
         </div>
       </div>
@@ -272,6 +314,7 @@ function FramedEvidence({
       <div className="mt-auto pt-14">
         <EvidenceContext evidence={evidence} />
         <EvidenceTitle evidence={evidence} />
+        <EvidenceDetail evidence={evidence} />
       </div>
     </ThreadFrame>
   );
@@ -325,6 +368,12 @@ function EvidenceTitle({
   );
 }
 
+function EvidenceDetail({ evidence }: { evidence: ProofEvidence }) {
+  if (!evidence.detail) return null;
+
+  return <p className="body-text mt-4 max-w-sm text-muted-foreground">{evidence.detail}</p>;
+}
+
 function EvidenceImage({
   evidence,
   className,
@@ -359,6 +408,9 @@ function PrimaryCaption({ evidence }: { evidence: ProofEvidence }) {
           <p className="mt-3 text-base leading-snug text-muted-foreground">
             {evidence.context}
           </p>
+        ) : null}
+        {evidence.detail ? (
+          <p className="body-text mt-3 max-w-sm text-muted-foreground">{evidence.detail}</p>
         ) : null}
       </div>
     </figcaption>

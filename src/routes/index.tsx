@@ -10,7 +10,6 @@ import { AutomotiveProofSection } from "@/components/editorial/AutomotiveProofSe
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { PeopleHistoryMovement } from "@/components/editorial/PeopleHistoryMovement";
 import { EditorialStream } from "@/components/editorial/EditorialStream";
-import { PeopleSection } from "@/components/editorial/PeopleSection";
 import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
 import { ContactLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
@@ -59,76 +58,12 @@ function Home() {
         media={{ mode: "art" }}
       />
 
-      {/* 02-04 — A MM POR DENTRO / PROXIMIDADE / ARQUIVO / PROFUNDIDADE */}
-      <PeopleHistoryMovement
-        people={people}
-        originStatement="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
-        originContinuation="O que entregamos não é volume de disparos — é a construção de um repertório público consistente para cada cliente."
-        proximityLines={["O sócio atende.", "O sócio escreve."]}
-        archiveLabel="Arquivo"
-        archiveFragments={[
-          { label: "Origem", value: "Redação e assessoria aplicadas à indústria." },
-          { label: "Método", value: "Apuração, edição, relação direta com imprensa." },
-          { label: "Tempo", value: "Mais de uma década ao lado de grandes histórias." },
-        ]}
-        depthPull="Poucas contas. Muita profundidade."
-        depthSupport="Grandes companhias não precisam de mais barulho; precisam de alguém que entenda o que está em jogo em cada anúncio. Escala, aqui, é medida pela relevância do que é publicado — não pelo tamanho do time."
-        depthItems={[
-          "Comunicação corporativa e assessoria de imprensa",
-          "Textos escritos por jornalistas, não por templates",
-          "Relacionamento direto com editorias especializadas",
-        ]}
-      />
-
-      {/* 05 — PROVA: módulo inteiro sujeito a publicação/aprovação no provider */}
-      {proofModule ? (
-        <AutomotiveProofSection module={proofModule} clients={clients} />
-      ) : null}
-
-      <ThreadSpine />
-
-      {/* 06 — NOVOS CAPÍTULOS */}
-      <NarrativeSection
-        index="06"
-        label="Novos capítulos"
-        width="split"
-        lead="A publicação segue aberta."
-        aside={
-          <div className="space-y-4">
-            {[
-              { to: "/cases" as const, label: "Cases" },
-              { to: "/releases" as const, label: "Releases" },
-              { to: "/eventos" as const, label: "Eventos" },
-              { to: "/blog" as const, label: "Blog" },
-            ].map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className="flex items-baseline justify-between border-t border-rule pt-3 hover:text-muted-foreground"
-              >
-                <span className="display-md">{link.label}</span>
-                <span className="meta">→</span>
-              </Link>
-            ))}
-          </div>
-        }
-      >
-        <p className="body-text text-muted-foreground">
-          Cada frente do trabalho tem sua própria seção nesta publicação. Elas
-          não são vitrines de serviço: são o registro contínuo do que temos
-          ajudado a colocar em circulação.
-        </p>
-      </NarrativeSection>
-
-      {/* 07 — PESSOAS (oculta sem cadastro) */}
-      <PeopleSection people={people} index="07" label="Pessoas" />
-
-      {/* 08 — EDITORIAL STREAM */}
-      <section id="stream" className="shell py-16 md:py-24">
-        <ThreadRule index="08" label="Fluxo editorial" />
+      {/* 02 — EM CIRCULAÇÃO: a prova imediata da Capa. */}
+      <section id="stream" className="shell pt-16 pb-8 md:pt-24 md:pb-12">
+        <ThreadRule index="02" label="Em circulação" />
         <p className="lede mt-8 max-w-xl">
-          O que está em circulação agora, na ordem em que a redação decidiu
-          apresentar.
+          Antes de qualquer coisa, a redação publica — é o que está em
+          circulação agora.
         </p>
         <div className="mt-12">
           <EditorialStream items={stream} />
@@ -137,9 +72,81 @@ function Home() {
 
       <ThreadSpine />
 
-      {/* 09 — CONTATO */}
+      {/* 03 — A MM POR DENTRO */}
+      <PeopleHistoryMovement
+        index="03"
+        label="A MM por dentro"
+        people={people}
+        originStatement="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
+        originContinuation="O que entregamos não é volume de disparos — é a construção de um repertório público consistente para cada cliente."
+        proximityLines={["O sócio atende.", "O sócio escreve."]}
+        methodNotes={[
+          { label: "Método", value: "Apuração, edição, relação direta com imprensa." },
+          { label: "Tempo", value: "Mais de uma década ao lado de grandes histórias." },
+        ]}
+      />
+
+      {/* 04 — PROFUNDIDADE: prova histórica + relações. Módulo inteiro
+          sujeito a publicação/aprovação no provider. */}
+      {proofModule ? (
+        <AutomotiveProofSection
+          index="04"
+          module={proofModule}
+          clients={clients}
+          depthPull="Poucas contas. Muita profundidade."
+          depthSupport="Grandes companhias não precisam de mais barulho; precisam de alguém que entenda o que está em jogo em cada anúncio. Escala, aqui, é medida pela relevância do que é publicado — não pelo tamanho do time."
+          depthItems={[
+            "Comunicação corporativa e assessoria de imprensa",
+            "Textos escritos por jornalistas, não por templates",
+            "Relacionamento direto com editorias especializadas",
+          ]}
+        />
+      ) : null}
+
+      <ThreadSpine />
+
+      {/* 05 — NOVOS CAPÍTULOS: automotivo como base, não como teto. */}
       <NarrativeSection
-        index="09"
+        index="05"
+        label="Novos capítulos"
+        width="split"
+        lead="O automotivo é onde a MM tem mais repertório comprovado — não é onde a MM termina."
+        aside={
+          <div>
+            <p className="meta mb-4">Continua em</p>
+            <div className="space-y-3">
+              {[
+                { to: "/cases" as const, label: "Cases" },
+                { to: "/releases" as const, label: "Releases" },
+                { to: "/eventos" as const, label: "Eventos" },
+                { to: "/blog" as const, label: "Blog" },
+              ].map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className="flex items-baseline justify-between border-t border-rule pt-3 hover:text-muted-foreground"
+                >
+                  <span className="lede font-normal">{link.label}</span>
+                  <span className="meta">→</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        }
+      >
+        <p className="body-text text-muted-foreground">
+          O método construído ao lado da cadeia automotiva — apuração,
+          edição, relação direta com imprensa — também abre espaço para
+          novos territórios: turismo, gastronomia, saúde. Ainda não é um
+          portfólio nesses setores; é uma direção em aberto.
+        </p>
+      </NarrativeSection>
+
+      <ThreadSpine />
+
+      {/* 06 — CONTATO */}
+      <NarrativeSection
+        index="06"
         label="Contato"
         width="aside"
         lead="Se existe uma história para ser bem contada, começa por uma conversa."

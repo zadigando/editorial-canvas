@@ -125,6 +125,13 @@ export type ProofEvidence = {
   title: string;
   context?: string;
   media?: MediaAsset;
+  /**
+   * Frase curta que ancora a evidência a um fato verificado: o que
+   * aconteceu, qual foi a operação da MM, por que isso demonstra
+   * profundidade. Nunca inventar números, datas ou escala não
+   * documentados na fonte.
+   */
+  detail?: string;
 };
 
 /**
@@ -137,6 +144,8 @@ export type HomeProofModule = {
   status: ContentStatus;
   publicationApproved: boolean;
   isSampleContent?: boolean;
+  /** Ver BaseEntry.isPresentationContent — mesmo caminho de visibilidade. */
+  isPresentationContent?: boolean;
   label: string;
   title: string;
   introduction: string;

@@ -4,60 +4,53 @@ import { ThreadRule } from "./EditorialThread";
 import { SampleTag } from "./SampleNotice";
 import { cn } from "@/lib/utils";
 
-type ArchiveFragment = { label: string; value: string };
+type MethodNote = { label: string; value: string };
 
 type PeopleHistoryMovementProps = {
+  index: string;
+  label: string;
   people: Person[];
 
-  /** Beat 02 — a MM por dentro (quieto, abertura). */
+  /** Abertura — quieto. */
   originStatement: string;
   originContinuation: string;
 
-  /** Beat novo — proximidade. Duas linhas curtas, sem parágrafo de apoio;
-   * a evidência (papel de pessoas) mora logo abaixo, não ao lado. */
+  /** Proximidade — duas linhas curtas, sem parágrafo de apoio; a
+   * evidência (papel de pessoas) mora logo abaixo, não ao lado. */
   proximityLines: [string, string];
 
-  /** Beat 03 — arquivo, momento quieto. Traços, não linha do tempo. */
-  archiveLabel: string;
-  archiveFragments: ArchiveFragment[];
-
-  /** Beat 04 — profundidade, momento denso e mudança de escala. */
-  depthPull: string;
-  depthSupport: string;
-  depthItems: string[];
+  /** Camada leve de método/tempo — não é mais um capítulo próprio de
+   * Arquivo, apenas dois traços quietos fechando este movimento. */
+  methodNotes: MethodNote[];
 };
 
 /**
- * MOVIMENTO — a MM por dentro / proximidade / arquivo / profundidade.
+ * MOVIMENTO — a MM por dentro / proximidade / método.
  *
- * Substitui `NarrativeSection`s idênticas (antigos capítulos 02-04) por UM
- * movimento contínuo, sem a moldura repetida de rótulo+lead+parágrafo+vão
- * em branco. Quatro momentos com ritmo deliberado — quieto (02, abertura) →
+ * Um único capítulo (03), não quatro. A profundidade histórica e sua
+ * prova concreta (evidência automotiva, relações) moram no capítulo
+ * seguinte — aqui a pergunta é só "quem produz o trabalho e como
+ * trabalha". Dois momentos com ritmo deliberado — quieto (abertura) →
  * proximidade (declaração curta e esparsa + papel de pessoas como
- * evidência) → arquivo (03, quieto) → profundidade (04, denso, mudança de
- * escala) — para que os dois momentos de maior peso tipográfico (a
- * declaração de proximidade e o pull de profundidade) nunca fiquem
- * consecutivos. A Home segue predominantemente branca aqui; a Capa já é o
- * campo preto da publicação. O laranja aparece apenas como marca pontual
- * (índice, papel de pessoas), nunca como massa.
+ * evidência) — fechados por uma camada leve de método/tempo, sem nova
+ * numeração de capítulo. A Home segue predominantemente branca aqui; a
+ * Capa já é o campo preto da publicação. O laranja aparece apenas como
+ * marca pontual (índice, papel de pessoas), nunca como massa.
  */
 export function PeopleHistoryMovement({
+  index,
+  label,
   people,
   originStatement,
   originContinuation,
   proximityLines,
-  archiveLabel,
-  archiveFragments,
-  depthPull,
-  depthSupport,
-  depthItems,
+  methodNotes,
 }: PeopleHistoryMovementProps) {
   return (
-    <section className="py-20 md:py-28">
-      {/* 02 — A MM POR DENTRO (quieto, abertura; sem depender de pessoas
-          cadastradas) */}
+    <section className="pt-12 pb-20 md:pt-16 md:pb-28">
+      {/* Abertura — quieto, sem depender de pessoas cadastradas */}
       <div className="shell">
-        <ThreadRule index="02" label="A MM por dentro" />
+        <ThreadRule index={index} label={label} />
 
         <div className="mt-10 md:mt-14">
           <Reveal className="max-w-2xl">
@@ -85,46 +78,20 @@ export function PeopleHistoryMovement({
             <PeopleRail people={people} />
           </div>
         ) : null}
-      </div>
 
-      {/* 03 — ARQUIVO (momento quieto) */}
-      <div className="shell mt-24 md:mt-32">
-        <ThreadRule index="03" label={archiveLabel} />
-        <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-3">
-          {archiveFragments.map((fragment, i) => (
-            <Reveal
-              key={fragment.label}
-              delay={i * 60}
-              className={cn("border-t border-rule pt-4", i === 1 && "sm:mt-10")}
-            >
-              <p className="meta">{fragment.label}</p>
-              <p className="body-text mt-3 text-muted-foreground">{fragment.value}</p>
+        {/* MÉTODO — traços quietos, não um capítulo de arquivo à parte. */}
+        <div
+          className={cn(
+            "grid max-w-2xl gap-x-8 gap-y-6 sm:grid-cols-2 mt-16",
+            people.length > 0 && "md:mt-20",
+          )}
+        >
+          {methodNotes.map((note, i) => (
+            <Reveal key={note.label} delay={i * 60} className="border-t border-rule pt-4">
+              <p className="meta">{note.label}</p>
+              <p className="body-text mt-2 text-muted-foreground">{note.value}</p>
             </Reveal>
           ))}
-        </div>
-      </div>
-
-      {/* 04 — PROFUNDIDADE (momento denso, mudança de escala) */}
-      <div className="shell mt-24 md:mt-32">
-        <div className="editorial-grid items-start">
-          <Reveal
-            delay={100}
-            className="order-2 col-span-4 md:col-span-2 lg:order-1 lg:col-span-3"
-          >
-            <ul>
-              {depthItems.map((item) => (
-                <li key={item} className="border-t border-rule py-4 body-text">
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-
-          <Reveal className="order-1 col-span-4 md:col-span-6 lg:order-2 lg:col-span-8 lg:col-start-5">
-            <p className="meta text-brand-accent">04</p>
-            <p className="display-lg mt-4 max-w-2xl font-bold leading-[0.98]">{depthPull}</p>
-            <p className="body-text mt-6 max-w-md text-muted-foreground">{depthSupport}</p>
-          </Reveal>
         </div>
       </div>
     </section>

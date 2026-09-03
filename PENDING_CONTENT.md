@@ -34,7 +34,7 @@ Reminder baked into the codebase itself (`CLAUDE.md`, `src/config/site.ts`): nev
 
 | Item | Status | Evidence |
 |---|---|---|
-| All team members (names, roles, bios, portraits, LinkedIn) | **Missing** | `mockPeople: Person[] = []` in `src/cms/mock/index.ts`, with the comment "nenhum nome ou retrato inventado." `PeopleSection.tsx` returns `null` when the list is empty, so the "Quem escreve" chapter is currently absent from the Home page entirely, not just hidden-but-present. |
+| All team members (names, roles, bios, portraits, LinkedIn) | **Missing** | `mockPeople: Person[] = []` in `src/cms/mock/index.ts`, with the comment "nenhum nome ou retrato inventado." The standalone "Quem escreve" chapter (`PeopleSection.tsx`) was removed from the Home page in the narrative restructure — it isn't part of the approved chapter sequence and always rendered `null` with no data anyway. A people rail still exists inside chapter 03 ("A MM por dentro") and stays fully collapsed until real people are added. |
 
 ## 4. Clients ("Clientes")
 
@@ -43,9 +43,9 @@ Reminder baked into the codebase itself (`CLAUDE.md`, `src/config/site.ts`): nev
 | Client roster (5 entries: Iveco, ZF, TRW, Foton, Librelato) | **Sample / Needs approval** | `src/cms/mock/clients.ts` — every entry has `isSampleContent: true` and `publicationApproved: false`. Comment: "nomes abaixo constam do briefing, porém logos e exposição pública dependem de aprovação." All 5 are hidden in production. |
 | Client logos | **Missing** | No client in `clients.ts` declares `logoLight` or `logoDark`. Comment confirms this is deliberate ("nenhuma logo é declarada"). |
 | Relationship metadata (`relationshipLabel`, `relationshipStart/End`, `isCurrent`) | **Missing** | Not set on any of the 5 sample clients. |
-| Home "Automotivo como prova" module | **Sample / Needs approval** | `src/cms/mock/home-proof.ts` (`mockHomeProofModules`) — `isSampleContent: true`, `publicationApproved: false`, referencing the same 5 sample clients above by ID. Comment: names/operations were located auditing the previous public site, which "demonstrates the architecture but does NOT constitute approval for the new site." Hidden in production like everything else sample-tagged; visible in development as the approved visual treatment for this chapter, evidenced by real (if historical, previously-public) operations — not fabricated. |
+| Home "Profundidade" module (historical proof) | **Presentation content / Needs approval** | `src/cms/mock/home-proof.ts` (`mockHomeProofModules`) — `isSampleContent: false`, `isPresentationContent: true`, `publicationApproved: false`, referencing the same 5 sample clients above by ID. Comment: the two operations kept (Iveco HI-WAY launch in Chile, Fenatran press coverage) were located auditing the previous public site — real, already-public, not fabricated. Two other previously-listed fragments (Hannover/IAA, Publicações customizadas) were trimmed from the Homepage in the narrative restructure for comprehension (one dominant + one secondary proof, not three); they can return later on a Cases/Client page. Visible in development and in an explicit presentation build (`VITE_PRESENTATION_MODE=true`, see `src/cms/providers/local.ts`); hidden in a normal production build like everything else not yet `publicationApproved`. |
 
-Effect while unresolved: the Home "Automotivo como prova" chapter (`src/components/editorial/AutomotiveProofSection.tsx`) is entirely absent in production (`src/routes/index.tsx` renders nothing when no proof module passes the gate). `/clientes` (like `/cases`, `/releases`, `/eventos`, `/blog` — see below) currently shows a deliberate temporary "chapter em edição" state instead of a client list, regardless of environment.
+Effect while unresolved: the Home "Profundidade" chapter (`src/components/editorial/AutomotiveProofSection.tsx`, now chapter 04, opening with the "Poucas contas. Muita profundidade." statement) is entirely absent in a plain production build (`src/routes/index.tsx` renders nothing when no proof module passes the gate) and only appears in dev or an explicit presentation build. `/clientes` (like `/cases`, `/releases`, `/eventos`, `/blog` — see below) currently shows a deliberate temporary "chapter em edição" state instead of a client list, regardless of environment.
 
 ## 5. Cases
 
@@ -102,7 +102,7 @@ CMS choice is still open: only the local mock provider (`src/cms/providers/local
 **Publication blockers** — things that leave the site materially non-functional or unprofessional as a real business site if unresolved:
 1. Official contacts (`siteConfig.contacts`) — the Contact chapter and Footer currently show nothing to act on.
 2. Canonical domain confirmation — affects `og:url`/canonical metadata sitewide.
-3. Client roster approval — the Home "Automotivo como prova" chapter has no real evidence to show without it (and stays entirely absent in production either way).
+3. Client roster approval — the Home "Profundidade" chapter (historical proof + relationship index) has no real evidence to show without it (and stays entirely absent in a plain production build either way).
 4. At least some real, approved case studies — needed before `/cases` (or any of the other four list routes) can carry real content again.
 5. Homepage narrative copy approval — real, unflagged, visible copy currently live with no confirmable sign-off.
 

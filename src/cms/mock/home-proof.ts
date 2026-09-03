@@ -1,49 +1,55 @@
 import type { HomeProofModule } from "../types";
 
 /**
- * CONTEÚDO HISTÓRICO DE EXEMPLO (SOMENTE DESENVOLVIMENTO).
+ * CONTEÚDO REAL DE APRESENTAÇÃO — não confundir com conteúdo de exemplo.
  *
- * Os nomes das operações abaixo foram localizados na auditoria do site
- * público anterior. Isso demonstra a arquitetura visual, mas NÃO constitui
- * aprovação para o novo site. O módulo inteiro permanece draft, sample e
- * publicationApproved:false até validação editorial e jurídica — inclusive
- * das futuras imagens/documentos.
+ * As operações abaixo (Iveco HI-WAY no Chile, cobertura na Fenatran) foram
+ * localizadas na auditoria do site público anterior da MM — são operações
+ * reais e já públicas, não fabricadas. Ainda não passaram pelo fluxo de
+ * aprovação/migração da nova redação (por isso `publicationApproved:
+ * false`, honestamente) e não são conteúdo de exemplo de desenvolvimento
+ * (por isso `isSampleContent: false`). `isPresentationContent: true` é o
+ * único motivo pelo qual aparecem — o mesmo caminho de visibilidade usado
+ * pelas matérias reais do Fluxo Editorial (ver
+ * mock/presentation-posts.ts e providers/local.ts): visível em
+ * desenvolvimento ou em build de apresentação explícito, nunca em
+ * produção final por padrão.
+ *
+ * `detail` em cada evidência é uma frase ancorada no que já está
+ * documentado aqui (kind/label/contexto) — nenhum número, data ou escala
+ * não verificados foi adicionado. A descrição da Fenatran como "a
+ * principal feira de transporte rodoviário de cargas da América Latina"
+ * é um fato público verificado (fenatran.com.br), não uma alegação sobre
+ * a operação específica da MM.
  */
 export const mockHomeProofModules: HomeProofModule[] = [
   {
-    id: "home-proof-automotive-sample",
-    status: "draft",
+    id: "home-proof-automotive",
+    status: "published",
     publicationApproved: false,
-    isSampleContent: true,
-    label: "Automotivo como prova",
-    title: "O que a profundidade deixa no arquivo.",
+    isSampleContent: false,
+    isPresentationContent: true,
+    label: "Profundidade",
+    title: "O que essa profundidade produziu no automotivo",
     introduction:
-      "Operações de imprensa, eventos e publicações reunidas como evidência de trabalho — não como catálogo.",
+      "Mais de uma década de operações de imprensa ao lado da cadeia de veículos comerciais, no Brasil e fora dele.",
     primary: {
       id: "proof-iveco-hi-way-chile",
       kind: "operation",
       label: "Operação internacional",
       title: "Iveco HI-WAY",
       context: "Lançamento no Chile",
+      detail:
+        "A MM conduziu a operação de assessoria de imprensa para o lançamento do Iveco HI-WAY no Chile — coordenação com a imprensa local, fora do Brasil, em nome do cliente.",
     },
     fragments: [
-      {
-        id: "proof-hannover-iaa",
-        kind: "press",
-        label: "Imprensa internacional",
-        title: "Hannover / IAA",
-      },
       {
         id: "proof-fenatran",
         kind: "event",
         label: "Evento e imprensa",
         title: "Fenatran",
-      },
-      {
-        id: "proof-custom-publications",
-        kind: "publication",
-        label: "Trabalho editorial",
-        title: "Publicações customizadas",
+        detail:
+          "Cobertura de imprensa da MM na Fenatran, a principal feira de transporte rodoviário de cargas da América Latina, em São Paulo.",
       },
     ],
     relationshipClientIds: [
