@@ -151,3 +151,94 @@ No workflow roles, persistence, authentication, scheduler, CMS, importer, URL
 registry, Article/Organization migration or HomeProof compatibility fix is added.
 No automatic public-revision replacement occurs. All frozen presentation files
 and existing visibility behavior remain unchanged.
+
+## Slice 02 — content domain and relationships
+
+`src/content/domain/archive.ts` adds parallel future contracts; it does not migrate
+the active CMS. New tests import these modules directly with Node, without the
+legacy `tests/helpers/current-cms.ts` transpilation harness.
+
+### Entities and editorial truth
+
+- **Organization** identifies an institution, not a current MM client. Its optional
+  `mmRelationship` is absent, explicitly `unclassified`, or source-supported
+  `current` / `historical`. Optional periods retain year/month/day precision. A
+  current profile cannot carry an end date. Classification never grants publication.
+- **Article** has `kind: release | editorial`, sharing identity, revision,
+  provenance, publication, URLs and associations. Optional person/institution/no
+  byline supports a later editorial decision. Rich body is deliberately deferred.
+- **Case** describes a documentary operation, without mandatory
+  challenge/solution/result fields. It supports opaque evidence/media IDs.
+- **Event** represents an occurrence, not an imported category. Day-precision
+  dates or offset-qualified instants with a timezone describe the occurrence;
+  optional location is independent of new-site publication time.
+
+All entities compose Slice 01 `RevisionCandidate`. Shared runtime checks now live
+in `validation/revision.ts`; `validation/publication.ts` retains channel/exposure,
+fixture restrictions and injected-clock checks. Original source dates remain in
+provenance; effective publication remains in revision authorization. The archive
+validator checks structural/relative time consistency, not eligibility at `now`.
+Only `evaluatePublication()` evaluates that eligibility. No second approval or
+provenance model is introduced.
+
+### Single-write relationship direction
+
+| Owner        | Authoritative outgoing references                         |
+| ------------ | --------------------------------------------------------- |
+| Article      | `organizationRefs`, `caseIds`, `eventIds`, `taxonomyRefs` |
+| Case         | `organizationRefs`, `eventIds`                            |
+| Event        | `organizationRefs`                                        |
+| Organization | None                                                      |
+
+An organization reference has exactly one contextual role: `operation-client`,
+`mentioned` or `partner`. `operation-client` says nothing about the company's
+current MM relationship. Repeated organizations, including conflicting roles,
+are rejected; adapters must resolve them explicitly rather than silently dedupe.
+
+`buildRelationshipIndex(unknown)` first audits a complete snapshot, then returns
+either `{ valid: false, diagnostics }` or `{ valid: true, index, diagnostics: [] }`.
+The index derives `articlesForOrganization`, `casesForOrganization`,
+`eventsForOrganization`, `articlesForCase`, `articlesForEvent`, `casesForEvent` and
+`relatedContentForOrganization`. Queries preserve snapshot order and return
+detached data. Unknown anchors return `null`; known anchors with no relationships
+return empty collections. No inverse ID arrays are stored.
+
+**These are structural queries, not public-content queries.** They can return
+unapproved or withdrawn records. A future service must select an appropriately
+authorized snapshot and resolve dependency policy before public delivery. There
+is no such integration in this slice.
+
+### Boundary and integrity validation
+
+`auditContentSnapshot(unknown)` aggregates diagnostics with paths rather than
+throwing on the first error. It checks strict entity shapes, allowed roles,
+global content-ID uniqueness, typed/missing targets, impossible self-references,
+duplicate/conflicting references, taxonomy targets/kinds and exact public-path
+collisions. Invalid rows are reported while other parseable rows are audited.
+An invalid snapshot is never returned as a silently repaired collection.
+
+A snapshot contains one selected revision per content ID, not revision history.
+Media/evidence IDs are checked for shape and duplication only; existence, rights,
+storage and rendering await the media foundation. Taxonomy term IDs form a
+separate namespace. Content IDs are global across all four entity collections.
+
+`PublicUrl` is optional and separate from identity: a canonical site-relative path,
+optional slug and historical paths. Existing root-level WordPress paths remain
+representable. Unsafe paths, queries/fragments and traversal are rejected. Exact
+path collisions are diagnosed, but URL normalization, redirects, routing and a
+persistent registry are not implemented.
+
+Sector/topic/tag terms use explicit typed IDs, distinct from Organization and
+Article kind. Duplicate labels are permitted. WordPress categories named `ZF`
+or `Eventos` create neither organizations nor events and cannot classify clients.
+Any future mapping requires explicit migration/review decisions.
+
+The HomeProof example test uses a real-domain historical Organization plus a Case
+with explicit presentation selection. Both can be reviewed without synthetic
+fixture exposure, current-client classification or public approval. This
+demonstrates the future separation; the existing HomeProof bug stays characterized
+and unchanged.
+
+Deferred: active adapters/consumers, persistent revisions, importer, rich bodies,
+asset/evidence entities, authorship policy, CMS, routes, public dependency selection
+and redirect infrastructure. No environment flags belong to archive entities.

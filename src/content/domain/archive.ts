@@ -1,0 +1,78 @@
+import type { Provenance, RevisionCandidate } from "./publication.ts";
+
+/** Routing is deferred; existing root-level WordPress paths remain representable. */
+export type PublicUrl = {
+  canonicalPath: string;
+  slug?: string | undefined;
+  legacyPaths?: string[] | undefined;
+};
+
+/** Optional precision: YYYY, YYYY-MM or YYYY-MM-DD; never invent a day. */
+export type RelationshipPeriod = { start?: string | undefined; end?: string | undefined };
+export type MMRelationshipProfile =
+  | { status: "unclassified" }
+  | {
+      status: "current" | "historical";
+      source: Provenance;
+      period?: RelationshipPeriod | undefined;
+    };
+
+/** Operation-specific client does NOT mean current MM client. One role per organization. */
+export type OrganizationReference = {
+  organizationId: string;
+  role: "operation-client" | "mentioned" | "partner";
+};
+export type TaxonomyKind = "sector" | "topic" | "tag";
+export type TaxonomyTerm = { id: string; kind: TaxonomyKind; label: string };
+export type TaxonomyReference = { termId: string; kind: TaxonomyKind };
+export type Byline = { kind: "person" | "institution"; name: string } | { kind: "none" };
+
+type ArchiveRecord = {
+  revision: RevisionCandidate;
+  summary?: string | undefined;
+  publicUrl?: PublicUrl | undefined;
+  /** Opaque references only. Asset existence/rights are checked by a later media boundary. */
+  mediaIds?: string[] | undefined;
+};
+export type Organization = ArchiveRecord & {
+  type: "organization";
+  name: string;
+  mmRelationship?: MMRelationshipProfile | undefined;
+};
+export type Article = ArchiveRecord & {
+  type: "article";
+  kind: "release" | "editorial";
+  title: string;
+  organizationRefs: OrganizationReference[];
+  caseIds: string[];
+  eventIds: string[];
+  taxonomyRefs: TaxonomyReference[];
+  byline?: Byline | undefined;
+  // Body deliberately deferred. Original dates live in provenance; publishAt in authorization.
+};
+export type Case = ArchiveRecord & {
+  type: "case";
+  title: string;
+  organizationRefs: OrganizationReference[];
+  eventIds: string[];
+  evidenceIds?: string[] | undefined;
+};
+export type EventOccurrence =
+  | { precision: "day"; start: string; end?: string | undefined }
+  | { precision: "instant"; start: string; end?: string | undefined; timezone: string };
+export type Event = ArchiveRecord & {
+  type: "event";
+  title: string;
+  occurrence: EventOccurrence;
+  location?: string | undefined;
+  organizationRefs: OrganizationReference[];
+};
+export type ArchiveEntity = Organization | Article | Case | Event;
+/** One selected revision per contentId, NOT persistent revision history. */
+export type ContentSnapshot = {
+  organizations: Organization[];
+  articles: Article[];
+  cases: Case[];
+  events: Event[];
+  terms: TaxonomyTerm[];
+};
