@@ -6,6 +6,7 @@ import {
   mockPeople,
   mockPosts,
   mockReleases,
+  presentationPosts,
 } from "../mock";
 import type {
   CaseStudy,
@@ -27,11 +28,25 @@ import type { CmsProvider } from "./types";
 /** Em produção, só conteúdo publicado E aprovado aparece. */
 const SHOW_SAMPLE_CONTENT = import.meta.env.DEV;
 
+/**
+ * Conteúdo real de apresentação (ver mock/presentation-posts.ts) — não é
+ * amostra de desenvolvimento nem conteúdo já aprovado pela nova redação.
+ * Tem seu próprio interruptor, deliberadamente separado de
+ * SHOW_SAMPLE_CONTENT, para que nenhum dos dois afrouxe o outro: ligar
+ * amostras de desenvolvimento nunca deve expor este conteúdo real, e
+ * vice-versa. Também fica off fora de desenvolvimento — não é um
+ * interruptor global de "mostrar tudo" em produção, é escopado a este
+ * conjunto de itens explicitamente marcados.
+ */
+const SHOW_PRESENTATION_CONTENT = import.meta.env.DEV;
+
 function isVisible(item: {
   status: string;
   publicationApproved: boolean;
   isSampleContent?: boolean;
+  isPresentationContent?: boolean;
 }) {
+  if (item.isPresentationContent) return SHOW_PRESENTATION_CONTENT;
   if (item.isSampleContent) return SHOW_SAMPLE_CONTENT;
   return item.status === "published" && item.publicationApproved;
 }
@@ -88,7 +103,7 @@ export const localProvider: CmsProvider = {
     return (await this.getEvents()).find((e) => e.slug === slug) ?? null;
   },
   async getPosts(): Promise<Post[]> {
-    return mockPosts.filter(isVisible).sort(byDateDesc);
+    return [...mockPosts, ...presentationPosts].filter(isVisible).sort(byDateDesc);
   },
   async getPostBySlug(slug) {
     return (await this.getPosts()).find((p) => p.slug === slug) ?? null;

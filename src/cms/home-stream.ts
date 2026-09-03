@@ -21,7 +21,7 @@ const basePath: Record<EntryKind, string> = {
 };
 
 function normalize(
-  entry: BaseEntry & { clientId?: string; startDate?: string },
+  entry: BaseEntry & { clientId?: string; startDate?: string; category?: string },
   kind: EntryKind,
   clients: Client[],
 ): StreamItem {
@@ -35,6 +35,7 @@ function normalize(
     cover: entry.cover,
     date: entry.publishedAt ?? entry.startDate ?? entry.updatedAt,
     clientName: client?.publicationApproved || client?.isSampleContent ? client?.name : undefined,
+    category: entry.category,
     variant: (entry.homeVariant ?? "standard") as HomeVariant,
     order: entry.homeOrder ?? Number.MAX_SAFE_INTEGER,
     isSampleContent: entry.isSampleContent,

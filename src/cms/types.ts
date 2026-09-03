@@ -78,6 +78,16 @@ export type BaseEntry = Feature & {
   seo?: Seo;
   /** Marca conteúdo de exemplo usado apenas em desenvolvimento. */
   isSampleContent?: boolean;
+  /**
+   * Conteúdo real, já publicado publicamente (ex.: site legado da MM),
+   * usado para demonstrar a nova publicação antes da migração formal
+   * para este CMS. Diferente de `isSampleContent` (que é conteúdo
+   * fictício de desenvolvimento): aqui o conteúdo é verdadeiro, mas
+   * ainda não passou pela aprovação/migração da nova redação — por isso
+   * tem seu próprio caminho de visibilidade (ver providers/local.ts),
+   * separado do interruptor de amostras.
+   */
+  isPresentationContent?: boolean;
 };
 
 export type Client = Feature & {
@@ -208,6 +218,8 @@ export type StreamItem = {
   cover?: MediaAsset | undefined;
   date?: string | undefined;
   clientName?: string | undefined;
+  /** Categoria/cliente citado diretamente na matéria (ex.: "ZF", "Foton"). */
+  category?: string | undefined;
   variant: HomeVariant;
   order: number;
   isSampleContent?: boolean | undefined;
