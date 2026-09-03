@@ -25,20 +25,46 @@ import type { CmsProvider } from "./types";
  * Substituível por um provider real (ex: Notion) sem tocar nos componentes.
  */
 
+/**
+ * Três ambientes, três comportamentos — DEV e PRESENTATION não são o
+ * mesmo conceito, mesmo que hoje se sobreponham em desenvolvimento local:
+ *
+ * DESENVOLVIMENTO (`npm run dev` / `vite build --mode development`):
+ *   amostras de dev E conteúdo de apresentação aparecem — comportamento
+ *   de desenvolvedor, sem preocupação de audiência externa.
+ *
+ * APRESENTAÇÃO / REVISÃO DO CLIENTE (build de produção com
+ *   VITE_PRESENTATION_MODE=true no ambiente que gera o build — ex.:
+ *   variável de ambiente configurada no preview do Cloudflare para o
+ *   branch de revisão, nunca no ambiente de produção final):
+ *   conteúdo de apresentação (isPresentationContent) aparece; amostras
+ *   de desenvolvimento (isSampleContent) continuam ocultas — ligar o
+ *   modo de apresentação nunca liga amostras.
+ *
+ * PRODUÇÃO FINAL (build de produção sem a variável, o caminho padrão):
+ *   nem amostras nem conteúdo de apresentação aparecem; só published +
+ *   publicationApproved.
+ *
+ * `VITE_PRESENTATION_MODE` segue a convenção nativa do projeto: o
+ * prefixo `VITE_` já é lido tanto pelo Vite quanto pelo laço de
+ * `envDefine` em vite.config.ts (necessário para o bundle SSR/nitro),
+ * então nenhuma mudança de configuração é necessária — só definir a
+ * variável no ambiente que gera aquele build específico.
+ */
+const PRESENTATION_MODE = import.meta.env["VITE_PRESENTATION_MODE"] === "true";
+
 /** Em produção, só conteúdo publicado E aprovado aparece. */
 const SHOW_SAMPLE_CONTENT = import.meta.env.DEV;
 
 /**
  * Conteúdo real de apresentação (ver mock/presentation-posts.ts) — não é
  * amostra de desenvolvimento nem conteúdo já aprovado pela nova redação.
- * Tem seu próprio interruptor, deliberadamente separado de
- * SHOW_SAMPLE_CONTENT, para que nenhum dos dois afrouxe o outro: ligar
- * amostras de desenvolvimento nunca deve expor este conteúdo real, e
- * vice-versa. Também fica off fora de desenvolvimento — não é um
- * interruptor global de "mostrar tudo" em produção, é escopado a este
- * conjunto de itens explicitamente marcados.
+ * Interruptor deliberadamente separado de SHOW_SAMPLE_CONTENT (nenhum
+ * dos dois afrouxa o outro): visível em desenvolvimento OU quando o
+ * build foi explicitamente gerado em modo de apresentação — nunca por
+ * padrão em produção final.
  */
-const SHOW_PRESENTATION_CONTENT = import.meta.env.DEV;
+const SHOW_PRESENTATION_CONTENT = import.meta.env.DEV || PRESENTATION_MODE;
 
 function isVisible(item: {
   status: string;
