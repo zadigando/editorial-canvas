@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { Header } from "../components/layout/Header";
 import { Footer } from "../components/layout/Footer";
 import { siteConfig } from "../config/site";
+import { FAVICON_PATH, GLOBAL_OG_IMAGE } from "../seo/site";
 
 function NotFoundComponent() {
   return (
@@ -72,25 +73,52 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: siteConfig.name },
-      { name: "description", content: siteConfig.description },
-      { name: "author", content: siteConfig.name },
-      { property: "og:title", content: siteConfig.name },
-      { property: "og:description", content: siteConfig.description },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-    ],
-  }),
+  head: (ctx) => {
+    // A real 404 status is already returned by SSR for an unmatched path
+    // (verified: see docs/SEO.md); this noindex is defense-in-depth
+    // against any future soft-404. Checked here — not as a second
+    // `<meta>` rendered inside NotFoundComponent's JSX — because that
+    // would land in a different match's meta array and TanStack Router's
+    // head merge does not dedupe across separate rendered tags, only
+    // across declared `head()` meta entries.
+    const isNotFound = ctx.matches.some(
+      (match) => match.status === "notFound" || "globalNotFound" in match,
+    );
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title: siteConfig.name },
+        { name: "description", content: siteConfig.description },
+        { name: "author", content: siteConfig.name },
+        // Sane site-wide default; any route can override by declaring its
+        // own "robots" meta entry (child entries win — see docs/SEO.md).
+        {
+          name: "robots",
+          content: isNotFound ? "noindex, follow" : "index, follow, max-image-preview:large",
+        },
+        { property: "og:site_name", content: siteConfig.name },
+        { property: "og:title", content: siteConfig.name },
+        { property: "og:description", content: siteConfig.description },
+        { property: "og:type", content: "website" },
+        { property: "og:locale", content: "pt_BR" },
+        // Global fallback social-preview image — any route with a more
+        // specific cover overrides these same keys individually.
+        { property: "og:image", content: `${siteConfig.url}${GLOBAL_OG_IMAGE.path}` },
+        { property: "og:image:width", content: String(GLOBAL_OG_IMAGE.width) },
+        { property: "og:image:height", content: String(GLOBAL_OG_IMAGE.height) },
+        { property: "og:image:alt", content: GLOBAL_OG_IMAGE.alt },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [
+        { rel: "icon", href: FAVICON_PATH },
+        {
+          rel: "stylesheet",
+          href: appCss,
+        },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,

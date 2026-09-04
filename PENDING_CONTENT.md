@@ -16,8 +16,8 @@ Reminder baked into the codebase itself (`CLAUDE.md`, `src/config/site.ts`): nev
 | Color palette | **Ready** | `src/config/brand.ts` / `src/styles.css` — `BRAND_PALETTE_CONFIGURED = true`; `--brand-primary: #ff8300`, sampled from the client's logo file per code comments. |
 | Typography | **Ready** | `BRAND_TYPOGRAPHY_CONFIGURED = true`; Playfair Display (display) + Inter (body/meta) wired into `styles.css`. |
 | Logo file (actual image asset) | **Ready** | `public/logo-mm.png` — the real official lockup (overlapping orange/black MM + "EDITORIAL"), added to the repo, transparent background, already tightly cropped. `public/logo-mm-symbol.png` is a derived crop (monogram only, no wordmark) generated from it for compact/header use — the original file is untouched. `Header.tsx` uses the full lockup at small scale; `Footer.tsx` uses it larger as the closing brand moment. No source vector (SVG/AI/EPS) was found in the repo — only the raster PNG — so any future need for a true vector should still be requested from the client. |
-| Favicon | **Missing** | `public/favicon.ico` turned out to be the Lovable scaffold's own heart-logo icon, not an MM Editorial asset — removed along with its `<link rel="icon">` in `__root.tsx` rather than continuing to ship a vendor's brand mark on the client's site. No favicon ships until a real one is supplied. |
-| Social share image (`og:image`) | **Missing** | `Seo.image` field exists on the content model (`src/cms/types.ts`) but is not set by any route's `head()` (checked `index.tsx`, `cases.tsx`, `clientes.tsx`, `blog.tsx`, `eventos.tsx`, `releases.tsx`). No `og:image`/`twitter:image` meta tag is emitted anywhere. |
+| Favicon | **Ready** | A real `public/favicon.ico` (multi-resolution, 16×16/24×24) was added for the technical-SEO pass and is wired via `<link rel="icon">` in `__root.tsx` (`src/seo/site.ts` → `FAVICON_PATH`). |
+| Social share image (`og:image`) | **Ready** | `public/og-image.png` was added for the technical-SEO pass — the approved institutional card ("MM Editorial — Redação antes de agência."), verified at 1731×909px (not literally 1200×630, but the same ~1.91:1 OG aspect ratio). Wired as the global `og:image`/`twitter:image` fallback in `__root.tsx` via `src/seo/site.ts` → `GLOBAL_OG_IMAGE`. See `docs/SEO.md`. The content-model-level `Seo.image` field (`src/cms/types.ts`) remains unset per item — that's the future per-article override path, not this global fallback. |
 
 ## 2. Site metadata & business information
 
@@ -97,8 +97,8 @@ CMS choice is still open: only the local mock provider (`src/cms/providers/local
 
 ## Summary
 
-**Total pending items tracked above: 20**
-(counts every row above marked Missing, Sample, Needs approval, Unknown, or a variant of those — e.g. "Missing (Optional for now)", "Partially present, sample-only"; Ready/Optional-and-present items excluded. Recounted during the presentation-polish pass — the logo row moved to Ready and a new Home proof module row was added, which is why this number reads differently than it used to.)
+**Total pending items tracked above: 18**
+(counts every row above marked Missing, Sample, Needs approval, Unknown, or a variant of those — e.g. "Missing (Optional for now)", "Partially present, sample-only"; Ready/Optional-and-present items excluded. Recounted during the technical-SEO pass — favicon and the social share image both moved to Ready with real assets, which is why this number reads differently than it used to.)
 
 **Publication blockers** — things that leave the site materially non-functional or unprofessional as a real business site if unresolved:
 1. Official contacts (`siteConfig.contacts`) — the Contact chapter and Footer currently show nothing to act on.
@@ -108,10 +108,10 @@ CMS choice is still open: only the local mock provider (`src/cms/providers/local
 5. Homepage narrative copy approval — real, unflagged, visible copy currently live with no confirmable sign-off.
 
 **Requires client input** (MM Editorial and/or their clients):
-Favicon, social share image, official contacts, social links, legal/policy documents, canonical domain confirmation, team bios/photos, client authorization + logos (per client), real case studies, real releases, real events, real blog posts, institutional video + poster, homepage copy approval. A source vector file for the logo (SVG/AI/EPS) would help too, though the current PNG is usable as-is.
+Official contacts, social links, legal/policy documents, canonical domain confirmation, team bios/photos, client authorization + logos (per client), real case studies, real releases, real events, real blog posts, institutional video + poster, homepage copy approval. A source vector file for the logo (SVG/AI/EPS) would help too, though the current PNG is usable as-is.
 
 **Can be resolved internally** (agency/engineering, no new client asset required):
-Final CMS provider decision, wiring `Seo.image` through once an asset exists, deciding whether case/release/event/post detail routes are needed before real content migration, the real redesign/content pass for the five list routes currently showing a temporary "chapter em edição" state.
+Final CMS provider decision, wiring `Seo.image` through once a real per-article/per-client asset exists (the site-wide `og:image` fallback is already wired — see `docs/SEO.md`), deciding whether case/release/event/post detail routes are needed before real content migration, the real redesign/content pass for the five list routes currently showing a temporary "chapter em edição" state.
 
 **Content areas already ready for publication:**
 - Brand color palette (`src/config/brand.ts`, `src/styles.css`)
@@ -119,3 +119,4 @@ Final CMS provider decision, wiring `Seo.image` through once an asset exists, de
 - Official logo (`public/logo-mm.png`, plus a derived `logo-mm-symbol.png` crop), integrated in the header and footer
 - Site navigation / information architecture (`src/config/site.ts` — Clientes, Cases, Eventos, Releases, Blog)
 - Legal name field (populated; accuracy not independently verifiable from the repo)
+- Favicon (`public/favicon.ico`) and global social share image (`public/og-image.png`) — see `docs/SEO.md`

@@ -13,6 +13,8 @@ import { EditorialStream } from "@/components/editorial/EditorialStream";
 import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
 import { ContactLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
+import { buildPageMeta } from "@/seo/meta";
+import { websiteJsonLd, organizationJsonLd } from "@/seo/structured-data";
 
 const title = "MM Editorial — Publicação viva de histórias corporativas";
 const description =
@@ -28,16 +30,34 @@ export const Route = createFileRoute("/")({
     ]);
     return { stream, clients, proofModules, people };
   },
-  head: () => ({
-    meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => {
+    const { meta, links } = buildPageMeta({
+      title,
+      description,
+      indexability: "PUBLIC_INDEXABLE",
+      canonicalPath: "/",
+    });
+    return {
+      // `"script:ld+json"` is a real, documented TanStack Router feature
+      // (see @tanstack/react-router/headContentUtils.tsx: it JSON.stringifies
+      // and HTML-escapes the value into a safe <script type="application/ld+json">
+      // tag) that this pinned version's own `head()` meta typing doesn't
+      // model — it types `meta` as plain DOM `MetaHTMLAttributes`, which
+      // has no "script:ld+json" member. The cast below only bridges that
+      // upstream type gap; every value inside the array is still fully
+      // typed by buildPageMeta/websiteJsonLd/organizationJsonLd.
+      meta: [
+        ...meta,
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        // Homepage-only structured data — see docs/SEO.md for why these
+        // two nodes live here and not on every route.
+        { "script:ld+json": websiteJsonLd() },
+        { "script:ld+json": organizationJsonLd() },
+      ] as unknown as typeof meta,
+      links,
+    };
+  },
   component: Home,
 });
 

@@ -1,0 +1,120 @@
+/**
+ * Reusable SEO contract for a FUTURE authorized public article page
+ * (release or editorial post). Nothing in this file is wired into any
+ * route today — the three DEV review articles stay REVIEW_NOINDEX and
+ * never pass through here (see src/presentation/article-review/, which
+ * builds its own ArticleDetailViewModel and does not import this file).
+ *
+ * This exists so that when a real article is approved for production,
+ * its route only has to supply verified fields to `buildArticleMeta` /
+ * `articleJsonLd` instead of the route re-deriving SEO/OG/JSON-LD from
+ * raw WordPress or CMS data itself.
+ *
+ * Every optional field must stay unset unless the caller has a verified
+ * value: no invented author, no dateModified fabricated from
+ * datePublished, no cover conjured from a filename.
+ */
+import { absoluteUrl } from "./site.ts";
+import { robotsContent } from "./indexability.ts";
+import { organizationRef, type JsonLdNode } from "./structured-data.ts";
+
+export type ArticleSeoByline = { kind: "person" | "institution"; name: string };
+
+export type ArticleSeoCover = { src: string; alt: string; width: number; height: number };
+
+export type ArticleSeoInput = {
+  kind: "release" | "editorial";
+  title: string;
+  /** Verified excerpt/summary — never an AI-written synopsis. */
+  excerpt: string;
+  /** Path only (e.g. "/releases/my-slug"); absolute URLs are built here. */
+  canonicalPath: string;
+  /** ISO datetime of the original/verified publication. */
+  datePublished: string;
+  /** ISO datetime — only when a genuine, verified edit date exists. */
+  dateModified?: string;
+  cover?: ArticleSeoCover;
+  /** Only when a verified byline exists; omit rather than guess. */
+  author?: ArticleSeoByline;
+};
+
+export function buildArticleMeta(input: ArticleSeoInput) {
+  const canonical = absoluteUrl(input.canonicalPath);
+  const meta: Array<{ title: string } | Record<string, string>> = [
+    { title: `${input.title} — ${input.kind === "release" ? "Releases" : "Blog"} | MM Editorial` },
+    { name: "description", content: input.excerpt },
+    { name: "robots", content: robotsContent("PUBLIC_INDEXABLE") },
+    { property: "og:title", content: input.title },
+    { property: "og:description", content: input.excerpt },
+    { property: "og:type", content: "article" },
+    { property: "og:url", content: canonical },
+    { property: "article:published_time", content: input.datePublished },
+    { name: "twitter:title", content: input.title },
+    { name: "twitter:description", content: input.excerpt },
+  ];
+  if (input.dateModified)
+    meta.push({ property: "article:modified_time", content: input.dateModified });
+  if (input.cover) {
+    const coverUrl = absoluteUrl(input.cover.src);
+    meta.push(
+      { property: "og:image", content: coverUrl },
+      { property: "og:image:width", content: String(input.cover.width) },
+      { property: "og:image:height", content: String(input.cover.height) },
+      { property: "og:image:alt", content: input.cover.alt },
+      { name: "twitter:image", content: coverUrl },
+    );
+  }
+  return { meta, links: [{ rel: "canonical", href: canonical }] };
+}
+
+/**
+ * "release" -> NewsArticle (press-release/news content); "editorial" ->
+ * Article (general editorial writing). Both are real schema.org types;
+ * neither is chosen for aesthetic/validator-pleasing reasons.
+ */
+export function articleJsonLd(input: ArticleSeoInput): JsonLdNode {
+  const node: JsonLdNode = {
+    "@context": "https://schema.org",
+    "@type": input.kind === "release" ? "NewsArticle" : "Article",
+    headline: input.title,
+    datePublished: input.datePublished,
+    mainEntityOfPage: absoluteUrl(input.canonicalPath),
+    publisher: organizationRef(),
+  };
+  if (input.dateModified) node["dateModified"] = input.dateModified;
+  if (input.cover) {
+    node["image"] = {
+      "@type": "ImageObject",
+      url: absoluteUrl(input.cover.src),
+      width: input.cover.width,
+      height: input.cover.height,
+    };
+  }
+  if (input.author) {
+    node["author"] = {
+      "@type": input.author.kind === "person" ? "Person" : "Organization",
+      name: input.author.name,
+    };
+  }
+  return node;
+}
+
+/** MM Editorial -> Releases/Blog -> Article. Only valid for an authorized public article page. */
+export function articleBreadcrumbJsonLd(input: ArticleSeoInput): JsonLdNode {
+  const sectionPath = input.kind === "release" ? "/releases" : "/blog";
+  const sectionLabel = input.kind === "release" ? "Releases" : "Blog";
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "MM Editorial", item: absoluteUrl("/") },
+      { "@type": "ListItem", position: 2, name: sectionLabel, item: absoluteUrl(sectionPath) },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: input.title,
+        item: absoluteUrl(input.canonicalPath),
+      },
+    ],
+  };
+}

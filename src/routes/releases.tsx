@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ChapterInProgress } from "@/components/editorial/ChapterInProgress";
 import { ReleasesReviewPage } from "../presentation/article-review/ReleasesReviewPage";
 import reviewCss from "../presentation/article-review/releases-review.css?url";
+import { buildPageMeta } from "@/seo/meta";
 
 export const Route = createFileRoute("/releases")({
   loader: async () => {
@@ -14,23 +15,28 @@ export const Route = createFileRoute("/releases")({
     if (!result.ok) throw new Error(`Releases review withheld: ${result.reason}`);
     return result.value;
   },
-  head: () => ({
-    meta: [
-      { title: "Releases — MM Editorial" },
-      {
-        name: "description",
-        content:
-          "Newsroom da MM Editorial: releases e notícias produzidas para clientes e para a agência.",
-      },
-      { property: "og:title", content: "Releases — MM Editorial" },
-      {
-        property: "og:description",
-        content: "Releases e notícias publicadas pela MM Editorial.",
-      },
-      ...(import.meta.env.DEV ? [{ name: "robots", content: "noindex, nofollow, noarchive" }] : []),
-    ],
-    links: import.meta.env.DEV ? [{ rel: "stylesheet", href: reviewCss }] : [],
-  }),
+  head: () => {
+    // Production shows the ChapterInProgress placeholder — PUBLIC_NOINDEX
+    // until real releases are authorized. DEV additionally renders the
+    // review index (unpublished content), so it needs the stronger
+    // REVIEW_NOINDEX directive; appended last, it wins over the base
+    // "robots" entry above it (see docs/SEO.md on head-merge order).
+    const { meta, links } = buildPageMeta({
+      title: "Releases — MM Editorial",
+      description:
+        "Newsroom da MM Editorial: releases e notícias produzidas para clientes e para a agência.",
+      indexability: "PUBLIC_NOINDEX",
+    });
+    return {
+      meta: [
+        ...meta,
+        ...(import.meta.env.DEV
+          ? [{ name: "robots", content: "noindex, nofollow, noarchive" }]
+          : []),
+      ],
+      links: import.meta.env.DEV ? [...links, { rel: "stylesheet", href: reviewCss }] : links,
+    };
+  },
   component: ReleasesPage,
 });
 

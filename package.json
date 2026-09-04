@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "typecheck": "tsc --noEmit && tsc --project tsconfig.tests.json",
-    "content:probe": "node --experimental-strip-types tools/wordpress-probe/cli.ts"
+    "content:probe": "node --experimental-strip-types tools/wordpress-probe/cli.ts",
+    "seo:sitemap": "node --experimental-strip-types tools/seo/generate-sitemap.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

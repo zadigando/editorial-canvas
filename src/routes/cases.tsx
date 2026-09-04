@@ -1,21 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChapterInProgress } from "@/components/editorial/ChapterInProgress";
+import { buildPageMeta } from "@/seo/meta";
 
 export const Route = createFileRoute("/cases")({
   head: () => ({
-    meta: [
-      { title: "Cases — MM Editorial" },
-      {
-        name: "description",
-        content:
-          "Repertório da MM Editorial: cases de comunicação corporativa e assessoria de imprensa.",
-      },
-      { property: "og:title", content: "Cases — MM Editorial" },
-      {
-        property: "og:description",
-        content: "Repertório e histórias construídas pela MM Editorial.",
-      },
-    ],
+    // Chapter placeholder, no substantive content yet — noindex, follow
+    // (see src/seo/indexability.ts) until the route carries real cases.
+    ...buildPageMeta({
+      title: "Cases — MM Editorial",
+      description:
+        "Repertório da MM Editorial: cases de comunicação corporativa e assessoria de imprensa.",
+      indexability: "PUBLIC_NOINDEX",
+    }),
   }),
   component: CasesPage,
 });
