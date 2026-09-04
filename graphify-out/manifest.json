@@ -40,8 +40,8 @@
     "semantic_hash": ""
   },
   "src/cms/providers/local.ts": {
-    "mtime": 1788536624.1332214,
-    "ast_hash": "1b3c989b49a40ab1f3059f4ed5bc036b",
+    "mtime": 1788551845.607634,
+    "ast_hash": "10562f472347c47094c0138da0739f41",
     "semantic_hash": ""
   },
   "src/cms/providers/notion.ts": {
@@ -60,8 +60,8 @@
     "semantic_hash": "2e4f2a304446882c77f5dba08c9f03b7"
   },
   "src/cms/types.ts": {
-    "mtime": 1788464176.224015,
-    "ast_hash": "aed72c1c5192efeab527d8db18e53324",
+    "mtime": 1788551845.60834,
+    "ast_hash": "7932be2b038156992f5953e7e6d8dbae",
     "semantic_hash": ""
   },
   "src/components/editorial/EditorialStream.tsx": {
@@ -400,8 +400,8 @@
     "semantic_hash": "8f905e713b0eba7fa8148b7995a708c9"
   },
   "src/routes/__root.tsx": {
-    "mtime": 1788537882.5584943,
-    "ast_hash": "1b025d98fb53e679168f21c0298029c2",
+    "mtime": 1788551845.608819,
+    "ast_hash": "9f8b0c6a29b0067f6749deb7a9bce53a",
     "semantic_hash": ""
   },
   "src/routes/blog.tsx": {
@@ -425,8 +425,8 @@
     "semantic_hash": ""
   },
   "src/routes/index.tsx": {
-    "mtime": 1788532613.541851,
-    "ast_hash": "5894a103ace7d2c7f623c2d2eb91ee38",
+    "mtime": 1788551845.6094844,
+    "ast_hash": "50541d7a320ba19a25e87dcb4e352716",
     "semantic_hash": ""
   },
   "src/routes/releases.tsx": {
@@ -455,7 +455,7 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1788300317.6352232,
+    "mtime": 1788551669.331529,
     "ast_hash": "f68a935c23bc9119e50f0283469ce125",
     "semantic_hash": ""
   },
@@ -620,8 +620,8 @@
     "semantic_hash": ""
   },
   "src/content/domain/article-revision.ts": {
-    "mtime": 1788484835.2656496,
-    "ast_hash": "80d4d767531d15c6c823908b141ccfc5",
+    "mtime": 1788543948.25813,
+    "ast_hash": "eb0037ba1062463544fc5e48e8e514ad",
     "semantic_hash": ""
   },
   "src/content/domain/document-urls.ts": {
@@ -665,8 +665,8 @@
     "semantic_hash": ""
   },
   "src/content/validation/article-revision.ts": {
-    "mtime": 1788484835.266252,
-    "ast_hash": "b70b41ab56fc7b9cc0d4a0ca33441080",
+    "mtime": 1788543948.2584305,
+    "ast_hash": "2c27fe23b7feb5e66bdacc43fb7a95dc",
     "semantic_hash": ""
   },
   "src/content/validation/document.ts": {
@@ -730,8 +730,8 @@
     "semantic_hash": ""
   },
   "tests/current-visibility.test.ts": {
-    "mtime": 1788481745.8219607,
-    "ast_hash": "e786c0e541469f6e1aa0af1187ba4cb3",
+    "mtime": 1788551845.6111116,
+    "ast_hash": "f0e06cd0d3e57acb0508222d47635041",
     "semantic_hash": ""
   },
   "tests/editorial-body.test.ts": {
@@ -875,8 +875,8 @@
     "semantic_hash": ""
   },
   "src/presentation/article-review/foton-fixture.ts": {
-    "mtime": 1788485754.5875869,
-    "ast_hash": "23048753a73432b16d1f063c8992413b",
+    "mtime": 1788543948.2589672,
+    "ast_hash": "179fefcd6310e528c9d8873b153f220c",
     "semantic_hash": ""
   },
   "src/presentation/article-review/registry.ts": {
@@ -960,8 +960,8 @@
     "semantic_hash": ""
   },
   "tests/seo-routes.test.ts": {
-    "mtime": 1788532269.3486385,
-    "ast_hash": "692576ecf65ba1db25b1d293dda41d22",
+    "mtime": 1788551845.612269,
+    "ast_hash": "99528c386fb029eb5b0eb892a829ad7b",
     "semantic_hash": ""
   },
   "tests/seo-site.test.ts": {
@@ -1010,8 +1010,8 @@
     "semantic_hash": ""
   },
   "src/vite-env.d.ts": {
-    "mtime": 1788537033.7902544,
-    "ast_hash": "f4938c42c09ef1f361e2294b7d57171e",
+    "mtime": 1788551845.6106935,
+    "ast_hash": "a471f913852524ca3338d10212639c7e",
     "semantic_hash": ""
   },
   "tests/helpers/production-artifacts.ts": {
@@ -1022,6 +1022,56 @@
   "tests/seo-bundle-isolation.test.ts": {
     "mtime": 1788538043.9475899,
     "ast_hash": "585b7a5692e9b82c19ed39423655e26a",
+    "semantic_hash": ""
+  },
+  "src/application/article-production.ts": {
+    "mtime": 1788543948.2576897,
+    "ast_hash": "5867d6ef937e32f131e3c23514b2ec83",
+    "semantic_hash": ""
+  },
+  "src/presentation/article-review/foton-evidence.ts": {
+    "mtime": 1788543948.2586622,
+    "ast_hash": "76a5091c0996987749650690720235ea",
+    "semantic_hash": ""
+  },
+  "src/seo/home.ts": {
+    "mtime": 1788551845.6097946,
+    "ast_hash": "ec9157548da375d0fbae04efff8b57e8",
+    "semantic_hash": ""
+  },
+  "src/seo/presentation.ts": {
+    "mtime": 1788551845.6100934,
+    "ast_hash": "fbe208018b4f32922971e0e9d98a1773",
+    "semantic_hash": ""
+  },
+  "tests/article-production.test.ts": {
+    "mtime": 1788543948.2591805,
+    "ast_hash": "0daa08cdf671a551f199c54a53e36d8f",
+    "semantic_hash": ""
+  },
+  "tests/foton-evidence.test.ts": {
+    "mtime": 1788543948.2594066,
+    "ast_hash": "b6c5be9ef6b225bb2cb79b0359829e26",
+    "semantic_hash": ""
+  },
+  "tests/presentation-integrity.test.ts": {
+    "mtime": 1788551845.6113641,
+    "ast_hash": "4726a8ffced4d02beb52cae6e873a1af",
+    "semantic_hash": ""
+  },
+  "docs/ARTICLE_PRODUCTION_READINESS.md": {
+    "mtime": 1788543948.2569983,
+    "ast_hash": "0eeb8b3ce69d9734584c0a085a58d822",
+    "semantic_hash": ""
+  },
+  "docs/FOTON_EVIDENCE_PILOT.md": {
+    "mtime": 1788543948.2572775,
+    "ast_hash": "539e10663491404141562c910c476735",
+    "semantic_hash": ""
+  },
+  "docs/PRESENTATION_BUILD.md": {
+    "mtime": 1788551845.6069422,
+    "ast_hash": "5c088cb959774895bd0f515d23c663df",
     "semantic_hash": ""
   }
 }
