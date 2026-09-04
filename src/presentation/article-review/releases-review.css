@@ -1,0 +1,128 @@
+.mm-releases-review {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 64px 40px 0;
+  color: var(--brand-ink);
+}
+.mm-releases-review-opening {
+  border-top: 2px solid var(--brand-ink);
+  margin-bottom: 56px;
+}
+.mm-releases-review-context {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.mm-releases-review-context > :first-child {
+  color: var(--brand-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.mm-releases-review h1 {
+  font-family: var(--font-family-display);
+  font-size: clamp(3.5rem, 8vw, 7rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  margin-top: 28px;
+}
+.mm-releases-review-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 40px;
+  align-items: start;
+  padding-bottom: 56px;
+}
+.mm-releases-review figure {
+  margin: 0;
+}
+.mm-releases-review img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mm-releases-review-lead figure {
+  margin-top: 40px;
+}
+.mm-releases-review h2 {
+  font-family: var(--font-family-display);
+  font-weight: 700;
+  line-height: 1.13;
+  letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  margin-block: 20px;
+}
+.mm-releases-review-lead h2 {
+  font-size: clamp(2.25rem, 3.2vw, 3rem);
+}
+.mm-releases-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.mm-releases-review-meta span {
+  font-weight: 700;
+}
+.mm-releases-review-excerpt {
+  max-width: 42em;
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+.mm-releases-review-secondary article {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 40px;
+  border-top: 1px solid var(--brand-border);
+  padding-block: 40px;
+}
+.mm-releases-review-secondary h2 {
+  max-width: 760px;
+  font-size: clamp(1.875rem, 2.6vw, 2.5rem);
+}
+.mm-releases-review a {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.15em;
+  text-decoration-thickness: 1px;
+}
+.mm-releases-review a:hover {
+  text-decoration-color: var(--brand-accent);
+}
+.mm-releases-review a:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 4px;
+}
+@media (max-width: 767px) {
+  .mm-releases-review {
+    padding: 32px 24px 0;
+  }
+  .mm-releases-review-opening {
+    margin-bottom: 36px;
+  }
+  .mm-releases-review-lead {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-bottom: 36px;
+  }
+  .mm-releases-review-lead figure {
+    margin-top: 0;
+  }
+  .mm-releases-review-secondary article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding-block: 32px;
+  }
+  .mm-releases-review-secondary figure {
+    width: 68%;
+    margin-left: auto;
+  }
+  .mm-releases-review-secondary h2 {
+    margin-block: 16px;
+  }
+}

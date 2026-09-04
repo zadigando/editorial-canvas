@@ -1,5 +1,9 @@
 # Foton review vertical — Slice 07
 
+Historical Slice 07 record. Slice 08 preserves the Foton composition and fixture
+but replaces the single route with a generic review detail and DEV releases index.
+Current routing/registry behavior: [RELEASES_REVIEW_SYSTEM.md](RELEASES_REVIEW_SYSTEM.md).
+
 This is one **development-only review bridge**, not a CMS, archive migration or
 publication approval. It does not replace any active CMS consumer.
 

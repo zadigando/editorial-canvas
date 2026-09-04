@@ -68,7 +68,7 @@ export async function composeArticleReview(
 
   const { article, body, assemblyId } = result.assembly.value;
   const provenance = article.revision.provenance;
-  // This bridge is intentionally only for this verified legacy article, not a generic CMS adapter.
+  // This bridge is only for the verified legacy review selection, not a generic CMS adapter.
   if (provenance.system !== "wordpress" || !provenance.originalPublishedAt || !article.publicUrl)
     return { ok: false, reason: "verified-source-metadata-missing", diagnostics: [] };
   return {

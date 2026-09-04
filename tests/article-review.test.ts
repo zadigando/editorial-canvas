@@ -15,8 +15,7 @@ import { contentFingerprint } from "../src/content/fingerprint.ts";
 
 const context = { development: true, now: "2026-09-04T12:00:00Z" };
 const headline = "Foton amplia rede em quase 130% e chega a 77 concessionárias no Brasil";
-const routePath =
-  "src/routes/releases_.foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil.tsx";
+const routePath = "src/routes/releases_.$slug.tsx";
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const fixture = (): ArticleReviewFixture => structuredClone(fotonReviewFixture);
 async function view() {
@@ -156,7 +155,7 @@ test("route performs no WordPress request; fixture import follows DEV gate", () 
   assert.equal(code.match(/if \(!import\.meta\.env\.DEV\) throw notFound\(\)/g)?.length, 2);
   assert.ok(
     code.indexOf("if (!import.meta.env.DEV)") <
-      code.indexOf('import("../presentation/article-review/foton-fixture")'),
+      code.indexOf('import("../presentation/article-review/registry")'),
   );
   assert.doesNotMatch(code, /VITE_PRESENTATION_MODE|searchParams|localStorage/);
 });
@@ -186,13 +185,15 @@ test("mobile-safe native landmark structure, no additional header/footer shell",
   assert.match(css, /max-width: 767px/);
   assert.match(css, /height: auto/);
 });
-test("root already owns unchanged Header/Footer; existing archive stays independent", () => {
+test("root owns unchanged Header/Footer; production archive retains its placeholder", () => {
   const root = source("src/routes/__root.tsx");
   assert.match(root, /<Header \/>/);
   assert.match(root, /<Footer \/>/);
   const archive = source("src/routes/releases.tsx");
   assert.match(archive, /ChapterInProgress/);
-  assert.doesNotMatch(archive, /ArticleReview|Outlet|article-review/);
+  assert.doesNotMatch(archive, /Outlet/);
+  assert.match(archive, /if \(!import\.meta\.env\.DEV\) return null/);
+  assert.match(archive, /if \(import\.meta\.env\.DEV && releases\)/);
   for (const path of [
     "src/routes/index.tsx",
     "src/components/layout/Header.tsx",

@@ -2,7 +2,7 @@ import { createElement as h } from "react";
 import { EditorialDocumentRenderer } from "../editorial-document/EditorialDocumentRenderer.ts";
 import type { ArticleDetailViewModel } from "./compose.ts";
 
-// This one document has no inline media. No WordPress passthrough or implicit hotlink fallback.
+// Inline media remains unresolved: no alt invention, WordPress passthrough or hotlink fallback.
 const unresolvedBodyMedia = () => null;
 
 /** Header/Footer are supplied by the unchanged root route. */

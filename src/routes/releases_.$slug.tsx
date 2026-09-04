@@ -3,25 +3,22 @@ import { ArticleReviewPage } from "../presentation/article-review/ArticleReviewP
 import articleCss from "../presentation/article-review/article-review.css?url";
 import documentCss from "../presentation/editorial-document/editorial-document.css?url";
 
-// Trailing underscore makes this a root child: /releases remains unchanged, not a layout.
-export const Route = createFileRoute(
-  "/releases_/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil",
-)({
+// Root child: /releases remains a standalone index, not a layout route.
+export const Route = createFileRoute("/releases_/$slug")({
   beforeLoad: () => {
     if (!import.meta.env.DEV) throw notFound();
   },
-  loader: async () => {
-    // Both server requests and client navigation fail closed. No query/env presentation bypass.
+  loader: async ({ params }) => {
     if (!import.meta.env.DEV) throw notFound();
-    const [{ fotonReviewFixture }, { composeArticleReview }] = await Promise.all([
-      import("../presentation/article-review/foton-fixture"),
-      import("../presentation/article-review/compose"),
-    ]);
-    const result = await composeArticleReview(fotonReviewFixture, {
+    const { loadArticleReview } = await import("../presentation/article-review/registry");
+    const result = await loadArticleReview(params.slug, {
       development: import.meta.env.DEV,
       now: new Date().toISOString(),
     });
-    if (!result.ok) throw new Error(`Article review withheld: ${result.reason}`);
+    if (!result.ok) {
+      if (result.reason === "not-found" || result.reason === "review-unavailable") throw notFound();
+      throw new Error(`Article review withheld: ${result.reason}`);
+    }
     return result.value;
   },
   head: ({ loaderData }) => ({
@@ -33,15 +30,15 @@ export const Route = createFileRoute(
       },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
-    // No canonical: this URL is NOT a decision to migrate the historical root-level URL.
+    // Historical canonical paths stay in metadata; no canonical migration decision here.
     links: [
       { rel: "stylesheet", href: articleCss },
       { rel: "stylesheet", href: documentCss },
     ],
   }),
-  component: FotonArticleReviewRoute,
+  component: ArticleReviewRoute,
 });
 
-function FotonArticleReviewRoute() {
+function ArticleReviewRoute() {
   return <ArticleReviewPage article={Route.useLoaderData()} />;
 }
