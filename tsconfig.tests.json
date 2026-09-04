@@ -4,7 +4,8 @@
     "tests/**/*.ts",
     "src/content/**/*.ts",
     "src/vite-env.d.ts",
-    "tools/wordpress-probe/**/*.ts"
+    "tools/wordpress-probe/**/*.ts",
+    "tools/wordpress-inventory/**/*.ts"
   ],
   "compilerOptions": {
     "types": ["node", "vite/client"]

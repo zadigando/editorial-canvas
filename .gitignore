@@ -23,6 +23,9 @@ dist-ssr
 # Read-only migration probe: untrusted raw staging and generated reports
 .content-probe/
 
+# Read-only full archive inventory: derived local analysis artifacts
+.content-inventory/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
