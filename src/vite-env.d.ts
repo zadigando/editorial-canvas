@@ -1,6 +1,6 @@
 /**
- * Names the one custom env var this project reads through `import.meta.env`
- * (see src/cms/providers/local.ts) as an actual `ImportMetaEnv` property
+ * Names the custom env vars this project reads through `import.meta.env`
+ * as actual `ImportMetaEnv` properties
  * instead of an index-signature lookup.
  *
  * This isn't just a typing nicety: `noPropertyAccessFromIndexSignature`
@@ -26,4 +26,5 @@ interface ViteTypeOptions {
 
 interface ImportMetaEnv {
   readonly VITE_PRESENTATION_MODE?: string;
+  readonly VITE_PRESENTATION_ORIGIN?: string;
 }

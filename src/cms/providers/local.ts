@@ -46,9 +46,9 @@ import type { CmsProvider } from "./types";
  *
  * `VITE_PRESENTATION_MODE` segue a convenção nativa do projeto: o
  * prefixo `VITE_` já é lido tanto pelo Vite quanto pelo laço de
- * `envDefine` em vite.config.ts (necessário para o bundle SSR/nitro),
- * então nenhuma mudança de configuração é necessária — só definir a
- * variável no ambiente que gera aquele build específico.
+ * `envDefine` em vite.config.ts (necessário para o bundle SSR/nitro).
+ * `VITE_PRESENTATION_ORIGIN` é uma configuração separada, restrita à
+ * entrega da imagem social — ver docs/PRESENTATION_BUILD.md.
  */
 // Dot notation (not bracket) is required here — see src/vite-env.d.ts: it's
 // what lets Vite fold this to a build-time constant, which is what lets the
@@ -90,17 +90,14 @@ function byDateDesc<T extends { publishedAt?: string }>(a: T, b: T) {
 
 export const localProvider: CmsProvider = {
   async getHomeProofModules(): Promise<HomeProofModule[]> {
-    const visibleClientIds = new Set(
-      mockClients.filter(isClientVisible).map((client) => client.id),
-    );
-
-    return mockHomeProofModules
-      .filter(isVisible)
-      .filter((module) =>
-        module.relationshipClientIds.every((clientId) =>
-          visibleClientIds.has(clientId),
-        ),
-      );
+    // A prova editorial e o índice opcional de relações têm ciclos de
+    // visibilidade independentes. O módulo pode ser apresentado com sua
+    // evidência aprovada para aquele canal mesmo quando nenhum Client
+    // referenciado está liberado; AutomotiveProofSection resolve somente
+    // os Clients retornados por getClients() e omite o índice se a lista
+    // ficar vazia. Isso recupera a prova histórica na apresentação sem
+    // promover fixtures de Client nem afrouxar isClientVisible().
+    return mockHomeProofModules.filter(isVisible);
   },
   async getClients(): Promise<Client[]> {
     return mockClients

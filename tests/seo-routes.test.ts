@@ -31,12 +31,11 @@ test("root route does not declare Homepage-only structured data (keeps it page-s
   assert.doesNotMatch(source("src/routes/__root.tsx"), /script:ld\+json/);
 });
 
-test("Homepage declares canonical, PUBLIC_INDEXABLE and WebSite+Organization JSON-LD", () => {
+test("Homepage delegates metadata to the presentation-aware Home SEO contract", () => {
   const index = source("src/routes/index.tsx");
-  assert.match(index, /indexability: "PUBLIC_INDEXABLE"/);
-  assert.match(index, /canonicalPath: "\/"/);
-  assert.match(index, /websiteJsonLd/);
-  assert.match(index, /organizationJsonLd/);
+  assert.match(index, /buildHomeSeo/);
+  assert.match(index, /VITE_PRESENTATION_MODE/);
+  assert.doesNotMatch(index, /from "@\/seo\/structured-data"|canonicalPath:/);
 });
 
 test("Homepage visual composition is untouched by this SEO pass (component body unchanged)", () => {

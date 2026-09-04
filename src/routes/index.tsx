@@ -13,12 +13,9 @@ import { EditorialStream } from "@/components/editorial/EditorialStream";
 import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
 import { ContactLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
-import { buildPageMeta } from "@/seo/meta";
-import { websiteJsonLd, organizationJsonLd } from "@/seo/structured-data";
+import { buildHomeSeo } from "@/seo/home";
 
-const title = "MM Editorial — Publicação viva de histórias corporativas";
-const description =
-  "Agência boutique de comunicação corporativa e assessoria de imprensa. Pequena em estrutura, grande nas histórias que ajuda a contar.";
+type PageMeta = ReturnType<typeof import("@/seo/meta").buildPageMeta>["meta"];
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -31,12 +28,9 @@ export const Route = createFileRoute("/")({
     return { stream, clients, proofModules, people };
   },
   head: () => {
-    const { meta, links } = buildPageMeta({
-      title,
-      description,
-      indexability: "PUBLIC_INDEXABLE",
-      canonicalPath: "/",
-    });
+    const { meta, links } = buildHomeSeo(
+      import.meta.env.VITE_PRESENTATION_MODE === "true",
+    );
     return {
       // `"script:ld+json"` is a real, documented TanStack Router feature
       // (see @tanstack/react-router/headContentUtils.tsx: it JSON.stringifies
@@ -45,16 +39,8 @@ export const Route = createFileRoute("/")({
       // model — it types `meta` as plain DOM `MetaHTMLAttributes`, which
       // has no "script:ld+json" member. The cast below only bridges that
       // upstream type gap; every value inside the array is still fully
-      // typed by buildPageMeta/websiteJsonLd/organizationJsonLd.
-      meta: [
-        ...meta,
-        { name: "twitter:title", content: title },
-        { name: "twitter:description", content: description },
-        // Homepage-only structured data — see docs/SEO.md for why these
-        // two nodes live here and not on every route.
-        { "script:ld+json": websiteJsonLd() },
-        { "script:ld+json": organizationJsonLd() },
-      ] as unknown as typeof meta,
+      // typed by buildHomeSeo and its existing SEO builders.
+      meta: meta as unknown as PageMeta,
       links,
     };
   },

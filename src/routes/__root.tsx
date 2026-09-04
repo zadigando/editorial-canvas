@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { Header } from "../components/layout/Header";
 import { Footer } from "../components/layout/Footer";
 import { siteConfig } from "../config/site";
+import { socialAssetUrl } from "../seo/presentation";
 import { FAVICON_PATH, GLOBAL_OG_IMAGE } from "../seo/site";
 
 function NotFoundComponent() {
@@ -84,6 +85,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     const isNotFound = ctx.matches.some(
       (match) => match.status === "notFound" || "globalNotFound" in match,
     );
+    const presentationMode = import.meta.env.VITE_PRESENTATION_MODE === "true";
+    const socialImageUrl = socialAssetUrl(
+      GLOBAL_OG_IMAGE.path,
+      presentationMode
+        ? {
+            presentationMode: true,
+            presentationOrigin: import.meta.env.VITE_PRESENTATION_ORIGIN,
+          }
+        : { presentationMode: false },
+    );
     return {
       meta: [
         { charSet: "utf-8" },
@@ -104,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:locale", content: "pt_BR" },
         // Global fallback social-preview image — any route with a more
         // specific cover overrides these same keys individually.
-        { property: "og:image", content: `${siteConfig.url}${GLOBAL_OG_IMAGE.path}` },
+        { property: "og:image", content: socialImageUrl },
         { property: "og:image:width", content: String(GLOBAL_OG_IMAGE.width) },
         { property: "og:image:height", content: String(GLOBAL_OG_IMAGE.height) },
         { property: "og:image:alt", content: GLOBAL_OG_IMAGE.alt },
@@ -114,7 +125,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         // so this cannot collide/dedupe against the og:image entry above,
         // and a future Article page's own twitter:image (src/seo/article-seo.ts)
         // overrides this exact key the same way it already overrides og:image.
-        { name: "twitter:image", content: `${siteConfig.url}${GLOBAL_OG_IMAGE.path}` },
+        { name: "twitter:image", content: socialImageUrl },
         { name: "twitter:image:alt", content: GLOBAL_OG_IMAGE.alt },
       ],
       links: [

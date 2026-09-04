@@ -135,9 +135,10 @@ export type ProofEvidence = {
 };
 
 /**
- * Capítulo de prova da Home. A aprovação é atômica: o módulo só pode ser
- * publicado depois que texto, evidências, mídias e relações citadas tiverem
- * sido liberados em conjunto.
+ * Capítulo de prova da Home. Texto, evidências e mídias pertencem ao módulo
+ * e seguem sua visibilidade. `relationshipClientIds` é um enriquecimento
+ * opcional: cada Client continua sujeito à própria regra de visibilidade e
+ * relações indisponíveis são omitidas, nunca promovidas pelo módulo.
  */
 export type HomeProofModule = {
   id: string;

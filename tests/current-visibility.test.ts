@@ -99,7 +99,7 @@ for (const [index, channel] of channels.entries()) {
       (await provider.getPosts()).length,
       channel === "development" ? 4 : channel === "presentation" ? 3 : 0,
     );
-    assert.equal((await provider.getHomeProofModules()).length, channel === "development" ? 1 : 0);
+    assert.equal((await provider.getHomeProofModules()).length, channel === "public" ? 0 : 1);
     assert.equal((await provider.getPeople()).length, 0);
     const stream = await cms.buildHomeStream();
     assert.equal(stream.length, channel === "public" ? 0 : 3);
@@ -130,30 +130,28 @@ const proof: HomeProofModule = {
 };
 
 for (const channel of channels) {
-  test(`CURRENT ${channel}: proof dependencies require ALL clients to be allowed`, async () => {
+  test(`CURRENT ${channel}: proof visibility is independent from optional Client enrichment`, async () => {
     const { mocks, provider } = loadCurrentCms(channel);
     mocks.mockClients.splice(0, Infinity, client);
     mocks.mockHomeProofModules.splice(0, Infinity, { ...proof });
     assert.equal((await provider.getHomeProofModules()).length, 1);
     mocks.mockHomeProofModules[0]!.relationshipClientIds = [client.id, "missing-client"];
-    assert.equal((await provider.getHomeProofModules()).length, 0);
+    assert.equal((await provider.getHomeProofModules()).length, 1);
     mocks.mockHomeProofModules[0]!.relationshipClientIds = [];
     assert.equal((await provider.getHomeProofModules()).length, 1);
     mocks.mockHomeProofModules[0]!.relationshipClientIds = [client.id];
     mocks.mockClients[0] = { ...client, publicationApproved: false };
-    assert.equal((await provider.getHomeProofModules()).length, 0);
+    assert.equal((await provider.getHomeProofModules()).length, 1);
+    assert.equal((await provider.getClients()).length, 0);
   });
 }
 
-test("UNDESIRABLE: presentation HomeProof is blocked by sample-only Clients; presentation never globally exposes them", async () => {
+test("presentation HomeProof remains visible while sample-only relationship Clients stay hidden", async () => {
   const { mocks, provider } = loadCurrentCms("presentation");
   assert.equal(mocks.mockHomeProofModules[0]!.isPresentationContent, true);
   assert.ok(mocks.mockClients.every((item) => item.isSampleContent));
-  assert.equal((await provider.getHomeProofModules()).length, 0);
-  assert.equal((await provider.getClients()).length, 0);
-  // Counterfactual in isolated fixtures: prove dependency filtering, not the module gate, causes exclusion.
-  mocks.mockHomeProofModules[0]!.relationshipClientIds = [];
   assert.equal((await provider.getHomeProofModules()).length, 1);
+  assert.equal((await provider.getClients()).length, 0);
 });
 
 test("CURRENT: ordinary content references do not receive HomeProof's dependency gate", async () => {
