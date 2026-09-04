@@ -15,6 +15,7 @@ import { Route as CasesRouteImport } from './routes/cases'
 import { Route as ClientesRouteImport } from './routes/clientes'
 import { Route as EventosRouteImport } from './routes/eventos'
 import { Route as ReleasesRouteImport } from './routes/releases'
+import { Route as ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRouteImport } from './routes/releases_.foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,14 @@ const ReleasesRoute = ReleasesRouteImport.update({
   path: '/releases',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRoute =
+  ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRouteImport.update(
+    {
+      id: '/releases_/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil',
+      path: '/releases/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil',
+      getParentRoute: () => rootRouteImport,
+    } as any,
+  )
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/clientes': typeof ClientesRoute
   '/eventos': typeof EventosRoute
   '/releases': typeof ReleasesRoute
+  '/releases/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil': typeof ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +72,7 @@ export interface FileRoutesByTo {
   '/clientes': typeof ClientesRoute
   '/eventos': typeof EventosRoute
   '/releases': typeof ReleasesRoute
+  '/releases/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil': typeof ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,12 +82,27 @@ export interface FileRoutesById {
   '/clientes': typeof ClientesRoute
   '/eventos': typeof EventosRoute
   '/releases': typeof ReleasesRoute
+  '/releases_/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil': typeof ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/blog' | '/cases' | '/clientes' | '/eventos' | '/releases'
+  fullPaths:
+    | '/'
+    | '/blog'
+    | '/cases'
+    | '/clientes'
+    | '/eventos'
+    | '/releases'
+    | '/releases/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/blog' | '/cases' | '/clientes' | '/eventos' | '/releases'
+  to:
+    | '/'
+    | '/blog'
+    | '/cases'
+    | '/clientes'
+    | '/eventos'
+    | '/releases'
+    | '/releases/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil'
   id:
     | '__root__'
     | '/'
@@ -85,6 +111,7 @@ export interface FileRouteTypes {
     | '/clientes'
     | '/eventos'
     | '/releases'
+    | '/releases_/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -94,6 +121,7 @@ export interface RootRouteChildren {
   ClientesRoute: typeof ClientesRoute
   EventosRoute: typeof EventosRoute
   ReleasesRoute: typeof ReleasesRoute
+  ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRoute: typeof ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -140,6 +168,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReleasesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/releases_/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil': {
+      id: '/releases_/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil'
+      path: '/releases/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil'
+      fullPath: '/releases/foton-amplia-rede-em-quase-130-e-chega-a-77-concessionarias-no-brasil'
+      preLoaderRoute: typeof ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -150,6 +185,8 @@ const rootRouteChildren: RootRouteChildren = {
   ClientesRoute: ClientesRoute,
   EventosRoute: EventosRoute,
   ReleasesRoute: ReleasesRoute,
+  ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRoute:
+    ReleasesFotonAmpliaRedeEmQuase130EChegaA77ConcessionariasNoBrasilRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

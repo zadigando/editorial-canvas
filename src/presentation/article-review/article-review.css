@@ -1,0 +1,99 @@
+/* Page composition only; document semantics/type remain in editorial-document.css. */
+.mm-article-review {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 64px 40px 0;
+  color: var(--brand-ink);
+}
+.mm-article-review-opening {
+  margin-bottom: 40px;
+}
+.mm-article-review-context {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  border-top: 2px solid var(--brand-ink);
+  padding-top: 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.mm-article-review-context a {
+  color: var(--brand-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.mm-article-review h1 {
+  max-width: 1080px;
+  margin-block: 40px 32px;
+  font-family: var(--font-family-display);
+  font-size: clamp(2.5rem, 5.1vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+.mm-article-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.mm-article-review-meta p {
+  font-weight: 700;
+}
+.mm-article-review-cover {
+  width: min(100%, 800px);
+  margin: 0 0 56px auto;
+}
+.mm-article-review-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mm-article-review-body {
+  max-width: 720px;
+  margin-inline: auto 80px;
+}
+.mm-article-review-return {
+  margin-top: 48px;
+  border-top: 1px solid var(--brand-border);
+  padding-top: 24px;
+  display: grid;
+  gap: 24px;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.mm-article-review-return > a {
+  font-weight: 700;
+}
+.mm-article-review a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.mm-article-review a:hover {
+  color: var(--brand-accent);
+}
+.mm-article-review a:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 4px;
+}
+@media (max-width: 767px) {
+  .mm-article-review {
+    padding: 32px 24px 0;
+  }
+  .mm-article-review h1 {
+    margin-block: 28px 24px;
+  }
+  .mm-article-review-opening {
+    margin-bottom: 28px;
+  }
+  .mm-article-review-cover {
+    margin-bottom: 36px;
+  }
+  .mm-article-review-body {
+    margin-inline: 0;
+  }
+}
