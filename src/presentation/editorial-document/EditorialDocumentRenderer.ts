@@ -1,0 +1,122 @@
+import { createElement as h, type ReactElement, type ReactNode } from "react";
+import type {
+  EditorialBlock,
+  EditorialDocument,
+  EditorialInline,
+} from "../../content/domain/document.ts";
+import { isDocumentLinkUrl } from "../../content/domain/document-urls.ts";
+import { resolveBodyImage, type EditorialMediaResolver } from "./media.ts";
+import { YouTubeEmbed } from "./YouTubeEmbed.ts";
+
+export type EditorialDocumentRendererProps = {
+  /** Trusted document; untrusted callers must first use validateEditorialRenderInput. */
+  document: EditorialDocument;
+  mediaResolver: EditorialMediaResolver;
+};
+
+function unreachable(value: never): never {
+  throw new Error("Unsupported editorial document node");
+}
+function safeAnchor(href: string, content: ReactNode, key: string | number): ReactElement {
+  if (!isDocumentLinkUrl(href)) throw new Error("Invalid editorial link");
+  // Native same-context navigation for internal/external/mailto. No implicit new tabs.
+  return h("a", { href, key }, content);
+}
+function renderInlines(nodes: EditorialInline[]): ReactNode[] {
+  return nodes.map((node, index) => {
+    switch (node.type) {
+      case "text":
+        return node.text;
+      case "strong":
+        return h("strong", { key: index }, renderInlines(node.children));
+      case "emphasis":
+        return h("em", { key: index }, renderInlines(node.children));
+      case "link":
+        return safeAnchor(node.href, renderInlines(node.children), index);
+      case "line-break":
+        return h("br", { key: index });
+      default:
+        return unreachable(node);
+    }
+  });
+}
+function renderBlock(
+  block: EditorialBlock,
+  index: number,
+  mediaResolver: EditorialMediaResolver,
+): ReactElement {
+  switch (block.type) {
+    case "paragraph":
+      return h("p", { key: index }, renderInlines(block.content));
+    case "heading": {
+      const tag = ({ 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const)[block.level];
+      if (!tag) throw new Error("Invalid editorial body heading");
+      return h(tag, { key: index }, renderInlines(block.content));
+    }
+    case "unordered-list":
+      return h(
+        "ul",
+        { key: index },
+        block.items.map((item, i) => h("li", { key: i }, renderInlines(item))),
+      );
+    case "ordered-list":
+      return h(
+        "ol",
+        { key: index, start: block.start },
+        block.items.map((item, i) => h("li", { key: i }, renderInlines(item))),
+      );
+    case "blockquote":
+      return h(
+        "blockquote",
+        { key: index },
+        block.paragraphs.map((p, i) => h("p", { key: i }, renderInlines(p))),
+      );
+    case "horizontal-rule":
+      return h("hr", { key: index });
+    case "embed":
+      return h(YouTubeEmbed, { key: index, embed: block });
+    case "image": {
+      const resolved = resolveBodyImage(block.media, mediaResolver, `blocks.${index}.media`);
+      let image: ReactNode;
+      if (resolved.media) {
+        image = h("img", {
+          src: resolved.media.src,
+          alt: block.media.alt!,
+          width: resolved.media.intrinsicDimensions?.width,
+          height: resolved.media.intrinsicDimensions?.height,
+          loading: "lazy",
+          decoding: "async",
+        });
+        if (block.media.link) image = safeAnchor(block.media.link, image, "image-link");
+      } else
+        image = h(
+          "p",
+          { className: "mm-document-review-note" },
+          "Imagem não exibida: revisão de mídia ou acessibilidade necessária.",
+        );
+      return h(
+        "figure",
+        { key: index },
+        image,
+        block.media.caption.length
+          ? h("figcaption", null, renderInlines(block.media.caption))
+          : null,
+      );
+    }
+    default:
+      return unreachable(block);
+  }
+}
+
+/** Presentation adapter only. No entity, publication, migration, route or environment logic. */
+export function EditorialDocumentRenderer({
+  document,
+  mediaResolver,
+}: EditorialDocumentRendererProps): ReactElement {
+  if (document.version !== 1) throw new Error("Unsupported editorial document version");
+  return h(
+    "div",
+    { className: "mm-document" },
+    document.blocks.map((block, index) => renderBlock(block, index, mediaResolver)),
+  );
+}

@@ -256,3 +256,10 @@ inert normalization, media-reference and embed boundaries, diagnostics and
 completeness states. Raw staging remains separate. Body normalization does not
 require Article classification or confer publication authorization. No renderer
 or active consumer is introduced; Article's current metadata contract is unchanged.
+
+## Slice 05 — isolated presentation adapter
+
+See [EDITORIAL_RENDERER.md](EDITORIAL_RENDERER.md) for the semantic React renderer,
+single input-validation boundary, explicit media resolver, accessibility diagnostics
+and SSR tests. It lives outside `src/content` so the domain remains framework-free.
+All active consumers and the Slice 04 document/normalizer remain unchanged.
