@@ -4,6 +4,7 @@ import { evaluatePublication } from "../../src/content/domain/evaluate-publicati
 import { analyzePost, collisionDiagnostics, type AnalyzedPost } from "./analyze.ts";
 import { analyzeBody } from "./html-analysis.ts";
 import { normalizeLegacyBody } from "./normalize-body.ts";
+import { assembleProbeArticle } from "./assemble.ts";
 import {
   mediaSchema,
   termSchema,
@@ -234,6 +235,29 @@ export async function runProbe(
       featuredMediaId: stage.raw.featured_media,
     }),
   }));
+  const articleAssemblies = [];
+  for (const stage of stages) {
+    const normalized = bodyNormalizations.find((item) => item.postId === stage.raw.id)!.result;
+    try {
+      articleAssemblies.push(
+        await assembleProbeArticle(
+          stage,
+          sampleFor(stage),
+          records.find((item) => item.postId === stage.raw.id)?.candidate ?? null,
+          normalized,
+          media,
+          terms,
+          extractedAt,
+        ),
+      );
+    } catch {
+      articleAssemblies.push({
+        postId: stage.raw.id,
+        status: "adapter-invalid" as const,
+        reason: "Assembly adapter failed; original staged record retained",
+      });
+    }
+  }
   return {
     raw: { extractedAt, sourceSite: client.sourceSite, responses, stages },
     report: {
@@ -263,6 +287,7 @@ export async function runProbe(
       attempts,
       publicationChecks,
       bodyNormalizations,
+      articleAssemblies,
       domainSnapshot: {
         valid: audit.valid,
         diagnostics: audit.diagnostics,

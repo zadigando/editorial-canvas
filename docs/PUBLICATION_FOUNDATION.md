@@ -263,3 +263,11 @@ See [EDITORIAL_RENDERER.md](EDITORIAL_RENDERER.md) for the semantic React render
 single input-validation boundary, explicit media resolver, accessibility diagnostics
 and SSR tests. It lives outside `src/content` so the domain remains framework-free.
 All active consumers and the Slice 04 document/normalizer remain unchanged.
+
+## Slice 06 — Article revision assembly
+
+See [ARTICLE_REVISION_ASSEMBLY.md](ARTICLE_REVISION_ASSEMBLY.md) for exact metadata/
+body binding, deterministic fingerprints, snapshot integrity and separate readiness
+and authorization gates. Expected bindings require immutable retention upstream;
+the probe only proposes initial unapproved bindings. Active consumers and the
+existing publication policy remain unchanged.

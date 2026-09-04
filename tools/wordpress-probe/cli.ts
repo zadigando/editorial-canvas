@@ -21,6 +21,19 @@ console.log(
     {
       ...result.report.summary,
       snapshotValid: result.report.domainSnapshot.valid,
+      assemblies: result.report.articleAssemblies.map((item) => ({
+        postId: item.postId,
+        status: item.status,
+        ...("readiness" in item
+          ? {
+              valid: item.valid,
+              readiness: item.readiness.state,
+              diagnostics: item.readiness.diagnostics.length,
+              publication: item.publication,
+              deliverable: item.deliverable,
+            }
+          : {}),
+      })),
       bodies: result.report.bodyNormalizations.map(({ postId, result }) => ({
         postId,
         status: result.status,
