@@ -21,6 +21,14 @@ console.log(
     {
       ...result.report.summary,
       snapshotValid: result.report.domainSnapshot.valid,
+      bodies: result.report.bodyNormalizations.map(({ postId, result }) => ({
+        postId,
+        status: result.status,
+        blocks: result.document?.blocks.length ?? 0,
+        images: result.document?.blocks.filter((b) => b.type === "image").length ?? 0,
+        embeds: result.document?.blocks.filter((b) => b.type === "embed").length ?? 0,
+        diagnostics: result.diagnostics.length,
+      })),
       report: ".content-probe/report.json",
       rawStaging: ".content-probe/raw-staging.json",
     },

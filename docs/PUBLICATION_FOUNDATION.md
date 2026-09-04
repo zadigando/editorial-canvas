@@ -248,3 +248,11 @@ and redirect infrastructure. No environment flags belong to archive entities.
 See [WORDPRESS_PROBE.md](WORDPRESS_PROBE.md) for the bounded GET-only sample,
 raw-staging boundary, diagnostics and metadata-only candidate validation.
 The active CMS and all Slice 01/02 domain contracts remain unchanged.
+
+## Slice 04 — isolated editorial document
+
+See [EDITORIAL_DOCUMENT.md](EDITORIAL_DOCUMENT.md) for the closed body grammar,
+inert normalization, media-reference and embed boundaries, diagnostics and
+completeness states. Raw staging remains separate. Body normalization does not
+require Article classification or confer publication authorization. No renderer
+or active consumer is introduced; Article's current metadata contract is unchanged.

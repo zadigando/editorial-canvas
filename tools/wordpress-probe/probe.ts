@@ -3,6 +3,7 @@ import { timestampSchema } from "../../src/content/validation/revision.ts";
 import { evaluatePublication } from "../../src/content/domain/evaluate-publication.ts";
 import { analyzePost, collisionDiagnostics, type AnalyzedPost } from "./analyze.ts";
 import { analyzeBody } from "./html-analysis.ts";
+import { normalizeLegacyBody } from "./normalize-body.ts";
 import {
   mediaSchema,
   termSchema,
@@ -218,6 +219,21 @@ export async function runProbe(
   const counts: Record<string, number> = {};
   for (const issue of diagnostics) counts[issue.code] = (counts[issue.code] ?? 0) + 1;
   const attempts = client.attempts.slice(attemptStart);
+  // Independent of Article classification and staging success; raw records stay untouched.
+  const bodyNormalizations = stages.map((stage) => ({
+    postId: stage.raw.id,
+    result: normalizeLegacyBody({
+      source: {
+        key: stage.sourceKey,
+        postId: stage.raw.id,
+        url: stage.raw.link,
+        revision: stage.responseHash,
+      },
+      html: stage.raw.content.rendered,
+      media,
+      featuredMediaId: stage.raw.featured_media,
+    }),
+  }));
   return {
     raw: { extractedAt, sourceSite: client.sourceSite, responses, stages },
     report: {
@@ -246,6 +262,7 @@ export async function runProbe(
       diagnostics,
       attempts,
       publicationChecks,
+      bodyNormalizations,
       domainSnapshot: {
         valid: audit.valid,
         diagnostics: audit.diagnostics,

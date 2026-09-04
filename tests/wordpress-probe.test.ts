@@ -245,3 +245,40 @@ test("sample is exactly eight fixed IDs; duplicate IDs and oversize batches are 
   );
   assert.equal(urls.length, 0);
 });
+test("blocked body keeps raw staging and does not stop another unresolved-kind body", async () => {
+  const a = wpPost(1),
+    b = wpPost(2);
+  a.content.rendered = '<p>Keep prose</p><object data="https://example.com/file">Fallback</object>';
+  b.content.rendered = "<p>Independent body [pro]</p>";
+  const selected = [
+    sampleEntry(1),
+    {
+      ...sampleEntry(2),
+      classification: {
+        status: "unresolved" as const,
+        basis: "Needs editorial review",
+      },
+    },
+  ];
+  const { raw, report } = await runProbe(
+    fakeClient({
+      posts: new Map([
+        [1, a],
+        [2, b],
+      ]),
+    }).client,
+    selected,
+    extractionTime,
+  );
+  assert.equal(raw.stages.length, 2);
+  assert.equal(raw.stages[0]?.raw.content.rendered, a.content.rendered);
+  assert.deepEqual(
+    report.bodyNormalizations.map((r) => [r.postId, r.result.status]),
+    [
+      [1, "blocked"],
+      [2, "complete"],
+    ],
+  );
+  assert.deepEqual(report.summary.unresolved, [2]);
+  assert.ok(report.publicationChecks.every((p) => p.decision.outcome === "denied"));
+});
