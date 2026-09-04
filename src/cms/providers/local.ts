@@ -6,7 +6,6 @@ import {
   mockPeople,
   mockPosts,
   mockReleases,
-  presentationPosts,
 } from "../mock";
 import type {
   CaseStudy,
@@ -51,7 +50,10 @@ import type { CmsProvider } from "./types";
  * então nenhuma mudança de configuração é necessária — só definir a
  * variável no ambiente que gera aquele build específico.
  */
-const PRESENTATION_MODE = import.meta.env["VITE_PRESENTATION_MODE"] === "true";
+// Dot notation (not bracket) is required here — see src/vite-env.d.ts: it's
+// what lets Vite fold this to a build-time constant, which is what lets the
+// dynamic import in getPosts() below actually get dead-code-eliminated.
+const PRESENTATION_MODE = import.meta.env.VITE_PRESENTATION_MODE === "true";
 
 /** Em produção, só conteúdo publicado E aprovado aparece. */
 const SHOW_SAMPLE_CONTENT = import.meta.env.DEV;
@@ -129,7 +131,19 @@ export const localProvider: CmsProvider = {
     return (await this.getEvents()).find((e) => e.slug === slug) ?? null;
   },
   async getPosts(): Promise<Post[]> {
-    return [...mockPosts, ...presentationPosts].filter(isVisible).sort(byDateDesc);
+    // Dynamic + gated: when SHOW_PRESENTATION_CONTENT is statically false
+    // (a normal production build, no VITE_PRESENTATION_MODE set), this
+    // import is unreachable and bundlers can drop mock/presentation-posts.ts
+    // — including its real headline/summary text for the three ZF/Foton
+    // articles — from the production client bundle entirely, the same way
+    // src/presentation/article-review/registry.ts's DEV-gated dynamic
+    // import already keeps the full review-article fixtures out. Loading
+    // it unconditionally (as a static import) would ship that text to
+    // every visitor regardless of whether isVisible() ever surfaces it.
+    const extra = SHOW_PRESENTATION_CONTENT
+      ? (await import("../mock/presentation-posts")).presentationPosts
+      : [];
+    return [...mockPosts, ...extra].filter(isVisible).sort(byDateDesc);
   },
   async getPostBySlug(slug) {
     return (await this.getPosts()).find((p) => p.slug === slug) ?? null;

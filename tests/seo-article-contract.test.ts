@@ -102,3 +102,24 @@ test("breadcrumb hierarchy is MM Editorial -> section -> article, section matche
   assert.equal(editorialCrumbs[1]?.["name"], "Blog");
   assert.equal(editorialCrumbs[1]?.["item"], "https://mmeditorial.com.br/blog");
 });
+
+test("every URL these builders emit targets the configured origin only — no foreign/preview host", () => {
+  const withCover = {
+    ...minimalInput,
+    cover: { src: "/example.jpg", alt: "Exemplo", width: 800, height: 600 },
+  };
+  const serialized = JSON.stringify([
+    buildArticleMeta(withCover),
+    articleJsonLd(withCover),
+    articleBreadcrumbJsonLd(withCover),
+  ]);
+  // "https://schema.org" is the JSON-LD @context namespace, not a page/
+  // asset URL this site claims to own — the only expected non-mmeditorial URL.
+  const urls = (serialized.match(/https?:\/\/[^"\\]+/g) ?? []).filter(
+    (url) => url !== "https://schema.org",
+  );
+  for (const url of urls) {
+    assert.match(url, /^https:\/\/mmeditorial\.com\.br\//, `unexpected foreign URL: ${url}`);
+  }
+  assert.doesNotMatch(serialized, /workers\.dev|localhost/);
+});

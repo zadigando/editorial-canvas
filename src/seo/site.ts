@@ -15,12 +15,31 @@ import { siteConfig } from "../config/site.ts";
 
 export const SITE_ORIGIN = siteConfig.url.replace(/\/+$/, "");
 
+/** Matches any URL that already carries a scheme (`http://`, `https://`, `ftp://`, ...) or is protocol-relative (`//host/...`). */
+const SCHEME_OR_PROTOCOL_RELATIVE = /^([a-zA-Z][a-zA-Z\d+\-.]*:)?\/\//;
+
 /**
- * Joins the configured origin with a path, guaranteeing exactly one
- * slash between them and no trailing double slash for the root path.
+ * Builds a canonical/public MM Editorial URL from an APPLICATION PATH only
+ * — `absoluteUrl()` never accepts an already-absolute URL. Canonical/OG/
+ * structured-data identity must come from exactly one place, `SITE_ORIGIN`
+ * (the configured `mmeditorial.com.br` origin); a caller that already has
+ * a full URL (a preview deploy, a workers.dev host, an external site) has
+ * no legitimate reason to hand it to this function, so it's a thrown
+ * error, not a silent passthrough — fail fast beats accidentally
+ * publishing a preview/foreign origin as the site's own canonical URL.
+ *
+ * Accepts: "/", "/clientes", "clientes", "/releases/example".
+ * Rejects (throws): "https://example.com/x", "http://mmeditorial.com.br/x"
+ * (wrong protocol even for the right host), "https://foo.workers.dev/x",
+ * "http://localhost:8080/x", "//foo.com/x".
  */
 export function absoluteUrl(path: string): string {
-  if (/^https?:\/\//i.test(path)) return path;
+  if (SCHEME_OR_PROTOCOL_RELATIVE.test(path)) {
+    throw new Error(
+      `absoluteUrl() expects an application path (e.g. "/clientes"), not an absolute URL: "${path}". ` +
+        `Public/canonical identity comes only from SITE_ORIGIN (${SITE_ORIGIN}).`,
+    );
+  }
   const normalizedPath = `/${path.replace(/^\/+/, "")}`;
   if (normalizedPath === "/") return `${SITE_ORIGIN}/`;
   return `${SITE_ORIGIN}${normalizedPath}`;

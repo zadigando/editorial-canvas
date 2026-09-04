@@ -15,6 +15,8 @@ src/seo/
   article-seo.ts      FUTURE contract for a real public article page — not wired to any route yet
   sitemap.ts          SITE_ROUTES + buildSitemapXml() — single source of truth for public/sitemap.xml
 tools/seo/generate-sitemap.ts   writes public/sitemap.xml from src/seo/sitemap.ts (npm run seo:sitemap)
+src/vite-env.d.ts     ImportMetaEnv augmentation — see "Resolved: DEV/presentation fixtures..." below
+tests/helpers/production-artifacts.ts   walks a real .output/public build for bundle-leak regression tests
 ```
 
 Small and proportional to the site on purpose: one indexability policy, one metadata builder, one
@@ -116,6 +118,23 @@ technical-SEO one. See `docs/SEO_MIGRATION.md`.
 application already treats it as the target origin (`src/config/site.ts`), **not** because DNS
 cutover has happened — it explicitly has not (see "Environment & domain caveat" below).
 
+### URL-builder hardening
+
+`absoluteUrl()` (`src/seo/site.ts`) only accepts **application paths** — `"/"`, `"/clientes"`,
+`"clientes"`, `"/releases/example"` — and **throws** on anything that already looks like an
+absolute or protocol-relative URL (`"https://example.com/x"`, `"http://mmeditorial.com.br/x"` —
+wrong protocol even for the right host, `"https://foo.workers.dev/x"`,
+`"http://localhost:8080/x"`, `"//foo.com/x"`). It previously passed an already-absolute URL through
+unchanged; every current caller only ever passed a path, so nothing relied on that passthrough, but
+the API itself permitted an unsafe future caller to accidentally publish a preview/foreign origin as
+the site's own canonical URL. Fail-fast replaces silent passthrough: canonical/OG/structured-data
+identity can now only ever come from `SITE_ORIGIN`. Covered by
+`tests/seo-site.test.ts` (root/nested/leading-slash/no-leading-slash acceptance, plus explicit
+rejection cases) and cross-checked in `tests/seo-structured-data.test.ts` /
+`tests/seo-article-contract.test.ts` (every URL these builders emit resolves to
+`https://mmeditorial.com.br/*`, `https://schema.org` excepted as the expected JSON-LD `@context`
+value).
+
 ## Open Graph / Twitter
 
 Global fallback, declared once in `src/routes/__root.tsx` so every page — including noindex
@@ -126,13 +145,25 @@ placeholders — gets a correct, non-broken social preview if shared directly:
   checked by inspecting the actual PNG, not assumed; it is *not* literally 1200×630, though it
   shares the same ~1.91:1 aspect ratio) and a factual `og:image:alt` describing only what's visible
   on the card ("MM Editorial — Redação antes de agência.", matching the card's own text exactly).
-- `twitter:card: summary_large_image`. No `twitter:site`/`twitter:creator` — no verified social
-  handle exists (`siteConfig.socials = []`); an empty/absent handle is correct, not a gap to fill.
+- `twitter:card: summary_large_image`, plus explicit `twitter:image`/`twitter:image:alt` (same
+  asset/alt as `og:image`). No `twitter:site`/`twitter:creator` — no verified social handle exists
+  (`siteConfig.socials = []`); an empty/absent handle is correct, not a gap to fill.
+
+**Why explicit `twitter:image` instead of relying on the `og:image` fallback:** Twitter/X's card
+resolver does fall back to `og:image` when `twitter:image` is absent, so the implicit version was
+already correct — but declaring it explicitly (a distinct meta key, `name="twitter:image"` vs.
+`property="og:image"`) costs nothing under TanStack's head-merge (verified via `vite dev`: exactly
+one `twitter:image` tag, no duplicate, on both `/` and a placeholder route), removes a dependency on
+a specific platform's fallback behavior, and — most importantly — gives a future public Article page
+a clean, single key to override: `src/seo/article-seo.ts`'s `buildArticleMeta()` already emits its
+own page-specific `twitter:image` for an approved article cover, and that overrides this exact root
+default the same proven way a child route's `og:title` already overrides root's (see "Head merge
+behavior" above).
 
 The Homepage additionally declares page-specific `twitter:title`/`twitter:description` and its own
-`og:url` (via the canonical). Twitter/Facebook's card resolvers fall back to `og:*` for anything not
-explicitly set, so omitting per-page Twitter tags on noindex placeholders is intentional, not an
-oversight.
+`og:url` (via the canonical). Omitting per-page `twitter:title`/`description` on noindex placeholders
+remains intentional — they still inherit the root `og:title`/`og:description` fallback via Twitter's
+own resolver, same as before.
 
 ## Structured data
 
@@ -178,7 +209,10 @@ Design notes, so a future implementer doesn't accidentally weaken these:
 
 Both assets were verified present in `public/` and wired:
 
-- `public/favicon.ico` — multi-resolution ICO (16×16, 24×24 PNG-in-ICO), linked via
+- `public/favicon.ico` — multi-resolution ICO with 7 embedded PNG-in-ICO sizes: 16×16, 24×24,
+  32×32, 48×48, 64×64, 128×128, 256×256 (verified by parsing the actual ICO directory entries, not
+  the one-line summary `file` prints — that command only lists the first two resources it finds and
+  under-reported this in an earlier pass of this doc). Linked via
   `<link rel="icon" href="/favicon.ico">` in root. No apple-touch-icon exists; not invented —
   documented here as optional future polish, per the brief.
 - `public/og-image.png` — 1731×909 PNG, verified by inspecting the file (visually and via pixel
@@ -259,36 +293,73 @@ OG/JSON-LD URLs in this pass are built from `siteConfig.url` because the applica
 it as the target origin, but **this is not a claim that DNS cutover has happened**. No DNS,
 Cloudflare deployment, or presentation-branch change was made or is implied by this file.
 
-## Known limitation: DEV review fixtures in the production JS bundle
+## Resolved: DEV/presentation fixtures no longer ship in the production JS bundle
 
-Found while validating the production build (`wrangler dev` against the real `.output/server`
-Cloudflare Worker output): the three DEV-only review article headlines/excerpts
-("ZF é finalista do Prêmio Automotive Business 2026", "Foton amplia rede em quase 130%...") are
-present as plain text inside `.output/public/assets/index-*.js` — the main client bundle, which
-**is** referenced and downloaded on every production page (Home, `/releases`, `/clientes`, ...).
+An earlier pass found the three ZF/Foton article headlines/excerpts present as plain text inside
+`.output/public/assets/index-*.js` — the main client bundle, downloaded on every production page —
+and recorded it as a known limitation, attributed to the DEV-only `article-review` fixture registry
+(`src/presentation/article-review/registry.ts`) not being tree-shaken.
 
-This is **not** a search-indexing problem: nothing links to that bundle's content as a page, it's
-not in the sitemap, and Google does not index arbitrary strings inside JS assets as pages. It also
-is not a confidentiality leak — this is real content already public on MM's legacy WordPress site,
-not anything fabricated or private. But it does undercut the intent of `REVIEW_NOINDEX` isolation:
-anyone who opens the browser's network tab or downloads that JS file directly can read the review
-headlines even though the app never renders or routes to them in production, and the route-level
-guard (`if (!import.meta.env.DEV) ...`) evidently isn't enough on its own to keep the dynamically
-imported fixture module out of the production chunk graph — most likely because TanStack Start's
-router-plugin code-splitting generates each route's chunk (and its dynamic `import()` targets)
-independent of whether the internal branch is provably dead at build time, rather than because
-Rollup's own dead-code elimination failed.
+**That attribution was wrong**, found while re-investigating for this follow-up: the full
+`article-review` fixtures (`zf-fixtures.ts`, `foton-fixture.ts`, including their WordPress
+provenance IDs 16912/16908/16905) were **never** in the client bundle — their DEV-gated dynamic
+`import()` in `registry.ts` was already correctly dead-code-eliminated (confirmed: those exact
+numeric IDs occur zero times anywhere under `.output/public`, both before and after this fix).
 
-**Deliberately not fixed in this commit.** The fix touches the article-review presentation layer's
-import/code-splitting strategy (e.g. `codeSplitGroupings`, restructuring the dynamic import, or
-moving DEV fixtures to a module path excluded from the production build), which is outside this
-slice's technical-SEO-metadata scope and risks the ~40 tests protecting the review system. Recorded
-here as a known limitation for a follow-up slice, not silently accepted.
+**The actual source** was a different, adjacent module: `src/cms/mock/presentation-posts.ts` — the
+same three real articles' title/summary text, used as Home-stream teaser data via
+`localProvider.getPosts()` (`src/cms/providers/local.ts`). Unlike the article-review registry, this
+was a **plain static import**, always evaluated regardless of environment — the runtime visibility
+filter (`isVisible()`/`SHOW_PRESENTATION_CONTENT`) only decided whether to *render* it, not whether
+the raw array shipped to the browser.
+
+**Root cause of why it wasn't already dead-code-eliminated once made dynamic**, and **the fix**:
+
+1. `getPosts()` in `local.ts` now does `await import("../mock/presentation-posts")`, gated by
+   `SHOW_PRESENTATION_CONTENT` — the same DCE-friendly shape already proven to work for the
+   article-review registry.
+2. That gate is `import.meta.env.DEV || PRESENTATION_MODE`, where
+   `PRESENTATION_MODE = import.meta.env.VITE_PRESENTATION_MODE === "true"`. `import.meta.env.DEV`
+   is always statically folded by Vite; `VITE_PRESENTATION_MODE` previously wasn't, because
+   `noPropertyAccessFromIndexSignature` (tsconfig.json) forced **bracket notation**
+   (`import.meta.env["VITE_PRESENTATION_MODE"]`) for this un-typed custom env var — and Vite's
+   `import.meta.env.*` constant-folding only recognizes **dot-notation** member expressions.
+   Bracket notation silently stayed a real runtime property lookup, so `SHOW_PRESENTATION_CONTENT`
+   could never be proven statically `false`, so the dynamic import could never be eliminated even
+   though it was already gated.
+3. Fixed by adding `src/vite-env.d.ts`, which opts into Vite's own documented
+   `ViteTypeOptions.strictImportMetaEnv` escape hatch and names `VITE_PRESENTATION_MODE` as a real
+   `ImportMetaEnv` property. That makes dot notation both type-legal and Vite-foldable, so the
+   `getPosts()` gate is a real build-time constant in a normal production build (no
+   `VITE_PRESENTATION_MODE` set), and Rollup drops `presentation-posts.ts` from the client graph
+   entirely — no separate lazy chunk is even emitted for it (confirmed empirically: it was, for one
+   fix-iteration, and the fully-corrected build emits none).
+
+**Verified after the fix** (clean `.output` rebuild, `wrangler dev` against the real Worker build):
+zero occurrences of any of the three headlines/excerpts anywhere under `.output/public` (client-
+served) in any file type (`.js`/`.mjs`/`.css`/`.html`). They remain present in `.output/server`
+(SSR chunks), which is correct and expected — that code runs on the Cloudflare Worker and is never
+itself served as a downloadable file to a browser, unlike `.output/public`, which Cloudflare serves
+byte-for-byte to anyone who requests a file's URL. A durable regression test
+(`tests/seo-bundle-isolation.test.ts`, via `tests/helpers/production-artifacts.ts`) walks the real
+`.output/public` tree after a build and fails if any of the three strings reappear in a
+client-served file; it skips (not fails) when no `.output` build exists, so `npm test` alone stays
+fast and doesn't require a build first.
+
+DEV and presentation-mode behavior are unchanged and re-verified: `/releases`, `/releases/$slug`,
+and the Home stream all still show the three articles under `vite dev` (`import.meta.env.DEV`) and
+under `tests/current-visibility.test.ts`'s `"presentation"` channel — only what ships to production
+visitors changed. Other mock-data arrays (`mockCases`, `mockReleases`, `mockEvents`, `mockPosts`,
+`mockHomeProofModules`) likely have the same latent characteristic (eager import, runtime-only
+visibility filter) for their own placeholder/sample text — out of scope here since the task's
+concern was specifically the three named review articles, and that content is inert dev-sample
+copy, not real content about a real client. Worth the same treatment in a future pass if judged
+worthwhile.
 
 ## Validation commands
 
 ```bash
-npm test                 # 373 tests, includes ~60 new SEO-specific tests (tests/seo-*.test.ts)
+npm test                 # 384 tests, includes ~70 SEO-specific tests (tests/seo-*.test.ts)
 npm run typecheck        # tsc --noEmit + tsconfig.tests.json
 npm run lint              # eslint . (only files this pass touched were linted/fixed; see below)
 npm run build             # vite build — includes the Cloudflare Worker (Nitro) build

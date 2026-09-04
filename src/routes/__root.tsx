@@ -109,6 +109,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:image:height", content: String(GLOBAL_OG_IMAGE.height) },
         { property: "og:image:alt", content: GLOBAL_OG_IMAGE.alt },
         { name: "twitter:card", content: "summary_large_image" },
+        // Explicit rather than relying on Twitter/X's og:image fallback:
+        // a distinct meta key ("twitter:image" vs "property":"og:image"),
+        // so this cannot collide/dedupe against the og:image entry above,
+        // and a future Article page's own twitter:image (src/seo/article-seo.ts)
+        // overrides this exact key the same way it already overrides og:image.
+        { name: "twitter:image", content: `${siteConfig.url}${GLOBAL_OG_IMAGE.path}` },
+        { name: "twitter:image:alt", content: GLOBAL_OG_IMAGE.alt },
       ],
       links: [
         { rel: "icon", href: FAVICON_PATH },
