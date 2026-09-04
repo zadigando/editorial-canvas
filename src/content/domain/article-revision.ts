@@ -39,6 +39,18 @@ export type AssemblyDiagnostic = {
 export type ArticleAssemblyResult =
   | { valid: true; value: ArticleRevisionContent; diagnostics: [] }
   | { valid: false; diagnostics: AssemblyDiagnostic[] };
+/** Auditable observations, not approval credentials. Fingerprint identifies the cited record. */
+export type ReviewEvidenceBasis = {
+  record: string;
+  fingerprint: string;
+  locator: string;
+  fact: string;
+};
+export type ReviewEvidenceAspect = {
+  aspect: string;
+  state: ReadinessState;
+  basis: ReviewEvidenceBasis[];
+};
 /** Trusted review evidence, scoped to the exact assembly. No roles/workflow/storage modeled. */
 export type ArticleReviewEvidence = {
   assemblyId: string;
@@ -57,5 +69,8 @@ export type ArticleReviewEvidence = {
     code: string;
     path: string;
     message: string;
+    /** Opt-in substantiation; existing trusted review adapters remain compatible. */
+    evidenceRequired?: true | undefined;
+    aspects?: ReviewEvidenceAspect[] | undefined;
   }[];
 };

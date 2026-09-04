@@ -1,5 +1,8 @@
 # Article production readiness — Slice 09
 
+Foton's later evidence investigation is recorded in [FOTON_EVIDENCE_PILOT.md](FOTON_EVIDENCE_PILOT.md).
+Both content checks remain pending; no admission, URL or authorization rule changes.
+
 ## Responsibility
 
 `src/application/article-production.ts` composes the approved content and SEO

@@ -1,4 +1,5 @@
 import type { ArticleReviewFixture } from "./compose.ts";
+import { getFotonReviewEvidence } from "./foton-evidence.ts";
 
 /**
  * Transitional, development-only review fixture — NOT a CMS record or approval.
@@ -230,27 +231,7 @@ export const fotonReviewFixture = {
     traceFingerprint: "ae49df5e4697770e8303e18594c2118c72f19c78c14dfa1b52f0573bab0fde6b",
     normalizationStatus: "complete",
   },
-  review: {
-    assemblyId:
-      "article-assembly-v1:3076cf6cff293f6d4026877a39173bc6fa979d385b9105a9614c9f9c618af9de",
-    media: [],
-    checks: [
-      {
-        category: "editorial",
-        state: "review-required",
-        code: "LEGACY_MAPPING_REVIEW_REQUIRED",
-        path: "staging.taxonomy",
-        message: "Legacy categories/organizations remain unmapped; no approval inferred",
-      },
-      {
-        category: "media",
-        state: "review-required",
-        code: "FEATURED_MEDIA_REVIEW_REQUIRED",
-        path: "staging.featured_media",
-        message: "Featured media association/rights/delivery remain outside the body assembly",
-      },
-    ],
-  },
+  review: getFotonReviewEvidence(),
   purpose: "development-review",
   display: {
     organizationLabel: "Foton",
