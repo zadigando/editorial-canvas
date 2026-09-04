@@ -50,7 +50,7 @@ export type ProductionAssessmentEvidence = {
   assembly: { valid: boolean; diagnostics: AssemblyDiagnostic[] };
   readiness: Delivery["readiness"];
   publication: Delivery["publication"];
-  url: "unresolved" | "invalid" | "revision-mismatch" | "resolved";
+  url: "unresolved" | "invalid" | "not-evaluated" | "revision-mismatch" | "resolved";
   seo: "missing" | "invalid" | "available" | "not-evaluated";
 };
 type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
@@ -114,7 +114,8 @@ export async function assessArticleProduction(
     evidence.url = "invalid";
     add("PUBLIC_URL_INVALID", "publicUrl");
   } else if (url.data.state === "unresolved") add("PUBLIC_URL_UNRESOLVED", "publicUrl");
-  else if (!delivery.assembly.valid || url.data.assemblyId !== delivery.assembly.value.assemblyId) {
+  else if (!delivery.assembly.valid) evidence.url = "not-evaluated";
+  else if (url.data.assemblyId !== delivery.assembly.value.assemblyId) {
     evidence.url = "revision-mismatch";
     add("PUBLIC_URL_REVISION_MISMATCH", "publicUrl.assemblyId");
   } else evidence.url = "resolved";

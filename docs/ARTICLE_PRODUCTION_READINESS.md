@@ -43,7 +43,11 @@ snapshot integrity, document validation and fixed fingerprints),
 `assessArticleReadiness()`, and the existing publication policy. This service fixes
 channel/exposure to `public`/`standard` and requires readiness `ready`; callers
 cannot enable the DEV presentation exception. Invalid assembly prevents the
-publication decision from being evaluated. URL diagnostics still accumulate.
+publication decision from being evaluated. Independent URL input diagnostics
+(invalid or unresolved) still accumulate. A structurally resolved URL with an
+invalid assembly has evidence `not-evaluated`: no valid assembly identity exists
+to compare. `PUBLIC_URL_REVISION_MISMATCH` requires a valid assembly and a
+different URL evidence assemblyId; unavailable comparison is not a mismatch.
 
 Authorization continues to belong to **contentId + revisionId**. Borrowed approval
 fails existing revision validation. A changed body fails the retained binding.

@@ -176,6 +176,44 @@ test("resolved URL must belong to exact assembly", async () => {
   options.publicUrl.assemblyId = "old";
   blocked(await assessArticleProduction(input, options), "PUBLIC_URL_REVISION_MISMATCH");
 });
+test("invalid assembly leaves resolved URL association unevaluated, not mismatched", async () => {
+  const { input, options } = await synthetic();
+  for (const assemblyId of [options.publicUrl.assemblyId, "other-assembly"]) {
+    const result = await assessArticleProduction(
+      { ...input, binding: null },
+      { ...options, publicUrl: { ...options.publicUrl, assemblyId } },
+    );
+    assert.equal(result.state, "BLOCKED");
+    blocked(result, "INVALID_ASSEMBLY");
+    assert.equal(result.evidence.url, "not-evaluated");
+    assert.equal(result.evidence.publication, null);
+    assert.deepEqual(
+      result.blockers.map((b) => b.code),
+      ["INVALID_ASSEMBLY"],
+    );
+  }
+});
+test("invalid assembly still reports independent unresolved or invalid URL input", async () => {
+  const { input, options } = await synthetic();
+  for (const [publicUrl, code, state] of [
+    [{ state: "unresolved" }, "PUBLIC_URL_UNRESOLVED", "unresolved"],
+    [
+      { ...options.publicUrl, canonicalPath: "https://example.test/x" },
+      "PUBLIC_URL_INVALID",
+      "invalid",
+    ],
+  ] as const) {
+    const result = await assessArticleProduction(
+      { ...input, binding: null },
+      { ...options, publicUrl },
+    );
+    assert.equal(result.state, "BLOCKED");
+    blocked(result, "INVALID_ASSEMBLY");
+    blocked(result, code);
+    assert.equal(result.evidence.url, state);
+    assert.ok(!result.blockers.some((b) => b.code === "PUBLIC_URL_REVISION_MISMATCH"));
+  }
+});
 test("malformed/foreign URL decisions fail closed", async () => {
   const { input, options } = await synthetic();
   for (const canonicalPath of [
