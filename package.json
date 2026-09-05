@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit && tsc --project tsconfig.tests.json",
     "content:probe": "node --experimental-strip-types tools/wordpress-probe/cli.ts",
     "content:inventory": "node --experimental-strip-types tools/wordpress-inventory/cli.ts",
+    "content:feasibility": "node --experimental-strip-types tools/wordpress-feasibility/cli.ts",
     "seo:sitemap": "node --experimental-strip-types tools/seo/generate-sitemap.ts"
   },
   "overrides": {

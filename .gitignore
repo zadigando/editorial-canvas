@@ -26,6 +26,9 @@ dist-ssr
 # Read-only full archive inventory: derived local analysis artifacts
 .content-inventory/
 
+# Read-only migration feasibility sampler: derived local analysis artifacts
+.content-feasibility/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
