@@ -92,6 +92,13 @@ export async function runFeasibilitySample(
     })),
   );
 
+  // Tallied once, per actual BodyDiagnostic record, while `normalized` is in
+  // memory — never reconstructed later from the deduplicated per-row
+  // `diagnosticCodes[]`. occurrenceCounts = every diagnostic record;
+  // affectedPostCounts = distinct evaluated posts carrying that code.
+  const diagnosticOccurrenceCounts: Record<string, number> = {};
+  const diagnosticAffectedPostCounts: Record<string, number> = {};
+
   function buildRow(entry: SampleSelectionEntry): FeasibilityResultRow {
     const consistency = consistencyByPostId.get(entry.postId)!;
     if (consistency.status !== "consistent") {
@@ -130,6 +137,17 @@ export async function runFeasibilitySample(
       ? editorialDocumentSchema.safeParse(normalized.document).success
       : false;
     const blocks = normalized.document?.blocks ?? [];
+    // Tally raw occurrences from the actual diagnostics array (not from the
+    // deduplicated list below) — this is the only place BodyDiagnostic
+    // records for this post are ever seen.
+    for (const diagnostic of normalized.diagnostics)
+      diagnosticOccurrenceCounts[diagnostic.code] =
+        (diagnosticOccurrenceCounts[diagnostic.code] ?? 0) + 1;
+    const diagnosticCodes = [...new Set(normalized.diagnostics.map((d) => d.code))].sort((a, b) =>
+      a.localeCompare(b, "en"),
+    );
+    for (const code of diagnosticCodes)
+      diagnosticAffectedPostCounts[code] = (diagnosticAffectedPostCounts[code] ?? 0) + 1;
     return {
       postId: entry.postId,
       slug: entry.slug,
@@ -142,9 +160,7 @@ export async function runFeasibilitySample(
       normalizedBlockTypes: [...new Set(blocks.map((block) => block.type))].sort((a, b) =>
         a.localeCompare(b, "en"),
       ),
-      diagnosticCodes: [...new Set(normalized.diagnostics.map((d) => d.code))].sort((a, b) =>
-        a.localeCompare(b, "en"),
-      ),
+      diagnosticCodes,
       withheldContentCount: withheldContentCount(normalized.diagnostics),
       normalizedMediaReferenceCount: blocks.filter((block) => block.type === "image").length,
       documentValid,
@@ -164,11 +180,6 @@ export async function runFeasibilitySample(
     SOURCE_CHANGED: 0,
   };
   for (const row of results) outcomeCounts[row.normalizationOutcome]++;
-
-  const diagnosticCodeCounts: Record<string, number> = {};
-  for (const row of results)
-    for (const code of row.diagnosticCodes)
-      diagnosticCodeCounts[code] = (diagnosticCodeCounts[code] ?? 0) + 1;
 
   const archiveBodyById = new Map(inventory.bodyFeatures.map((row) => [row.postId, row]));
   const archivePostById = new Map(inventory.posts.map((row) => [row.id, row]));
@@ -230,7 +241,8 @@ export async function runFeasibilitySample(
       mismatchRatio:
         sampleSelection.length === 0 ? 0 : (changedCount + removedCount) / sampleSelection.length,
     },
-    diagnosticCodeCounts,
+    diagnosticOccurrenceCounts,
+    diagnosticAffectedPostCounts,
     pilotIdsPresent: FEASIBILITY_PILOT_IDS.filter((id) => archivePostById.has(id)),
     pilotIdsAbsent: FEASIBILITY_PILOT_IDS.filter((id) => !archivePostById.has(id)),
   };

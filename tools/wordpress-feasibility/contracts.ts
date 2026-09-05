@@ -166,7 +166,8 @@ export type FeasibilitySummary = {
     removed: number;
     mismatchRatio: number;
   };
-  diagnosticCodeCounts: Record<string, number>;
+  diagnosticOccurrenceCounts: Record<string, number>;
+  diagnosticAffectedPostCounts: Record<string, number>;
   pilotIdsPresent: number[];
   pilotIdsAbsent: number[];
 };

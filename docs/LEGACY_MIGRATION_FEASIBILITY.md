@@ -9,7 +9,7 @@ para o arquivo completo. Fatos de arquivo (Slice 12) e achados de amostra
 
 - **Fonte:** https://mmeditorial.com.br/ — API REST pública do WordPress, somente GET.
 - **Identidade do snapshot de inventário usado:** `293ae1167c9d3091babdb85fbbb1154e52fba95d85caf381eee3b8e7642b8e2c`.
-- **Execução da feasibility concluída em:** 2026-09-05T11:54:28.653Z (iniciada em 2026-09-05T11:54:26.862Z).
+- **Execução da feasibility concluída em:** 2026-09-05T12:37:20.850Z (iniciada em 2026-09-05T12:37:18.027Z).
 - **Versão do algoritmo de seleção:** `mm-migration-feasibility/v1`.
 - **Tamanho do conjunto de cobertura:** 60 posts selecionados.
 - **Conjunto avaliado (consistência de origem confirmada):** 60 posts.
@@ -47,24 +47,29 @@ IDs pilotos incluídos (16905, 16908, 16912) — presentes no arquivo carregado:
 | NORMALIZATION_FAILED | 0 | 0.0% do conjunto avaliado |
 | SOURCE_CHANGED | 0 | 0.0% do conjunto selecionado (não avaliado) |
 
-Todo percentual acima usa o **conjunto avaliado** (60) como
-denominador — nunca o arquivo completo de 1.292 posts.
+Percentuais de resultado de normalização (NORMALIZED_CLEAN, NORMALIZED_WITH_REVIEW,
+CONTENT_WITHHELD, NORMALIZATION_FAILED) usam o **conjunto avaliado**
+(60) como denominador. SOURCE_CHANGED usa o **conjunto
+de cobertura selecionado** (60) como denominador, porque
+esses posts nunca foram normalizados contra a revisão de inventário desatualizada
+— não fazem parte do conjunto avaliado. Nenhum percentual nesta seção usa o
+arquivo completo de 1.292 posts como denominador.
 
 ## Diagnostic patterns
 
-| Código de diagnóstico | Ocorrências |
-|---|---:|
-| `MEDIA_UNRESOLVED` | 19 |
-| `UNSUPPORTED_STRUCTURE` | 16 |
-| `INLINE_UNWRAPPED` | 14 |
-| `MEDIA_HTTP` | 11 |
-| `MEDIA_ALT_MISSING` | 10 |
-| `EMBED_WITHHELD` | 5 |
-| `SHORTCODE_REVIEW` | 4 |
-| `CAPTION_AMBIGUOUS` | 1 |
-| `HEADING_LEVEL` | 1 |
-| `PAGE_ARTIFACT` | 1 |
-| `PARSE_REPAIR` | 1 |
+| Código | Ocorrências | Posts afetados |
+|---|---:|---:|
+| `MEDIA_UNRESOLVED` | 34 | 19 |
+| `MEDIA_ALT_MISSING` | 24 | 10 |
+| `INLINE_UNWRAPPED` | 21 | 14 |
+| `UNSUPPORTED_STRUCTURE` | 17 | 16 |
+| `MEDIA_HTTP` | 12 | 11 |
+| `EMBED_WITHHELD` | 5 | 5 |
+| `SHORTCODE_REVIEW` | 5 | 4 |
+| `HEADING_LEVEL` | 2 | 1 |
+| `PARSE_REPAIR` | 2 | 1 |
+| `CAPTION_AMBIGUOUS` | 1 | 1 |
+| `PAGE_ARTIFACT` | 1 | 1 |
 
 Estes são os códigos de diagnóstico já existentes no normalizador
 (`tools/wordpress-probe/normalize-body.ts`), não uma nova taxonomia.
@@ -76,63 +81,63 @@ Estes são os códigos de diagnóstico já existentes no normalizador
 - Posts avaliados com este sinal na fonte: 1 de 60.
 - Soma de contagens na fonte: 2.
 - Soma de contagens representadas no documento normalizado: 1.
-- Observação técnica típica: 2 HEADING_LEVEL diagnostic(s) for H1→H2 normalization (info).
+- Exemplo de observação técnica: 2 HEADING_LEVEL diagnostic(s) for H1→H2 normalization (info).
 
 ### Listas
 
 - Posts avaliados com este sinal na fonte: 48 de 60.
 - Soma de contagens na fonte: 76.
 - Soma de contagens representadas no documento normalizado: 76.
-- Observação técnica típica: 0 LIST_STRUCTURE diagnostic(s) (error, withheld) for reversed/custom-numbered ordering or non-item content.
+- Exemplo de observação técnica: 0 LIST_STRUCTURE diagnostic(s) (error, withheld) for reversed ordering, a non-safe-integer start, an explicit per-item value, or non-item list content — a valid numeric start (e.g. start="5") is represented normally and is not itself a withholding trigger.
 
 ### Imagens inline
 
 - Posts avaliados com este sinal na fonte: 19 de 60.
 - Soma de contagens na fonte: 34.
 - Soma de contagens representadas no documento normalizado: 34.
-- Observação técnica típica: MEDIA_UNRESOLVED: 1, MEDIA_ALT_MISSING: 0, MEDIA_HTTP: 1, LEGACY_DIMENSIONS: 0. Counts only — no alt inference, no reuse-rights inference.
+- Exemplo de observação técnica: MEDIA_UNRESOLVED: 1, MEDIA_ALT_MISSING: 0, MEDIA_HTTP: 1, LEGACY_DIMENSIONS: 0. Counts only — no alt inference, no reuse-rights inference.
 
 ### Tabelas
 
 - Posts avaliados com este sinal na fonte: 16 de 60.
 - Soma de contagens na fonte: 17.
 - O grid fechado do EditorialDocument não representa esta categoria como bloco (ver observação).
-- Observação técnica típica: EditorialDocument has no table block type; every source table is withheld via UNSUPPORTED_STRUCTURE (error).
+- Exemplo de observação técnica: EditorialDocument has no table block type; every source table is withheld via UNSUPPORTED_STRUCTURE (error).
 
 ### Embeds
 
 - Posts avaliados com este sinal na fonte: 7 de 60.
 - Soma de contagens na fonte: 7.
 - Soma de contagens representadas no documento normalizado: 2.
-- Observação técnica típica: Source iframe/embed/object/video/audio count: 1 (of which 1 recognized as YouTube by inventory). Normalized: 1 youtube embed block(s) represented, 0 EMBED_WITHHELD diagnostic(s) for unrecognized/active embeds.
+- Exemplo de observação técnica: Source iframe/embed/object/video/audio count: 1 (of which 1 recognized as YouTube by inventory). Normalized: 1 youtube embed block(s) represented, 0 EMBED_WITHHELD diagnostic(s) for unrecognized/active embeds.
 
 ### Shortcodes/colchetes
 
 - Posts avaliados com este sinal na fonte: 4 de 60.
 - Soma de contagens na fonte: 15.
 - O grid fechado do EditorialDocument não representa esta categoria como bloco (ver observação).
-- Observação técnica típica: Shortcodes are never executed or removed — retained as literal text. 1 SHORTCODE_REVIEW diagnostic(s) (retained, for review).
+- Exemplo de observação técnica: Shortcodes are never executed or removed — retained as literal text. 1 SHORTCODE_REVIEW diagnostic(s) (retained, for review).
 
 ### Estilos inline
 
 - Posts avaliados com este sinal na fonte: 23 de 60.
 - Soma de contagens na fonte: 117.
 - O grid fechado do EditorialDocument não representa esta categoria como bloco (ver observação).
-- Observação técnica típica: No style field exists anywhere in the EditorialDocument grammar. Non-image inline styles are dropped silently with no diagnostic. 0 LEGACY_DIMENSIONS diagnostic(s) (image-only, evidence-only, not blocking).
+- Exemplo de observação técnica: No style field exists anywhere in the EditorialDocument grammar. Non-image inline styles are dropped silently with no diagnostic. 0 LEGACY_DIMENSIONS diagnostic(s) (image-only, evidence-only, not blocking).
 
 ### Tags incomuns
 
 - Posts avaliados com este sinal na fonte: 24 de 60.
 - Soma de contagens na fonte: 57.
 - O grid fechado do EditorialDocument não representa esta categoria como bloco (ver observação).
-- Observação técnica típica: Unusual/unknown tags are unwrapped, not withheld — child content is retained, tag identity discarded. 0 INLINE_UNWRAPPED diagnostic(s).
+- Exemplo de observação técnica: Most unusual/unknown tags reached directly are unwrapped via the generic wrapper path (child content retained, tag identity discarded) — 0 INLINE_UNWRAPPED diagnostic(s). A tag inside an already-withheld subtree (e.g. table descendants such as tbody/tr/td when the enclosing table is withheld) is not independently preserved through INLINE_UNWRAPPED.
 
 ### Marcadores Page N/M
 
 - Posts avaliados com este sinal na fonte: 1 de 60.
 - Soma de contagens na fonte: 1.
 - O grid fechado do EditorialDocument não representa esta categoria como bloco (ver observação).
-- Observação técnica típica: Page N/M markers are retained as plain text, never withheld. 1 PAGE_ARTIFACT diagnostic(s) (retained).
+- Exemplo de observação técnica: Page N/M markers are retained as plain text, never withheld. 1 PAGE_ARTIFACT diagnostic(s) (retained).
 
 
 ## Media implications
@@ -145,17 +150,18 @@ normalizador. Acessibilidade (alt text) e direitos de reuso permanecem
 completamente fora do escopo desta amostra: nenhum texto alternativo foi
 inferido, nenhum direito de reuso foi avaliado ou aprovado.
 
-## Apparent normalizer gaps
+## Observed in the live technical coverage set
 
-Registro apenas de evidência observada nesta amostra — nenhuma correção foi
-feita nesta slice:
+Achados abaixo evidenciados pelos próprios diagnósticos/estruturas desta execução — nenhuma correção foi feita nesta slice:
 
-- Tabelas nunca são representadas (`EditorialDocument` não tem bloco de
-  tabela) — todo `<table>` fonte é retido como `UNSUPPORTED_STRUCTURE`.
-- Embeds não-YouTube (iframe/object/embed de outros provedores) são sempre
-  descartados via `EMBED_WITHHELD`.
-- Numeração de lista ordenada não padrão (`reversed`, `start` customizado,
-  `value` por item) descarta a lista inteira em vez de renumerar.
+- Tabelas nunca são representadas (`EditorialDocument` não tem bloco de tabela) — todo `<table>` fonte é retido como `UNSUPPORTED_STRUCTURE`.
+- Embeds não-YouTube (iframe/object/embed de outros provedores) são sempre descartados via `EMBED_WITHHELD`.
+
+## Known normalizer behavior confirmed by characterization
+
+Comportamento determinístico comprovado pelo normalizador existente e por testes offline, mas não necessariamente encontrado nesta amostra de 60 posts:
+
+- Listas ordenadas com `reversed`, um `start` inválido/não inteiro seguro, ou um `<li value=...>` explícito descartam a lista inteira em vez de renumerar; um `start` numérico válido (ex.: `start="5"`) é representado normalmente e não é, por si só, um gatilho de descarte.
 
 ## What this DOES NOT establish
 
@@ -184,7 +190,8 @@ de relacionamento), não normalização de corpo isoladamente:
 ## Engineering questions after Marta
 
 1. Quais gaps aparentes do normalizador (tabelas, embeds não-YouTube, listas
-   com numeração customizada) merecem uma slice isolada futura?
+   com numeração não suportada — reversed/start inválido/value por item)
+   merecem uma slice isolada futura?
 2. Quais estruturas legadas exigem uma fila de exceção manual em vez de
    normalização automática?
 3. Quanto de ferramental de revisão de migração se torna necessário sob uma

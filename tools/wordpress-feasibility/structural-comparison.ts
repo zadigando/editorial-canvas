@@ -89,8 +89,11 @@ export function compareUnusualTags(
     sourceCount: source.unusualTags.length,
     normalizedCount: null,
     observation:
-      `Unusual/unknown tags are unwrapped, not withheld — child content is retained, ` +
-      `tag identity discarded. ${unwrapped} INLINE_UNWRAPPED diagnostic(s).`,
+      `Most unusual/unknown tags reached directly are unwrapped via the generic wrapper ` +
+      `path (child content retained, tag identity discarded) — ${unwrapped} ` +
+      `INLINE_UNWRAPPED diagnostic(s). A tag inside an already-withheld subtree (e.g. ` +
+      `table descendants such as tbody/tr/td when the enclosing table is withheld) is ` +
+      `not independently preserved through INLINE_UNWRAPPED.`,
   };
 }
 
@@ -133,7 +136,11 @@ export function compareLists(
     category: "lists",
     sourceCount: source.lists,
     normalizedCount: normalized,
-    observation: `${withheld} LIST_STRUCTURE diagnostic(s) (error, withheld) for reversed/custom-numbered ordering or non-item content.`,
+    observation:
+      `${withheld} LIST_STRUCTURE diagnostic(s) (error, withheld) for reversed ordering, ` +
+      `a non-safe-integer start, an explicit per-item value, or non-item list content — ` +
+      `a valid numeric start (e.g. start="5") is represented normally and is not itself ` +
+      `a withholding trigger.`,
   };
 }
 

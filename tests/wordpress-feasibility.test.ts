@@ -42,6 +42,11 @@ import {
 import { writeFeasibilityArtifacts } from "../tools/wordpress-feasibility/output.ts";
 import { parseInventoryCsv } from "../tools/wordpress-feasibility/load-inventory.ts";
 import { runFeasibilitySample } from "../tools/wordpress-feasibility/feasibility.ts";
+import { renderFeasibilityReport } from "../tools/wordpress-feasibility/report.ts";
+import type {
+  FeasibilitySummary,
+  FeasibilityResultRow,
+} from "../tools/wordpress-feasibility/contracts.ts";
 import { normalizeLegacyBody } from "../tools/wordpress-probe/normalize-body.ts";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -820,7 +825,8 @@ test("generated artifacts never contain raw article body HTML or full prose", as
         SOURCE_CHANGED: 0,
       },
       sourceConsistency: { consistent: 1, changed: 0, removed: 0, mismatchRatio: 0 },
-      diagnosticCodeCounts: {},
+      diagnosticOccurrenceCounts: {},
+      diagnosticAffectedPostCounts: {},
       pilotIdsPresent: [1],
       pilotIdsAbsent: [],
     };
@@ -990,4 +996,133 @@ test("end-to-end: a run containing non-clean outcomes still completes (no thrown
     { now: clock() },
   );
   assert.equal(run.results[0]!.normalizationOutcome, "CONTENT_WITHHELD");
+});
+
+// ---------------------------------------------------------------------------
+// Review micro-fix: diagnostic occurrences vs. affected-post counts
+// ---------------------------------------------------------------------------
+
+test("end-to-end: two diagnostics with the same code in one post count as occurrences=2, affectedPosts=1; a second post adds affectedPosts=2", async () => {
+  const posts = [post(1), post(2)];
+  const bodyFeatures = [
+    body(1, { unusualTags: ["custom-a", "custom-b"] }),
+    body(2, { unusualTags: ["custom-c"] }),
+  ];
+  const wpPosts = [
+    wpPost(1, { content: { rendered: "<custom-a>Text</custom-a><custom-b>More</custom-b>" } }),
+    wpPost(2, { content: { rendered: "<custom-c>Only one</custom-c>" } }),
+  ];
+  const { fetchImpl } = fakeFeasibilityTransport(wpPosts);
+  const client = createFeasibilityClient({ fetchImpl });
+  const run = await runFeasibilitySample(
+    client,
+    { posts, bodyFeatures, snapshotId: SNAPSHOT_A },
+    { now: clock() },
+  );
+  const row1 = run.results.find((r) => r.postId === 1)!;
+  const row2 = run.results.find((r) => r.postId === 2)!;
+  // Per-row diagnosticCodes[] stays a unique, deterministic list even though
+  // post 1 accumulated 2 raw INLINE_UNWRAPPED diagnostics.
+  assert.deepEqual(row1.diagnosticCodes, ["INLINE_UNWRAPPED"]);
+  assert.deepEqual(row2.diagnosticCodes, ["INLINE_UNWRAPPED"]);
+  assert.equal(run.summary.diagnosticOccurrenceCounts["INLINE_UNWRAPPED"], 3);
+  assert.equal(run.summary.diagnosticAffectedPostCounts["INLINE_UNWRAPPED"], 2);
+});
+
+function synthSummary(overrides: Partial<FeasibilitySummary> = {}): FeasibilitySummary {
+  return {
+    schemaVersion: "mm-migration-feasibility/v1",
+    inventorySnapshotId: SNAPSHOT_A,
+    startedAt: "2026-01-01T00:00:00Z",
+    completedAt: "2026-01-01T00:00:01Z",
+    coverageSetSize: 10,
+    evaluatedCount: 10,
+    requestCount: 1,
+    retryCount: 0,
+    cohortCoverage: [],
+    outcomeCounts: {
+      NORMALIZED_CLEAN: 10,
+      NORMALIZED_WITH_REVIEW: 0,
+      CONTENT_WITHHELD: 0,
+      NORMALIZATION_FAILED: 0,
+      SOURCE_CHANGED: 0,
+    },
+    sourceConsistency: { consistent: 10, changed: 0, removed: 0, mismatchRatio: 0 },
+    diagnosticOccurrenceCounts: {},
+    diagnosticAffectedPostCounts: {},
+    pilotIdsPresent: [],
+    pilotIdsAbsent: [16905, 16908, 16912],
+    ...overrides,
+  };
+}
+
+test("report table labels actual occurrences and exposes affected-post count separately", () => {
+  const summary = synthSummary({
+    diagnosticOccurrenceCounts: { FOO: 5 },
+    diagnosticAffectedPostCounts: { FOO: 2 },
+  });
+  const report = renderFeasibilityReport({ summary, sampleSelection: [], results: [] });
+  assert.ok(report.includes("| Código | Ocorrências | Posts afetados |"));
+  assert.ok(report.includes("| `FOO` | 5 | 2 |"));
+});
+
+test("valid custom ordered-list start is representable and does not produce LIST_STRUCTURE", () => {
+  const result = normalize(16, '<ol start="5"><li>A</li><li>B</li></ol>');
+  assert.equal(classifyNormalizationOutcome(result), "NORMALIZED_CLEAN");
+  const block = result.document?.blocks[0];
+  assert.equal(block?.type, "ordered-list");
+  assert.equal(block?.type === "ordered-list" ? block.start : undefined, 5);
+  assert.ok(!result.diagnostics.some((d) => d.code === "LIST_STRUCTURE"));
+});
+
+test("report places the ordered-list gap under characterization (not observed) when LIST_STRUCTURE did not occur live", () => {
+  const summary = synthSummary({
+    diagnosticOccurrenceCounts: {},
+    diagnosticAffectedPostCounts: {},
+  });
+  const report = renderFeasibilityReport({ summary, sampleSelection: [], results: [] });
+  assert.ok(!report.includes("## Observed in the live technical coverage set"));
+  assert.ok(report.includes("## Known normalizer behavior confirmed by characterization"));
+  assert.ok(report.includes("Listas ordenadas com"));
+});
+
+test("report places the ordered-list gap under observed when LIST_STRUCTURE actually occurred live", () => {
+  const summary = synthSummary({
+    diagnosticOccurrenceCounts: { LIST_STRUCTURE: 2 },
+    diagnosticAffectedPostCounts: { LIST_STRUCTURE: 1 },
+  });
+  const report = renderFeasibilityReport({ summary, sampleSelection: [], results: [] });
+  assert.ok(report.includes("## Observed in the live technical coverage set"));
+  assert.ok(!report.includes("## Known normalizer behavior confirmed by characterization"));
+  assert.ok(report.includes("Listas ordenadas com"));
+});
+
+test("unusual-tag structural observation does not claim every unusual tag is independently unwrapped/not withheld", () => {
+  const result = normalize(17, "<custom-block>Text</custom-block>");
+  const observation = compareUnusualTags(body(17, { unusualTags: ["custom-block"] }), result);
+  assert.ok(!observation.observation.includes("unwrapped, not withheld"));
+  assert.ok(observation.observation.includes("not independently preserved"));
+});
+
+test("report: SOURCE_CHANGED renders against the coverage-set denominator, normalization outcomes against evaluated", () => {
+  const summary = synthSummary({
+    coverageSetSize: 10,
+    evaluatedCount: 9,
+    outcomeCounts: {
+      NORMALIZED_CLEAN: 9,
+      NORMALIZED_WITH_REVIEW: 0,
+      CONTENT_WITHHELD: 0,
+      NORMALIZATION_FAILED: 0,
+      SOURCE_CHANGED: 1,
+    },
+    sourceConsistency: { consistent: 9, changed: 1, removed: 0, mismatchRatio: 0.1 },
+  });
+  const report = renderFeasibilityReport({ summary, sampleSelection: [], results: [] });
+  assert.ok(
+    report.includes("| SOURCE_CHANGED | 1 | 10.0% do conjunto selecionado (não avaliado) |"),
+  );
+  assert.ok(report.includes("| NORMALIZED_CLEAN | 9 | 100.0% do conjunto avaliado |"));
+  // Prose must not claim every row shares a single "evaluated" denominator.
+  assert.ok(!report.includes("Todo percentual acima usa o **conjunto avaliado**"));
+  assert.ok(report.includes("de cobertura selecionado"));
 });

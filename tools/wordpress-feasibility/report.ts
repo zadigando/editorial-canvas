@@ -79,15 +79,32 @@ function outcomeCountsTable(summary: FeasibilitySummary): string {
   return ["| Resultado | Contagem | % |", "|---|---:|---:|", ...rows].join("\n");
 }
 
-function diagnosticCodeTable(summary: FeasibilitySummary): string {
-  const entries = Object.entries(summary.diagnosticCodeCounts).sort(
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en"),
-  );
+function diagnosticTable(summary: FeasibilitySummary): string {
+  // Occurrences = every actual BodyDiagnostic record; affected posts = distinct
+  // evaluated posts carrying that code at least once. These differ whenever a
+  // single post accumulates the same code more than once (e.g. two unresolved
+  // images) — the two counts must never be conflated (see task correction).
+  const codes = new Set([
+    ...Object.keys(summary.diagnosticOccurrenceCounts),
+    ...Object.keys(summary.diagnosticAffectedPostCounts),
+  ]);
+  const entries = [...codes]
+    .map((code) => ({
+      code,
+      occurrences: summary.diagnosticOccurrenceCounts[code] ?? 0,
+      affectedPosts: summary.diagnosticAffectedPostCounts[code] ?? 0,
+    }))
+    .sort(
+      (a, b) =>
+        b.occurrences - a.occurrences ||
+        b.affectedPosts - a.affectedPosts ||
+        a.code.localeCompare(b.code, "en"),
+    );
   if (!entries.length) return "Nenhum diagnóstico do normalizador foi emitido na amostra.\n";
   return [
-    "| Código de diagnóstico | Ocorrências |",
-    "|---|---:|",
-    ...entries.map(([code, count]) => `| \`${code}\` | ${count} |`),
+    "| Código | Ocorrências | Posts afetados |",
+    "|---|---:|---:|",
+    ...entries.map((e) => `| \`${e.code}\` | ${e.occurrences} | ${e.affectedPosts} |`),
   ].join("\n");
 }
 
@@ -109,8 +126,65 @@ function structuralSection(category: StructuralCategory, results: FeasibilityRes
 - Posts avaliados com este sinal na fonte: ${withSource} de ${evaluated.length}.
 - Soma de contagens na fonte: ${sourceTotal}.
 - ${normalizedTotals.length ? `Soma de contagens representadas no documento normalizado: ${normalizedTotal}.` : "O grid fechado do EditorialDocument não representa esta categoria como bloco (ver observação)."}
-- Observação técnica típica: ${sample}
+- Exemplo de observação técnica: ${sample}
 `;
+}
+
+const ORDERED_LIST_GAP =
+  "Listas ordenadas com `reversed`, um `start` inválido/não inteiro seguro, ou um `<li value=...>` " +
+  'explícito descartam a lista inteira em vez de renumerar; um `start` numérico válido (ex.: `start="5"`) ' +
+  "é representado normalmente e não é, por si só, um gatilho de descarte.";
+
+/**
+ * Splits the normalizer-gap findings by whether THIS run's own data actually
+ * evidences them, rather than presenting known-but-unencountered
+ * characterization findings as if they were observed live (task correction).
+ * Each bullet is included in at most one section; a bullet with no supporting
+ * evidence either way is simply omitted, never fabricated.
+ */
+function apparentGapsSections(
+  summary: FeasibilitySummary,
+  results: FeasibilityResultRow[],
+): string {
+  const evaluated = results.filter((row) => row.structuralComparison.length > 0);
+  const hasTableInSample = evaluated.some((row) => row.inventorySourceFeatures.tables > 0);
+  const hasEmbedWithheld = (summary.diagnosticOccurrenceCounts["EMBED_WITHHELD"] ?? 0) > 0;
+  const hasListStructure = (summary.diagnosticOccurrenceCounts["LIST_STRUCTURE"] ?? 0) > 0;
+
+  const observed: string[] = [];
+  const characterized: string[] = [];
+  if (hasTableInSample)
+    observed.push(
+      "Tabelas nunca são representadas (`EditorialDocument` não tem bloco de tabela) — " +
+        "todo `<table>` fonte é retido como `UNSUPPORTED_STRUCTURE`.",
+    );
+  if (hasEmbedWithheld)
+    observed.push(
+      "Embeds não-YouTube (iframe/object/embed de outros provedores) são sempre descartados via `EMBED_WITHHELD`.",
+    );
+  if (hasListStructure) observed.push(ORDERED_LIST_GAP);
+  else characterized.push(ORDERED_LIST_GAP);
+
+  const section = (title: string, items: string[], note: string) =>
+    items.length
+      ? `## ${title}\n\n${note}\n\n${items.map((item) => `- ${item}`).join("\n")}\n`
+      : "";
+
+  return [
+    section(
+      "Observed in the live technical coverage set",
+      observed,
+      "Achados abaixo evidenciados pelos próprios diagnósticos/estruturas desta execução — nenhuma correção foi feita nesta slice:",
+    ),
+    section(
+      "Known normalizer behavior confirmed by characterization",
+      characterized,
+      "Comportamento determinístico comprovado pelo normalizador existente e por testes offline, " +
+        "mas não necessariamente encontrado nesta amostra de 60 posts:",
+    ),
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /** Pure template renderer — no I/O, no clock reads. Mirrors wordpress-inventory/report.ts's style. */
@@ -156,12 +230,17 @@ ${summary.pilotIdsPresent.join(", ") || "nenhum"}; ausentes: ${summary.pilotIdsA
 
 ${outcomeCountsTable(summary)}
 
-Todo percentual acima usa o **conjunto avaliado** (${summary.evaluatedCount}) como
-denominador — nunca o arquivo completo de 1.292 posts.
+Percentuais de resultado de normalização (NORMALIZED_CLEAN, NORMALIZED_WITH_REVIEW,
+CONTENT_WITHHELD, NORMALIZATION_FAILED) usam o **conjunto avaliado**
+(${summary.evaluatedCount}) como denominador. SOURCE_CHANGED usa o **conjunto
+de cobertura selecionado** (${summary.coverageSetSize}) como denominador, porque
+esses posts nunca foram normalizados contra a revisão de inventário desatualizada
+— não fazem parte do conjunto avaliado. Nenhum percentual nesta seção usa o
+arquivo completo de 1.292 posts como denominador.
 
 ## Diagnostic patterns
 
-${diagnosticCodeTable(summary)}
+${diagnosticTable(summary)}
 
 Estes são os códigos de diagnóstico já existentes no normalizador
 (\`tools/wordpress-probe/normalize-body.ts\`), não uma nova taxonomia.
@@ -188,18 +267,7 @@ normalizador. Acessibilidade (alt text) e direitos de reuso permanecem
 completamente fora do escopo desta amostra: nenhum texto alternativo foi
 inferido, nenhum direito de reuso foi avaliado ou aprovado.
 
-## Apparent normalizer gaps
-
-Registro apenas de evidência observada nesta amostra — nenhuma correção foi
-feita nesta slice:
-
-- Tabelas nunca são representadas (\`EditorialDocument\` não tem bloco de
-  tabela) — todo \`<table>\` fonte é retido como \`UNSUPPORTED_STRUCTURE\`.
-- Embeds não-YouTube (iframe/object/embed de outros provedores) são sempre
-  descartados via \`EMBED_WITHHELD\`.
-- Numeração de lista ordenada não padrão (\`reversed\`, \`start\` customizado,
-  \`value\` por item) descarta a lista inteira em vez de renumerar.
-
+${apparentGapsSections(summary, results)}
 ## What this DOES NOT establish
 
 - prontidão de publicação;
@@ -225,7 +293,8 @@ ${pilotLines.join("\n")}
 ## Engineering questions after Marta
 
 1. Quais gaps aparentes do normalizador (tabelas, embeds não-YouTube, listas
-   com numeração customizada) merecem uma slice isolada futura?
+   com numeração não suportada — reversed/start inválido/value por item)
+   merecem uma slice isolada futura?
 2. Quais estruturas legadas exigem uma fila de exceção manual em vez de
    normalização automática?
 3. Quanto de ferramental de revisão de migração se torna necessário sob uma
