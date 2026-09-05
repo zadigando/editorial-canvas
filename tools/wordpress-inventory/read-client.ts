@@ -75,7 +75,7 @@ export function createInventoryClient(
     throw new Error(`Inventory request cap cannot exceed ${INVENTORY_MAX_REQUESTS}`);
 
   const requests: InventoryRequest[] = [];
-  const requestUrls: string[] = [];
+  let requestAttempts = 0;
 
   function urlFor(endpoint: Endpoint, params: Record<string, string>): URL {
     const resource =
@@ -100,9 +100,10 @@ export function createInventoryClient(
     params: Record<string, string>,
   ): Promise<InventoryResponse> {
     const url = urlFor(endpoint, params);
-    if (requestUrls.length >= maxRequests) throw new Error("Inventory hard request cap reached");
-    requestUrls.push(url.href);
     for (let attempt = 0; attempt <= retries; attempt++) {
+      if (requestAttempts >= maxRequests)
+        throw new Error("Inventory hard HTTP request-attempt cap reached");
+      requestAttempts += 1;
       let status: number | null = null;
       let retryable = true;
       try {

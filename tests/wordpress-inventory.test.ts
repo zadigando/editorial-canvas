@@ -291,11 +291,107 @@ test("response-size cap applies to declared and streamed bodies", async () => {
   await assert.rejects(streamed.postsPage(1, 100), /exceeds 2 byte/);
 });
 
-test("hard logical request cap cannot be bypassed by callers", async () => {
-  const transport = fakeTransport({ posts: [] });
-  const client = createInventoryClient({ fetchImpl: transport.fetchImpl, maxRequests: 1 });
+test("retry attempts consume the hard HTTP request budget", async () => {
+  let calls = 0;
+  const client = createInventoryClient({
+    maxRequests: 2,
+    retries: 2,
+    sleep: async () => undefined,
+    fetchImpl: async () => {
+      calls += 1;
+      return calls === 1
+        ? response({}, {}, 503)
+        : response([], { "x-wp-total": "0", "x-wp-totalpages": "0" });
+    },
+  });
+
   await client.postsPage(1, 100);
-  await assert.rejects(client.mediaLibraryTotal(), /hard request cap/);
+  assert.equal(calls, 2);
+  assert.equal(client.requests.length, 2);
+  assert.deepEqual(
+    client.requests.map(({ attempt }) => attempt),
+    [1, 2],
+  );
+});
+
+test("snapshot request and retry counts represent recorded HTTP attempts", async () => {
+  const transport = fakeTransport();
+  let calls = 0;
+  const client = createInventoryClient({
+    sleep: async () => undefined,
+    fetchImpl: async (input, init) => {
+      calls += 1;
+      if (calls === 1) return response({}, {}, 503);
+      return transport.fetchImpl(input, init);
+    },
+  });
+
+  const snapshot = await runArchiveInventory(client, { now: clock() });
+  assert.equal(snapshot.summary.requestCount, calls);
+  assert.equal(snapshot.summary.requestCount, client.requests.length);
+  assert.equal(snapshot.summary.retryCount, 1);
+});
+
+test("the final allowed HTTP attempt executes and the next is rejected before fetch", async () => {
+  let calls = 0;
+  const client = createInventoryClient({
+    maxRequests: 2,
+    retries: 0,
+    fetchImpl: async () => {
+      calls += 1;
+      return response([], { "x-wp-total": "0", "x-wp-totalpages": "0" });
+    },
+  });
+
+  await client.postsPage(1, 100);
+  await client.mediaLibraryTotal();
+  assert.equal(calls, 2);
+  assert.equal(client.requests.length, 2);
+  await assert.rejects(client.postsPage(1, 100), /hard HTTP request-attempt cap/);
+  assert.equal(calls, 2);
+  assert.equal(client.requests.length, 2);
+});
+
+test("maxRequests one prevents a retry from issuing a second HTTP request", async () => {
+  let calls = 0;
+  const client = createInventoryClient({
+    maxRequests: 1,
+    retries: 2,
+    sleep: async () => undefined,
+    fetchImpl: async () => {
+      calls += 1;
+      return response({}, {}, 503);
+    },
+  });
+
+  await assert.rejects(client.postsPage(1, 100), /hard HTTP request-attempt cap/);
+  assert.equal(calls, 1);
+  assert.equal(client.requests.length, 1);
+  assert.equal(client.requests[0]?.attempt, 1);
+  assert.equal(client.requests[0]?.status, 503);
+});
+
+test("successful requests still record one actual HTTP attempt", async () => {
+  let calls = 0;
+  const client = createInventoryClient({
+    fetchImpl: async () => {
+      calls += 1;
+      return response([], { "x-wp-total": "0", "x-wp-totalpages": "0" });
+    },
+  });
+
+  await client.postsPage(1, 100);
+  assert.equal(calls, 1);
+  assert.deepEqual(client.requests, [
+    {
+      endpoint: "posts",
+      url: client.requests[0]?.url,
+      attempt: 1,
+      status: 200,
+      bytes: 2,
+      error: null,
+    },
+  ]);
 });
 
 test("referenced WordPress categories and tags resolve without Organization inference", async () => {
