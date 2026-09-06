@@ -81,10 +81,6 @@
   border: 0;
   border-block-start: 1px solid var(--brand-border, #ccc);
 }
-.mm-document .mm-document-review-note {
-  padding-block: 0.75em;
-  border-block: 1px solid currentColor;
-}
 .mm-document .mm-document-embed {
   aspect-ratio: 16 / 9;
 }

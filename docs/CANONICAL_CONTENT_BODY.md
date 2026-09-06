@@ -30,11 +30,19 @@ no new CMS-specific validation adapter is introduced yet; tests instead prove
 the active dataset already conforms to that same schema, ahead of any future
 external CMS integration.
 
-`EditorialDocumentRenderer`'s existing block-rendering semantics are the
-intended basis for the future production renderer, but it is not production-
-ready as-is: its trusted-input/validation boundary and presentation-only
-framing still need to be explicitly graduated before it serves live routes.
-Its grammar is not expanded in this slice.
+`EditorialDocumentRenderer` has graduated: it now lives at
+`src/rendering/editorial-document/` (not `src/presentation/`), review-agnostic
+and eligible for production use. Its trust boundary is unchanged —
+`validateEditorialRenderInput` for untrusted input, the renderer itself for
+already-trusted `EditorialDocument` values, no revalidation on every render.
+Its one API change: `renderUnavailableMedia` is now an explicit, required,
+caller-supplied prop — the generic renderer carries no hardcoded fallback
+copy. Review's own fallback text/styling and its `originalSourceReviewResolver`
+media resolver moved to `src/presentation/article-review/**`, which depends on
+the generic rendering package, never the reverse. No public route exists yet;
+Case still has no canonical body (deferred, see above), so nothing consumes
+this renderer outside DEV review today. Its grammar is not expanded in this
+slice.
 
 Publication authorization and media-rights/alt approval remain separate
 concerns from body validity — a structurally valid document does not imply

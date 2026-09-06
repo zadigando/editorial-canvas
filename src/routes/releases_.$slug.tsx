@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ArticleReviewPage } from "../presentation/article-review/ArticleReviewPage";
 import articleCss from "../presentation/article-review/article-review.css?url";
-import documentCss from "../presentation/editorial-document/editorial-document.css?url";
+import documentCss from "../rendering/editorial-document/editorial-document.css?url";
 
 // Root child: /releases remains a standalone index, not a layout route.
 export const Route = createFileRoute("/releases_/$slug")({

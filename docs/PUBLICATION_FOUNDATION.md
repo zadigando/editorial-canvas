@@ -263,6 +263,8 @@ See [EDITORIAL_RENDERER.md](EDITORIAL_RENDERER.md) for the semantic React render
 single input-validation boundary, explicit media resolver, accessibility diagnostics
 and SSR tests. It lives outside `src/content` so the domain remains framework-free.
 All active consumers and the Slice 04 document/normalizer remain unchanged.
+(Current location: graduated to `src/rendering/editorial-document` — see
+[CANONICAL_CONTENT_BODY.md](CANONICAL_CONTENT_BODY.md).)
 
 ## Slice 06 — Article revision assembly
 

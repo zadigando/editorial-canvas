@@ -139,7 +139,7 @@ asset download or WordPress write occurs. Generated reports remain ignored.
 ```sh
 npm test
 npm run typecheck
-npx eslint src/content src/presentation/editorial-document tests tools/wordpress-probe
+npx eslint src/content src/rendering/editorial-document tests tools/wordpress-probe
 npm run build
 npm run content:probe
 ```

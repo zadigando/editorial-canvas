@@ -25,12 +25,6 @@ export type BodyImageResolution = {
   diagnostics: RendererDiagnostic[];
 };
 
-/** Explicit legacy review passthrough, never a public-media migration strategy. */
-export const originalSourceReviewResolver: EditorialMediaResolver = (reference) => ({
-  src: reference.originalUrl,
-  intrinsicDimensions: reference.sourceDimensions,
-});
-
 export function resolveBodyImage(
   reference: EditorialMediaReference,
   resolver: EditorialMediaResolver,

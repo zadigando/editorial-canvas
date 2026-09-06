@@ -5,15 +5,26 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { parseFragment, type DefaultTreeAdapterTypes } from "parse5";
 import type { EditorialDocument, EditorialBlock } from "../src/content/domain/document.ts";
-import { EditorialDocumentRenderer } from "../src/presentation/editorial-document/EditorialDocumentRenderer.ts";
-import { YouTubeEmbed } from "../src/presentation/editorial-document/YouTubeEmbed.ts";
-import { validateEditorialRenderInput } from "../src/presentation/editorial-document/validate.ts";
 import {
-  originalSourceReviewResolver,
+  EditorialDocumentRenderer,
+  type UnavailableMediaContext,
+} from "../src/rendering/editorial-document/EditorialDocumentRenderer.ts";
+import { YouTubeEmbed } from "../src/rendering/editorial-document/YouTubeEmbed.ts";
+import { validateEditorialRenderInput } from "../src/rendering/editorial-document/validate.ts";
+import {
   inspectEditorialRendering,
   type EditorialMediaResolver,
-} from "../src/presentation/editorial-document/media.ts";
+} from "../src/rendering/editorial-document/media.ts";
 import { rendererReviewDocument, reviewMedia, text } from "./fixtures/editorial-renderer.ts";
+
+// Generic-renderer tests stay decoupled from review-only tooling: this mirrors
+// the review-only originalSourceReviewResolver's behavior exactly, without
+// importing it from src/presentation/article-review/**.
+const passthroughResolver: EditorialMediaResolver = (reference) => ({
+  src: reference.originalUrl,
+  intrinsicDimensions: reference.sourceDimensions,
+});
+const passthroughUnavailableMedia = (_context: UnavailableMediaContext) => null;
 
 type Element = DefaultTreeAdapterTypes.Element;
 type Node = DefaultTreeAdapterTypes.Node;
@@ -35,13 +46,18 @@ const contentText = (node: Node): string =>
 const documentOf = (...blocks: EditorialBlock[]): EditorialDocument => ({ version: 1, blocks });
 function render(
   input: unknown = rendererReviewDocument(),
-  mediaResolver: EditorialMediaResolver = originalSourceReviewResolver,
+  mediaResolver: EditorialMediaResolver = passthroughResolver,
+  renderUnavailableMedia = passthroughUnavailableMedia,
 ) {
   const parsed = validateEditorialRenderInput(input);
   assert.equal(parsed.valid, true);
   if (!parsed.valid) throw new Error("Invalid test document");
   return renderToStaticMarkup(
-    h(EditorialDocumentRenderer, { document: parsed.document, mediaResolver }),
+    h(EditorialDocumentRenderer, {
+      document: parsed.document,
+      mediaResolver,
+      renderUnavailableMedia,
+    }),
   );
 }
 
@@ -123,10 +139,7 @@ test("14 missing alt withholds image; never substitutes caption/filename or deco
   assert.equal(calls, 0);
   assert.equal(all(html, "img").length, 0);
   assert.equal(contentText(all(html, "figcaption")[0]!), "Not alt");
-  assert.equal(
-    inspectEditorialRendering(doc, originalSourceReviewResolver)[0]?.code,
-    "IMAGE_ALT_MISSING",
-  );
+  assert.equal(inspectEditorialRendering(doc, passthroughResolver)[0]?.code, "IMAGE_ALT_MISSING");
 });
 test("15 figure caption retains inline semantics distinct from image alt", () => {
   const doc = documentOf({
@@ -213,10 +226,7 @@ const rendererFiles = [
 const implementation = () =>
   rendererFiles
     .map((name) =>
-      readFileSync(
-        new URL(`../src/presentation/editorial-document/${name}`, import.meta.url),
-        "utf8",
-      ),
+      readFileSync(new URL(`../src/rendering/editorial-document/${name}`, import.meta.url), "utf8"),
     )
     .join("\n");
 test("23 no dangerouslySetInnerHTML implementation", () =>
@@ -253,7 +263,8 @@ test("27 all fixture blocks SSR render without network or DOM APIs", () => {
   try {
     const element = h(EditorialDocumentRenderer, {
       document: rendererReviewDocument(),
-      mediaResolver: originalSourceReviewResolver,
+      mediaResolver: passthroughResolver,
+      renderUnavailableMedia: passthroughUnavailableMedia,
     });
     assert.equal(renderToString(element), renderToStaticMarkup(element));
     assert.equal(fetchMock.mock.callCount(), 0);
@@ -319,7 +330,8 @@ test("30 invalid document fails closed before render; direct unknown node is not
       renderToStaticMarkup(
         h(EditorialDocumentRenderer, {
           document: invalid,
-          mediaResolver: originalSourceReviewResolver,
+          mediaResolver: passthroughResolver,
+          renderUnavailableMedia: passthroughUnavailableMedia,
         }),
       ),
     /Unsupported/,
@@ -328,10 +340,7 @@ test("30 invalid document fails closed before render; direct unknown node is not
 test("explicit empty alt stays empty with review diagnostic; linked empty alt is withheld", () => {
   const doc = documentOf({ type: "image", media: reviewMedia({ alt: "" }) });
   assert.equal(attr(all(render(doc), "img")[0]!, "alt"), "");
-  assert.equal(
-    inspectEditorialRendering(doc, originalSourceReviewResolver)[0]?.code,
-    "IMAGE_ALT_EMPTY",
-  );
+  assert.equal(inspectEditorialRendering(doc, passthroughResolver)[0]?.code, "IMAGE_ALT_EMPTY");
   const linked = documentOf({
     type: "image",
     media: reviewMedia({ alt: "", link: "https://example.test/image" }),
@@ -339,17 +348,14 @@ test("explicit empty alt stays empty with review diagnostic; linked empty alt is
   assert.equal(all(render(linked), "a").length, 0);
   assert.equal(all(render(linked), "img").length, 0);
   assert.equal(
-    inspectEditorialRendering(linked, originalSourceReviewResolver)[0]?.code,
+    inspectEditorialRendering(linked, passthroughResolver)[0]?.code,
     "LINKED_IMAGE_ALT_EMPTY",
   );
 });
 test("whitespace-only alt is unresolved, not a fabricated description", () => {
   const doc = documentOf({ type: "image", media: reviewMedia({ alt: "   " }) });
   assert.equal(all(render(doc), "img").length, 0);
-  assert.equal(
-    inspectEditorialRendering(doc, originalSourceReviewResolver)[0]?.code,
-    "IMAGE_ALT_MISSING",
-  );
+  assert.equal(inspectEditorialRendering(doc, passthroughResolver)[0]?.code, "IMAGE_ALT_MISSING");
 });
 test("replaceable resolver controls delivery only, never alt or caption", () => {
   const doc = documentOf({ type: "image", media: reviewMedia({ caption: [text("Caption")] }) });
@@ -418,7 +424,7 @@ test("native focus/navigation semantics need no positive tabindex or invented AR
 });
 test("opt-in stylesheet covers native lists, visible focus and responsive media without page layout", () => {
   const css = readFileSync(
-    new URL("../src/presentation/editorial-document/editorial-document.css", import.meta.url),
+    new URL("../src/rendering/editorial-document/editorial-document.css", import.meta.url),
     "utf8",
   );
   for (const part of [

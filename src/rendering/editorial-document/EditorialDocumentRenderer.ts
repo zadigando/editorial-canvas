@@ -5,13 +5,23 @@ import type {
   EditorialInline,
 } from "../../content/domain/document.ts";
 import { isDocumentLinkUrl } from "../../content/domain/document-urls.ts";
-import { resolveBodyImage, type EditorialMediaResolver } from "./media.ts";
+import { resolveBodyImage, type EditorialMediaResolver, type RendererDiagnostic } from "./media.ts";
 import { YouTubeEmbed } from "./YouTubeEmbed.ts";
+
+/** Only what's already legitimately available at render time — no raw source internals. */
+export type UnavailableMediaContext = {
+  path: string;
+  diagnostics: RendererDiagnostic[];
+};
 
 export type EditorialDocumentRendererProps = {
   /** Trusted document; untrusted callers must first use validateEditorialRenderInput. */
   document: EditorialDocument;
   mediaResolver: EditorialMediaResolver;
+  /** Caller-supplied presentation for an image that could not be resolved/is unsafe to
+   * show — the generic renderer carries no built-in copy for this (review vs. public
+   * callers render entirely different things here; see ArticleReviewPage for review's). */
+  renderUnavailableMedia: (context: UnavailableMediaContext) => ReactNode;
 };
 
 function unreachable(value: never): never {
@@ -44,6 +54,7 @@ function renderBlock(
   block: EditorialBlock,
   index: number,
   mediaResolver: EditorialMediaResolver,
+  renderUnavailableMedia: EditorialDocumentRendererProps["renderUnavailableMedia"],
 ): ReactElement {
   switch (block.type) {
     case "paragraph":
@@ -89,11 +100,10 @@ function renderBlock(
         });
         if (block.media.link) image = safeAnchor(block.media.link, image, "image-link");
       } else
-        image = h(
-          "p",
-          { className: "mm-document-review-note" },
-          "Imagem não exibida: revisão de mídia ou acessibilidade necessária.",
-        );
+        image = renderUnavailableMedia({
+          path: `blocks.${index}.media`,
+          diagnostics: resolved.diagnostics,
+        });
       return h(
         "figure",
         { key: index },
@@ -108,15 +118,18 @@ function renderBlock(
   }
 }
 
-/** Presentation adapter only. No entity, publication, migration, route or environment logic. */
+/** Generic rendering only. No entity, publication, migration, route or environment logic. */
 export function EditorialDocumentRenderer({
   document,
   mediaResolver,
+  renderUnavailableMedia,
 }: EditorialDocumentRendererProps): ReactElement {
   if (document.version !== 1) throw new Error("Unsupported editorial document version");
   return h(
     "div",
     { className: "mm-document" },
-    document.blocks.map((block, index) => renderBlock(block, index, mediaResolver)),
+    document.blocks.map((block, index) =>
+      renderBlock(block, index, mediaResolver, renderUnavailableMedia),
+    ),
   );
 }

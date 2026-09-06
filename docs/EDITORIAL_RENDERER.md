@@ -1,8 +1,17 @@
 # Editorial document renderer — Slice 05
 
-An isolated React presentation adapter for the approved `EditorialDocument`.
-It lives in `src/presentation/editorial-document`, **outside** `src/content`:
-the existing architecture test keeps the content domain framework-independent.
+> **Current location:** the generic renderer described here graduated out of
+> `src/presentation/editorial-document` into `src/rendering/editorial-document`
+> (see docs/CANONICAL_CONTENT_BODY.md). Review-only behavior — the unresolved-
+> media fallback copy and `originalSourceReviewResolver` — moved to
+> `src/presentation/article-review/**`; the renderer now takes an explicit
+> `renderUnavailableMedia` prop instead of hardcoding review copy. Everything
+> else on this page (semantic mapping, media/accessibility contract, safety
+> properties) is unchanged.
+
+An isolated React rendering package for the approved `EditorialDocument`.
+It lives outside `src/content`: the existing architecture test keeps the
+content domain framework-independent.
 No Slice 04 contract/normalizer changes, active imports, routes or CMS integration.
 
 ## Input boundary and API
@@ -17,6 +26,7 @@ if (!input.valid) {
   const body = <EditorialDocumentRenderer
     document={input.document}
     mediaResolver={mediaResolver}
+    renderUnavailableMedia={renderUnavailableMedia}
   />;
 }
 ```
@@ -134,7 +144,7 @@ Storybook, browser-test installation or real MM article fixture.
 node --experimental-strip-types --test tests/editorial-renderer.test.ts
 npm test
 npm run typecheck
-npx eslint src/content src/presentation/editorial-document tests tools/wordpress-probe
+npx eslint src/content src/rendering/editorial-document tests tools/wordpress-probe
 npm run build
 ```
 

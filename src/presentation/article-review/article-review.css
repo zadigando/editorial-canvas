@@ -97,3 +97,10 @@
     margin-inline: 0;
   }
 }
+/* Review-only unavailable-media presentation, supplied via renderUnavailableMedia
+ * (see ArticleReviewPage.ts) — moved here from the generic editorial-document.css,
+ * unchanged in selector/declaration so the review route stays visually identical. */
+.mm-document .mm-document-review-note {
+  padding-block: 0.75em;
+  border-block: 1px solid currentColor;
+}

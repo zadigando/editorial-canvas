@@ -1,9 +1,19 @@
 import { createElement as h } from "react";
-import { EditorialDocumentRenderer } from "../editorial-document/EditorialDocumentRenderer.ts";
+import { EditorialDocumentRenderer } from "../../rendering/editorial-document/EditorialDocumentRenderer.ts";
+import type { UnavailableMediaContext } from "../../rendering/editorial-document/EditorialDocumentRenderer.ts";
 import type { ArticleDetailViewModel } from "./compose.ts";
 
 // Inline media remains unresolved: no alt invention, WordPress passthrough or hotlink fallback.
 const unresolvedBodyMedia = () => null;
+// Review-specific presentation for an unresolved image — the generic renderer carries
+// no built-in copy for this; a public caller would supply an entirely different node.
+function renderReviewUnavailableMedia(_context: UnavailableMediaContext) {
+  return h(
+    "p",
+    { className: "mm-document-review-note" },
+    "Imagem não exibida: revisão de mídia ou acessibilidade necessária.",
+  );
+}
 
 /** Header/Footer are supplied by the unchanged root route. */
 export function ArticleReviewPage({ article }: { article: ArticleDetailViewModel }) {
@@ -47,6 +57,7 @@ export function ArticleReviewPage({ article }: { article: ArticleDetailViewModel
         h(EditorialDocumentRenderer, {
           document: article.document,
           mediaResolver: unresolvedBodyMedia,
+          renderUnavailableMedia: renderReviewUnavailableMedia,
         }),
         h(
           "footer",
