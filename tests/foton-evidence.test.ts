@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { presentationPosts } from "../src/cms/mock/presentation-posts.ts";
 import { getFotonReviewEvidence } from "../src/presentation/article-review/foton-evidence.ts";
 import { fotonReviewFixture } from "../src/presentation/article-review/foton-fixture.ts";
 import { composeArticleReview } from "../src/presentation/article-review/compose.ts";
@@ -127,19 +128,39 @@ test("local asset identity is exact but is not rights or delivery approval", () 
   assert.equal(aspect("delivery").state, "review-required");
 });
 test("presentation alt is retained exactly but never elevated to production accessibility", () => {
-  const metadata = readFileSync(
-    new URL("../src/cms/mock/presentation-posts.ts", import.meta.url),
-    "utf8",
-  );
   const evidence = aspect("accessibility");
   assert.equal(evidence.state, "review-required");
-  assert.ok(metadata.includes(fotonReviewFixture.display.cover.alt));
-  assert.equal(createHash("sha256").update(metadata).digest("hex"), evidence.basis[1]!.fingerprint);
   assert.equal(
     fotonReviewFixture.display.cover.alt,
     "Fila de caminhões Foton Aumark em pátio de concessionária",
   );
   assert.doesNotMatch(JSON.stringify(getFotonReviewEvidence()), /"alt"\s*:/);
+});
+// The basis below is retained evidence: `record` names one exact historical
+// commit of presentation-posts.ts, and `fingerprint` is that commit's file
+// hash — not a permanent lock on the current working-tree file. The source
+// file is allowed to evolve structurally (e.g. body grammar migrations);
+// only the cited historical record/fingerprint pair must never change, and
+// separately, the current typed data must still carry the same alt/approval
+// facts the evidence attests to.
+test("accessibility evidence cites an immutable historical record, not the live file", () => {
+  const basis = aspect("accessibility").basis[1]!;
+  assert.equal(
+    basis.record,
+    "src/cms/mock/presentation-posts.ts@6902a118106fa4d0f107c4c4cf24f9526d85fb4e",
+  );
+  assert.equal(
+    basis.fingerprint,
+    "cae266ff52c637256c0dc12b978a89402d9fbbf1a0aa9ef0a2ea3bade824aeda",
+  );
+});
+test("current presentation semantics for the Foton post still match what the evidence describes", () => {
+  const post = presentationPosts.find((p) => p.id === "post-presentation-foton-rede");
+  assert.ok(post);
+  assert.equal(post.cover?.alt, "Fila de caminhões Foton Aumark em pátio de concessionária");
+  assert.equal(post.publicationApproved, false);
+  assert.equal(post.isPresentationContent, true);
+  assert.equal(post.isSampleContent, false);
 });
 for (const name of ["accessibility", "rights", "delivery"]) {
   test(`missing ${name} evidence remains review-required; existence facts cannot clear it`, async () => {

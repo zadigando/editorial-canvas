@@ -102,12 +102,20 @@ export const mockReleases: Release[] = [
     isSampleContent: true,
     publishedAt: "2026-01-15",
     summary: "Rascunho para demonstrar o template de release. Texto real pendente de migração.",
-    body: [
-      {
-        type: "paragraph",
-        text: "Espaço reservado para o corpo da release. Publicação real será feita pela equipe através do CMS.",
-      },
-    ],
+    body: {
+      version: 1,
+      blocks: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Espaço reservado para o corpo da release. Publicação real será feita pela equipe através do CMS.",
+            },
+          ],
+        },
+      ],
+    },
   },
 ];
 
@@ -120,12 +128,20 @@ export const mockEvents: EventEntry[] = [
     publicationApproved: false,
     isSampleContent: true,
     startDate: "2026-05-10",
-    body: [
-      {
-        type: "paragraph",
-        text: "Espaço reservado para a descrição do evento.",
-      },
-    ],
+    body: {
+      version: 1,
+      blocks: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Espaço reservado para a descrição do evento.",
+            },
+          ],
+        },
+      ],
+    },
   },
 ];
 
@@ -139,12 +155,20 @@ export const mockPosts: Post[] = [
     isSampleContent: true,
     publishedAt: "2026-02-02",
     summary: "Rascunho para demonstrar o template de artigo do blog.",
-    body: [
-      {
-        type: "paragraph",
-        text: "Espaço reservado para o texto do artigo institucional.",
-      },
-    ],
+    body: {
+      version: 1,
+      blocks: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Espaço reservado para o texto do artigo institucional.",
+            },
+          ],
+        },
+      ],
+    },
   },
 ];
 

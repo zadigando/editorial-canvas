@@ -5,6 +5,8 @@
  * normalizar seus dados exatamente para estes modelos.
  */
 
+import type { EditorialDocument } from "../content/domain/document";
+
 export type ContentStatus = "draft" | "published" | "archived";
 
 export type HomeVariant = "standard" | "wide" | "tall" | "text" | "media";
@@ -49,6 +51,14 @@ export type Feature = {
   homeVariant?: HomeVariant;
 };
 
+/**
+ * TRANSICIONAL — não é mais o corpo canônico. A decisão de arquitetura
+ * aprovada estabelece `EditorialDocument` (src/content/domain/document.ts)
+ * como o contrato semântico canônico de corpo editorial. `RichContent`
+ * permanece apenas porque `CaseStudy` (body/challenge/approach/results)
+ * ainda não migrou — arquitetura de Case é deliberadamente adiada para
+ * uma slice própria. Release/Post/EventEntry já usam `EditorialDocument`.
+ */
 export type RichBlock =
   | { type: "paragraph"; text: string }
   | { type: "heading"; level: 2 | 3; text: string }
@@ -180,7 +190,7 @@ export type CaseStudy = BaseEntry & {
 export type Release = BaseEntry & {
   clientId?: string;
   category?: string;
-  body: RichContent;
+  body: EditorialDocument;
   relatedCaseIds?: string[];
 };
 
@@ -188,7 +198,7 @@ export type EventEntry = BaseEntry & {
   startDate?: string;
   endDate?: string;
   location?: string;
-  body: RichContent;
+  body: EditorialDocument;
   gallery?: MediaAsset[];
   externalUrl?: string;
   relatedClientIds?: string[];
@@ -199,7 +209,7 @@ export type Post = BaseEntry & {
   author?: string;
   category?: string;
   tags?: string[];
-  body: RichContent;
+  body: EditorialDocument;
   relatedCaseIds?: string[];
   relatedClientIds?: string[];
 };

@@ -44,12 +44,20 @@ export const presentationPosts: Post[] = [
     },
     featuredOnHome: true,
     homeOrder: 1,
-    body: [
-      {
-        type: "paragraph",
-        text: "Matéria publicada originalmente em mmeditorial.com.br. Página de artigo completa ainda não migrada para esta publicação.",
-      },
-    ],
+    body: {
+      version: 1,
+      blocks: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Matéria publicada originalmente em mmeditorial.com.br. Página de artigo completa ainda não migrada para esta publicação.",
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     id: "post-presentation-zf-premio-ab-2026",
@@ -71,12 +79,20 @@ export const presentationPosts: Post[] = [
     },
     featuredOnHome: true,
     homeOrder: 2,
-    body: [
-      {
-        type: "paragraph",
-        text: "Matéria publicada originalmente em mmeditorial.com.br. Página de artigo completa ainda não migrada para esta publicação.",
-      },
-    ],
+    body: {
+      version: 1,
+      blocks: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Matéria publicada originalmente em mmeditorial.com.br. Página de artigo completa ainda não migrada para esta publicação.",
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     id: "post-presentation-foton-rede",
@@ -98,11 +114,19 @@ export const presentationPosts: Post[] = [
     },
     featuredOnHome: true,
     homeOrder: 3,
-    body: [
-      {
-        type: "paragraph",
-        text: "Matéria publicada originalmente em mmeditorial.com.br. Página de artigo completa ainda não migrada para esta publicação.",
-      },
-    ],
+    body: {
+      version: 1,
+      blocks: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Matéria publicada originalmente em mmeditorial.com.br. Página de artigo completa ainda não migrada para esta publicação.",
+            },
+          ],
+        },
+      ],
+    },
   },
 ];

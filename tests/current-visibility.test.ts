@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BaseEntry, Client, HomeProofModule } from "../src/cms/types.ts";
+import type { CmsProvider } from "../src/cms/providers/types.ts";
 import { loadCurrentCms, type CurrentChannel } from "./helpers/current-cms.ts";
+
+// Case still has RichContent body while Release/Event/Post already migrated
+// to EditorialDocument, so the four entity types are no longer structurally
+// homogeneous enough for TS to infer one precise union across this list/detail
+// pair array — erase to the common shape this test actually needs (a slug).
+type ListFn = (this: CmsProvider) => Promise<{ slug: string }[]>;
+type DetailFn = (this: CmsProvider, slug: string) => Promise<{ slug: string } | null>;
 
 const channels: CurrentChannel[] = ["development", "presentation", "public"];
 const base: BaseEntry = {
@@ -74,18 +82,23 @@ for (const [index, channel] of channels.entries()) {
   for (const scenario of scenarios) {
     test(`CURRENT ${channel}: ${scenario.name} across all BaseEntry collections`, async () => {
       const { mocks, provider } = loadCurrentCms(channel);
-      const item = { ...base, ...scenario.patch, body: [] };
-      mocks.mockCases.splice(0, Infinity, item);
-      mocks.mockReleases.splice(0, Infinity, item);
-      mocks.mockEvents.splice(0, Infinity, item);
-      mocks.mockPosts.splice(0, Infinity, item);
+      const item = { ...base, ...scenario.patch };
+      // Case still uses the transitional RichContent body; Release/Event/Post
+      // already migrated to EditorialDocument — this test only exercises
+      // BaseEntry-level visibility fields, so an empty valid body of each
+      // respective shape is sufficient and content-neutral either way.
+      const document = { version: 1 as const, blocks: [] };
+      mocks.mockCases.splice(0, Infinity, { ...item, body: [] });
+      mocks.mockReleases.splice(0, Infinity, { ...item, body: document });
+      mocks.mockEvents.splice(0, Infinity, { ...item, body: document });
+      mocks.mockPosts.splice(0, Infinity, { ...item, body: document });
       mocks.presentationPosts.splice(0);
       for (const [list, detail] of [
         [provider.getCases, provider.getCaseBySlug],
         [provider.getReleases, provider.getReleaseBySlug],
         [provider.getEvents, provider.getEventBySlug],
         [provider.getPosts, provider.getPostBySlug],
-      ] as const) {
+      ] as (readonly [ListFn, DetailFn])[]) {
         assert.equal((await list.call(provider)).length, scenario.allowed[index] ? 1 : 0);
         assert.equal((await detail.call(provider, item.slug)) !== null, scenario.allowed[index]);
       }
