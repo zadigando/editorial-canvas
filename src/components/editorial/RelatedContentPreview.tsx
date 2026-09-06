@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { streamItemKey } from "@/cms/home-stream";
 import { entryKindLabel, type StreamItem } from "@/cms/types";
 import { formatDate } from "@/lib/format";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
@@ -39,7 +40,7 @@ export function RelatedContentPreview({
       <HoverCardContent align="start" className="thread-hover-card">
         <div className="divide-y divide-rule">
           {preview.map((item) => (
-            <div key={item.id} className="py-3 first:pt-0 last:pb-0">
+            <div key={streamItemKey(item)} className="py-3 first:pt-0 last:pb-0">
               <div className="flex items-baseline justify-between gap-4">
                 <span className="meta text-foreground">{entryKindLabel[item.kind]}</span>
                 {item.date ? <span className="meta">{formatDate(item.date)}</span> : null}
