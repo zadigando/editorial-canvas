@@ -1,3 +1,4 @@
+import { streamItemKey } from "@/cms/home-stream";
 import type { StreamItem } from "@/cms/types";
 import { formatDate } from "@/lib/format";
 import { Reveal } from "./Reveal";
@@ -45,7 +46,7 @@ export function EditorialStream({ items }: { items: StreamItem[] }) {
       {secondaries.length > 0 ? (
         <div className="col-span-4 flex flex-col gap-12 md:col-span-6 lg:col-span-5 lg:col-start-8 lg:gap-16">
           {secondaries.map((item, index) => (
-            <Reveal key={item.id} delay={(index + 1) * 80}>
+            <Reveal key={streamItemKey(item)} delay={(index + 1) * 80}>
               {index === 0 ? <SecondaryPortrait item={item} /> : <SecondaryLede item={item} />}
             </Reveal>
           ))}

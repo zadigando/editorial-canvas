@@ -18,5 +18,5 @@ export const getPostBySlug = (slug: string) => cms.getPostBySlug(slug);
 export const getPeople = () => cms.getPeople();
 
 export * from "./types";
-export { buildHomeStream, buildEditorialStream } from "./home-stream";
+export { buildHomeStream, buildEditorialStream, sortStream, streamItemKey } from "./home-stream";
 export { resolveRelated } from "./related";
