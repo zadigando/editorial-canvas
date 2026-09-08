@@ -250,25 +250,9 @@ function Home() {
         id="contato"
         index="06"
         label="Contato"
-        width="aside"
+        width={siteConfig.contacts.length > 0 ? "aside" : "wide"}
         lead="Se existe uma história para ser bem contada, começa por uma conversa."
-        aside={
-          siteConfig.contacts.length > 0 ? (
-            <ContactLinks className="mt-0" />
-          ) : (
-            // Sem canais oficiais ainda, o encerramento comercial não fica
-            // vazio nem finge um link para lugar nenhum: uma superfície
-            // laranja preenchida — outro dos poucos momentos assim no
-            // site — com a própria marca, honesto e nada inventado.
-            <div
-              aria-hidden
-              className="flex min-h-[9rem] flex-col justify-between bg-brand p-6 text-[color:var(--brand-on-accent)] md:min-h-[12rem] md:p-8"
-            >
-              <span className="font-meta text-[0.8125rem] uppercase tracking-[0.08em]">MM</span>
-              <span className="text-[clamp(3rem,6vw,5rem)] font-bold leading-none">06</span>
-            </div>
-          )
-        }
+        aside={siteConfig.contacts.length > 0 ? <ContactLinks className="mt-0" /> : null}
       >
         <p className="body-text text-muted-foreground">
           {siteConfig.legalName}. Atendimento conduzido diretamente pelos

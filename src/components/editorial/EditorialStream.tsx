@@ -1,57 +1,45 @@
 import { streamItemKey } from "@/cms/home-stream";
 import type { StreamItem } from "@/cms/types";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
 
 /**
- * EDITORIAL STREAM — o que está em circulação agora.
- *
- * Diferente da Prova Automotiva (capítulo 05: arquivo acumulado,
- * emoldurado, evidência histórica), este fluxo é o presente contínuo da
- * redação — uma matéria em destaque e duas em apoio, nunca três
- * retângulos do mesmo peso. A hierarquia vem da curadoria
- * (`homeOrder`, definido no CMS): o primeiro item sempre recebe o
- * tratamento dominante; os dois seguintes recebem tratamentos
- * diferentes entre si, para não virarem cópias em miniatura um do
- * outro.
- *
- * Nenhum item aqui tem link — a experiência de página de matéria ainda
- * não existe nesta publicação. São tratados como objetos editoriais
- * (recorte de capa, manchete, deque, metadado de cliente/categoria e
- * data), nunca como cartões desabilitados.
+ * Fluxo atual — a ordem vem da curadoria, sem presumir que o primeiro
+ * item merece uma manchete dominante. Três histórias ocupam três
+ * colunas editoriais no desktop e linhas com fotografia no tablet.
+ * Quatro histórias reais formam duas duplas; nenhum espaço é fabricado.
+ * Régua, metadados, fotografia e tipografia fazem a composição, sem
+ * caixas de cards nem links para páginas ainda indisponíveis.
  */
 export function EditorialStream({ items }: { items: StreamItem[] }) {
   if (items.length === 0) {
     return (
       <div className="border-t border-rule pt-6">
         <p className="lede max-w-xl text-muted-foreground">
-          O fluxo editorial é montado a partir do conteúdo publicado e aprovado.
-          Nenhum destaque está no ar neste momento.
+          O fluxo editorial é montado a partir do conteúdo publicado e aprovado. Nenhum destaque
+          está no ar neste momento.
         </p>
       </div>
     );
   }
 
-  const [lead, ...rest] = items;
-  const secondaries = rest.slice(0, 2);
+  const stories = items.slice(0, 4);
+  const isTrio = stories.length === 3;
 
   return (
-    <div className="editorial-grid">
-      {lead ? (
-        <Reveal className="col-span-4 md:col-span-6 lg:col-span-7">
-          <LeadStory item={lead} />
+    <div
+      data-story-count={stories.length}
+      className={cn(
+        "grid gap-x-[var(--grid-gutter)] gap-y-12",
+        isTrio ? "lg:grid-cols-3" : stories.length > 1 && "md:grid-cols-2",
+      )}
+    >
+      {stories.map((item, index) => (
+        <Reveal key={streamItemKey(item)} delay={index * 60}>
+          <Story item={item} isTrio={isTrio} />
         </Reveal>
-      ) : null}
-
-      {secondaries.length > 0 ? (
-        <div className="col-span-4 flex flex-col gap-12 md:col-span-6 lg:col-span-5 lg:col-start-8 lg:gap-16">
-          {secondaries.map((item, index) => (
-            <Reveal key={streamItemKey(item)} delay={(index + 1) * 80}>
-              {index === 0 ? <SecondaryPortrait item={item} /> : <SecondaryLede item={item} />}
-            </Reveal>
-          ))}
-        </div>
-      ) : null}
+      ))}
     </div>
   );
 }
@@ -59,96 +47,45 @@ export function EditorialStream({ items }: { items: StreamItem[] }) {
 function StoryMeta({ item }: { item: StreamItem }) {
   const label = item.category ?? item.clientName;
   return (
-    <div className="flex items-baseline justify-between gap-4">
+    <div className="flex items-baseline justify-between gap-4 md:col-span-2">
       {label ? <span className="meta text-brand-accent">{label}</span> : null}
       {item.date ? <span className="meta">{formatDate(item.date)}</span> : null}
     </div>
   );
 }
 
-/** Matéria dominante: imagem em largura total, manchete com presença real. */
-function LeadStory({ item }: { item: StreamItem }) {
+function Story({ item, isTrio }: { item: StreamItem; isTrio: boolean }) {
   return (
-    <article className="border-t border-foreground pt-3">
+    <article
+      className={cn(
+        "border-t border-foreground pt-3",
+        isTrio &&
+          "md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-x-[var(--grid-gutter)] lg:block",
+      )}
+    >
       <StoryMeta item={item} />
 
       {item.cover ? (
-        <div className="mt-6 aspect-[3/2] w-full overflow-hidden lg:aspect-[16/9]">
+        <div className="mt-6 aspect-[8/5] w-full overflow-hidden">
           <img
             src={item.cover.src}
             alt={item.cover.alt}
             width={item.cover.width}
             height={item.cover.height}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+            className="h-full w-full object-cover object-top transition-transform duration-500 hover:scale-[1.03]"
           />
         </div>
       ) : null}
 
-      <h3 className="display-lg mt-7">{item.title}</h3>
-
-      {item.summary ? (
-        <p className="body-text mt-5 max-w-xl text-muted-foreground">{item.summary}</p>
-      ) : null}
-    </article>
-  );
-}
-
-/** Apoio A — retrato inserido, não em largura total: acompanha a manchete, não a introduz. */
-function SecondaryPortrait({ item }: { item: StreamItem }) {
-  return (
-    <article className="border-t border-rule pt-4">
-      <span aria-hidden className="mb-4 block h-1 w-8 bg-brand" />
-      <StoryMeta item={item} />
-
-      {item.cover ? (
-        <div className="mt-5 aspect-[4/5] w-full max-w-64 overflow-hidden">
-          <img
-            src={item.cover.src}
-            alt={item.cover.alt}
-            width={item.cover.width}
-            height={item.cover.height}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
-          />
-        </div>
-      ) : null}
-
-      <h3 className="display-md mt-5">{item.title}</h3>
-
-      {item.summary ? (
-        <p className="body-text mt-3 max-w-sm text-muted-foreground">{item.summary}</p>
-      ) : null}
-    </article>
-  );
-}
-
-/** Apoio B — manchete primeiro, imagem larga e curta depois: texto conduz. */
-function SecondaryLede({ item }: { item: StreamItem }) {
-  return (
-    <article className="border-t border-rule pt-4">
-      <StoryMeta item={item} />
-
-      <h3 className="display-md mt-5">{item.title}</h3>
-
-      {item.summary ? (
-        <p className="body-text mt-3 max-w-sm text-muted-foreground">{item.summary}</p>
-      ) : null}
-
-      {item.cover ? (
-        <div className="mt-5 aspect-[16/9] w-full overflow-hidden">
-          <img
-            src={item.cover.src}
-            alt={item.cover.alt}
-            width={item.cover.width}
-            height={item.cover.height}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
-          />
-        </div>
-      ) : null}
-
-      <span aria-hidden className="mt-5 block h-px w-16 bg-brand" />
+      <div className={cn("mt-6", !item.cover && "md:col-span-2")}>
+        <h3 className="font-display text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.12] font-medium tracking-[-0.025em] text-balance">
+          {item.title}
+        </h3>
+        {item.summary ? (
+          <p className="body-text mt-4 text-muted-foreground">{item.summary}</p>
+        ) : null}
+      </div>
     </article>
   );
 }

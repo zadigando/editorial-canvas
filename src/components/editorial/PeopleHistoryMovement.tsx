@@ -68,25 +68,17 @@ export function PeopleHistoryMovement({
           completo sem cadastro aprovado — nenhum nome, cargo ou retrato
           é inventado aqui.
 
-          As duas linhas usam a mesma grade de 12 colunas (editorial-grid)
-          e o mesmo deslocamento assimétrico que PeopleRail usa para o
-          segundo retrato (col-start-8/mt) — não por acaso: sem pessoas
-          cadastradas, essa composição decidida é o que ocupa a largura
-          da coluna direita, em vez de deixá-la simplesmente vazia. Não é
-          conteúdo inventado, é a mesma frase real, só composta para
-          preencher o registro com intenção. */}
+          As duas linhas formam uma única declaração, com a mesma
+          margem e uma só entrada. PeopleRail continua entrando logo
+          abaixo quando houver material real aprovado. */}
       <div className="shell mt-16 md:mt-20">
-        <div className="editorial-grid items-start">
-          <Reveal className="col-span-4 md:col-span-6 lg:col-span-7">
-            <p className="display-lg">{proximityLines[0]}</p>
-          </Reveal>
-          <Reveal
-            delay={90}
-            className="col-span-4 md:col-span-6 lg:col-span-5 lg:col-start-8 lg:mt-10"
-          >
-            <p className="display-lg">{proximityLines[1]}</p>
-          </Reveal>
-        </div>
+        <Reveal className="max-w-4xl">
+          <p className="display-lg leading-[1.08]">
+            {proximityLines[0]}
+            <br />
+            {proximityLines[1]}
+          </p>
+        </Reveal>
 
         {people.length > 0 ? (
           <div className="mt-16 md:mt-20">

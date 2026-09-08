@@ -77,6 +77,7 @@ export default defineConfig(({ command, mode }) => {
     },
     server: {
       host: "::",
+      allowedHosts: ["terminal.local"],
       port: 8080,
       watch: {
         awaitWriteFinish: {

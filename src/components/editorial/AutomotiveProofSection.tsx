@@ -54,12 +54,12 @@ export function AutomotiveProofSection({
     .filter((client): client is Client => Boolean(client));
 
   return (
-    <section
-      aria-labelledby="depth-proof-title"
-      className="relative -mt-8 pb-16 md:-mt-12 md:pb-20"
-    >
+    <section aria-labelledby="depth-proof-title" className="relative pb-16 md:pb-20">
       <div className="shell">
-        <span aria-hidden className="block h-14 w-px bg-brand md:h-20" />
+        {/* O fio começa dentro deste capítulo. A altura líquida da
+            transição permanece 24/32px, sem a antiga margem negativa
+            que invadia as logos do trilho anterior. */}
+        <span aria-hidden className="block h-6 w-px bg-brand md:h-8" />
 
         <div className="flex items-baseline gap-4 border-t border-rule pt-3">
           <span className="meta-lg text-brand-accent">{index}</span>

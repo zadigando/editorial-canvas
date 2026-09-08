@@ -543,13 +543,35 @@
 }
 
 /*
- * Trilho de logos (LogoMarquee) — loop contínuo, sem salto visível: o
- * trilho renderiza a lista real duas vezes (a segunda cópia é
- * `aria-hidden`) e translada exatamente 50% da própria largura.
- * Duração deliberadamente longa/lenta — presença, não velocidade.
+ * Cada ciclo reserva o mesmo gap também após a última logo. O trilho
+ * anda exatamente um ciclo medido, a 20px/s; cópias extras preenchem a
+ * viewport sem mudar a distância percorrida nem a velocidade.
  */
 @utility marquee-track {
-  animation: marquee-scroll 36s linear infinite;
+  display: flex;
+  width: max-content;
+}
+
+@utility marquee-cycle {
+  --marquee-gap: 3rem;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--marquee-gap);
+  padding-right: var(--marquee-gap);
+
+  @media (min-width: 768px) {
+    --marquee-gap: 4rem;
+  }
+}
+
+.marquee-ready {
+  animation: marquee-scroll var(--marquee-duration) linear infinite;
+}
+
+.marquee-viewport:hover .marquee-track,
+.marquee-viewport:focus-within .marquee-track {
+  animation-play-state: paused;
 }
 
 @keyframes marquee-scroll {
@@ -557,7 +579,7 @@
     transform: translateX(0%);
   }
   to {
-    transform: translateX(-50%);
+    transform: translateX(calc(-1 * var(--marquee-distance)));
   }
 }
 
@@ -573,14 +595,20 @@
 
   /* A regra genérica acima (0.001ms/1 iteração) ainda deixaria o
      trilho do LogoMarquee parado no quadro FINAL da animação — a
-     translação de -50%, que é exatamente a cópia decorativa
+     translação de um ciclo, que é exatamente a cópia decorativa
      `aria-hidden`. Precisa da própria regra, mais específica, para
      nunca animar e ficar sempre na cópia real (transform: none). */
   .marquee-track {
     animation: none !important;
     transform: none !important;
     width: 100% !important;
-    flex-wrap: wrap !important;
+  }
+
+  .marquee-cycle {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+    padding-right: 0;
   }
 
   .marquee-viewport {

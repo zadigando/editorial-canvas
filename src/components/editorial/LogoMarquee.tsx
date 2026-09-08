@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { MediaAsset } from "@/cms/types";
 import { cn } from "@/lib/utils";
 
@@ -29,27 +30,76 @@ type LogoMarqueeProps = {
  * fabricado, nenhum mural de logos placeholder.
  *
  * Movimento lento e contínuo, pausa no hover/foco — nunca decorativo ao
- * ponto de distrair. O loop sem salto visível depende de duplicar o
- * trilho (a cópia extra é `aria-hidden`, puramente visual). Sob
+ * ponto de distrair. Cada ciclo inclui o espaço após a última logo;
+ * repetimos ciclos suficientes para cobrir a viewport mais um ciclo
+ * inteiro. Só a primeira lista é acessível. Sob
  * `prefers-reduced-motion`, tudo isso vira uma fileira estática de uma
  * única cópia real — resolvido inteiramente em CSS (.marquee-track,
  * styles.css), sem depender de JavaScript para detectar a preferência.
  */
 export function LogoMarquee({ label, items }: LogoMarqueeProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const cycleRef = useRef<HTMLUListElement>(null);
+  const [loop, setLoop] = useState({ distance: 0, copies: 3 });
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const cycle = cycleRef.current;
+    if (!viewport || !cycle) return;
+
+    const measure = () => {
+      const distance = cycle.getBoundingClientRect().width;
+      if (distance <= 0) return;
+      const copies = Math.ceil(viewport.clientWidth / distance);
+      setLoop((previous) =>
+        previous.distance === distance && previous.copies === copies
+          ? previous
+          : { distance, copies },
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    observer.observe(cycle);
+    return () => observer.disconnect();
+  }, [items]);
+
   if (items.length === 0) return null;
+
+  // 20px/s preserva o ritmo lento mesmo quando a largura do ciclo muda.
+  const loopStyle = {
+    "--marquee-distance": `${loop.distance}px`,
+    "--marquee-duration": `${loop.distance / 20}s`,
+  } as CSSProperties;
 
   return (
     <div className="shell py-8 md:py-10">
       <p className="meta mb-6 text-muted-foreground">{label}</p>
-      <div className="marquee-viewport group overflow-hidden">
-        <ul className="marquee-track flex w-max items-center gap-12 group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] md:gap-16">
-          {items.map((item) => (
-            <LogoItem key={item.id} item={item} />
+      <div
+        ref={viewportRef}
+        className="marquee-viewport group overflow-hidden"
+        role="group"
+        aria-label={label}
+        tabIndex={0}
+      >
+        <div
+          className={cn("marquee-track", loop.distance > 0 && "marquee-ready")}
+          style={loopStyle}
+        >
+          <ul ref={cycleRef} className="marquee-cycle">
+            {items.map((item) => (
+              <LogoItem key={item.id} item={item} />
+            ))}
+          </ul>
+          {Array.from({ length: loop.copies }, (_, copy) => (
+            <ul key={copy} className="marquee-cycle" aria-hidden="true">
+              {items.map((item) => (
+                <LogoItem key={item.id} item={item} decorativeDuplicate />
+              ))}
+            </ul>
           ))}
-          {items.map((item) => (
-            <LogoItem key={`${item.id}-dup`} item={item} decorativeDuplicate />
-          ))}
-        </ul>
+        </div>
       </div>
     </div>
   );
@@ -72,7 +122,7 @@ function LogoItem({
         alt={decorativeDuplicate ? "" : item.name}
         width={item.logo.width}
         height={item.logo.height}
-        loading="lazy"
+        loading="eager"
         className={cn("h-8 w-auto object-contain md:h-10")}
       />
     </li>
