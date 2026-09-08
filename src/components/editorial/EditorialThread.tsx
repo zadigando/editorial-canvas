@@ -24,8 +24,8 @@ export function ThreadRule({ label, index, className }: ThreadRuleProps) {
 
   return (
     <div ref={ref} className={cn("flex items-baseline gap-4 border-t border-rule pt-3", className)}>
-      {index ? <span className="meta text-brand-accent">{index}</span> : null}
-      {label ? <span className="meta">{label}</span> : null}
+      {index ? <span className="meta-lg text-brand-accent">{index}</span> : null}
+      {label ? <span className="meta-lg">{label}</span> : null}
       <span
         aria-hidden
         className={cn(

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 type MethodNote = { label: string; value: string };
 
 type PeopleHistoryMovementProps = {
+  id?: string;
   index: string;
   label: string;
   people: Person[];
@@ -38,6 +39,7 @@ type PeopleHistoryMovementProps = {
  * marca pontual (índice, papel de pessoas), nunca como massa.
  */
 export function PeopleHistoryMovement({
+  id,
   index,
   label,
   people,
@@ -47,7 +49,7 @@ export function PeopleHistoryMovement({
   methodNotes,
 }: PeopleHistoryMovementProps) {
   return (
-    <section className="pt-12 pb-20 md:pt-16 md:pb-28">
+    <section id={id} className="pt-12 pb-20 md:pt-16 md:pb-28">
       {/* Abertura — quieto, sem depender de pessoas cadastradas */}
       <div className="shell">
         <ThreadRule index={index} label={label} />
@@ -64,14 +66,27 @@ export function PeopleHistoryMovement({
           sem parágrafo de apoio, sem lista. O papel de pessoas é a
           evidência dessa declaração e mora logo abaixo dela; some por
           completo sem cadastro aprovado — nenhum nome, cargo ou retrato
-          é inventado aqui. */}
+          é inventado aqui.
+
+          As duas linhas usam a mesma grade de 12 colunas (editorial-grid)
+          e o mesmo deslocamento assimétrico que PeopleRail usa para o
+          segundo retrato (col-start-8/mt) — não por acaso: sem pessoas
+          cadastradas, essa composição decidida é o que ocupa a largura
+          da coluna direita, em vez de deixá-la simplesmente vazia. Não é
+          conteúdo inventado, é a mesma frase real, só composta para
+          preencher o registro com intenção. */}
       <div className="shell mt-16 md:mt-20">
-        <Reveal>
-          <p className="display-lg">{proximityLines[0]}</p>
-        </Reveal>
-        <Reveal delay={90}>
-          <p className="display-lg">{proximityLines[1]}</p>
-        </Reveal>
+        <div className="editorial-grid items-start">
+          <Reveal className="col-span-4 md:col-span-6 lg:col-span-7">
+            <p className="display-lg">{proximityLines[0]}</p>
+          </Reveal>
+          <Reveal
+            delay={90}
+            className="col-span-4 md:col-span-6 lg:col-span-5 lg:col-start-8 lg:mt-10"
+          >
+            <p className="display-lg">{proximityLines[1]}</p>
+          </Reveal>
+        </div>
 
         {people.length > 0 ? (
           <div className="mt-16 md:mt-20">
@@ -80,14 +95,13 @@ export function PeopleHistoryMovement({
         ) : null}
 
         {/* MÉTODO — traços quietos, não um capítulo de arquivo à parte. */}
-        <div
-          className={cn(
-            "grid max-w-2xl gap-x-8 gap-y-6 sm:grid-cols-2 mt-16",
-            people.length > 0 && "md:mt-20",
-          )}
-        >
+        <div className={cn("editorial-grid gap-y-6 mt-16", people.length > 0 && "md:mt-20")}>
           {methodNotes.map((note, i) => (
-            <Reveal key={note.label} delay={i * 60} className="border-t border-rule pt-4">
+            <Reveal
+              key={note.label}
+              delay={i * 60}
+              className="col-span-4 md:col-span-3 lg:col-span-3 border-t border-rule pt-4"
+            >
               <p className="meta">{note.label}</p>
               <p className="body-text mt-2 text-muted-foreground">{note.value}</p>
             </Reveal>

@@ -1,15 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   buildHomeStream,
+  getBackstageMoments,
   getClients,
   getHomeProofModules,
+  getMediaMentions,
   getPeople,
+  getSiteMetrics,
 } from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
+import { CapabilityStrip } from "@/components/editorial/CapabilityStrip";
 import { AutomotiveProofSection } from "@/components/editorial/AutomotiveProofSection";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { PeopleHistoryMovement } from "@/components/editorial/PeopleHistoryMovement";
 import { EditorialStream } from "@/components/editorial/EditorialStream";
+import { LogoMarquee } from "@/components/editorial/LogoMarquee";
+import { BackstageReel } from "@/components/editorial/BackstageReel";
+import { MetricsStrip } from "@/components/editorial/MetricsStrip";
 import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
 import { ContactLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
@@ -19,13 +26,17 @@ type PageMeta = ReturnType<typeof import("@/seo/meta").buildPageMeta>["meta"];
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [stream, clients, proofModules, people] = await Promise.all([
-      buildHomeStream(),
-      getClients(),
-      getHomeProofModules(),
-      getPeople(),
-    ]);
-    return { stream, clients, proofModules, people };
+    const [stream, clients, proofModules, people, mediaMentions, backstageMoments, siteMetrics] =
+      await Promise.all([
+        buildHomeStream(),
+        getClients(),
+        getHomeProofModules(),
+        getPeople(),
+        getMediaMentions(),
+        getBackstageMoments(),
+        getSiteMetrics(),
+      ]);
+    return { stream, clients, proofModules, people, mediaMentions, backstageMoments, siteMetrics };
   },
   head: () => {
     const { meta, links } = buildHomeSeo(
@@ -48,7 +59,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { stream, clients, proofModules, people } = Route.useLoaderData();
+  const { stream, clients, proofModules, people, mediaMentions, backstageMoments, siteMetrics } =
+    Route.useLoaderData();
   const proofModule = proofModules[0];
 
   return (
@@ -60,12 +72,29 @@ function Home() {
         primary="Redação"
         bridge="antes de"
         secondary="Agência"
-        lede="Uma redação boutique — sócios que apuram, escrevem e atendem cada história de perto."
+        lede="Uma agência de comunicação corporativa boutique — sócios que apuram, escrevem e atendem cada história de perto."
         media={{ mode: "art" }}
       />
 
+      {/* FAIXA "O QUE FAZEMOS" — não numerada de propósito (ver
+          CapabilityStrip): o que a MM faz precisa aparecer aqui, logo
+          após a Capa, não só lá no capítulo 04. */}
+      <CapabilityStrip
+        id="o-que-fazemos"
+        lead="O que a MM faz — muito além da assessoria de imprensa tradicional."
+        items={[
+          "Assessoria de imprensa",
+          "Relações públicas",
+          "Comunicação corporativa",
+          "Conteúdo",
+          "Digital",
+          "Eventos",
+          "Estratégia",
+        ]}
+      />
+
       {/* 02 — EM CIRCULAÇÃO: a prova imediata da Capa. */}
-      <section id="stream" className="shell pt-16 pb-8 md:pt-24 md:pb-12">
+      <section id="stream" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
         <ThreadRule index="02" label="Em circulação" />
         <p className="lede mt-8 max-w-xl">
           Antes de qualquer coisa, a redação publica — é o que está em
@@ -76,10 +105,16 @@ function Home() {
         </div>
       </section>
 
+      {/* PROVA DE CIRCULAÇÃO — reforça "Em circulação" como resultado
+          (a imprensa realmente publica), não só como vitrine editorial.
+          Ausente por completo sem veículos aprovados (ver LogoMarquee). */}
+      <LogoMarquee label="Histórias da MM circulam por aqui" items={mediaMentions} />
+
       <ThreadSpine />
 
       {/* 03 — A MM POR DENTRO */}
       <PeopleHistoryMovement
+        id="quem-somos"
         index="03"
         label="A MM por dentro"
         people={people}
@@ -108,6 +143,14 @@ function Home() {
           ]}
         />
       ) : null}
+
+      {/* BASTIDORES/AÇÕES — prova ao vivo, registro diferente da prova
+          histórica acima. Ausente por completo sem material aprovado. */}
+      <BackstageReel label="Bastidores" items={backstageMoments} />
+
+      {/* MM EM NÚMEROS — prova quantificada. Ausente por completo sem
+          métricas aprovadas. */}
+      <MetricsStrip label="MM em números" items={siteMetrics} />
 
       <ThreadSpine />
 
@@ -152,11 +195,28 @@ function Home() {
 
       {/* 06 — CONTATO */}
       <NarrativeSection
+        id="contato"
         index="06"
         label="Contato"
         width="aside"
         lead="Se existe uma história para ser bem contada, começa por uma conversa."
-        aside={<ContactLinks className="mt-0" />}
+        aside={
+          siteConfig.contacts.length > 0 ? (
+            <ContactLinks className="mt-0" />
+          ) : (
+            // Sem canais oficiais ainda, o encerramento comercial não fica
+            // vazio nem finge um link para lugar nenhum: uma superfície
+            // laranja preenchida — outro dos poucos momentos assim no
+            // site — com a própria marca, honesto e nada inventado.
+            <div
+              aria-hidden
+              className="flex min-h-[9rem] flex-col justify-between bg-brand p-6 text-[color:var(--brand-on-accent)] md:min-h-[12rem] md:p-8"
+            >
+              <span className="font-meta text-[0.8125rem] uppercase tracking-[0.08em]">MM</span>
+              <span className="text-[clamp(3rem,6vw,5rem)] font-bold leading-none">06</span>
+            </div>
+          )
+        }
       >
         <p className="body-text text-muted-foreground">
           {siteConfig.legalName}. Atendimento conduzido diretamente pelos

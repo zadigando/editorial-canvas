@@ -35,11 +35,37 @@ export const siteConfig = {
   legalLinks: [] as { label: string; href: string }[],
 } as const;
 
+/**
+ * `hash` marca um item como âncora na própria Home (ex.: "Quem somos" →
+ * `/#quem-somos`), não uma rota separada. O logotipo já linka para "/" —
+ * por isso "MM" não é mais um item de navegação próprio aqui, seria
+ * redundante. Todo item carrega `hash` (mesmo que `undefined`) para que
+ * o array tenha um formato uniforme e previsível em quem o consome.
+ */
 export const navigation = [
-  { label: "MM", to: "/" },
-  { label: "Clientes", to: "/clientes" },
-  { label: "Cases", to: "/cases" },
-  { label: "Eventos", to: "/eventos" },
-  { label: "Releases", to: "/releases" },
-  { label: "Blog", to: "/blog" },
+  { label: "Quem somos", to: "/", hash: "quem-somos" },
+  { label: "O que fazemos", to: "/", hash: "o-que-fazemos" },
+  { label: "Clientes", to: "/clientes", hash: undefined },
+  { label: "Cases", to: "/cases", hash: undefined },
+  { label: "Eventos", to: "/eventos", hash: undefined },
+  { label: "Releases", to: "/releases", hash: undefined },
+  { label: "Blog", to: "/blog", hash: undefined },
 ] as const;
+
+/**
+ * CTA comercial do cabeçalho/rodapé. Aponta para o capítulo 06 (Contato)
+ * — não para um canal direto, pois WhatsApp/e-mail oficiais ainda não
+ * foram entregues pela cliente (ver `siteConfig.contacts`, sempre vazio
+ * até lá). Nunca inventar um `href` de contato aqui.
+ */
+export const contactCta = { label: "Fale com a MM", to: "/", hash: "contato" } as const;
+
+/**
+ * `exactOptionalPropertyTypes` proíbe passar `hash={undefined}` a
+ * `<Link>` — o prop precisa estar ausente, não presente-e-vazio. Usado
+ * por Header e Footer ao espalhar `{...hashLinkProps(item.hash)}` em
+ * cada link de `navigation`/`contactCta`, em vez de repetir a checagem.
+ */
+export function hashLinkProps(hash?: string) {
+  return hash ? ({ hash, hashScrollIntoView: true } as const) : {};
+}

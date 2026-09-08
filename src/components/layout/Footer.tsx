@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { navigation, siteConfig } from "@/config/site";
+import { hashLinkProps, navigation, siteConfig } from "@/config/site";
 import { ContactLinks } from "./ContactLinks";
 
 export function Footer() {
@@ -30,9 +30,10 @@ export function Footer() {
         >
           <ul className="space-y-3">
             {navigation.map((item) => (
-              <li key={item.to}>
+              <li key={item.label}>
                 <Link
                   to={item.to}
+                  {...hashLinkProps(item.hash)}
                   className="body-text underline-offset-8 hover:underline"
                 >
                   {item.label}

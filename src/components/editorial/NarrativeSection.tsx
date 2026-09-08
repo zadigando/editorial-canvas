@@ -54,8 +54,8 @@ export function NarrativeSection({
       <div className="editorial-grid">
         <div className="col-span-4 md:col-span-2 lg:col-span-2">
           <div className="sticky top-24 flex items-baseline gap-3 border-t border-rule pt-3">
-            <span className="meta text-brand-accent">{index}</span>
-            <span className="meta">{label}</span>
+            <span className="meta-lg text-brand-accent">{index}</span>
+            <span className="meta-lg">{label}</span>
           </div>
         </div>
 

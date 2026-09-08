@@ -27,6 +27,20 @@ type AutomotiveProofSectionProps = {
  * forma de registros tipográficos — nunca de fotografias/documentos
  * falsos.
  */
+/**
+ * Rótulo honesto de classificação da relação — nunca implica "cliente
+ * atual" por omissão. `relationshipLabel` (texto explícito aprovado)
+ * sempre vence; sem ele, só `isCurrent` (booleano confirmado) decide
+ * entre os dois rótulos padrão. Uma marca sem nenhum dos dois campos
+ * (status ainda não confirmado) não recebe rótulo algum — nunca inventado.
+ */
+function relationshipStatusLabel(client: Client): string | null {
+  if (client.relationshipLabel) return client.relationshipLabel;
+  if (client.isCurrent === true) return "Cliente atual";
+  if (client.isCurrent === false) return "Relação histórica";
+  return null;
+}
+
 export function AutomotiveProofSection({
   index,
   module,
@@ -48,8 +62,8 @@ export function AutomotiveProofSection({
         <span aria-hidden className="block h-14 w-px bg-brand md:h-20" />
 
         <div className="flex items-baseline gap-4 border-t border-rule pt-3">
-          <span className="meta text-brand-accent">{index}</span>
-          <span className="meta">{module.label}</span>
+          <span className="meta-lg text-brand-accent">{index}</span>
+          <span className="meta-lg">{module.label}</span>
           <span aria-hidden className="ml-auto h-px flex-1 bg-rule" />
         </div>
 
@@ -133,9 +147,27 @@ export function AutomotiveProofSection({
                     <span className="meta text-brand-accent">
                       {String(idx + 1).padStart(2, "0")}
                     </span>
-                    <span className="font-display text-2xl font-bold leading-none tracking-[-0.025em] md:text-3xl">
-                      {client.name}
-                    </span>
+                    <div>
+                      {client.logoLight ? (
+                        <img
+                          src={client.logoLight.src}
+                          alt={client.name}
+                          width={client.logoLight.width}
+                          height={client.logoLight.height}
+                          loading="lazy"
+                          className="h-7 w-auto object-contain md:h-9"
+                        />
+                      ) : (
+                        <span className="font-display text-2xl font-bold leading-none tracking-[-0.025em] md:text-3xl">
+                          {client.name}
+                        </span>
+                      )}
+                      {relationshipStatusLabel(client) ? (
+                        <span className="meta mt-1 block text-muted-foreground">
+                          {relationshipStatusLabel(client)}
+                        </span>
+                      ) : null}
+                    </div>
                     {client.sector ? (
                       <span className="col-start-2 mt-2 text-[0.9375rem] leading-snug text-muted-foreground md:col-start-auto md:mt-0 md:max-w-64 md:text-right md:text-base">
                         {client.sector}

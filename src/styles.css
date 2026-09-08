@@ -275,6 +275,27 @@
   color: var(--brand-muted);
 }
 
+/*
+ * Variante deliberada de `.meta` para os dois lugares onde a marcação
+ * precisa de mais presença sem virar outro sistema tipográfico: a
+ * navegação principal e a marcação numerada de capítulo (Fio Editorial/
+ * NarrativeSection). Mesma família monoespaçada — ainda um dispositivo
+ * editorial "anotado" deliberado, não um problema a esconder — só maior,
+ * mais pesada e em preto (--foreground) em vez de cinza --brand-muted,
+ * que é o que efetivamente a fazia ler como discreta demais. O resto do
+ * uso de `.meta` no site (metadados de matéria, legenda de evidência,
+ * rodapé legal) permanece na escala original de propósito — inflar
+ * globalmente teria prejudicado essa UI secundária.
+ */
+@utility meta-lg {
+  font-family: var(--font-family-meta);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
 /* Fio editorial — regra vertical/horizontal proprietária */
 @utility thread-rule {
   background-color: var(--brand-border);
@@ -499,6 +520,25 @@
   --tw-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/*
+ * Trilho de logos (LogoMarquee) — loop contínuo, sem salto visível: o
+ * trilho renderiza a lista real duas vezes (a segunda cópia é
+ * `aria-hidden`) e translada exatamente 50% da própria largura.
+ * Duração deliberadamente longa/lenta — presença, não velocidade.
+ */
+@utility marquee-track {
+  animation: marquee-scroll 36s linear infinite;
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0%);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -507,5 +547,28 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* A regra genérica acima (0.001ms/1 iteração) ainda deixaria o
+     trilho do LogoMarquee parado no quadro FINAL da animação — a
+     translação de -50%, que é exatamente a cópia decorativa
+     `aria-hidden`. Precisa da própria regra, mais específica, para
+     nunca animar e ficar sempre na cópia real (transform: none). */
+  .marquee-track {
+    animation: none !important;
+    transform: none !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+  }
+
+  .marquee-viewport {
+    overflow: visible !important;
+  }
+
+  /* A cópia decorativa (aria-hidden) existe só para o loop animado;
+     sem animação ela ficaria visível ao lado da cópia real, duplicando
+     cada logo na tela para quem enxerga mas usa movimento reduzido. */
+  .marquee-track [aria-hidden="true"] {
+    display: none;
   }
 }
