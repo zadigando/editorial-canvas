@@ -6,6 +6,7 @@ export { presentationPosts } from "./presentation-posts";
 export { mockBackstageMoments } from "./backstage";
 export { mockSiteMetrics } from "./metrics";
 export { mockMediaMentions } from "./media-mentions";
+export { mockHistoricalBrands } from "./historical-brands";
 
 /**
  * CONTEÚDO DE EXEMPLO (DESENVOLVIMENTO).

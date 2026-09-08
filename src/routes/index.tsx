@@ -3,6 +3,7 @@ import {
   buildHomeStream,
   getBackstageMoments,
   getClients,
+  getHistoricalBrands,
   getHomeProofModules,
   getMediaMentions,
   getPeople,
@@ -26,17 +27,35 @@ type PageMeta = ReturnType<typeof import("@/seo/meta").buildPageMeta>["meta"];
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [stream, clients, proofModules, people, mediaMentions, backstageMoments, siteMetrics] =
-      await Promise.all([
-        buildHomeStream(),
-        getClients(),
-        getHomeProofModules(),
-        getPeople(),
-        getMediaMentions(),
-        getBackstageMoments(),
-        getSiteMetrics(),
-      ]);
-    return { stream, clients, proofModules, people, mediaMentions, backstageMoments, siteMetrics };
+    const [
+      stream,
+      clients,
+      proofModules,
+      people,
+      mediaMentions,
+      historicalBrands,
+      backstageMoments,
+      siteMetrics,
+    ] = await Promise.all([
+      buildHomeStream(),
+      getClients(),
+      getHomeProofModules(),
+      getPeople(),
+      getMediaMentions(),
+      getHistoricalBrands(),
+      getBackstageMoments(),
+      getSiteMetrics(),
+    ]);
+    return {
+      stream,
+      clients,
+      proofModules,
+      people,
+      mediaMentions,
+      historicalBrands,
+      backstageMoments,
+      siteMetrics,
+    };
   },
   head: () => {
     const { meta, links } = buildHomeSeo(
@@ -59,8 +78,16 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { stream, clients, proofModules, people, mediaMentions, backstageMoments, siteMetrics } =
-    Route.useLoaderData();
+  const {
+    stream,
+    clients,
+    proofModules,
+    people,
+    mediaMentions,
+    historicalBrands,
+    backstageMoments,
+    siteMetrics,
+  } = Route.useLoaderData();
   const proofModule = proofModules[0];
 
   return (
@@ -108,7 +135,10 @@ function Home() {
       {/* PROVA DE CIRCULAÇÃO — reforça "Em circulação" como resultado
           (a imprensa realmente publica), não só como vitrine editorial.
           Ausente por completo sem veículos aprovados (ver LogoMarquee). */}
-      <LogoMarquee label="Histórias da MM circulam por aqui" items={mediaMentions} />
+      <LogoMarquee
+        label="Histórias da MM circulam por aqui"
+        items={mediaMentions.map((m) => ({ id: m.id, name: m.outletName, logo: m.outletLogo }))}
+      />
 
       <ThreadSpine />
 
@@ -125,6 +155,28 @@ function Home() {
           { label: "Método", value: "Apuração, edição, relação direta com imprensa." },
           { label: "Tempo", value: "Mais de uma década ao lado de grandes histórias." },
         ]}
+      />
+
+      {/* MARCAS HISTÓRICAS — prova de trajetória, não vitrine de clientes
+          atuais. Beat deliberadamente não numerado (não é um sétimo
+          capítulo) entre "A MM por dentro" e "Profundidade": a posição
+          natural para essa prova é logo depois de a MM se apresentar,
+          antes de aprofundar num caso específico. Framing explicitamente
+          histórico no rótulo — nunca "Nossos clientes" nem qualquer texto
+          que implique relação comercial em vigor. Reaproveita o mesmo
+          LogoMarquee genérico usado acima para os veículos de imprensa;
+          nenhum sistema de trilho novo. Fonte de dados própria e
+          desacoplada (`getHistoricalBrands()`/`HistoricalBrand`, não
+          `Client`) — `Client` também alimenta a lista "Relações no
+          arquivo" do capítulo 04 logo abaixo, então dar logo a um
+          `Client` mudaria a renderização desse capítulo, que este passe
+          não deve tocar. Ausente por completo sem marcas aprovadas. A
+          Iveco é histórica também, mas fica de fora por decisão
+          explícita da cliente — simplesmente não existe em
+          mockHistoricalBrands. */}
+      <LogoMarquee
+        label="Marcas que fizeram parte da história da MM"
+        items={historicalBrands.map((b) => ({ id: b.id, name: b.name, logo: b.logo }))}
       />
 
       {/* 04 — PROFUNDIDADE: prova histórica + relações. Módulo inteiro

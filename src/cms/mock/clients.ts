@@ -5,6 +5,15 @@ import type { Client } from "../types";
  * Os nomes abaixo constam do briefing, porém logos e exposição pública
  * dependem de aprovação. Por isso `publicationApproved: false` é o padrão
  * e nenhuma logo é declarada (nada de arquivos inventados).
+ *
+ * `logoLight` continua deliberadamente ausente aqui, mesmo havendo agora
+ * arquivos reais de logo em `public/logos/historical/` (ver
+ * `src/cms/mock/historical-brands.ts`): este `Client` também alimenta a
+ * lista "Relações no arquivo" do capítulo 04 (AutomotiveProofSection),
+ * que já teria passado a renderizar essas logos automaticamente em vez
+ * do wordmark em texto — uma mudança visual no capítulo 04 que este
+ * passe explicitamente não deve tocar. O trilho de marcas históricas da
+ * home usa uma fonte de dados própria e desacoplada por isso.
  */
 export const mockClients: Client[] = [
   {
@@ -17,8 +26,7 @@ export const mockClients: Client[] = [
     order: 1,
     // Fato confirmado explicitamente (não uma inferência): a relação com
     // a Iveco é histórica, não uma conta em vigor. Nunca deve aparecer
-    // como cliente atual — as demais marcas abaixo não têm status
-    // confirmado ainda, por isso não recebem `isCurrent`/`relationshipLabel`.
+    // como cliente atual.
     isCurrent: false,
     relationshipLabel: "Relação histórica",
     relatedCaseIds: ["case-exemplo-1"],

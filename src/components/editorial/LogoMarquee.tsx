@@ -1,17 +1,32 @@
-import type { MediaMention } from "@/cms/types";
+import type { MediaAsset } from "@/cms/types";
 import { cn } from "@/lib/utils";
+
+/**
+ * Item genérico do trilho — qualquer lista de "nome + logo" pode
+ * alimentar este componente (veículos de imprensa, marcas históricas
+ * etc.), sem acoplar o mecanismo de marquee a um domínio específico.
+ */
+export type LogoMarqueeItem = {
+  id: string;
+  name: string;
+  logo: MediaAsset;
+};
 
 type LogoMarqueeProps = {
   label: string;
-  items: MediaMention[];
+  items: LogoMarqueeItem[];
 };
 
 /**
- * TRILHO DE LOGOS — "histórias da MM circulam por aqui" (veículos de
- * imprensa onde matérias da MM/clientes saíram). Mecanismo genérico:
- * pode ser reaproveitado para qualquer outra lista futura de logos em
- * movimento contínuo. Ausente por completo enquanto `items` estiver
- * vazio — nenhum veículo fabricado, nenhum mural de logos placeholder.
+ * TRILHO DE LOGOS — mecanismo genérico de "nome + logos em movimento
+ * contínuo", reaproveitado por qualquer lista que precise dele (hoje:
+ * veículos de imprensa em MediaMentionMarquee, marcas históricas em
+ * HistoricalBrandMarquee — ver index.tsx). Nada específico de domínio
+ * mora aqui; cada chamador resolve seus próprios dados para
+ * `LogoMarqueeItem[]` e decide seu próprio texto/framing.
+ *
+ * Ausente por completo enquanto `items` estiver vazio — nenhum item
+ * fabricado, nenhum mural de logos placeholder.
  *
  * Movimento lento e contínuo, pausa no hover/foco — nunca decorativo ao
  * ponto de distrair. O loop sem salto visível depende de duplicar o
@@ -44,7 +59,7 @@ function LogoItem({
   item,
   decorativeDuplicate = false,
 }: {
-  item: MediaMention;
+  item: LogoMarqueeItem;
   decorativeDuplicate?: boolean;
 }) {
   return (
@@ -53,10 +68,10 @@ function LogoItem({
       className="shrink-0 grayscale transition-[filter] duration-300 hover:grayscale-0 focus-within:grayscale-0"
     >
       <img
-        src={item.outletLogo.src}
-        alt={decorativeDuplicate ? "" : item.outletName}
-        width={item.outletLogo.width}
-        height={item.outletLogo.height}
+        src={item.logo.src}
+        alt={decorativeDuplicate ? "" : item.name}
+        width={item.logo.width}
+        height={item.logo.height}
         loading="lazy"
         className={cn("h-8 w-auto object-contain md:h-10")}
       />

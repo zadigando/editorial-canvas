@@ -39,6 +39,14 @@ type CapabilityStripProps = {
  * mais forte" pedido explicitamente. Os termos não são links (a página
  * de matéria ainda não existe nesta publicação) — `cursor-default`
  * evita a leitura de "isto navega para algum lugar".
+ *
+ * O rótulo ("O que a MM faz...") passou de 0.6875rem/cinza para
+ * text-sm/md:text-base em --foreground (preto cheio) — os sócios
+ * pediram explicitamente mais presença de letra/marcador de seção.
+ * Continua monoespaçado/maiúsculo (mesmo registro "anotado" de
+ * `.meta-lg`, nenhuma família nova) e continua nitidamente secundário
+ * aos termos de serviço (18–24px, bold, grotesca) — maior e mais escuro,
+ * não outro headline.
  */
 export function CapabilityStrip({ id, lead, items }: CapabilityStripProps) {
   return (
@@ -48,11 +56,11 @@ export function CapabilityStrip({ id, lead, items }: CapabilityStripProps) {
           <div className="flex items-baseline gap-3">
             <span
               aria-hidden
-              className="inline-flex shrink-0 items-center bg-brand px-2 py-0.5 text-[0.6875rem] font-bold text-[color:var(--brand-on-accent)]"
+              className="inline-flex shrink-0 items-center bg-brand px-2.5 py-1 text-xs font-bold text-[color:var(--brand-on-accent)]"
             >
               →
             </span>
-            <p className="font-meta text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="font-meta text-sm uppercase tracking-[0.1em] text-foreground md:text-base">
               {lead}
             </p>
           </div>

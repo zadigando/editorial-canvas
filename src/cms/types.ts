@@ -287,6 +287,27 @@ export type MediaMention = {
   order?: number;
 };
 
+/**
+ * Uma marca/organização que fez parte da trajetória histórica da MM —
+ * trilho "marcas que fizeram parte da história da MM". Deliberadamente
+ * um tipo próprio, não reaproveita `Client`: `Client` também alimenta a
+ * lista de relações do capítulo 04 (AutomotiveProofSection), então dar
+ * logo a um `Client` muda a renderização desse capítulo também. Este
+ * tipo existe para que o trilho histórico da home tenha sua própria
+ * fonte de dados, sem esse efeito colateral. Nunca inventar ou citar
+ * uma marca sem um logo real correspondente.
+ */
+export type HistoricalBrand = {
+  id: string;
+  status: ContentStatus;
+  publicationApproved: boolean;
+  isSampleContent?: boolean;
+  isPresentationContent?: boolean;
+  name: string;
+  logo: MediaAsset;
+  order?: number;
+};
+
 /** Item normalizado do fluxo editorial (Home e EditorialStream). */
 export type StreamItem = {
   id: string;

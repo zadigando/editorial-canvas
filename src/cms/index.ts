@@ -19,6 +19,7 @@ export const getPeople = () => cms.getPeople();
 export const getBackstageMoments = () => cms.getBackstageMoments();
 export const getSiteMetrics = () => cms.getSiteMetrics();
 export const getMediaMentions = () => cms.getMediaMentions();
+export const getHistoricalBrands = () => cms.getHistoricalBrands();
 
 export * from "./types";
 export { buildHomeStream, buildEditorialStream, sortStream, streamItemKey } from "./home-stream";

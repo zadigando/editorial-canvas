@@ -3,6 +3,7 @@ import type {
   CaseStudy,
   Client,
   EventEntry,
+  HistoricalBrand,
   HomeProofModule,
   MediaMention,
   Person,
@@ -32,4 +33,5 @@ export type CmsProvider = {
   getBackstageMoments(): Promise<BackstageMoment[]>;
   getSiteMetrics(): Promise<SiteMetric[]>;
   getMediaMentions(): Promise<MediaMention[]>;
+  getHistoricalBrands(): Promise<HistoricalBrand[]>;
 };

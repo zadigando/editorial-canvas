@@ -3,6 +3,7 @@ import {
   mockCases,
   mockClients,
   mockEvents,
+  mockHistoricalBrands,
   mockHomeProofModules,
   mockMediaMentions,
   mockPeople,
@@ -15,6 +16,7 @@ import type {
   CaseStudy,
   Client,
   EventEntry,
+  HistoricalBrand,
   HomeProofModule,
   MediaMention,
   Person,
@@ -166,5 +168,8 @@ export const localProvider: CmsProvider = {
   },
   async getMediaMentions(): Promise<MediaMention[]> {
     return mockMediaMentions.filter(isVisible).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  },
+  async getHistoricalBrands(): Promise<HistoricalBrand[]> {
+    return mockHistoricalBrands.filter(isVisible).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
   },
 };
