@@ -60,18 +60,34 @@ export function Header() {
           </ul>
         </nav>
 
-        {/* CTA comercial — único preenchimento laranja sólido do cabeçalho,
-            o uso "pequeno preenchimento/selo" que a paleta já autoriza
-            explicitmente (ver styles.css). Aponta para o capítulo Contato;
-            nunca para um canal que ainda não existe. Caixa normal (não
-            mais maiúscula/rastreada), para acompanhar o mesmo ajuste de
-            registro da navegação ao lado. */}
+        {/* CTA comercial — antes um retângulo laranja sólido, que lia como
+            um botão de landing page/SaaS colado numa composição
+            editorial. Agora nasce do mesmo sistema da navegação ao lado:
+            texto + seta, sem preenchimento em repouso. `.thread-hover-row`
+            (mesmo mecanismo CSS puro que a CapabilityStrip e as
+            listagens do site já usam) desenha o traço laranja sob o
+            conjunto inteiro (rótulo + seta) no hover/foco; a seta em si
+            se desloca um pouco para a direita no mesmo instante — o
+            "convite" fica no movimento, não numa caixa. O laranja vívido
+            e permanente fica só na seta (marcador pequeno, não
+            preenchimento de fundo — a regra do projeto contra laranja
+            como cor de fundo permanece intacta), o que já é o suficiente
+            para diferenciar o CTA dos itens de navegação ao lado sem
+            precisar de uma superfície própria. `:focus-visible` global
+            (ver styles.css) continua sendo o indicador de acesso real;
+            isso aqui é reforço visual, não substituto. */}
         <Link
           to={contactCta.to}
           {...hashLinkProps(contactCta.hash)}
-          className="hidden shrink-0 bg-brand px-5 py-2.5 text-[0.9375rem] font-semibold text-[color:var(--brand-on-accent)] transition-opacity hover:opacity-90 lg:inline-block"
+          className="group thread-hover-row hidden shrink-0 items-baseline gap-2 pb-1 font-sans text-[0.9375rem] font-bold tracking-[-0.005em] text-foreground transition-colors hover:text-brand-accent lg:inline-flex"
         >
           {contactCta.label}
+          <span
+            aria-hidden
+            className="text-brand transition-transform duration-300 group-hover:translate-x-1"
+          >
+            →
+          </span>
         </Link>
 
         <Sheet open={open} onOpenChange={setOpen}>
@@ -85,14 +101,20 @@ export function Header() {
             <SheetTitle className="meta px-6 pt-6">Navegação</SheetTitle>
             <nav aria-label="Navegação móvel" className="px-6 pb-10 pt-8">
               <ul className="space-y-6">
-                <li className="border-b border-rule pb-5">
+                <li className="border-b-2 border-brand pb-5">
                   <Link
                     to={contactCta.to}
                     {...hashLinkProps(contactCta.hash)}
                     onClick={() => setOpen(false)}
-                    className="inline-block bg-brand px-5 py-2.5 text-[0.9375rem] font-semibold text-[color:var(--brand-on-accent)]"
+                    className="group inline-flex items-baseline gap-2 display-md"
                   >
                     {contactCta.label}
+                    <span
+                      aria-hidden
+                      className="text-brand transition-transform duration-300 group-hover:translate-x-1"
+                    >
+                      →
+                    </span>
                   </Link>
                 </li>
                 {navigation.map((item) => (

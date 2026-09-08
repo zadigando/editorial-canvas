@@ -9,54 +9,62 @@ type CapabilityStripProps = {
 /**
  * FAIXA DE CAPACIDADE — "o que a MM faz", logo após a Capa.
  *
- * Não é um sétimo capítulo numerado (isso infla a estrutura de seis
- * capítulos aprovada só para caber uma lista de serviços) nem uma grade
- * de cards ao estilo SaaS/agência genérica — é uma faixa compacta e
- * confiante que qualquer visitante lê em segundos, antes mesmo de "Em
- * circulação".
+ * Não é um sétimo capítulo numerado nem uma grade de cards ao estilo
+ * SaaS/agência genérica — é uma faixa compacta e confiante que qualquer
+ * visitante lê em segundos, antes mesmo de "Em circulação".
  *
- * Campo preto cheio (não um cartão dentro da página branca) — ecoa
- * deliberadamente o campo de mídia da própria Capa, não é uma cor nova
- * inventada: o mesmo par preto/branco/laranja, um segundo momento de
- * massa compositiva logo depois do primeiro. Mesma construção de
- * "superfície cheia + .shell interno" que MetricsStrip já usa para o
- * laranja lá embaixo — o site ganha um ritmo branco → preto → branco →
- * … → laranja ao longo da rolagem, em vez de um único acento solto.
+ * Esta é a segunda versão do componente. A primeira era um campo preto
+ * cheio, ecoando o campo de mídia da Capa — visualmente correta em
+ * isolamento, mas ao reinspecionar a sequência completa (Capa → esta
+ * faixa → Em circulação) em navegador, duas massas pretas quase
+ * consecutivas liam como uma faixa preta "colada" na página, não como um
+ * segundo momento deliberado — o próprio risco que a decisão original já
+ * havia identificado como hipótese a testar, não como veredito.
  *
- * `mt-*` é proposital e não cosmético: sem ele, este campo preto tocava
- * o campo de mídia preto da Capa (0px de intervalo, medido) e as duas
- * massas se liam como uma só — exatamente o risco de "massa escura
- * demais" a evitar. O respiro claro aqui é o que garante que a faixa
- * leia como um segundo momento deliberado, não uma continuação do Herói.
+ * A versão atual troca o campo cheio por regras pretas grossas (borda
+ * superior/inferior de 2px, o mesmo dispositivo de "régua editorial" já
+ * usado no Fio Editorial, só mais espessa aqui) envolvendo fundo claro —
+ * a faixa ganha presença por tipografia/regra, não por massa de cor.
+ * Isso mantém a sequência de abertura predominantemente branco/preto/
+ * foto (só o próprio campo de mídia da Capa interrompe o branco), em vez
+ * de empilhar um segundo retângulo escuro logo depois do primeiro.
  *
- * A voz aqui é deliberadamente a grotesca comercial (Inter, o corpo do
- * site) em vez da serifada editorial (Playfair) — contraste de
- * registro, não fonte nova: nenhuma família tipográfica adicional é
- * carregada. Interação real, não só decorativa: hover/foco troca a cor
- * do termo para o laranja vívido (mais forte sobre preto que o laranja
- * escurecido usado em texto sobre fundo claro) e desenha um traço
- * laranja embaixo — reaproveita `.thread-hover-row`, o mesmo mecanismo
- * CSS puro já usado em listagens do site, não uma animação nova.
- * Nenhum termo finge ser um link para lugar nenhum; a faixa funciona
- * perfeitamente parada.
+ * O laranja aparece de duas formas deliberadas, nenhuma delas fundo de
+ * página: (1) uma etiqueta pequena com preenchimento sólido antes do
+ * rótulo — o mesmo padrão "preenchimento pequeno/selo" que o CTA do
+ * cabeçalho e o painel de Contato já usam, dá presença de marca em
+ * repouso sem virar cor de fundo; (2) no hover/foco de um termo, um chip
+ * de preenchimento laranja sólido (não só troca de cor de texto) —
+ * reação bem mais forte que a versão anterior, o "estado ativo laranja
+ * mais forte" pedido explicitamente. Os termos não são links (a página
+ * de matéria ainda não existe nesta publicação) — `cursor-default`
+ * evita a leitura de "isto navega para algum lugar".
  */
 export function CapabilityStrip({ id, lead, items }: CapabilityStripProps) {
   return (
-    <section id={id} className="mt-12 border-b-2 border-brand bg-black md:mt-16">
-      <div className="shell py-8 md:py-10">
+    <section id={id} className="mt-8 border-y-2 border-foreground md:mt-10">
+      <div className="shell py-6 md:py-8">
         <Reveal>
-          <p className="font-meta text-[0.6875rem] uppercase tracking-[0.14em] text-brand opacity-90">
-            {lead}
-          </p>
-          <ul className="mt-5 flex flex-wrap items-baseline gap-x-1 gap-y-1 md:mt-6">
+          <div className="flex items-baseline gap-3">
+            <span
+              aria-hidden
+              className="inline-flex shrink-0 items-center bg-brand px-2 py-0.5 text-[0.6875rem] font-bold text-[color:var(--brand-on-accent)]"
+            >
+              →
+            </span>
+            <p className="font-meta text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">
+              {lead}
+            </p>
+          </div>
+          <ul className="mt-5 flex flex-wrap items-baseline gap-x-0 gap-y-2 md:mt-6">
             {items.map((item, i) => (
-              <li key={item} className="group thread-hover-row flex items-baseline pb-1">
-                <span className="text-lg font-semibold tracking-[-0.01em] text-white transition-colors duration-300 group-hover:text-brand sm:text-xl md:text-2xl">
+              <li key={item} className="flex items-baseline">
+                <span className="cursor-default px-1.5 py-0.5 text-lg font-semibold tracking-[-0.01em] text-foreground transition-colors duration-200 hover:bg-brand hover:text-[color:var(--brand-on-accent)] sm:text-xl md:text-2xl">
                   {item}
                 </span>
                 {i < items.length - 1 ? (
-                  <span aria-hidden className="mx-3 text-brand md:mx-4">
-                    ·
+                  <span aria-hidden className="mx-2 text-rule md:mx-3">
+                    |
                   </span>
                 ) : null}
               </li>
