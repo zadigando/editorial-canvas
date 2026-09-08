@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { contactCta, hashLinkProps, navigation, siteConfig } from "@/config/site";
+import { contactCta, hashLinkProps, navigation, primaryNavigation, siteConfig } from "@/config/site";
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -14,19 +14,27 @@ export function Header() {
           <img src="/logo-mm.png" alt={siteConfig.name} className="h-8 w-auto md:h-9" />
         </Link>
 
-        {/* O breakpoint é lg (1024px), não md (768px) de propósito: sete
-            rótulos reais + CTA não cabem com respiro no tablet (768px) —
-            confirmado em QA visual. O ajuste é de densidade de navegação
-            (o drawer móvel já existente assume esse intervalo), não uma
-            redução de escala tipográfica nem um mega-menu novo. */}
+        {/* IA do cabeçalho desktop (primaryNavigation): a IA original
+            (Clientes/Cases/Eventos/Releases/Blog) evoluída com "Quem
+            somos" adicionado — não substituída por uma lista nova.
+            `navigation` continua alimentando o rodapé e o drawer móvel.
+            `.nav-label` (Inter, caixa normal) substitui `.meta-lg` aqui
+            especificamente — o registro monoespaçado/maiúsculo lia como
+            técnico demais para navegação, mesmo maior; a marcação de
+            capítulo mantém `.meta-lg` como estava.
+
+            O breakpoint é lg (1024px), não md (768px) de propósito: com
+            a fileira mais curta isso já não é mais estritamente
+            necessário para caber, mas mantém o mesmo intervalo já
+            validado em QA (o drawer móvel assume 768–1023px também). */}
         <nav aria-label="Navegação principal" className="hidden lg:block">
-          <ul className="flex items-center gap-6 lg:gap-7">
-            {navigation.map((item) => (
+          <ul className="flex items-center gap-7 lg:gap-8">
+            {primaryNavigation.map((item) => (
               <li key={item.label}>
                 <Link
                   to={item.to}
                   {...hashLinkProps(item.hash)}
-                  className="meta-lg whitespace-nowrap border-b-2 border-transparent pb-1 transition-colors hover:text-foreground"
+                  className="nav-label whitespace-nowrap border-b-2 border-transparent pb-1 transition-colors hover:text-brand-accent"
                   {...(item.hash
                     ? {}
                     : {
@@ -35,7 +43,7 @@ export function Header() {
                         // activeProps/activeOptions fiquem ausentes, não
                         // presentes-e-`undefined`, quando não se aplicam.
                         activeProps: {
-                          className: "meta-lg whitespace-nowrap border-b-2 pb-1 text-foreground",
+                          className: "nav-label whitespace-nowrap border-b-2 pb-1 text-foreground",
                           // TanStack Router concatena activeProps.className ao className base
                           // em vez de substituí-lo — border-transparent da base venceria a cor
                           // de marca por ordem de declaração no CSS gerado. Inline style
@@ -55,11 +63,13 @@ export function Header() {
         {/* CTA comercial — único preenchimento laranja sólido do cabeçalho,
             o uso "pequeno preenchimento/selo" que a paleta já autoriza
             explicitmente (ver styles.css). Aponta para o capítulo Contato;
-            nunca para um canal que ainda não existe. */}
+            nunca para um canal que ainda não existe. Caixa normal (não
+            mais maiúscula/rastreada), para acompanhar o mesmo ajuste de
+            registro da navegação ao lado. */}
         <Link
           to={contactCta.to}
           {...hashLinkProps(contactCta.hash)}
-          className="hidden shrink-0 bg-brand px-4 py-2 text-[0.8125rem] font-medium uppercase tracking-[0.08em] text-[color:var(--brand-on-accent)] transition-opacity hover:opacity-90 lg:inline-block"
+          className="hidden shrink-0 bg-brand px-5 py-2.5 text-[0.9375rem] font-semibold text-[color:var(--brand-on-accent)] transition-opacity hover:opacity-90 lg:inline-block"
         >
           {contactCta.label}
         </Link>
@@ -80,7 +90,7 @@ export function Header() {
                     to={contactCta.to}
                     {...hashLinkProps(contactCta.hash)}
                     onClick={() => setOpen(false)}
-                    className="inline-block bg-brand px-4 py-2 text-sm font-medium uppercase tracking-[0.08em] text-[color:var(--brand-on-accent)]"
+                    className="inline-block bg-brand px-5 py-2.5 text-[0.9375rem] font-semibold text-[color:var(--brand-on-accent)]"
                   >
                     {contactCta.label}
                   </Link>

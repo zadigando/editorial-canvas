@@ -73,14 +73,16 @@ function LeadStory({ item }: { item: StreamItem }) {
       <StoryMeta item={item} />
 
       {item.cover ? (
-        <img
-          src={item.cover.src}
-          alt={item.cover.alt}
-          width={item.cover.width}
-          height={item.cover.height}
-          loading="lazy"
-          className="mt-6 aspect-[3/2] w-full object-cover lg:aspect-[16/9]"
-        />
+        <div className="mt-6 aspect-[3/2] w-full overflow-hidden lg:aspect-[16/9]">
+          <img
+            src={item.cover.src}
+            alt={item.cover.alt}
+            width={item.cover.width}
+            height={item.cover.height}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+          />
+        </div>
       ) : null}
 
       <h3 className="display-lg mt-7">{item.title}</h3>
@@ -100,14 +102,16 @@ function SecondaryPortrait({ item }: { item: StreamItem }) {
       <StoryMeta item={item} />
 
       {item.cover ? (
-        <img
-          src={item.cover.src}
-          alt={item.cover.alt}
-          width={item.cover.width}
-          height={item.cover.height}
-          loading="lazy"
-          className="mt-5 aspect-[4/5] w-full max-w-64 object-cover"
-        />
+        <div className="mt-5 aspect-[4/5] w-full max-w-64 overflow-hidden">
+          <img
+            src={item.cover.src}
+            alt={item.cover.alt}
+            width={item.cover.width}
+            height={item.cover.height}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+          />
+        </div>
       ) : null}
 
       <h3 className="display-md mt-5">{item.title}</h3>
@@ -132,14 +136,16 @@ function SecondaryLede({ item }: { item: StreamItem }) {
       ) : null}
 
       {item.cover ? (
-        <img
-          src={item.cover.src}
-          alt={item.cover.alt}
-          width={item.cover.width}
-          height={item.cover.height}
-          loading="lazy"
-          className="mt-5 aspect-[16/9] w-full object-cover"
-        />
+        <div className="mt-5 aspect-[16/9] w-full overflow-hidden">
+          <img
+            src={item.cover.src}
+            alt={item.cover.alt}
+            width={item.cover.width}
+            height={item.cover.height}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+          />
+        </div>
       ) : null}
 
       <span aria-hidden className="mt-5 block h-px w-16 bg-brand" />

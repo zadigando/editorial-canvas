@@ -276,16 +276,21 @@
 }
 
 /*
- * Variante deliberada de `.meta` para os dois lugares onde a marcação
- * precisa de mais presença sem virar outro sistema tipográfico: a
- * navegação principal e a marcação numerada de capítulo (Fio Editorial/
- * NarrativeSection). Mesma família monoespaçada — ainda um dispositivo
- * editorial "anotado" deliberado, não um problema a esconder — só maior,
- * mais pesada e em preto (--foreground) em vez de cinza --brand-muted,
- * que é o que efetivamente a fazia ler como discreta demais. O resto do
- * uso de `.meta` no site (metadados de matéria, legenda de evidência,
- * rodapé legal) permanece na escala original de propósito — inflar
- * globalmente teria prejudicado essa UI secundária.
+ * Variante deliberada de `.meta` para a marcação numerada de capítulo
+ * (Fio Editorial/NarrativeSection/marca da Capa) — precisa de mais
+ * presença sem virar outro sistema tipográfico. Mesma família
+ * monoespaçada — ainda um dispositivo editorial "anotado" deliberado,
+ * não um problema a esconder — só maior, mais pesada e em preto
+ * (--foreground) em vez de cinza --brand-muted, que é o que efetivamente
+ * a fazia ler como discreta demais. O resto do uso de `.meta` no site
+ * (metadados de matéria, legenda de evidência, rodapé legal) permanece
+ * na escala original de propósito — inflar globalmente teria
+ * prejudicado essa UI secundária.
+ *
+ * A navegação principal NÃO usa mais esta variante — ver `.nav-label`
+ * logo abaixo: o registro monoespaçado/maiúsculo/rastreado lia como
+ * técnico demais para a navegação especificamente, mesmo maior. A
+ * marcação de capítulo mantém esta assinatura de propósito.
  */
 @utility meta-lg {
   font-family: var(--font-family-meta);
@@ -293,6 +298,23 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 500;
+  color: var(--foreground);
+}
+
+/*
+ * Voz da navegação principal — a mesma grotesca comercial (Inter, já
+ * usada em CapabilityStrip e no corpo do site; nenhuma família nova
+ * carregada) em vez da monoespaçada de `.meta-lg`: caixa normal, sem
+ * tracking largo, mais próxima do registro "editorial/humano" do que
+ * "anotação técnica". Alinha a navegação ao mesmo registro que o rodapé
+ * já usa (`.body-text`) — o cabeçalho era o único lugar fora de
+ * sintonia, não o rodapé.
+ */
+@utility nav-label {
+  font-family: var(--font-family-body);
+  font-size: 0.9375rem;
+  letter-spacing: -0.005em;
+  font-weight: 600;
   color: var(--foreground);
 }
 

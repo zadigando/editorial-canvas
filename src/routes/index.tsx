@@ -97,8 +97,8 @@ function Home() {
       <section id="stream" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
         <ThreadRule index="02" label="Em circulação" />
         <p className="lede mt-8 max-w-xl">
-          Antes de qualquer coisa, a redação publica — é o que está em
-          circulação agora.
+          Comunicação corporativa em movimento — pautas, histórias e ações
+          que estão circulando agora.
         </p>
         <div className="mt-12">
           <EditorialStream items={stream} />
