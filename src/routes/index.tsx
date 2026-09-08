@@ -19,7 +19,7 @@ import { LogoMarquee } from "@/components/editorial/LogoMarquee";
 import { BackstageReel } from "@/components/editorial/BackstageReel";
 import { MetricsStrip } from "@/components/editorial/MetricsStrip";
 import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
-import { ContactLinks } from "@/components/layout/ContactLinks";
+import { ContactAddress, ContactLinks, SocialLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
 import { buildHomeSeo } from "@/seo/home";
 
@@ -99,7 +99,7 @@ function Home() {
         primary="Redação"
         bridge="antes de"
         secondary="Agência"
-        lede="Uma agência de comunicação corporativa boutique — sócios que apuram, escrevem e atendem cada história de perto."
+        lede="Uma agência de comunicação corporativa boutique, com sócios que apuram, escrevem e atendem cada história de perto."
         media={{ mode: "art" }}
       />
 
@@ -124,7 +124,7 @@ function Home() {
       <section id="stream" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
         <ThreadRule index="02" label="Em circulação" />
         <p className="lede mt-8 max-w-xl">
-          Comunicação corporativa em movimento — pautas, histórias e ações
+          Comunicação corporativa em movimento: pautas, histórias e ações
           que estão circulando agora.
         </p>
         <div className="mt-12">
@@ -149,7 +149,7 @@ function Home() {
         label="A MM por dentro"
         people={people}
         originStatement="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
-        originContinuation="O que entregamos não é volume de disparos — é a construção de um repertório público consistente para cada cliente."
+        originContinuation="Nosso trabalho vai além do volume de disparos: construímos um repertório público consistente para cada cliente."
         proximityLines={["O sócio atende.", "O sócio escreve."]}
         methodNotes={[
           { label: "Método", value: "Apuração, edição, relação direta com imprensa." },
@@ -187,7 +187,7 @@ function Home() {
           module={proofModule}
           clients={clients}
           depthPull="Poucas contas. Muita profundidade."
-          depthSupport="Grandes companhias não precisam de mais barulho; precisam de alguém que entenda o que está em jogo em cada anúncio. Escala, aqui, é medida pela relevância do que é publicado — não pelo tamanho do time."
+          depthSupport="Grandes companhias não precisam de mais barulho; precisam de alguém que entenda o que está em jogo em cada anúncio. Escala, aqui, se mede pela relevância do que é publicado, independentemente do tamanho do time."
           depthItems={[
             "Comunicação corporativa e assessoria de imprensa",
             "Textos escritos por jornalistas, não por templates",
@@ -211,7 +211,7 @@ function Home() {
         index="05"
         label="Novos capítulos"
         width="split"
-        lead="O automotivo é onde a MM tem mais repertório comprovado — não é onde a MM termina."
+        lead="A MM tem no automotivo seu maior repertório comprovado e pode ir além dele."
         aside={
           <div>
             <p className="meta mb-4">Continua em</p>
@@ -236,10 +236,9 @@ function Home() {
         }
       >
         <p className="body-text text-muted-foreground">
-          O método construído ao lado da cadeia automotiva — apuração,
-          edição, relação direta com imprensa — também abre espaço para
-          novos territórios: turismo, gastronomia, saúde. Ainda não é um
-          portfólio nesses setores; é uma direção em aberto.
+          Com apuração, edição e relação direta com a imprensa, o método construído ao lado da
+          cadeia automotiva também abre espaço para novos territórios: turismo, gastronomia, saúde.
+          Ainda não é um portfólio nesses setores; é uma direção em aberto.
         </p>
       </NarrativeSection>
 
@@ -252,7 +251,13 @@ function Home() {
         label="Contato"
         width={siteConfig.contacts.length > 0 ? "aside" : "wide"}
         lead="Se existe uma história para ser bem contada, começa por uma conversa."
-        aside={siteConfig.contacts.length > 0 ? <ContactLinks className="mt-0" /> : null}
+        aside={
+          <div className="min-w-0">
+            <ContactLinks />
+            <ContactAddress className="body-text mt-6 not-italic" />
+            <SocialLinks className="mt-6 flex flex-wrap gap-x-5 gap-y-2" />
+          </div>
+        }
       >
         <p className="body-text text-muted-foreground">
           {siteConfig.legalName}. Atendimento conduzido diretamente pelos

@@ -62,8 +62,8 @@ export function AutomotiveProofSection({
         <span aria-hidden className="block h-6 w-px bg-brand md:h-8" />
 
         <div className="flex items-baseline gap-4 border-t border-rule pt-3">
-          <span className="meta-lg text-brand-accent">{index}</span>
-          <span className="meta-lg">{module.label}</span>
+          <span className="chapter-marker chapter-number shrink-0 text-brand-accent">{index}</span>
+          <span className="chapter-marker">{module.label}</span>
           <span aria-hidden className="ml-auto h-px flex-1 bg-rule" />
         </div>
 

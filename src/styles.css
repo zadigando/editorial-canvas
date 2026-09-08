@@ -301,6 +301,29 @@
   color: var(--foreground);
 }
 
+/* Escala exclusiva dos capítulos numerados; metadados mantêm sua escala. */
+@utility chapter-marker {
+  font-family: var(--font-family-meta);
+  font-size: 1.125rem;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--foreground);
+
+  @media (min-width: 768px) {
+    font-size: 1.25rem;
+  }
+}
+
+@utility chapter-number {
+  font-size: 1.375rem;
+
+  @media (min-width: 768px) {
+    font-size: 1.5rem;
+  }
+}
+
 /*
  * Voz da navegação principal — a mesma grotesca comercial (Inter, já
  * usada em CapabilityStrip e no corpo do site; nenhuma família nova

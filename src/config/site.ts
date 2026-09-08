@@ -1,7 +1,6 @@
 /**
  * Configuração geral do site.
- * Contatos e redes sociais permanecem VAZIOS até que dados oficiais
- * sejam fornecidos pela cliente (ver PENDING_CONTENT.md).
+ * Dados oficiais de contato fornecidos pela cliente.
  * Nunca inventar e-mail, telefone, endereço ou perfis sociais.
  */
 
@@ -29,8 +28,20 @@ export const siteConfig = {
   description:
     "Agência boutique de comunicação corporativa e assessoria de imprensa. Mais de uma década ao lado de grandes histórias.",
   /** Preenchido apenas com meios de contato oficiais. */
-  contacts: [] as ContactLink[],
-  socials: [] as SocialLink[],
+  contacts: [
+    { label: "E-mail", value: "marta@mmeditorial.com.br", href: "mailto:marta@mmeditorial.com.br" },
+  ] as ContactLink[],
+  address: {
+    street: "Rua Jabiaçú, 30 - Vila Prudente",
+    postalCode: "03275-060",
+    city: "São Paulo",
+    state: "SP",
+  },
+  socials: [
+    { label: "Facebook", href: "https://www.facebook.com/mmeditorial#" },
+    { label: "X / Twitter", href: "https://x.com/mmeditorial" },
+    { label: "Instagram", href: "https://www.instagram.com/mmeditorial/" },
+  ] as SocialLink[],
   /** Links de política — adicionar quando os documentos existirem. */
   legalLinks: [] as { label: string; href: string }[],
 } as const;
@@ -72,10 +83,8 @@ export const primaryNavigation = [
 ] as const;
 
 /**
- * CTA comercial do cabeçalho/rodapé. Aponta para o capítulo 06 (Contato)
- * — não para um canal direto, pois WhatsApp/e-mail oficiais ainda não
- * foram entregues pela cliente (ver `siteConfig.contacts`, sempre vazio
- * até lá). Nunca inventar um `href` de contato aqui.
+ * CTA comercial do cabeçalho/rodapé. Aponta para o capítulo 06 (Contato),
+ * que reúne os canais oficiais da configuração central.
  */
 export const contactCta = { label: "Fale com a MM", to: "/", hash: "contato" } as const;
 

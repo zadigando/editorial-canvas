@@ -20,8 +20,42 @@ export function ContactLinks({ className }: { className?: string }) {
       {siteConfig.contacts.map((contact) => (
         <li key={contact.href} className="border-t border-rule py-4">
           <span className="meta block">{contact.label}</span>
-          <a href={contact.href} className="display-md underline-offset-8 hover:underline">
+          <a
+            href={contact.href}
+            className="body-text font-medium [overflow-wrap:anywhere] underline-offset-8 hover:underline"
+          >
             {contact.value}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ContactAddress({ className }: { className?: string }) {
+  const { address } = siteConfig;
+  return (
+    <address className={className}>
+      {address.street}
+      <br />
+      CEP: {address.postalCode} - {address.city} - {address.state}
+    </address>
+  );
+}
+
+export function SocialLinks({ className }: { className?: string }) {
+  if (siteConfig.socials.length === 0) return null;
+  return (
+    <ul className={className}>
+      {siteConfig.socials.map((social) => (
+        <li key={social.href}>
+          <a
+            href={social.href}
+            className="body-text underline-offset-8 hover:underline"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {social.label}
           </a>
         </li>
       ))}

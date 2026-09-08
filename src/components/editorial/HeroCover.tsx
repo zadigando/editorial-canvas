@@ -104,11 +104,9 @@ export function HeroCover({
     >
       <div className="shell pt-6 md:pt-6">
         <div className="flex items-center gap-6 lg:max-w-[58%]">
-          <p className="meta-lg shrink-0">
-            <span className="text-brand-accent">{index}</span>
-            {kicker ? (
-              <span className="ml-4 text-muted-foreground">{kicker}</span>
-            ) : null}
+          <p className="chapter-marker shrink-0">
+            <span className="chapter-number text-brand-accent">{index}</span>
+            {kicker ? <span className="ml-4">{kicker}</span> : null}
           </p>
           {/* Régua estática — o trilho vivo (segmento laranja
               autônomo) foi removido: não melhorou de forma perceptível

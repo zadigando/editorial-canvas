@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { hashLinkProps, navigation, siteConfig } from "@/config/site";
-import { ContactLinks } from "./ContactLinks";
+import { ContactAddress, ContactLinks, SocialLinks } from "./ContactLinks";
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -18,6 +18,7 @@ export function Footer() {
             Agência boutique de comunicação corporativa e assessoria de
             imprensa.
           </p>
+          <ContactAddress className="mt-6 text-sm leading-relaxed not-italic text-muted-foreground" />
           <div className="mt-8 space-y-1 text-sm leading-relaxed text-muted-foreground">
             <p>{siteConfig.legalCompany.name}</p>
             <p>CNPJ {siteConfig.legalCompany.cnpj}</p>
@@ -43,24 +44,9 @@ export function Footer() {
           </ul>
         </nav>
 
-        <div className="col-span-2 md:col-span-3 lg:col-span-3 lg:col-start-10">
+        <div className="col-span-4 min-w-0 md:col-span-6 lg:col-span-3 lg:col-start-10">
           <ContactLinks />
-          {siteConfig.socials.length > 0 ? (
-            <ul className="mt-6 space-y-2">
-              {siteConfig.socials.map((social) => (
-                <li key={social.href}>
-                  <a
-                    href={social.href}
-                    className="body-text underline-offset-8 hover:underline"
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    {social.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <SocialLinks className="mt-6 space-y-2" />
         </div>
       </div>
 
