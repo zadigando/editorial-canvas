@@ -15,6 +15,12 @@ export const mockClients: Client[] = [
     publicationApproved: false,
     isSampleContent: true,
     order: 1,
+    // Fato confirmado explicitamente (não uma inferência): a relação com
+    // a Iveco é histórica, não uma conta em vigor. Nunca deve aparecer
+    // como cliente atual — as demais marcas abaixo não têm status
+    // confirmado ainda, por isso não recebem `isCurrent`/`relationshipLabel`.
+    isCurrent: false,
+    relationshipLabel: "Relação histórica",
     relatedCaseIds: ["case-exemplo-1"],
     relatedReleaseIds: ["release-exemplo-1"],
   },

@@ -3,6 +3,9 @@ import type { CaseStudy, EventEntry, Person, Post, Release } from "../types";
 export { mockClients } from "./clients";
 export { mockHomeProofModules } from "./home-proof";
 export { presentationPosts } from "./presentation-posts";
+export { mockBackstageMoments } from "./backstage";
+export { mockSiteMetrics } from "./metrics";
+export { mockMediaMentions } from "./media-mentions";
 
 /**
  * CONTEÚDO DE EXEMPLO (DESENVOLVIMENTO).

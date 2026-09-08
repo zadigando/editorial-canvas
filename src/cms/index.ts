@@ -16,6 +16,9 @@ export const getEventBySlug = (slug: string) => cms.getEventBySlug(slug);
 export const getPosts = () => cms.getPosts();
 export const getPostBySlug = (slug: string) => cms.getPostBySlug(slug);
 export const getPeople = () => cms.getPeople();
+export const getBackstageMoments = () => cms.getBackstageMoments();
+export const getSiteMetrics = () => cms.getSiteMetrics();
+export const getMediaMentions = () => cms.getMediaMentions();
 
 export * from "./types";
 export { buildHomeStream, buildEditorialStream, sortStream, streamItemKey } from "./home-stream";

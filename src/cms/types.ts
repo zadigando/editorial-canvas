@@ -228,6 +228,65 @@ export type Person = {
   isSampleContent?: boolean;
 };
 
+export type BackstageMomentKind = "photo" | "video";
+
+/**
+ * Um registro documental de bastidor/ação (making of, feira, evento) —
+ * módulo "Bastidores" da Home. Segue a mesma disciplina de visibilidade
+ * de qualquer outro conteúdo (`isVisible()` em providers/local.ts):
+ * nada aqui é fabricado, e o módulo desaparece por completo enquanto a
+ * lista estiver vazia, nunca mostrando um cartão de espaço reservado.
+ */
+export type BackstageMoment = {
+  id: string;
+  kind: BackstageMomentKind;
+  status: ContentStatus;
+  publicationApproved: boolean;
+  isSampleContent?: boolean;
+  isPresentationContent?: boolean;
+  media: MediaAsset;
+  /** Só para `kind: "video"` — pôster + controles explícitos, nunca autoplay. */
+  video?: VideoAsset;
+  caption?: string;
+  context?: string;
+  eventLabel?: string;
+  date?: string;
+  order?: number;
+};
+
+/**
+ * Uma métrica animável do módulo "MM em números". Nunca inventar
+ * `value` — o módulo inteiro fica ausente da apresentação enquanto não
+ * houver nenhuma métrica aprovada (ver providers/local.ts).
+ */
+export type SiteMetric = {
+  id: string;
+  status: ContentStatus;
+  publicationApproved: boolean;
+  isSampleContent?: boolean;
+  isPresentationContent?: boolean;
+  label: string;
+  value: number;
+  suffix?: string;
+  order?: number;
+};
+
+/**
+ * Um veículo de imprensa onde histórias da MM/clientes circularam —
+ * trilho de logos "histórias da MM circulam por aqui". Nunca inventar
+ * ou citar um veículo sem aprovação explícita.
+ */
+export type MediaMention = {
+  id: string;
+  status: ContentStatus;
+  publicationApproved: boolean;
+  isSampleContent?: boolean;
+  isPresentationContent?: boolean;
+  outletName: string;
+  outletLogo: MediaAsset;
+  order?: number;
+};
+
 /** Item normalizado do fluxo editorial (Home e EditorialStream). */
 export type StreamItem = {
   id: string;

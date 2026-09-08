@@ -1,20 +1,26 @@
 import {
+  mockBackstageMoments,
   mockCases,
   mockClients,
   mockEvents,
   mockHomeProofModules,
+  mockMediaMentions,
   mockPeople,
   mockPosts,
   mockReleases,
+  mockSiteMetrics,
 } from "../mock";
 import type {
+  BackstageMoment,
   CaseStudy,
   Client,
   EventEntry,
   HomeProofModule,
+  MediaMention,
   Person,
   Post,
   Release,
+  SiteMetric,
 } from "../types";
 import type { CmsProvider } from "./types";
 
@@ -149,5 +155,16 @@ export const localProvider: CmsProvider = {
     return mockPeople
       .filter((p) => p.enabled && (p.isSampleContent ? SHOW_SAMPLE_CONTENT : p.publicationApproved))
       .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  },
+  async getBackstageMoments(): Promise<BackstageMoment[]> {
+    return mockBackstageMoments
+      .filter(isVisible)
+      .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  },
+  async getSiteMetrics(): Promise<SiteMetric[]> {
+    return mockSiteMetrics.filter(isVisible).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  },
+  async getMediaMentions(): Promise<MediaMention[]> {
+    return mockMediaMentions.filter(isVisible).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
   },
 };

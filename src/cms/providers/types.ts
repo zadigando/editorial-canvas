@@ -1,11 +1,14 @@
 import type {
+  BackstageMoment,
   CaseStudy,
   Client,
   EventEntry,
   HomeProofModule,
+  MediaMention,
   Person,
   Post,
   Release,
+  SiteMetric,
 } from "../types";
 
 /**
@@ -26,4 +29,7 @@ export type CmsProvider = {
   getPosts(): Promise<Post[]>;
   getPostBySlug(slug: string): Promise<Post | null>;
   getPeople(): Promise<Person[]>;
+  getBackstageMoments(): Promise<BackstageMoment[]>;
+  getSiteMetrics(): Promise<SiteMetric[]>;
+  getMediaMentions(): Promise<MediaMention[]>;
 };
