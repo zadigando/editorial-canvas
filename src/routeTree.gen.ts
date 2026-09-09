@@ -14,6 +14,7 @@ import { Route as BlogRouteImport } from './routes/blog'
 import { Route as CasesRouteImport } from './routes/cases'
 import { Route as ClientesRouteImport } from './routes/clientes'
 import { Route as EventosRouteImport } from './routes/eventos'
+import { Route as QuemSomosRouteImport } from './routes/quem-somos'
 import { Route as ReleasesRouteImport } from './routes/releases'
 import { Route as ReleasesSlugRouteImport } from './routes/releases_.$slug'
 
@@ -42,6 +43,11 @@ const EventosRoute = EventosRouteImport.update({
   path: '/eventos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuemSomosRoute = QuemSomosRouteImport.update({
+  id: '/quem-somos',
+  path: '/quem-somos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReleasesRoute = ReleasesRouteImport.update({
   id: '/releases',
   path: '/releases',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/cases': typeof CasesRoute
   '/clientes': typeof ClientesRoute
   '/eventos': typeof EventosRoute
+  '/quem-somos': typeof QuemSomosRoute
   '/releases': typeof ReleasesRoute
   '/releases/$slug': typeof ReleasesSlugRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/cases': typeof CasesRoute
   '/clientes': typeof ClientesRoute
   '/eventos': typeof EventosRoute
+  '/quem-somos': typeof QuemSomosRoute
   '/releases': typeof ReleasesRoute
   '/releases/$slug': typeof ReleasesSlugRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/cases': typeof CasesRoute
   '/clientes': typeof ClientesRoute
   '/eventos': typeof EventosRoute
+  '/quem-somos': typeof QuemSomosRoute
   '/releases': typeof ReleasesRoute
   '/releases_/$slug': typeof ReleasesSlugRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/cases'
     | '/clientes'
     | '/eventos'
+    | '/quem-somos'
     | '/releases'
     | '/releases/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/cases'
     | '/clientes'
     | '/eventos'
+    | '/quem-somos'
     | '/releases'
     | '/releases/$slug'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/cases'
     | '/clientes'
     | '/eventos'
+    | '/quem-somos'
     | '/releases'
     | '/releases_/$slug'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   CasesRoute: typeof CasesRoute
   ClientesRoute: typeof ClientesRoute
   EventosRoute: typeof EventosRoute
+  QuemSomosRoute: typeof QuemSomosRoute
   ReleasesRoute: typeof ReleasesRoute
   ReleasesSlugRoute: typeof ReleasesSlugRoute
 }
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quem-somos': {
+      id: '/quem-somos'
+      path: '/quem-somos'
+      fullPath: '/quem-somos'
+      preLoaderRoute: typeof QuemSomosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/releases': {
       id: '/releases'
       path: '/releases'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   CasesRoute: CasesRoute,
   ClientesRoute: ClientesRoute,
   EventosRoute: EventosRoute,
+  QuemSomosRoute: QuemSomosRoute,
   ReleasesRoute: ReleasesRoute,
   ReleasesSlugRoute: ReleasesSlugRoute,
 }

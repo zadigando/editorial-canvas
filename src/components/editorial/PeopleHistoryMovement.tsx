@@ -1,4 +1,5 @@
 import type { Person } from "@/cms/types";
+import { Link } from "@tanstack/react-router";
 import { Reveal } from "./Reveal";
 import { ThreadRule } from "./EditorialThread";
 import { SampleTag } from "./SampleNotice";
@@ -23,6 +24,11 @@ type PeopleHistoryMovementProps = {
   /** Camada leve de método/tempo — não é mais um capítulo próprio de
    * Arquivo, apenas dois traços quietos fechando este movimento. */
   methodNotes: MethodNote[];
+
+  /** Convite para o destino institucional mais profundo (`/quem-somos`).
+   * Opcional para não quebrar outros usos futuros deste componente sem
+   * essa rota. */
+  cta?: { label: string; to: string };
 };
 
 /**
@@ -47,6 +53,7 @@ export function PeopleHistoryMovement({
   originContinuation,
   proximityLines,
   methodNotes,
+  cta,
 }: PeopleHistoryMovementProps) {
   return (
     <section id={id} className="pt-12 pb-20 md:pt-16 md:pb-28">
@@ -99,6 +106,23 @@ export function PeopleHistoryMovement({
             </Reveal>
           ))}
         </div>
+
+        {cta ? (
+          <Reveal className="mt-10 md:mt-12">
+            <Link
+              to={cta.to}
+              className="group inline-flex items-baseline gap-2 font-sans text-[0.9375rem] font-bold tracking-[-0.005em] text-foreground transition-colors hover:text-brand-accent"
+            >
+              {cta.label}
+              <span
+                aria-hidden
+                className="text-brand transition-transform duration-300 group-hover:translate-x-1"
+              >
+                →
+              </span>
+            </Link>
+          </Reveal>
+        ) : null}
       </div>
     </section>
   );

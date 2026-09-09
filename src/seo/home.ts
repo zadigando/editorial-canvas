@@ -3,7 +3,7 @@ import { organizationJsonLd, websiteJsonLd } from "./structured-data.ts";
 
 export const HOME_TITLE = "MM Editorial — Publicação viva de histórias corporativas";
 export const HOME_DESCRIPTION =
-  "Agência boutique de comunicação corporativa e assessoria de imprensa. Pequena em estrutura, grande nas histórias que ajuda a contar.";
+  "Comunicação corporativa com raiz jornalística: estratégia, imprensa e marca. Pequena em estrutura, grande nas histórias que ajuda a contar.";
 
 /**
  * One Home metadata contract for both public identity and client review.
