@@ -65,16 +65,21 @@ export default {
             const denied = await guardAdminRequest();
             if (denied) return denied;
           }
-          const result = await handler.fetch(request, env, ctx);
+          const publicEndpoint = pathname === "/api/public-articles";
+          const result = publicEndpoint
+            ? await (await import("./server/editorial/public.ts")).publicArticleResponse(request)
+            : await handler.fetch(request, env, ctx);
+          const editorialPage = /^\/(releases|blog)(?:\/[^/]+)?\/?$/.test(pathname);
           // Staging builds (VITE_STAGING_MODE=true) must never be indexed,
           // on top of and independent from the admin-only Cache-Control
           // below — same header-rewrite mechanism, just a second reason to
-          // apply it. Production (the default, unset) never takes this
-          // branch: `result` is returned unchanged, same as before.
+          // apply it. Unrelated production responses remain unchanged.
+          // Editorial public reads additionally avoid caching withdrawn versions.
           const staging = import.meta.env.VITE_STAGING_MODE === "true";
-          if (!adminPage && !staging) return result;
+          if (!adminPage && !staging && !editorialPage) return result;
           const headers = new Headers(result.headers);
-          headers.set("X-Robots-Tag", "noindex, nofollow");
+          if (adminPage || staging) headers.set("X-Robots-Tag", "noindex, nofollow");
+          if (editorialPage) headers.set("Cache-Control", "no-store");
           if (adminPage) headers.set("Cache-Control", "private, no-store");
           return new Response(result.body, {
             status: result.status,

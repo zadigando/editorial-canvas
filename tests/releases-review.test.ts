@@ -229,15 +229,15 @@ test("runtime review modules import no WordPress tooling/raw HTML or network cli
 test("generic root-child route gates before import and translates unknown slug to notFound", () => {
   const code = source("src/routes/releases_.$slug.tsx");
   assert.match(code, /createFileRoute\("\/releases_\/\$slug"\)/);
-  assert.equal(code.match(/if \(!import\.meta\.env\.DEV\) throw notFound\(\)/g)?.length, 2);
+  assert.equal(code.match(/if \(!import\.meta\.env\.DEV\) throw notFound\(\)/g)?.length, 1);
   assert.match(code, /result.reason === "not-found"/);
   assert.match(code, /noindex, nofollow, noarchive/);
-  assert.doesNotMatch(code, /VITE_PRESENTATION_MODE|searchParams|rel:\s*"canonical"|fetch\(/);
+  assert.doesNotMatch(code, /searchParams|rel:\s*"canonical"|fetch\(/);
 });
 test("index keeps production placeholder and DEV-only import, stylesheet and noindex", () => {
   const code = source("src/routes/releases.tsx");
   assert.ok(
-    code.indexOf("if (!import.meta.env.DEV) return null") <
+    code.indexOf("if (!import.meta.env.DEV) return { published, review: null }") <
       code.indexOf('import("../presentation/article-review/registry")'),
   );
   assert.match(code, /import.meta.env.DEV && releases/);

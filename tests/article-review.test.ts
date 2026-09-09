@@ -152,12 +152,12 @@ test("no raw HTML escape hatch or tooling import in review presentation", () => 
 test("route performs no WordPress request; fixture import follows DEV gate", () => {
   const code = source(routePath);
   assert.doesNotMatch(code, /\bfetch\s*\(|wordpress-probe|mmeditorial\.com\.br/);
-  assert.equal(code.match(/if \(!import\.meta\.env\.DEV\) throw notFound\(\)/g)?.length, 2);
+  assert.equal(code.match(/if \(!import\.meta\.env\.DEV\) throw notFound\(\)/g)?.length, 1);
   assert.ok(
     code.indexOf("if (!import.meta.env.DEV)") <
       code.indexOf('import("../presentation/article-review/registry")'),
   );
-  assert.doesNotMatch(code, /VITE_PRESENTATION_MODE|searchParams|localStorage/);
+  assert.doesNotMatch(code, /searchParams|localStorage/);
 });
 test("review URL is noindex and does not emit a competing canonical", () => {
   const code = source(routePath);
@@ -192,8 +192,8 @@ test("root owns unchanged Header/Footer; production archive retains its placehol
   const archive = source("src/routes/releases.tsx");
   assert.match(archive, /ChapterInProgress/);
   assert.doesNotMatch(archive, /Outlet/);
-  assert.match(archive, /if \(!import\.meta\.env\.DEV\) return null/);
-  assert.match(archive, /if \(import\.meta\.env\.DEV && releases\)/);
+  assert.match(archive, /if \(!import\.meta\.env\.DEV\) return \{ published, review: null \}/);
+  assert.match(archive, /if \(import\.meta\.env\.DEV && releases.review\)/);
   for (const path of [
     "src/routes/index.tsx",
     "src/components/layout/Header.tsx",

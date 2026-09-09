@@ -1,3 +1,6 @@
+import { listAdminArticles } from "../persistence/admin-list.ts";
+import { publishSavedDraft, withdrawSavedDraft } from "../persistence/lifecycle.ts";
+import { readPublicArticle, listPublicArticles } from "../persistence/public-read.ts";
 import type { ArticleProductionResult } from "../../../application/article-production.ts";
 import type { D1Database } from "../db/d1-types.ts";
 import {
@@ -42,6 +45,25 @@ import {
  * request/runtime-context machinery involved at all.
  */
 export type EditorialServices = {
+  adminList: () => ReturnType<typeof listAdminArticles>;
+  lifecycle: {
+    publish: (
+      id: string,
+      version: number,
+      actor: string,
+      now: string,
+    ) => ReturnType<typeof publishSavedDraft>;
+    withdraw: (
+      id: string,
+      version: number,
+      actor: string,
+      now: string,
+    ) => ReturnType<typeof withdrawSavedDraft>;
+  };
+  publicArticles: {
+    get: (path: string) => ReturnType<typeof readPublicArticle>;
+    list: (kind: "release" | "editorial") => ReturnType<typeof listPublicArticles>;
+  };
   drafts: {
     list: () => ReturnType<typeof listArticleDrafts>;
     create: (input: CreateArticleDraftInput) => ReturnType<typeof createArticleDraft>;
@@ -82,6 +104,15 @@ export type EditorialServices = {
 /** Pure composition: given a D1Database, returns editorial operations bound to it. No env, no request, no Cloudflare knowledge. */
 export function createEditorialServices(db: D1Database): EditorialServices {
   return {
+    adminList: () => listAdminArticles(db),
+    lifecycle: {
+      publish: (id, version, actor, now) => publishSavedDraft(db, id, version, actor, now),
+      withdraw: (id, version, actor, now) => withdrawSavedDraft(db, id, version, actor, now),
+    },
+    publicArticles: {
+      get: (path) => readPublicArticle(db, path),
+      list: (kind) => listPublicArticles(db, kind),
+    },
     drafts: {
       list: () => listArticleDrafts(db),
       create: (input) => createArticleDraft(db, input),

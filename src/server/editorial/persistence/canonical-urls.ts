@@ -71,3 +71,36 @@ export async function resolvePath(db: D1Database, path: string): Promise<string 
     .first<{ content_id: string }>();
   return row?.content_id ?? null;
 }
+
+/** Admission reservation for a saved draft: a single conditional statement
+ * prevents competing first publications from reserving two primary paths for
+ * the same identity. Existing generic reservations/aliases remain unchanged. */
+export async function reserveDraftCanonicalPath(
+  db: D1Database,
+  contentId: string,
+  path: string,
+  version: number,
+  now: string,
+): Promise<{ ok: true; canonicalPath: string } | { ok: false; reason: "conflict" | "stale" }> {
+  const canonicalPath = canonicalPathSchema.parse(path);
+  const alternate = canonicalPath.endsWith("/") ? canonicalPath.slice(0, -1) : `${canonicalPath}/`;
+  try {
+    await db
+      .prepare(
+        `INSERT INTO canonical_urls (canonical_path, content_id, is_primary, reserved_at)
+      SELECT ?, ?, 1, ? WHERE EXISTS
+        (SELECT 1 FROM article_drafts WHERE content_id = ? AND version = ?)
+      AND NOT EXISTS (SELECT 1 FROM canonical_urls WHERE content_id = ? AND is_primary = 1)
+      AND NOT EXISTS (SELECT 1 FROM canonical_urls WHERE canonical_path = ? AND content_id <> ?)`,
+      )
+      .bind(canonicalPath, contentId, now, contentId, version, contentId, alternate, contentId)
+      .run();
+  } catch (error) {
+    if (!isUniqueConstraintError(error)) throw error;
+    return { ok: false, reason: "conflict" };
+  }
+  const alternateOwner = await resolvePath(db, alternate);
+  if (alternateOwner && alternateOwner !== contentId) return { ok: false, reason: "conflict" };
+  const owned = await getCanonicalPath(db, contentId);
+  return owned ? { ok: true, canonicalPath: owned } : { ok: false, reason: "stale" };
+}

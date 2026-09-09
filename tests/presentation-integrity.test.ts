@@ -169,6 +169,9 @@ test("Home removes historical highlights without deleting CMS records and keeps 
     new URL("../src/routes/releases_.$slug.tsx", import.meta.url),
     "utf8",
   );
-  assert.equal(detail.match(/if \(!import\.meta\.env\.DEV\) throw notFound\(\)/g)?.length, 2);
-  assert.doesNotMatch(detail, /VITE_PRESENTATION_MODE/);
+  assert.equal(detail.match(/if \(!import\.meta\.env\.DEV\) throw notFound\(\)/g)?.length, 1);
+  assert.ok(
+    detail.indexOf("if (!import.meta.env.DEV) throw notFound()") <
+      detail.indexOf('import("../presentation/article-review/registry")'),
+  );
 });

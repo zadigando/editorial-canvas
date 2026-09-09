@@ -36,3 +36,17 @@ export const loadAdminPreview = createServerFn({ method: "GET" })
     const { respond, adminOperations } = await import("../server/editorial/admin/http.ts");
     return respond(adminOperations.preview(data));
   });
+
+export const publishAdminDraft = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond, adminOperations } = await import("../server/editorial/admin/http.ts");
+    return respond(adminOperations.publish(data));
+  });
+
+export const withdrawAdminDraft = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond, adminOperations } = await import("../server/editorial/admin/http.ts");
+    return respond(adminOperations.withdraw(data));
+  });

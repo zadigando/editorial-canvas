@@ -18,6 +18,7 @@ import { Route as EventosRouteImport } from './routes/eventos'
 import { Route as QuemSomosRouteImport } from './routes/quem-somos'
 import { Route as ReleasesRouteImport } from './routes/releases'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
 import { Route as ReleasesSlugRouteImport } from './routes/releases_.$slug'
 import { Route as AdminConteudosContentIdRouteImport } from './routes/admin.conteudos.$contentId'
 import { Route as AdminPreviaContentIdRouteImport } from './routes/admin.previa.$contentId'
@@ -67,6 +68,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog_/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReleasesSlugRoute = ReleasesSlugRouteImport.update({
   id: '/releases_/$slug',
   path: '/releases/$slug',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/eventos': typeof EventosRoute
   '/quem-somos': typeof QuemSomosRoute
   '/releases': typeof ReleasesRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/releases/$slug': typeof ReleasesSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/conteudos/$contentId': typeof AdminConteudosContentIdRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/eventos': typeof EventosRoute
   '/quem-somos': typeof QuemSomosRoute
   '/releases': typeof ReleasesRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/releases/$slug': typeof ReleasesSlugRoute
   '/admin': typeof AdminIndexRoute
   '/admin/conteudos/$contentId': typeof AdminConteudosContentIdRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/eventos': typeof EventosRoute
   '/quem-somos': typeof QuemSomosRoute
   '/releases': typeof ReleasesRoute
+  '/blog_/$slug': typeof BlogSlugRoute
   '/releases_/$slug': typeof ReleasesSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/conteudos/$contentId': typeof AdminConteudosContentIdRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/eventos'
     | '/quem-somos'
     | '/releases'
+    | '/blog/$slug'
     | '/releases/$slug'
     | '/admin/'
     | '/admin/conteudos/$contentId'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/eventos'
     | '/quem-somos'
     | '/releases'
+    | '/blog/$slug'
     | '/releases/$slug'
     | '/admin'
     | '/admin/conteudos/$contentId'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/eventos'
     | '/quem-somos'
     | '/releases'
+    | '/blog_/$slug'
     | '/releases_/$slug'
     | '/admin/'
     | '/admin/conteudos/$contentId'
@@ -178,6 +190,7 @@ export interface RootRouteChildren {
   EventosRoute: typeof EventosRoute
   QuemSomosRoute: typeof QuemSomosRoute
   ReleasesRoute: typeof ReleasesRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   ReleasesSlugRoute: typeof ReleasesSlugRoute
 }
 
@@ -246,6 +259,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/blog_/$slug': {
+      id: '/blog_/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/releases_/$slug': {
       id: '/releases_/$slug'
       path: '/releases/$slug'
@@ -293,6 +313,7 @@ const rootRouteChildren: RootRouteChildren = {
   EventosRoute: EventosRoute,
   QuemSomosRoute: QuemSomosRoute,
   ReleasesRoute: ReleasesRoute,
+  BlogSlugRoute: BlogSlugRoute,
   ReleasesSlugRoute: ReleasesSlugRoute,
 }
 export const routeTree = rootRouteImport

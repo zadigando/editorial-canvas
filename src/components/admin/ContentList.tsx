@@ -19,7 +19,7 @@ export function ContentList({
   data,
   filters,
 }: {
-  data: { items: ContentItem[]; total: number };
+  data: { items: ContentItem[]; total: number; limit?: number };
   filters: ContentFilters;
 }) {
   const navigate = useNavigate();
@@ -80,6 +80,12 @@ export function ContentList({
           options={{ activity: "Última atividade", title: "Título (A–Z)" }}
         />
       </div>
+      {data.limit && data.total > data.limit && (
+        <p role="status" className="mb-4 text-sm text-muted-foreground">
+          Busca, filtros e ordenação abrangem os {data.limit} conteúdos de atividade mais recente,
+          de um total de {data.total}.
+        </p>
+      )}
       {loading && (
         <p role="status" className="mb-4 text-sm text-muted-foreground">
           Atualizando lista…

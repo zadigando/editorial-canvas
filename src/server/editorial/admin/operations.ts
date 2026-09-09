@@ -1,12 +1,12 @@
 import { z } from "zod";
+import { publicationHistory } from "./history.ts";
 import type {
   AdminResult,
-  ContentItem,
   DraftView,
   EditorialSituation,
   SaveOutcome,
 } from "../../../admin/contracts.ts";
-import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
+import { canonicalContentJson } from "../../../content/fingerprint.ts";
 import { opaqueIdSchema } from "../../../content/validation/revision.ts";
 import { editorialDocumentSchema } from "../../../content/validation/document.ts";
 import type { EditorialDocument } from "../../../content/domain/document.ts";
@@ -15,6 +15,12 @@ import { EditorialAuthenticationError } from "../auth/access-jwt.ts";
 import { EditorialAuthConfigurationError } from "../auth/config.ts";
 import type { EditorialServices } from "../runtime/services.ts";
 import { articleDraftMetadataSchema, type ArticleDraftRow } from "../validation/draft.ts";
+
+import { matchesDraft, proposedArticlePath } from "../persistence/lifecycle.ts";
+
+const lifecycleInput = z
+  .object({ id: opaqueIdSchema, expectedVersion: z.number().int().positive().safe() })
+  .strict();
 
 const title = z
   .string()
@@ -74,16 +80,7 @@ async function presentDraft(
     const revision = await services.revisions.get(pointer.revisionId);
     if (!revision || revision.article.revision.identity.contentId !== draft.contentId)
       throw new Error("Invalid published revision");
-    const article = revision.article as unknown as Record<string, unknown>;
-    const publishedMetadata = articleDraftMetadataSchema.parse(
-      Object.fromEntries(
-        Object.keys(articleDraftMetadataSchema.shape).map((key) => [key, article[key]]),
-      ),
-    );
-    const same =
-      draft.kind === revision.article.kind &&
-      canonicalContentJson(draft.metadata) === canonicalContentJson(publishedMetadata) &&
-      (await contentFingerprint(draft.document)) === revision.binding.bodyFingerprint;
+    const same = await matchesDraft(draft, revision);
     situation = same ? "published" : "changes";
     if (Date.parse(pointer.publishedAt) > Date.parse(lastActivity))
       lastActivity = pointer.publishedAt;
@@ -93,7 +90,12 @@ async function presentDraft(
     for (const event of events)
       if (Date.parse(event.occurredAt) > Date.parse(lastActivity)) lastActivity = event.occurredAt;
   }
+  const events = await services.publication.listEvents(draft.contentId);
   return {
+    publicPath:
+      (await services.urls.get(draft.contentId)) ??
+      proposedArticlePath(draft.kind, draft.metadata.title),
+    history: publicationHistory(events, pointer),
     id: draft.contentId,
     kind: draft.kind,
     title: draft.metadata.title,
@@ -185,34 +187,38 @@ export function createAdminOperations(
       };
     }
   }
+  async function lifecycle(input: unknown, operation: "publish" | "withdraw") {
+    const result = await run(async ({ services, actor }) => {
+      const { id, expectedVersion } = lifecycleInput.parse(input);
+      return services.lifecycle[operation](id, expectedVersion, actor.id, new Date().toISOString());
+    });
+    if (!result.ok && result.error.code === "unavailable")
+      return {
+        ...result,
+        error: {
+          ...result.error,
+          message:
+            "Não foi possível confirmar a operação. Recarregue para conferir a situação antes de tentar novamente; seu texto continua nesta tela.",
+        },
+      };
+    return result;
+  }
   return {
+    publish: (input: unknown) => lifecycle(input, "publish"),
+    withdraw: (input: unknown) => lifecycle(input, "withdraw"),
     session: () => run(async ({ actor }) => ({ email: actor.email })),
     list: (input: unknown) =>
       run(async ({ services }) => {
         const filters = listInput.parse(input);
-        const drafts = await services.drafts.list();
-        const candidates = drafts.filter((draft) => {
+        const page = await services.adminList();
+        const items = page.items.filter((item) => {
           const query = filters.q.toLocaleLowerCase("pt-BR");
           return (
-            (filters.kind === "all" || draft.kind === filters.kind) &&
-            (!query ||
-              `${draft.metadata.title}\n${draft.metadata.summary ?? ""}`
-                .toLocaleLowerCase("pt-BR")
-                .includes(query))
+            (filters.kind === "all" || item.kind === filters.kind) &&
+            (filters.situation === "all" || item.situation === filters.situation) &&
+            (!query || `${item.title}\n${item.summary}`.toLocaleLowerCase("pt-BR").includes(query))
           );
         });
-        const views = await Promise.all(candidates.map((draft) => presentDraft(draft, services)));
-        const items: ContentItem[] = views
-          .filter((view) => filters.situation === "all" || view.situation === filters.situation)
-          .map(
-            ({
-              version: _version,
-              savedAt: _savedAt,
-              document: _document,
-              byline: _byline,
-              ...item
-            }) => item,
-          );
         items.sort(
           (a, b) =>
             (filters.sort === "title"
@@ -220,7 +226,7 @@ export function createAdminOperations(
               : Date.parse(b.lastActivity) - Date.parse(a.lastActivity)) ||
             a.id.localeCompare(b.id),
         );
-        return { items, total: drafts.length };
+        return { ...page, items };
       }),
     open: (input: unknown) =>
       run(async ({ services }) => {

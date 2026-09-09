@@ -22,7 +22,7 @@ import { CorruptPersistedDataError } from "./errors.ts";
  * "synthetic" fixture, which uses the same tag for non-WordPress content.
  * `provenance: { system: "native" }` — never fabricated WordPress fields.
  */
-async function buildRevisionContent(input: {
+export async function buildRevisionContent(input: {
   contentId: string;
   revisionId: string;
   kind: "release" | "editorial";

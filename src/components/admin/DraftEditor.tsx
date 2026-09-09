@@ -12,7 +12,12 @@ import {
 } from "../ui/alert-dialog";
 import { AdminButton, Situation } from "./common";
 import { dateLabel } from "../../admin/format";
-import { openAdminDraft, saveAdminDraft } from "../../admin/functions";
+import {
+  openAdminDraft,
+  saveAdminDraft,
+  publishAdminDraft,
+  withdrawAdminDraft,
+} from "../../admin/functions";
 import { kindLabels, type ContentFilters, type DraftView } from "../../admin/contracts";
 import { BodyEditor } from "./BodyEditor";
 import { documentText } from "../../admin/body/document";
@@ -30,6 +35,9 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
   const [bodyInitial, setBodyInitial] = useState(initial.document);
   const [byline, setByline] = useState(initial.byline);
   const [previewLink, setPreviewLink] = useState("");
+  const [lifecycleAction, setLifecycleAction] = useState<"publish" | "withdraw" | null>(null);
+  const [lifecycleBusy, setLifecycleBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -51,6 +59,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
   async function save(): Promise<DraftView | null> {
     if (inFlight.current || conflict) return null;
     if (!dirty) return saved;
+    setFeedback("");
     if (!title.trim()) {
       setError("Informe um título antes de salvar.");
       return null;
@@ -90,6 +99,64 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setBusy(false);
     }
   }
+  async function applyLifecycle() {
+    if (!lifecycleAction || dirty || inFlight.current || conflict) return;
+    inFlight.current = true;
+    setBusy(true);
+    setLifecycleBusy(true);
+    setError("");
+    setFeedback("");
+    try {
+      const action = lifecycleAction === "publish" ? publishAdminDraft : withdrawAdminDraft;
+      const result = await action({ data: { id: saved.id, expectedVersion: saved.version } });
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+      if (!result.data.ok) {
+        if (result.data.reason === "conflict") setConflict(true);
+        else setError(result.data.message);
+        return;
+      }
+      const current = await openAdminDraft({ data: { id: saved.id } });
+      if (!current.ok) {
+        setError(
+          "A operação foi concluída, mas não foi possível atualizar esta tela. Recarregue para conferir a situação.",
+        );
+        return;
+      }
+      // Never advance our optimistic version to another editor's newly saved text.
+      setSaved((previous) => ({
+        ...previous,
+        situation: current.data.situation,
+        history: current.data.history ?? [],
+        publicPath: current.data.publicPath ?? null,
+      }));
+      if (current.data.version !== saved.version) setConflict(true);
+      setFeedback(
+        lifecycleAction === "withdraw"
+          ? "Conteúdo retirado do ar. O rascunho e o histórico foram preservados."
+          : result.data.changed
+            ? "Publicação concluída. A versão salva já está no site."
+            : "O site já mostra esta versão salva.",
+      );
+    } catch {
+      setError(
+        "Não foi possível confirmar a operação. Recarregue para conferir a situação antes de tentar novamente; seu texto continua nesta tela.",
+      );
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+      setLifecycleBusy(false);
+      setLifecycleAction(null);
+    }
+  }
+  const publicationLabel =
+    saved.situation === "withdrawn"
+      ? "Republicar"
+      : saved.situation === "changes"
+        ? "Publicar alterações"
+        : "Publicar";
   async function preview() {
     // Reserve the tab during the user gesture; never send browser-only body data
     // to a preview route. If saving fails, keep all edits and close the blank tab.
@@ -164,7 +231,9 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
     void save();
   }
   const saveState = busy
-    ? "Salvando…"
+    ? lifecycleBusy
+      ? "Atualizando publicação…"
+      : "Salvando…"
     : dirty
       ? "Alterações não salvas"
       : `Salvo às ${dateLabel(saved.savedAt, true)}`;
@@ -190,8 +259,47 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
           <AdminButton disabled={busy || conflict} onClick={() => void preview()}>
             {dirty ? "Salvar e pré-visualizar" : "Pré-visualizar"}
           </AdminButton>
+          {saved.situation !== "published" && (
+            <AdminButton
+              primary
+              disabled={dirty || busy || conflict}
+              onClick={() => setLifecycleAction("publish")}
+            >
+              {publicationLabel}
+            </AdminButton>
+          )}
+          {(saved.situation === "published" || saved.situation === "changes") && (
+            <AdminButton
+              disabled={dirty || busy || conflict}
+              onClick={() => setLifecycleAction("withdraw")}
+            >
+              Retirar do ar
+            </AdminButton>
+          )}
         </div>
       </div>
+      {dirty && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Salve as alterações antes de publicar ou retirar do ar.
+        </p>
+      )}
+      {feedback && !dirty && (
+        <p role="status" className="mb-5 border-l-2 border-brand pl-4 text-sm">
+          {feedback}
+        </p>
+      )}
+      {(saved.situation === "published" || saved.situation === "changes") && saved.publicPath && (
+        <p className="mb-5 text-sm">
+          <a
+            href={saved.publicPath}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline"
+          >
+            Ver conteúdo no site
+          </a>
+        </p>
+      )}
       {previewLink && (
         <p role="status" className="mb-5 text-sm">
           A nova aba foi bloqueada pelo navegador.{" "}
@@ -307,6 +415,67 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
           Salvar mantém suas alterações no rascunho. O conteúdo do site não é alterado.
         </p>
       </form>
+      <details className="mx-auto mb-10 max-w-[850px] border-y border-rule py-4">
+        <summary className="cursor-pointer text-sm font-semibold">Histórico de publicação</summary>
+        {!saved.history?.length ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Este conteúdo ainda não foi publicado.
+          </p>
+        ) : (
+          <ol className="mt-4 space-y-4 text-sm">
+            {saved.history.map((item, index) => (
+              <li key={index} className="flex flex-wrap gap-x-3 gap-y-1">
+                <span className="font-semibold">
+                  {item.action === "withdrawn"
+                    ? "Retirado do ar"
+                    : item.action === "republished"
+                      ? "Republicado"
+                      : item.action === "published"
+                        ? "Publicado"
+                        : "Publicação atualizada"}
+                </span>
+                {item.version && <span>Versão {item.version}</span>}
+                <time dateTime={item.at}>{dateLabel(item.at)}</time>
+                {item.current && <span className="font-semibold">No ar</span>}
+              </li>
+            ))}
+          </ol>
+        )}
+      </details>
+      <AlertDialog
+        open={!!lifecycleAction}
+        onOpenChange={(open) => {
+          if (!open && !busy) setLifecycleAction(null);
+        }}
+      >
+        <AlertDialogContent className="max-w-[min(560px,calc(100vw-32px))] rounded-none shadow-none sm:rounded-none">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {lifecycleAction === "withdraw" ? "Retirar conteúdo do ar?" : `${publicationLabel}?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {lifecycleAction === "withdraw"
+                ? "O conteúdo deixará de aparecer no site. O rascunho, as versões e o endereço serão preservados. Você poderá republicá-lo depois."
+                : "A versão salva deste conteúdo ficará disponível para todos no site. Alterações futuras só entrarão no ar após uma nova publicação."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {lifecycleAction === "publish" && saved.publicPath && (
+            <p className="break-all text-sm">Endereço: {saved.publicPath}</p>
+          )}
+          <div className="flex flex-wrap justify-end gap-3">
+            <AdminButton disabled={busy} onClick={() => setLifecycleAction(null)}>
+              Cancelar
+            </AdminButton>
+            <AdminButton primary disabled={busy} onClick={() => void applyLifecycle()}>
+              {busy
+                ? "Aguarde…"
+                : lifecycleAction === "withdraw"
+                  ? "Confirmar retirada"
+                  : "Confirmar publicação"}
+            </AdminButton>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog
         open={blocker.status === "blocked"}
         onOpenChange={(open) => {

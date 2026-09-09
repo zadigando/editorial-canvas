@@ -89,7 +89,11 @@ test("every admin operation denies missing or unauthorized Access identity befor
 test("authorized empty collection, search by title/summary, type filtering and ordering", async () => {
   const f = await fixture();
   try {
-    assert.deepEqual(value(await f.run(() => admin.list(defaultFilters))), { items: [], total: 0 });
+    assert.deepEqual(value(await f.run(() => admin.list(defaultFilters))), {
+      items: [],
+      total: 0,
+      limit: 100,
+    });
     await f.services.drafts.create({
       contentId: "release",
       kind: "release",
@@ -127,6 +131,7 @@ test("authorized empty collection, search by title/summary, type filtering and o
     assert.deepEqual(value(await f.run(() => admin.list({ ...defaultFilters, q: "absent" }))), {
       items: [],
       total: 2,
+      limit: 100,
     });
     assert.deepEqual(
       value(await f.run(() => admin.list({ ...defaultFilters, sort: "title" }))).items.map(
@@ -454,7 +459,7 @@ test("Nitro's runtime-owned request bindings compose auth and D1 without explici
     });
     assert.deepEqual(
       value(await runWithEditorialRuntimeEnv(undefined, () => admin.list(defaultFilters), request)),
-      { items: [], total: 0 },
+      { items: [], total: 0, limit: 100 },
     );
     // Explicit invalid env never falls through to the request's runtime binding.
     const denied = await runWithEditorialRuntimeEnv({}, () => admin.list(defaultFilters), request);

@@ -23,11 +23,12 @@ export { createEditorialServices, type EditorialServices } from "./services.ts";
  *      Cloudflare knowledge at all).
  *
  * Fails clearly and LAZILY: nothing here runs until a caller actually
- * invokes getEditorialServices(). The current public site never calls
+ * invokes getEditorialServices(). Unrelated public routes do not call
  * this, so EDITORIAL_DB being absent (local dev without a binding, or any
  * environment that has never provisioned one) never breaks unrelated
  * requests — it only ever surfaces as a thrown MissingEditorialBindingError
- * to the specific caller that asked for editorial services. Never falls
+ * to the specific caller that asked for editorial services. Public Article
+ * reads explicitly handle absent bindings in ../public.ts. Never falls
  * back to an in-memory mock in its place.
  */
 export function getEditorialServices(): EditorialServices {

@@ -87,7 +87,7 @@ async function credential() {
 if (process.argv.includes("--check")) {
   const publicWorker = await worker(false);
   try {
-    for (const route of ["/", "/cases"]) {
+    for (const route of ["/", "/cases", "/quem-somos", "/releases", "/blog"]) {
       const res = await publicWorker.dispatchFetch(`https://mm.example.test${route}`);
       const html = await res.text();
       assert.equal(res.status, 200);
@@ -148,6 +148,60 @@ if (process.argv.includes("--check")) {
     console.log(
       "Private preview Worker: unsigned denied; saved canonical renderer SSR, no-store/noindex, no revision/publication writes passed",
     );
+    const now = new Date().toISOString();
+    for (const kind of ["release", "editorial"]) {
+      const id = `local-public-${kind}`;
+      const document = {
+        ...authoringDocument,
+        blocks: authoringDocument.blocks.filter((block) => block.type !== "image"),
+      };
+      await services.drafts.create({
+        contentId: id,
+        kind,
+        now,
+        document,
+        metadata: {
+          title: id,
+          summary: "Conteúdo de QA local, nunca enviado ao ambiente remoto.",
+          organizationRefs: [],
+          caseIds: [],
+          eventIds: [],
+          taxonomyRefs: [],
+        },
+      });
+      if (kind === "editorial") await services.urls.reserve(id, `/blog/${id}/`, now);
+      assert.equal((await services.lifecycle.publish(id, 1, "local-worker-qa", now)).ok, true);
+      const canonical = await services.urls.get(id);
+      const published = await adminWorker.dispatchFetch(`https://mm.example.test${canonical}`);
+      assert.equal(published.status, 200);
+      const body = await published.text();
+      assert.match(body, /<h2>Subtítulo<\/h2>/);
+      assert.match(published.headers.get("cache-control"), /no-store/);
+      assert.doesNotMatch(body, /local-worker-qa|cloudflare-access:|article_publication_head/);
+      if (process.argv.includes("--staging")) {
+        assert.match(published.headers.get("x-robots-tag"), /noindex, nofollow/);
+        assert.match(body, /name="robots" content="noindex, nofollow"/);
+      }
+      const api = await adminWorker.dispatchFetch(
+        `https://mm.example.test/api/public-articles?path=${canonical}`,
+      );
+      assert.equal(api.status, 200);
+      assert.deepEqual((await api.json()).document, document);
+      const index = await adminWorker.dispatchFetch(
+        `https://mm.example.test/${kind === "release" ? "releases" : "blog"}`,
+      );
+      assert.equal(index.status, 200);
+      assert.ok((await index.text()).includes(canonical));
+      assert.equal((await services.lifecycle.withdraw(id, 1, "local-worker-qa", now)).ok, true);
+      assert.equal(
+        (await adminWorker.dispatchFetch(`https://mm.example.test${canonical}`)).status,
+        404,
+      );
+      assert.ok(await services.drafts.get(id));
+    }
+    console.log(
+      "Public Article Worker: Release/Blog SSR + anonymous HTTP reads + listings + renderer + withdrawal 404 passed",
+    );
   } finally {
     await adminWorker.dispose();
   }
@@ -176,9 +230,12 @@ if (process.argv.includes("--check")) {
               if (req.url?.startsWith("/__local_mobile_review.html")) {
                 const candidate =
                   new URL(req.url, "http://local.test").searchParams.get("page") ?? "/admin";
-                const page = /^\/admin(?:\/previa\/[a-zA-Z0-9-]+\?version=\d+)?$/.test(candidate)
-                  ? candidate
-                  : "/admin";
+                const page =
+                  /^(?:\/admin(?:\/previa\/[a-zA-Z0-9-]+\?version=\d+)?|\/(?:releases|blog)\/[a-z0-9-]+)$/.test(
+                    candidate,
+                  )
+                    ? candidate
+                    : "/admin";
                 res.setHeader("Content-Type", "text/html; charset=utf-8");
                 res.end(
                   `<!doctype html><html lang="pt-BR"><title>Revisão local em 390px</title><style>body{margin:20px;background:#ddd}iframe{width:390px;height:844px;border:1px solid #aaa;background:white}</style><iframe id="mobile-review" title="Admin em 390px" src="${page}"></iframe></html>`,

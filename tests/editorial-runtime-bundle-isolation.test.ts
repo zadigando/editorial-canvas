@@ -26,6 +26,9 @@ const NEVER_IN_PRODUCTION_OUTPUT = [
 // serialized into something a browser downloads.
 const CLIENT_MUST_NEVER_CONTAIN = [
   "EDITORIAL_DB",
+  "INSERT INTO article_revisions",
+  "INSERT INTO publication_events",
+  "reserveDraftCanonicalPath",
   "article_publication_head", // distinctive table name from publication.ts's SQL
   "INSERT INTO article_drafts", // distinctive SQL fragment from article-drafts.ts
 ];
@@ -91,12 +94,8 @@ test(
     // imports in this slice — finding it somewhere in .output/server proves
     // that wrapper is genuinely part of the build graph, not dead code.
     //
-    // Deliberately NOT asserting the deeper persistence SQL (e.g. "INSERT
-    // INTO article_drafts") is reachable here: nothing in application code
-    // calls getEditorialServices() yet (no route/server function does, by
-    // this task's own explicit scope), so services.ts/persistence/** are
-    // correctly NOT pulled into the build graph today. That becomes true
-    // only once a future slice adds a real caller.
+    // Admin and public routes now consume request-scoped services. The checks
+    // above keep auth, mutation SQL and local tooling out of browser artifacts.
     const offenders = findFilesContaining(output.serverDir, "runWithEditorialRuntimeEnv");
     assert.ok(
       offenders.length > 0,

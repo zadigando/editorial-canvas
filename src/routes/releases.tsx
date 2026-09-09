@@ -4,17 +4,24 @@ import { ReleasesReviewPage } from "../presentation/article-review/ReleasesRevie
 import reviewCss from "../presentation/article-review/releases-review.css?url";
 import { buildPageMeta } from "@/seo/meta";
 
+import { loadPublicArticles } from "../public-editorial/load";
+import { PublicArticleList } from "../public-editorial/ArticlePage";
+
 export const Route = createFileRoute("/releases")({
   loader: async () => {
-    if (!import.meta.env.DEV) return null;
+    const published = await loadPublicArticles("release");
+    if (!import.meta.env.DEV) return { published, review: null };
     const { loadReleasesReview } = await import("../presentation/article-review/registry");
     const result = await loadReleasesReview({
       development: import.meta.env.DEV,
       now: new Date().toISOString(),
     });
     if (!result.ok) throw new Error(`Releases review withheld: ${result.reason}`);
-    return result.value;
+    const { deduplicateReview } = await import("../presentation/article-review/deduplicate");
+    return { published, review: deduplicateReview(result.value, published) };
   },
+  staleTime: 0,
+  gcTime: 0,
   head: () => {
     // Production shows the ChapterInProgress placeholder — PUBLIC_NOINDEX
     // until real releases are authorized. DEV additionally renders the
@@ -43,6 +50,16 @@ export const Route = createFileRoute("/releases")({
 
 function ReleasesPage() {
   const releases = Route.useLoaderData();
-  if (import.meta.env.DEV && releases) return <ReleasesReviewPage releases={releases} />;
+  if (releases.published.length)
+    return (
+      <>
+        <PublicArticleList items={releases.published} kind="release" />
+        {import.meta.env.DEV && releases.review && (
+          <ReleasesReviewPage releases={releases.review} />
+        )}
+      </>
+    );
+  if (import.meta.env.DEV && releases.review)
+    return <ReleasesReviewPage releases={releases.review} />;
   return <ChapterInProgress index="03" label="Newsroom" title="Releases" />;
 }

@@ -4,7 +4,7 @@ import type { Article } from "../content/domain/archive.ts";
 export const situationLabels = {
   draft: "Rascunho",
   published: "Publicado",
-  changes: "Publicado com alterações ainda não publicadas",
+  changes: "Publicado · alterações não publicadas",
   withdrawn: "Retirado do ar",
 } as const;
 export type EditorialSituation = keyof typeof situationLabels;
@@ -45,6 +45,13 @@ export type DraftView = ContentItem & {
   savedAt: string;
   document: EditorialDocument;
   byline: NonNullable<Article["byline"]> | null;
+  publicPath?: string | null;
+  history?: {
+    action: "published" | "updated" | "withdrawn" | "republished";
+    at: string;
+    version: number | null;
+    current: boolean;
+  }[];
 };
 export type AdminErrorCode =
   "authentication" | "authorization" | "unavailable" | "invalid" | "not-found" | "preview-expired";

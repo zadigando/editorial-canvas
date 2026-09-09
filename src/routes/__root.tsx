@@ -107,7 +107,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         // own "robots" meta entry (child entries win — see docs/SEO.md).
         {
           name: "robots",
-          content: isNotFound ? "noindex, follow" : "index, follow, max-image-preview:large",
+          content:
+            import.meta.env.VITE_STAGING_MODE === "true"
+              ? "noindex, nofollow"
+              : isNotFound
+                ? "noindex, follow"
+                : "index, follow, max-image-preview:large",
         },
         { property: "og:site_name", content: siteConfig.name },
         { property: "og:title", content: siteConfig.name },

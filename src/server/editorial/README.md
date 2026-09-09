@@ -69,7 +69,7 @@ through to reach editorial persistence — never by reading `env` directly:
   which a second concurrent request would silently overwrite.
 - **`runtime/services.ts`** — `createEditorialServices(db)`, a small,
   grouped (`drafts`/`revisions`/`urls`/`publication`), dependency-free
-  composition over the *existing* persistence functions — no new SQL, no
+  composition over the _existing_ persistence functions — no new SQL, no
   new business rules, no class/DI framework. Knows nothing about Cloudflare
   or the current request, so tests call it directly with any D1Database
   (real or local).
@@ -283,9 +283,9 @@ checked in" below), create a minimal wrangler config:
       // mode never validates this against Cloudflare's API. Replace with
       // the real ID only once a real database exists (see "Production
       // binding" below).
-      "database_id": "00000000-0000-0000-0000-000000000000"
-    }
-  ]
+      "database_id": "00000000-0000-0000-0000-000000000000",
+    },
+  ],
 }
 ```
 
@@ -361,13 +361,13 @@ production Cloudflare Worker bundle, even transitively.
 This layer **records trusted decisions**; it does not make them. In
 particular:
 
-- `article-revisions.ts` builds every new revision through the *existing*
+- `article-revisions.ts` builds every new revision through the _existing_
   `assembleArticleRevision()`, `articleMetadataFingerprint()` and
   `contentFingerprint()` (`src/content/**`) — never a second fingerprint
   system. The same function re-validates a revision on every read, so
   corrupt/tampered persisted JSON is rejected before it reaches the rest of
   the application (see `CorruptPersistedDataError`).
-- `publication.ts`'s `publishProductionPackage()` takes the *result* of the
+- `publication.ts`'s `publishProductionPackage()` takes the _result_ of the
   real `assessArticleProduction()` (`src/application/article-production.ts`)
   and persists it if and only if `state === "READY"`. It never
   re-implements readiness/authorization/SEO rules itself.
@@ -386,7 +386,84 @@ by a database trigger (`article_revisions_immutable`) that makes any
 `article_drafts` (editable working state), `article_revisions` (immutable
 history) and `article_publication_head` (the public pointer) are three
 separate tables on purpose. Saving a draft or creating a revision never
-touches the publication pointer; only `publishProductionPackage()` and
-`withdrawPublishedArticle()` do. Withdrawal deletes the pointer row — it
+touches the publication pointer; publication services own those writes, including the authenticated Slice 3
+`lifecycle.publish/withdraw` composition described below. Withdrawal deletes the pointer row — it
 never deletes a revision, a draft or a canonical URL reservation, and never
 mutates a revision's provenance/availability.
+
+## Admin Slice 3 — publication lifecycle and public delivery
+
+`services.lifecycle.publish/withdraw` are request-scoped, D1-backed operations.
+Admin POST functions require `requireEditorialContext()` before parsing input;
+the only browser inputs are the content identity and expected saved draft version.
+The audit actor always comes from `actor.id`, never byline, email input or a UI name.
+
+Publication builds canonical revision content in memory with the existing assembly
+builder and calls `assessArticleProduction()` with trusted, exact-revision
+publication authorization. Summary and body are required; no extra taxonomy,
+organization, cover or byline requirement was added. Media publication still needs
+real review evidence and a delivery resolver; this slice cannot invent those.
+Existing image/provenance data stays intact when publication is withheld.
+
+URL reservation remains an independent durable phase. A conditional first-draft
+reservation prevents simultaneous attempts from allocating multiple primary URLs
+for one identity. The proposed path comes from the saved title under `/releases/`
+or `/blog/`; existing supported reservations (including trailing slashes) stay fixed.
+Collisions are reported; paths are never reassigned or silently suffixed.
+
+Revision insertion, publication head selection and audit insertion share one D1
+batch. The insertion checks the expected draft version and observed head inside
+that batch, and gates the other two statements. A race creates no revision/head/
+event; a database failure rolls the entire batch back. URL reservation may remain.
+An unchanged selected revision produces no new revision/event. Republishing after
+withdrawal uses the same admission path. Withdrawal conditionally appends its event
+and deletes the observed head in one batch; draft, revisions and URLs survive.
+
+`publicArticles.get/list` use canonical URLs and publication heads, then validate
+immutable stored revisions. They never consult drafts. Ordinary SSR loaders use
+this request-scoped composition directly via `createIsomorphicFn`. Client navigation
+uses an anonymous read-only GET `/api/public-articles`, not `/_serverFn/*`, so Access
+protection of admin RPC does not gate public readers. Private IDs/actors/history are
+not projected into the public DTO. Missing D1 means the existing index placeholder
+or a normal article 404; broken configured D1 remains an error. Public editorial
+responses use no-store to avoid serving withdrawn content from HTTP caches.
+
+Public and private views share `ArticleContent` and `EditorialDocumentRenderer`.
+Article SEO uses canonical title/summary/byline and actual publication-event times.
+Staging forces noindex/nofollow in SSR metadata and the existing response header;
+presentation retains its stronger review directive. Existing DEV review material
+stays DEV-gated and the public index placeholders remain when no D1 articles exist.
+The read-only editor history projects events and revision positions, with a current
+public marker. Opaque audit identities remain stored but are not invented as names.
+Preview remains saved-draft-version based and creates no lifecycle writes.
+
+Local QA: build normally, then run
+`node --experimental-strip-types tools/editorial-admin/local-preview.mjs --check`.
+For a staging-mode build add `--staging` to assert its Article robots metadata and
+header. The 390px local harness also accepts public Release/Blog article paths.
+No remote Worker, Access policy, D1 binding, migration or deployment is changed.
+
+### Slice 3 targeted review corrections
+
+Public listings use two statements: an active-head relational integrity guard and
+one metadata/binding projection capped at 50, ordered by publication event ID.
+They never load revision documents. Detail retains full assembly validation.
+The guard checks all active heads, including those beyond the display boundary;
+missing/ambiguous primary URLs, invalid revision identity and absent/inconsistent
+latest publication evidence are errors, not missing entries. HTTP errors are
+sanitized. Unknown URLs and legitimately unpublished/withdrawn content remain 404.
+
+Admin lists use one joined projection, capped at the 100 most recently active
+contents. The interface explicitly announces when search/filter/sort operate on
+that bounded window. Full pagination is deferred; no hidden unlimited scan of
+Article bodies is performed. The projection loads the current draft document only
+where needed for canonical fingerprint comparison; it does not load revision bodies,
+URL detail or per-item history/revision collections. The compact list and editor
+share canonical metadata equality. History is loaded only by detail/preview reads.
+
+Publication-event IDs are the causal order, irrespective of timestamps or UUIDs.
+Display versions are assigned by the first publication event for each revision;
+unpublished revisions receive no publication number. A publish following withdrawal
+is labelled Republicado. The head determines which published revision is current.
+DEV Releases deduplicate canonical paths with live D1 precedence, preserving the
+remaining review entries. Production and staging never import that review registry.

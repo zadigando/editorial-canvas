@@ -149,6 +149,7 @@ export async function withdrawPublishedArticle(
 }
 
 export type PublicationEvent = {
+  sequence: number;
   operation: "publish" | "withdraw";
   revisionId: string | null;
   actor: string;
@@ -161,12 +162,19 @@ export async function listPublicationEvents(
 ): Promise<PublicationEvent[]> {
   const rows = await db
     .prepare(
-      `SELECT operation, revision_id, actor, occurred_at FROM publication_events
-       WHERE content_id = ? ORDER BY occurred_at ASC, id ASC`,
+      `SELECT id, operation, revision_id, actor, occurred_at FROM publication_events
+       WHERE content_id = ? ORDER BY id ASC`,
     )
     .bind(contentId)
-    .all<{ operation: string; revision_id: string | null; actor: string; occurred_at: string }>();
+    .all<{
+      id: number;
+      operation: string;
+      revision_id: string | null;
+      actor: string;
+      occurred_at: string;
+    }>();
   return rows.results.map((row) => ({
+    sequence: row.id,
     operation: row.operation as "publish" | "withdraw",
     revisionId: row.revision_id,
     actor: row.actor,
