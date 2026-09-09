@@ -112,6 +112,18 @@ export async function getArticleDraft(
   return row ? parseRow(row) : null;
 }
 
+/** Validated persisted drafts, never an empty fallback for a failed D1 query. */
+export async function listArticleDrafts(db: D1Database): Promise<ArticleDraftRow[]> {
+  const rows = await db
+    .prepare(
+      `SELECT content_id, version, kind, metadata_json, document_json, created_at, updated_at
+     FROM article_drafts ORDER BY updated_at DESC, content_id ASC`,
+    )
+    .all<DraftDbRow>();
+  if (!rows.success) throw new Error("Unable to list editorial drafts");
+  return rows.results.map(parseRow);
+}
+
 export type SaveArticleDraftInput = {
   contentId: string;
   expectedVersion: number;

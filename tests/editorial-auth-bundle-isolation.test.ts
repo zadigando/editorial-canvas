@@ -21,6 +21,10 @@ const privateMarkers = [
   "createRemoteJWKSet",
   "mm-auth-test.cloudflareaccess.com",
   "editor-a@example.test",
+  "createAdminOperations",
+  "UPDATE article_drafts",
+  "Unable to list editorial drafts",
+  "Invalid published revision",
 ];
 
 test(

@@ -9,9 +9,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
  *
  * This is deliberately NOT a general framework abstraction — it is
  * installed at exactly one seam this codebase already owns: src/server.ts's
- * own `fetch(request, env, ctx)`, which already receives a fresh `env` per
- * invocation from the Workers/Nitro runtime (see _module-handler.mjs in the
- * pinned `nitro` cloudflare-module preset). AsyncLocalStorage is the same
+ * own `fetch(request, env, ctx)`. Nitro's Vite SSR service forwards only the
+ * request; its Cloudflare adapter attaches env to request.runtime.cloudflare.
+ * Direct Worker callers may supply env explicitly. AsyncLocalStorage is the same
  * primitive TanStack Start itself uses internally (its own private
  * AsyncLocalStorage instance backs getRequest()/getCookie()/etc. in
  * @tanstack/start-server-core) — it correctly isolates concurrent async
@@ -41,7 +41,11 @@ export function runWithEditorialRuntimeEnv<T>(env: unknown, run: () => T, reques
   // Snapshot the untrusted assertion at the existing request entry point.
   // Presence confers no trust; auth/index.ts verifies it only when requested.
   const accessToken = request?.headers.get("Cf-Access-Jwt-Assertion") ?? undefined;
-  return editorialRuntimeStorage.run({ env, accessToken }, run);
+  // Runtime-owned Request property, never an HTTP header or global __env__.
+  const runtimeRequest = request as
+    (Request & { runtime?: { cloudflare?: { env?: unknown } } }) | undefined;
+  const requestEnv = env === undefined ? runtimeRequest?.runtime?.cloudflare?.env : env;
+  return editorialRuntimeStorage.run({ env: requestEnv, accessToken }, run);
 }
 
 /**

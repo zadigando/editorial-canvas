@@ -33,7 +33,7 @@ export class MissingEditorialBindingError extends Error {
  * for staying structural rather than pulling in `@cloudflare/workers-types`).
  * Checks exactly the methods this codebase's persistence layer actually
  * calls (prepare/batch/exec), so both the real Cloudflare binding and
- * miniflare's local D1 satisfy it identically.
+ * the local D1 emulator satisfy it identically.
  */
 function isD1DatabaseShaped(value: unknown): value is D1Database {
   if (!value || typeof value !== "object") return false;

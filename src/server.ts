@@ -56,7 +56,26 @@ export default {
       // about this handler (error capture, SSR normalization) is untouched.
       const response = await runWithEditorialRuntimeEnv(
         env,
-        () => handler.fetch(request, env, ctx),
+        async () => {
+          const pathname = new URL(request.url).pathname;
+          const adminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+          if (adminPage) {
+            const { guardAdminRequest } =
+              await import("./server/editorial/admin/access-response.ts");
+            const denied = await guardAdminRequest();
+            if (denied) return denied;
+          }
+          const result = await handler.fetch(request, env, ctx);
+          if (!adminPage) return result;
+          const headers = new Headers(result.headers);
+          headers.set("Cache-Control", "private, no-store");
+          headers.set("X-Robots-Tag", "noindex, nofollow");
+          return new Response(result.body, {
+            status: result.status,
+            statusText: result.statusText,
+            headers,
+          });
+        },
         request,
       );
       return await normalizeCatastrophicSsrResponse(response);

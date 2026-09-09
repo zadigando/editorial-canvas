@@ -1,0 +1,184 @@
+/** Local QA tooling only. Runs the ACTUAL build in workerd, not a mock renderer.
+ * No production imports this file. The app still verifies a real RS256 JWT.
+ * JWKS network transport is intercepted here; all other outbound traffic fails.
+ * Run: npm run build; node --experimental-strip-types tools/editorial-admin/local-preview.mjs [--check]
+ */
+import assert from "node:assert/strict";
+import { readFile, stat, mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { fileURLToPath } from "node:url";
+import { Miniflare, Response as LocalResponse } from "miniflare";
+import { createServer } from "vite";
+import { applyMigrations, loadMigrationsFromDisk } from "../../src/server/editorial/db/migrate.ts";
+import {
+  accessClaims,
+  authEnv,
+  publicAccessKey,
+  signAccess,
+} from "../../tests/helpers/access-auth.ts";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const publicDir = path.join(root, ".output/public");
+const stateDir = path.join(root, ".wrangler/admin-local-preview");
+const mime = {
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+  ".ico": "image/x-icon",
+  ".txt": "text/plain",
+  ".xml": "application/xml",
+};
+
+async function assets(request) {
+  const pathname = decodeURIComponent(new URL(request.url).pathname);
+  const file = path.resolve(publicDir, `.${pathname}`);
+  if (!file.startsWith(publicDir + path.sep))
+    return new LocalResponse("Not found", { status: 404 });
+  try {
+    if (!(await stat(file)).isFile()) return new LocalResponse("Not found", { status: 404 });
+    return new LocalResponse(await readFile(file), {
+      headers: { "Content-Type": mime[path.extname(file)] ?? "application/octet-stream" },
+    });
+  } catch {
+    return new LocalResponse("Not found", { status: 404 });
+  }
+}
+async function worker(authenticated, persistent = false) {
+  const mf = new Miniflare({
+    modules: true,
+    scriptPath: path.join(root, ".output/server/index.mjs"),
+    modulesRoot: path.join(root, ".output/server"),
+    modulesRules: [{ type: "ESModule", include: ["**/*.mjs", "**/*.js"] }],
+    compatibilityDate: "2024-09-19",
+    compatibilityFlags: ["nodejs_compat"],
+    cf: false,
+    serviceBindings: { ASSETS: assets },
+    bindings: authenticated ? authEnv : {},
+    ...(authenticated ? { d1Databases: { EDITORIAL_DB: "mm-admin-qa-only" } } : {}),
+    ...(persistent ? { d1Persist: path.join(stateDir, "d1") } : {}),
+    outboundService: async (request) => {
+      if (request.url === `${authEnv.EDITORIAL_ACCESS_ISSUER}/cdn-cgi/access/certs`) {
+        return LocalResponse.json({ keys: [publicAccessKey] });
+      }
+      throw new Error("Local admin QA blocks all other outbound traffic");
+    },
+  });
+  if (authenticated) {
+    const db = await mf.getD1Database("EDITORIAL_DB");
+    await applyMigrations(
+      db,
+      loadMigrationsFromDisk(path.join(root, "src/server/editorial/db/migrations")),
+    );
+  }
+  return mf;
+}
+async function credential() {
+  const seconds = Math.floor(Date.now() / 1000);
+  return signAccess(accessClaims({ iat: seconds - 60, nbf: seconds - 60, exp: seconds + 3600 }));
+}
+
+if (process.argv.includes("--check")) {
+  const publicWorker = await worker(false);
+  try {
+    for (const route of ["/", "/cases"]) {
+      const res = await publicWorker.dispatchFetch(`https://mm.example.test${route}`);
+      const html = await res.text();
+      assert.equal(res.status, 200);
+      assert.match(html, /<h1[\s>]/);
+      assert.match(html, /<!doctype html>/i);
+      console.log(`Public Worker ${route}: 200, SSR, no Access config`);
+    }
+    const denied = await publicWorker.dispatchFetch("https://mm.example.test/admin");
+    assert.equal(denied.status, 503);
+  } finally {
+    await publicWorker.dispose();
+  }
+  const adminWorker = await worker(true);
+  try {
+    const unauthorized = await adminWorker.dispatchFetch("https://mm.example.test/admin");
+    assert.equal(unauthorized.status, 401);
+    const response = await adminWorker.dispatchFetch("https://mm.example.test/admin", {
+      headers: { "Cf-Access-Jwt-Assertion": await credential() },
+    });
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(html, /Seu primeiro conteúdo começa aqui/);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.doesNotMatch(html, /EDITORIAL_ACCESS_|cloudflare-access:|publication_events/);
+    console.log(
+      "Admin Worker: unsigned request denied; RS256/JWKS authenticated empty list SSR passed",
+    );
+  } finally {
+    await adminWorker.dispose();
+  }
+} else {
+  await mkdir(stateDir, { recursive: true });
+  const mf = await worker(true, true);
+  const portIndex = process.argv.indexOf("--port");
+  const hostIndex = process.argv.indexOf("--host");
+  const server = await createServer({
+    configFile: false,
+    root,
+    server: {
+      host: hostIndex >= 0 ? process.argv[hostIndex + 1] : "127.0.0.1",
+      port: portIndex >= 0 ? Number(process.argv[portIndex + 1]) : 4173,
+      strictPort: true,
+      allowedHosts: ["terminal.local"],
+    },
+    plugins: [
+      {
+        name: "local-built-worker-qa",
+        configureServer(vite) {
+          vite.middlewares.use(async (req, res) => {
+            try {
+              // Fault injection lives only in QA tooling, never in app routes/auth.
+              if (req.method === "POST" && existsSync(path.join(stateDir, "fail-save"))) {
+                res.statusCode = 503;
+                res.end("Local QA simulated connection failure");
+                return;
+              }
+              const headers = new Headers();
+              for (const [key, value] of Object.entries(req.headers))
+                if (value !== undefined)
+                  headers.set(key, Array.isArray(value) ? value.join(", ") : value);
+              headers.set("Cf-Access-Jwt-Assertion", await credential());
+              const parts = [];
+              for await (const part of req) parts.push(part);
+              const url = new URL(
+                req.url ?? "/",
+                `http://${req.headers.host ?? "terminal.local:4173"}`,
+              );
+              const response = await mf.dispatchFetch(url, {
+                method: req.method,
+                headers,
+                ...(parts.length ? { body: Buffer.concat(parts) } : {}),
+              });
+              res.statusCode = response.status;
+              response.headers.forEach((value, key) => res.setHeader(key, value));
+              if (response.body) Readable.fromWeb(response.body).pipe(res);
+              else res.end();
+            } catch (error) {
+              console.error(error);
+              res.statusCode = 500;
+              res.end("Local Worker QA error");
+            }
+          });
+        },
+      },
+    ],
+  });
+  await server.listen();
+  server.printUrls();
+  async function stop() {
+    await server.close();
+    await mf.dispose();
+    process.exit(0);
+  }
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
+}

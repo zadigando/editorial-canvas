@@ -3,6 +3,7 @@ import type { D1Database } from "../db/d1-types.ts";
 import {
   createArticleDraft,
   getArticleDraft,
+  listArticleDrafts,
   saveArticleDraft,
   type CreateArticleDraftInput,
   type SaveArticleDraftInput,
@@ -42,6 +43,7 @@ import {
  */
 export type EditorialServices = {
   drafts: {
+    list: () => ReturnType<typeof listArticleDrafts>;
     create: (input: CreateArticleDraftInput) => ReturnType<typeof createArticleDraft>;
     get: (contentId: string) => ReturnType<typeof getArticleDraft>;
     save: (input: SaveArticleDraftInput) => ReturnType<typeof saveArticleDraft>;
@@ -81,6 +83,7 @@ export type EditorialServices = {
 export function createEditorialServices(db: D1Database): EditorialServices {
   return {
     drafts: {
+      list: () => listArticleDrafts(db),
       create: (input) => createArticleDraft(db, input),
       get: (contentId) => getArticleDraft(db, contentId),
       save: (input) => saveArticleDraft(db, input),

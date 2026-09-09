@@ -1,9 +1,9 @@
 # Editorial persistence — Phase 1 (Articles: drafts, revisions, publication)
 
-This is the D1-backed persistence foundation the future `/admin` will call.
-Server-side Access authentication and request-scoped services are available.
-No admin UI, authentication endpoint, upload, R2 or public Article delivery
-exists yet. This file covers local setup and the persistence/auth boundary.
+This is the D1-backed persistence foundation used by `/admin`.
+Server-side Access authentication, request-scoped services and the first admin
+slice are available: list/create/open/save Article title and summary. No login
+page, body editor, upload, R2 or public Article delivery exists yet.
 
 ## Scope
 
@@ -58,7 +58,10 @@ through to reach editorial persistence — never by reading `env` directly:
   `AsyncLocalStorage` containing the raw env and untrusted Access assertion,
   installed once at `src/server.ts`'s
   own `fetch(request, env, ctx)` (wrapping the existing call into the
-  TanStack Start server entry). This is the same kind of primitive TanStack
+  TanStack Start server entry). Nitro's Vite SSR service forwards only the
+  request, whose runtime-owned `runtime.cloudflare.env` carries the bindings;
+  direct Worker callers can still pass env explicitly. No global env is read.
+  This is the same kind of primitive TanStack
   Start itself uses internally for `getRequest()`/`getCookie()` — it safely
   isolates concurrent in-flight requests in the same Worker isolate,
   unlike a mutable module-global (`let currentDb = env.EDITORIAL_DB`),
@@ -123,8 +126,8 @@ Missing/malformed config throws `EditorialAuthConfigurationError` only when
 editorial auth is requested. Invalid/missing credentials or unavailable/unusable
 JWKS throw `EditorialAuthenticationError`; a valid unlisted identity throws
 `EditorialAuthorizationError`. These errors contain no credential or low-level
-verification diagnostics. No HTTP/login behavior is introduced in this slice;
-future handlers must map errors without exposing config or tokens. Public routes
+verification diagnostics. The authentication layer does not own HTTP or login;
+admin handlers map its errors without exposing config or tokens. Public routes
 never request auth and continue to work with no Access bindings.
 
 Tests use fixed **publicly known test-only** RSA keys and local JWKS with real
@@ -132,8 +135,55 @@ signature verification. The server factory allows isolated test composition;
 production exports always use the actual Access verifier and real clock. There
 is no development env flag, local-header shortcut, remote test tenant or global
 verifier override. Auth stays under the existing `**/server/**` import protection.
-Until a future handler imports it, the verifier itself is correctly tree-shaken
-out of the public site's Worker; the request credential capture is wired today.
+The admin now imports this verifier server-side. Its UI receives only an email
+for display; actor construction, configuration, JWKS and D1 stay in the Worker.
+
+## Admin slice 1
+
+`/admin` opens Conteúdos. `/admin/conteudos/$contentId` edits only title and
+summary. `src/admin/functions.ts` contains TanStack Start server functions with
+server-only imports in their handlers. Every operation in `admin/operations.ts`
+requires the trusted context before validating input or touching persistence.
+Strict schemas reject actor, kind changes, body and hidden metadata in save
+payloads. Existing CSRF middleware remains active. Admin SSR and RPC responses
+are private/no-store; SSR access failures return 401/403/503 before rendering.
+
+`drafts.list()` extends the existing service surface; there is no second store.
+Search/type/situation filters and ordering run on the server. Situations are
+projections of the saved draft, published revision and publication events.
+Comparison includes all draft metadata and the canonical body, not timestamps
+or draft version. No status column, revision or publication mutation is added.
+The first slice lists the complete collection; pagination is deferred.
+
+Saving re-reads the current draft server-side, preserves all unexposed metadata
+and body, and calls the existing atomic optimistic-concurrency save. The UI uses
+manual save (including Cmd/Ctrl+S), a router blocker with save/stay/discard choices,
+and native unload protection while dirty. Conflicts preserve local text and offer
+copy plus an explicitly confirmed reload; there is no forced overwrite.
+
+Navigation protection uses TanStack Router's existing `useBlocker`: in-app
+links and same-document browser Back show save/stay/discard choices. Refresh,
+cross-document navigation and closing a tab use the browser's native
+`beforeunload` warning while dirty or saving, after user interaction. That
+warning offers only stay/leave, not an asynchronous "save and leave" action;
+stay and save in the editor first. Browsers may suppress it, especially when
+a mobile browser is suspended or killed. Crashes/forced closes are not
+recoverable in V1: there is no autosave or local recovery store.
+
+Local QA uses `tools/editorial-admin/local-preview.mjs` after a normal build:
+
+```bash
+node --experimental-strip-types tools/editorial-admin/local-preview.mjs --check
+node --experimental-strip-types tools/editorial-admin/local-preview.mjs
+```
+
+The tool executes the actual built Worker in local workerd with real D1. It
+injects the existing test fixture's signed RS256 assertion and intercepts only
+the synthetic team's JWKS transport; every other outbound request is blocked.
+Production code has no testing switch or bypass. Browser data is local-only in
+`.wrangler/admin-local-preview/`. Creating `fail-save` in that directory simulates
+a POST transport failure in QA tooling, and removing it restores transport.
+Never provision this synthetic issuer, audience or signing key in production.
 
 ## Local development
 
