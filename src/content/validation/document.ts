@@ -58,7 +58,8 @@ const media = z
         message: "Logical media identity requires an explicit staged source match",
       });
   });
-const block = z.discriminatedUnion("type", [
+/** Every non-image block, shared verbatim between document versions 1 and 2. */
+const nonImageBlocks = [
   z.object({ type: z.literal("paragraph"), content }).strict(),
   z
     .object({
@@ -76,7 +77,6 @@ const block = z.discriminatedUnion("type", [
     })
     .strict(),
   z.object({ type: z.literal("blockquote"), paragraphs: z.array(content).min(1) }).strict(),
-  z.object({ type: z.literal("image"), media }).strict(),
   z
     .object({
       type: z.literal("embed"),
@@ -86,6 +86,33 @@ const block = z.discriminatedUnion("type", [
     })
     .strict(),
   z.object({ type: z.literal("horizontal-rule") }).strict(),
+] as const;
+const block = z.discriminatedUnion("type", [
+  ...nonImageBlocks,
+  z.object({ type: z.literal("image"), media }).strict(),
+]);
+/**
+ * NATIVE/MANAGED MEDIA (document version 2 only) — mirrors legacy `media`'s
+ * contextual fields (alt/caption/link/sourceDimensions) exactly; only the
+ * identity/provenance half differs. No `legacy` bundle: native media never
+ * fabricates WordPress fields it doesn't have. `mediaId` is required (never
+ * null) — native identity is always known at authoring time, unlike legacy's
+ * `logicalId`, which can still be pending migration/staging.
+ */
+const nativeMedia = z
+  .object({
+    role: z.literal("body"),
+    source: z.literal("native"),
+    mediaId: z.string().min(1),
+    link: z.string().refine(isDocumentLinkUrl).optional(),
+    alt: z.string().nullable(),
+    caption: z.array(inlineSchema),
+    sourceDimensions: z.object({ width: dimension, height: dimension }).strict().nullable(),
+  })
+  .strict();
+const blockV2 = z.discriminatedUnion("type", [
+  ...nonImageBlocks,
+  z.object({ type: z.literal("image"), media: nativeMedia }).strict(),
 ]);
 /** Budget untrusted data before recursive Zod parsing, including cyclic JS inputs. */
 const budget = z.unknown().superRefine((input, ctx) => {
@@ -105,8 +132,21 @@ const budget = z.unknown().superRefine((input, ctx) => {
       for (const value of Object.values(item.value)) pending.push({ value, depth: item.depth + 1 });
   }
 });
+/**
+ * `version` is a literal discriminant, dispatched by `z.discriminatedUnion`
+ * before any other check runs — a document shaped for one version can never
+ * be accepted by mistake under the other (e.g. a native `image.media` inside
+ * a v1 document, or a legacy one inside v2, is rejected as an unrecognized
+ * shape for that version, not silently coerced). The v1 branch below is
+ * character-for-character the same object schema as before this change —
+ * nothing about legacy parsing, validation or fingerprint-relevant shape is
+ * touched. The shared `superRefine` below is also unchanged code, now simply
+ * type-checked against the wider (v1 | v2) union.
+ */
+const v1Document = z.object({ version: z.literal(1), blocks: z.array(block) }).strict();
+const v2Document = z.object({ version: z.literal(2), blocks: z.array(blockV2) }).strict();
 export const editorialDocumentSchema = budget
-  .pipe(z.object({ version: z.literal(1), blocks: z.array(block) }).strict())
+  .pipe(z.discriminatedUnion("version", [v1Document, v2Document]))
   .superRefine((document, ctx) => {
     function check(nodes: EditorialInline[], insideLink = false) {
       for (const node of nodes)

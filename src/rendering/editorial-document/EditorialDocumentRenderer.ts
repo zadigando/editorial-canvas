@@ -1,6 +1,6 @@
 import { createElement as h, type ReactElement, type ReactNode } from "react";
 import type {
-  EditorialBlock,
+  AnyEditorialBlock,
   EditorialDocument,
   EditorialInline,
 } from "../../content/domain/document.ts";
@@ -51,7 +51,7 @@ function renderInlines(nodes: EditorialInline[]): ReactNode[] {
   });
 }
 function renderBlock(
-  block: EditorialBlock,
+  block: AnyEditorialBlock,
   index: number,
   mediaResolver: EditorialMediaResolver,
   renderUnavailableMedia: EditorialDocumentRendererProps["renderUnavailableMedia"],
@@ -124,7 +124,12 @@ export function EditorialDocumentRenderer({
   mediaResolver,
   renderUnavailableMedia,
 }: EditorialDocumentRendererProps): ReactElement {
-  if (document.version !== 1) throw new Error("Unsupported editorial document version");
+  // Every currently-defined document version renders through the exact same
+  // block/image logic below — native media (v2) needs no separate rendering
+  // path, only a resolver that understands its identity. A version this
+  // renderer doesn't recognize at all still fails closed, exactly as before.
+  if (document.version !== 1 && document.version !== 2)
+    throw new Error("Unsupported editorial document version");
   return h(
     "div",
     { className: "mm-document" },

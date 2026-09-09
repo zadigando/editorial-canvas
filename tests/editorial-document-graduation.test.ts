@@ -134,7 +134,11 @@ test("7. invalid unknown input is still rejected by validateEditorialRenderInput
   const { validateEditorialRenderInput } =
     await import("../src/rendering/editorial-document/validate.ts");
   assert.equal(validateEditorialRenderInput(null).valid, false);
-  assert.equal(validateEditorialRenderInput({ version: 2, blocks: [] }).valid, false);
+  // Version 2 is now a legitimate document version (native media foundation) —
+  // an unsupported future version is the representative "unknown version"
+  // rejection case instead. See tests/native-media.test.ts for version-2
+  // acceptance/rejection coverage specifically.
+  assert.equal(validateEditorialRenderInput({ version: 3, blocks: [] }).valid, false);
 });
 
 test("8. trusted valid EditorialDocument renders without extra validation during traversal", () => {

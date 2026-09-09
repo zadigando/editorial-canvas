@@ -45,7 +45,9 @@ export type BodyDiagnostic = {
   message: string;
 };
 export type BodyNormalizationResult = {
-  document?: EditorialDocument;
+  // Always version 1 — this pipeline only ever normalizes WordPress-derived
+  // HTML into legacy media references, never native/managed media.
+  document?: Extract<EditorialDocument, { version: 1 }>;
   status: "complete" | "review-required" | "blocked";
   trace: {
     sourceKey: string | null;
@@ -762,7 +764,7 @@ function normalizeBody(input: unknown): BodyNormalizationResult {
     return blocks;
   }
   const blocks = flow(children(root));
-  const document: EditorialDocument = { version: 1, blocks };
+  const document: Extract<EditorialDocument, { version: 1 }> = { version: 1, blocks };
   trace.blockPaths = blocks.map((block) => blockPaths.get(block) ?? "fragment");
   const validated = editorialDocumentSchema.safeParse(document);
   if (!validated.success) {
@@ -771,7 +773,10 @@ function normalizeBody(input: unknown): BodyNormalizationResult {
     return { status: "blocked", trace, diagnostics };
   }
   return {
-    document: validated.data,
+    // `document`, not `validated.data`: both are equivalent once validation
+    // succeeds, but only the former keeps TypeScript's v1-only narrowing —
+    // `editorialDocumentSchema`'s inferred success type is now version 1 | 2.
+    document,
     status: diagnostics.some((d) => d.severity === "error")
       ? "blocked"
       : diagnostics.some((d) => d.severity === "warning")

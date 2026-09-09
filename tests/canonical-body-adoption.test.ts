@@ -40,7 +40,10 @@ test("every presentation-post body validates against the canonical EditorialDocu
 // single representative smoke check confirming this file uses that exact
 // same schema instance, not a reimplementation of that coverage.
 test("a representative malformed EditorialDocument is rejected by the existing schema", () => {
-  assert.equal(editorialDocumentSchema.safeParse({ version: 2, blocks: [] }).success, false);
+  // Version 2 is now a legitimate document version (native media foundation),
+  // so an unsupported future version replaces it as the "unknown version"
+  // rejection example. See tests/native-media.test.ts for version-2 coverage.
+  assert.equal(editorialDocumentSchema.safeParse({ version: 3, blocks: [] }).success, false);
   assert.equal(
     editorialDocumentSchema.safeParse({ version: 1, blocks: [{ type: "table" }] }).success,
     false,

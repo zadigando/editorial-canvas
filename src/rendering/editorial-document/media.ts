@@ -1,13 +1,21 @@
-import type { EditorialDocument, EditorialMediaReference } from "../../content/domain/document.ts";
+import type {
+  AnyEditorialMediaReference,
+  EditorialDocument,
+} from "../../content/domain/document.ts";
 import { isDocumentWebUrl } from "../../content/domain/document-urls.ts";
 
 export type RenderableEditorialMedia = {
   src: string;
   intrinsicDimensions: { width: number; height: number } | null;
 };
-/** Synchronous, deterministic dependency. No network or storage implementation here. */
+/**
+ * Synchronous, deterministic dependency. No network or storage implementation
+ * here. Accepts either media family (legacy or native) — the resolver itself
+ * is the one place that knows how to turn either kind of stable identity into
+ * an actual asset; this generic module never needs to branch on provenance.
+ */
 export type EditorialMediaResolver = (
-  reference: Readonly<EditorialMediaReference>,
+  reference: Readonly<AnyEditorialMediaReference>,
 ) => RenderableEditorialMedia | null;
 export type RendererDiagnostic = {
   code:
@@ -26,7 +34,7 @@ export type BodyImageResolution = {
 };
 
 export function resolveBodyImage(
-  reference: EditorialMediaReference,
+  reference: AnyEditorialMediaReference,
   resolver: EditorialMediaResolver,
   path: string,
 ): BodyImageResolution {

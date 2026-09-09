@@ -69,7 +69,10 @@ export function assessArticleReadiness(
     if (block.type !== "image") return;
     const path = `body.blocks.${i}.media`,
       m = block.media;
-    if (m.logicalId === null)
+    // Native media (document v2) always carries its own intrinsic `mediaId` —
+    // once the document validates, that identity can never be unresolved the
+    // way legacy `logicalId` sometimes still is pending WP staging/migration.
+    if (!("mediaId" in m) && m.logicalId === null)
       add("UNRESOLVED_CRITICAL_MEDIA", path, "Logical source media identity is unresolved");
     if (m.alt === null || (m.alt !== "" && !m.alt.trim()) || (m.alt === "" && m.link))
       add(

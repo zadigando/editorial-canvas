@@ -19,11 +19,14 @@ import { rendererReviewDocument, reviewMedia, text } from "./fixtures/editorial-
 
 // Generic-renderer tests stay decoupled from review-only tooling: this mirrors
 // the review-only originalSourceReviewResolver's behavior exactly, without
-// importing it from src/presentation/article-review/**.
-const passthroughResolver: EditorialMediaResolver = (reference) => ({
-  src: reference.originalUrl,
-  intrinsicDimensions: reference.sourceDimensions,
-});
+// importing it from src/presentation/article-review/**. This whole file only
+// ever exercises version-1/legacy documents (see `documentOf`), so the native
+// branch is unreachable here — it exists only to satisfy the resolver's
+// widened (legacy | native) parameter type.
+const passthroughResolver: EditorialMediaResolver = (reference) =>
+  "originalUrl" in reference
+    ? { src: reference.originalUrl, intrinsicDimensions: reference.sourceDimensions }
+    : null;
 const passthroughUnavailableMedia = (_context: UnavailableMediaContext) => null;
 
 type Element = DefaultTreeAdapterTypes.Element;
