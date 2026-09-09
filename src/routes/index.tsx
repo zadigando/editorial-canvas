@@ -78,7 +78,7 @@ function Home() {
         primary="Redação"
         bridge="antes de"
         secondary="Agência"
-        lede="Uma agência de comunicação corporativa boutique, com sócios que apuram, escrevem e atendem cada história de perto."
+        lede="Uma agência completa de comunicação — DNA jornalístico, inteligência de comunicação e visão de marca, com os sócios acompanhando cada projeto de perto."
         media={{ mode: "art" }}
       />
 
@@ -87,15 +87,12 @@ function Home() {
           após a Capa. */}
       <CapabilityStrip
         id="o-que-fazemos"
-        lead="O que a MM faz — muito além da assessoria de imprensa tradicional."
+        lead="O que a MM faz — da estratégia de marca à execução no dia a dia."
         items={[
-          "Assessoria de imprensa",
-          "Relações públicas",
-          "Comunicação corporativa",
-          "Conteúdo",
-          "Digital",
-          "Eventos",
-          "Estratégia",
+          "Estratégia, reputação e comunicação corporativa",
+          "Imprensa, relações públicas e Media Training",
+          "Conteúdo, digital e audiovisual",
+          "Eventos e projetos de marca",
         ]}
       />
 
@@ -128,12 +125,13 @@ function Home() {
         label="Quem somos"
         people={people}
         originStatement="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
-        originContinuation="Nosso trabalho vai além do volume de disparos: construímos um repertório público consistente para cada cliente."
+        originContinuation="Jornalismo, estratégia e visão de marca a serviço de cada cliente."
         proximityLines={["O sócio atende.", "O sócio escreve."]}
         methodNotes={[
           { label: "Método", value: "Apuração, edição, relação direta com imprensa." },
-          { label: "Tempo", value: "Mais de uma década ao lado de grandes histórias." },
+          { label: "Tempo", value: "Décadas de experiência em comunicação corporativa." },
         ]}
+        cta={{ label: "Conheça a MM", to: "/quem-somos" }}
       />
 
       {/* MARCAS HISTÓRICAS — trajetória depois de Quem somos. Mantém
@@ -170,8 +168,7 @@ function Home() {
         }
       >
         <p className="body-text text-muted-foreground">
-          {siteConfig.legalName}. Atendimento conduzido diretamente pelos
-          sócios.
+          {siteConfig.legalName}. Atendimento acompanhado de perto pelos sócios.
         </p>
       </NarrativeSection>
     </main>

@@ -26,7 +26,7 @@ export const siteConfig = {
   /** Domínio definitivo pendente — ver DNS_CUTOVER.md */
   url: "https://mmeditorial.com.br",
   description:
-    "Agência boutique de comunicação corporativa e assessoria de imprensa. Mais de uma década ao lado de grandes histórias.",
+    "Comunicação corporativa com raiz jornalística: estratégia, imprensa e marca para histórias bem contadas, com os sócios sempre por perto.",
   /** Preenchido apenas com meios de contato oficiais. */
   contacts: [
     { label: "E-mail", value: "marta@mmeditorial.com.br", href: "mailto:marta@mmeditorial.com.br" },
@@ -47,14 +47,18 @@ export const siteConfig = {
 } as const;
 
 /**
- * `hash` marca um item como âncora na própria Home (ex.: "Quem somos" →
- * `/#quem-somos`), não uma rota separada. O logotipo já linka para "/" —
- * por isso "MM" não é mais um item de navegação próprio aqui, seria
- * redundante. Todo item carrega `hash` (mesmo que `undefined`) para que
- * o array tenha um formato uniforme e previsível em quem o consome.
+ * `hash` marca um item como âncora na própria Home (ex.: "O que fazemos" →
+ * `/#o-que-fazemos`), não uma rota separada. "Quem somos" é a exceção:
+ * aponta para a rota própria `/quem-somos` (destino institucional mais
+ * profundo) em vez de `/#quem-somos` — a seção da Home com o mesmo id
+ * continua existindo, só deixou de ser o destino principal do item de
+ * navegação. O logotipo já linka para "/" — por isso "MM" não é mais um
+ * item de navegação próprio aqui, seria redundante. Todo item carrega
+ * `hash` (mesmo que `undefined`) para que o array tenha um formato
+ * uniforme e previsível em quem o consome.
  */
 export const navigation = [
-  { label: "Quem somos", to: "/", hash: "quem-somos" },
+  { label: "Quem somos", to: "/quem-somos", hash: undefined },
   { label: "O que fazemos", to: "/", hash: "o-que-fazemos" },
   { label: "Clientes", to: "/clientes", hash: undefined },
   { label: "Cases", to: "/cases", hash: undefined },
@@ -74,7 +78,7 @@ export const navigation = [
  * completa e é quem alimenta o rodapé e o drawer móvel.
  */
 export const primaryNavigation = [
-  { label: "Quem somos", to: "/", hash: "quem-somos" },
+  { label: "Quem somos", to: "/quem-somos", hash: undefined },
   { label: "Clientes", to: "/clientes", hash: undefined },
   { label: "Cases", to: "/cases", hash: undefined },
   { label: "Eventos", to: "/eventos", hash: undefined },
