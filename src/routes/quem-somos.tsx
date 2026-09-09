@@ -58,7 +58,7 @@ function QuemSomosPage() {
         <Reveal className="max-w-3xl">
           <h1 className="display-xl">Quem somos</h1>
           <p className="lede mt-6 max-w-2xl text-muted-foreground">
-            Uma redação que virou agência — sem deixar de ser redação.
+            Uma redação que virou agência sem deixar de ser redação.
           </p>
         </Reveal>
       </div>
@@ -71,7 +71,7 @@ function QuemSomosPage() {
       >
         <p className="body-text text-muted-foreground">
           Antes de ser agência, a MM é redação: apuração, edição e relação direta com a imprensa
-          como base de tudo o que vem depois — estratégia, marca e reputação.
+          como base de tudo o que vem depois, da estratégia à marca e à reputação.
         </p>
       </NarrativeSection>
 
@@ -79,11 +79,11 @@ function QuemSomosPage() {
         index="02"
         label="Como pensamos comunicação"
         width="wide"
-        lead="Elevar a reputação de um cliente exige mais do que visibilidade — exige critério editorial."
+        lead="Elevar a reputação de um cliente exige mais do que visibilidade. Exige critério editorial."
       >
         <p className="body-text text-muted-foreground">
           A MM une inteligência de comunicação, estratégia de marca e apuração jornalística em cada
-          projeto — da assessoria de imprensa à comunicação institucional, do conteúdo à experiência
+          projeto, da assessoria de imprensa à comunicação institucional, do conteúdo à experiência
           de marca.
         </p>
       </NarrativeSection>
@@ -92,11 +92,11 @@ function QuemSomosPage() {
         index="03"
         label="Como trabalhamos"
         width="wide"
-        lead="A proximidade dos sócios não é discurso — é como a MM apura, edita e entrega."
+        lead="A proximidade dos sócios não é discurso. É parte da forma como a MM apura, edita e entrega."
       >
         <p className="body-text text-muted-foreground">
-          Cada projeto passa pelos sócios, não como aprovação formal, mas como parte do trabalho —
-          do primeiro contato à história publicada.
+          Cada projeto passa pelos sócios não como aprovação formal, mas como parte do trabalho, do
+          primeiro contato à história publicada.
         </p>
 
         {people.length > 0 ? (
