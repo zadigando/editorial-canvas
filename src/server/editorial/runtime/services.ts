@@ -1,0 +1,106 @@
+import type { ArticleProductionResult } from "../../../application/article-production.ts";
+import type { D1Database } from "../db/d1-types.ts";
+import {
+  createArticleDraft,
+  getArticleDraft,
+  saveArticleDraft,
+  type CreateArticleDraftInput,
+  type SaveArticleDraftInput,
+} from "../persistence/article-drafts.ts";
+import {
+  createArticleRevision,
+  getArticleRevision,
+  listArticleRevisions,
+  type CreateArticleRevisionInput,
+} from "../persistence/article-revisions.ts";
+import {
+  getCanonicalPath,
+  reserveCanonicalPath,
+  resolvePath,
+} from "../persistence/canonical-urls.ts";
+import {
+  getPublishedArticle,
+  listPublicationEvents,
+  publishProductionPackage,
+  withdrawPublishedArticle,
+} from "../persistence/publication.ts";
+
+/**
+ * A cohesive, callable-shaped view over the Phase 1 editorial persistence
+ * modules (src/server/editorial/persistence/**) — grouped by the concern a
+ * caller already thinks in (drafts/revisions/urls/publication), not a
+ * class, not a generic DI container. Every method here is a direct,
+ * unmodified call into an existing persistence function bound to `db` —
+ * this file adds no SQL, no new validation, no new business rules; it only
+ * removes "which db do I pass" from every future call site.
+ *
+ * Deliberately knows nothing about Cloudflare, env, or the current
+ * request — see runtime/index.ts for the thin layer that supplies `db` for
+ * an actual request. Kept knowledge-free like this specifically so tests
+ * can call createEditorialServices(realOrLocalD1) directly, with no
+ * request/runtime-context machinery involved at all.
+ */
+export type EditorialServices = {
+  drafts: {
+    create: (input: CreateArticleDraftInput) => ReturnType<typeof createArticleDraft>;
+    get: (contentId: string) => ReturnType<typeof getArticleDraft>;
+    save: (input: SaveArticleDraftInput) => ReturnType<typeof saveArticleDraft>;
+  };
+  revisions: {
+    create: (input: CreateArticleRevisionInput) => ReturnType<typeof createArticleRevision>;
+    get: (revisionId: string) => ReturnType<typeof getArticleRevision>;
+    list: (contentId: string) => ReturnType<typeof listArticleRevisions>;
+  };
+  urls: {
+    reserve: (
+      contentId: string,
+      path: string,
+      now: string,
+    ) => ReturnType<typeof reserveCanonicalPath>;
+    get: (contentId: string) => ReturnType<typeof getCanonicalPath>;
+    resolve: (path: string) => ReturnType<typeof resolvePath>;
+  };
+  publication: {
+    publish: (
+      contentId: string,
+      result: ArticleProductionResult,
+      actor: string,
+      now: string,
+    ) => ReturnType<typeof publishProductionPackage>;
+    getPublished: (contentId: string) => ReturnType<typeof getPublishedArticle>;
+    withdraw: (
+      contentId: string,
+      actor: string,
+      now: string,
+    ) => ReturnType<typeof withdrawPublishedArticle>;
+    listEvents: (contentId: string) => ReturnType<typeof listPublicationEvents>;
+  };
+};
+
+/** Pure composition: given a D1Database, returns editorial operations bound to it. No env, no request, no Cloudflare knowledge. */
+export function createEditorialServices(db: D1Database): EditorialServices {
+  return {
+    drafts: {
+      create: (input) => createArticleDraft(db, input),
+      get: (contentId) => getArticleDraft(db, contentId),
+      save: (input) => saveArticleDraft(db, input),
+    },
+    revisions: {
+      create: (input) => createArticleRevision(db, input),
+      get: (revisionId) => getArticleRevision(db, revisionId),
+      list: (contentId) => listArticleRevisions(db, contentId),
+    },
+    urls: {
+      reserve: (contentId, path, now) => reserveCanonicalPath(db, contentId, path, now),
+      get: (contentId) => getCanonicalPath(db, contentId),
+      resolve: (path) => resolvePath(db, path),
+    },
+    publication: {
+      publish: (contentId, result, actor, now) =>
+        publishProductionPackage(db, contentId, result, actor, now),
+      getPublished: (contentId) => getPublishedArticle(db, contentId),
+      withdraw: (contentId, actor, now) => withdrawPublishedArticle(db, contentId, actor, now),
+      listEvents: (contentId) => listPublicationEvents(db, contentId),
+    },
+  };
+}

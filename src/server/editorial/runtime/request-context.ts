@@ -1,0 +1,54 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
+/**
+ * The smallest safe way to carry the current request's raw Cloudflare env
+ * through server-side call graphs without a mutable module-global such as
+ * `let currentEnv = env` (unsafe: a Worker isolate can interleave multiple
+ * in-flight requests at await points, and a plain module variable would be
+ * overwritten mid-request by whichever request runs last).
+ *
+ * This is deliberately NOT a general framework abstraction — it is
+ * installed at exactly one seam this codebase already owns: src/server.ts's
+ * own `fetch(request, env, ctx)`, which already receives a fresh `env` per
+ * invocation from the Workers/Nitro runtime (see _module-handler.mjs in the
+ * pinned `nitro` cloudflare-module preset). AsyncLocalStorage is the same
+ * primitive TanStack Start itself uses internally (its own private
+ * AsyncLocalStorage instance backs getRequest()/getCookie()/etc. in
+ * @tanstack/start-server-core) — it correctly isolates concurrent async
+ * call graphs in both Node and the Workers runtime (Workers has supported
+ * node:async_hooks' AsyncLocalStorage for years specifically for this
+ * pattern), so two requests handled concurrently in the same isolate never
+ * observe each other's env even though both run through this same module.
+ *
+ * The env itself is stored as `unknown` and validated lazily by
+ * extractEditorialBinding() (env.ts) only when editorial services are
+ * actually requested — storing it here does not require EDITORIAL_DB to be
+ * present, so unrelated requests (the current public site) are unaffected
+ * by this wrapper's mere presence.
+ */
+const editorialRuntimeStorage = new AsyncLocalStorage<{ env: unknown }>();
+
+/**
+ * Wraps `run` so any code it calls — synchronously, or later via awaits
+ * within the same call graph — can call getRequestCloudflareEnv(). Call
+ * once per incoming request (src/server.ts does this around the single
+ * call to the TanStack Start server entry).
+ */
+export function runWithEditorialRuntimeEnv<T>(env: unknown, run: () => T): T {
+  return editorialRuntimeStorage.run({ env }, run);
+}
+
+/**
+ * The current request's raw Cloudflare env, or undefined when called
+ * outside a runWithEditorialRuntimeEnv() scope (module load time, a plain
+ * unit test that never set one up, etc). Deliberately does not throw here:
+ * "no request context at all" and "request context present but the
+ * binding is missing/malformed" are different failures — the former is not
+ * even editorial-specific, the latter is what extractEditorialBinding()
+ * (env.ts) turns into a clear, specific diagnostic. Callers needing a
+ * hard failure use getEditorialServices() (runtime/index.ts), which
+ * combines both checks into the single error future server-side code sees.
+ */
+export function getRequestCloudflareEnv(): unknown {
+  return editorialRuntimeStorage.getStore()?.env;
+}

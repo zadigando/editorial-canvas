@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { runWithEditorialRuntimeEnv } from "./server/editorial/runtime/request-context.ts";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -48,7 +49,14 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      // Makes this request's raw Cloudflare env reachable to server-side
+      // editorial code (src/server/editorial/runtime/) for the duration of
+      // this call only — see request-context.ts for why this is safe under
+      // concurrent Worker requests, unlike a module-global. Everything else
+      // about this handler (error capture, SSR normalization) is untouched.
+      const response = await runWithEditorialRuntimeEnv(env, () =>
+        handler.fetch(request, env, ctx),
+      );
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);

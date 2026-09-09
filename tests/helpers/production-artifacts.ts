@@ -42,7 +42,12 @@ export function findProductionOutput(repoRoot: string): ProductionOutputDirs | n
   return { publicDir, serverDir };
 }
 
+/** Every matching-extension file under `dir` (recursively) that contains `needle`. */
+export function findFilesContaining(dir: string, needle: string): string[] {
+  return walk(dir, []).filter((file) => readFileSync(file, "utf8").includes(needle));
+}
+
 /** Every client-served (.js/.mjs/.css/.html) file under `.output/public` that contains `needle`. */
 export function findClientFilesContaining(publicDir: string, needle: string): string[] {
-  return walk(publicDir, []).filter((file) => readFileSync(file, "utf8").includes(needle));
+  return findFilesContaining(publicDir, needle);
 }
