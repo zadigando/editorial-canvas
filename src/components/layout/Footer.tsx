@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { hashLinkProps, navigation, siteConfig } from "@/config/site";
-import { ContactAddress, ContactLinks, SocialLinks } from "./ContactLinks";
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -9,16 +8,10 @@ export function Footer() {
     <footer className="mt-32 border-t border-rule">
       <div className="shell editorial-grid py-16 md:py-24">
         <div className="col-span-4 md:col-span-6 lg:col-span-5">
-          <img
-            src="/logo-mm.png"
-            alt={siteConfig.name}
-            className="h-12 w-auto md:h-16 lg:h-20"
-          />
+          <img src="/logo-mm.png" alt={siteConfig.name} className="h-12 w-auto md:h-16 lg:h-20" />
           <p className="body-text mt-6 max-w-md text-muted-foreground">
-            Agência boutique de comunicação corporativa e assessoria de
-            imprensa.
+            Agência boutique de comunicação corporativa e assessoria de imprensa.
           </p>
-          <ContactAddress className="mt-6 text-sm leading-relaxed not-italic text-muted-foreground" />
           <div className="mt-8 space-y-1 text-sm leading-relaxed text-muted-foreground">
             <p>{siteConfig.legalCompany.name}</p>
             <p>CNPJ {siteConfig.legalCompany.cnpj}</p>
@@ -27,7 +20,7 @@ export function Footer() {
 
         <nav
           aria-label="Navegação do rodapé"
-          className="col-span-2 md:col-span-3 lg:col-span-3 lg:col-start-7"
+          className="col-span-4 md:col-span-3 lg:col-span-3 lg:col-start-7"
         >
           <ul className="space-y-3">
             {navigation.map((item) => (
@@ -43,11 +36,6 @@ export function Footer() {
             ))}
           </ul>
         </nav>
-
-        <div className="col-span-4 min-w-0 md:col-span-6 lg:col-span-3 lg:col-start-10">
-          <ContactLinks />
-          <SocialLinks className="mt-6 space-y-2" />
-        </div>
       </div>
 
       <div className="shell flex flex-col gap-2 border-t border-rule py-8 md:flex-row md:items-center md:justify-between">

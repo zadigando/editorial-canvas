@@ -158,6 +158,7 @@ function Home() {
       <NarrativeSection
         id="contato"
         label="Contato"
+        className="md:pb-8"
         width={siteConfig.contacts.length > 0 ? "aside" : "wide"}
         lead="Se existe uma história para ser bem contada, começa por uma conversa."
         aside={
