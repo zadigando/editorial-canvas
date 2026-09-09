@@ -1,17 +1,15 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import {
   buildHomeStream,
   getBackstageMoments,
-  getClients,
   getHistoricalBrands,
-  getHomeProofModules,
   getMediaMentions,
   getPeople,
   getSiteMetrics,
 } from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
 import { CapabilityStrip } from "@/components/editorial/CapabilityStrip";
-import { AutomotiveProofSection } from "@/components/editorial/AutomotiveProofSection";
+import { CasesCuration } from "@/components/editorial/CasesCuration";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { PeopleHistoryMovement } from "@/components/editorial/PeopleHistoryMovement";
 import { EditorialStream } from "@/components/editorial/EditorialStream";
@@ -27,29 +25,17 @@ type PageMeta = ReturnType<typeof import("@/seo/meta").buildPageMeta>["meta"];
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [
-      stream,
-      clients,
-      proofModules,
-      people,
-      mediaMentions,
-      historicalBrands,
-      backstageMoments,
-      siteMetrics,
-    ] = await Promise.all([
-      buildHomeStream(),
-      getClients(),
-      getHomeProofModules(),
-      getPeople(),
-      getMediaMentions(),
-      getHistoricalBrands(),
-      getBackstageMoments(),
-      getSiteMetrics(),
-    ]);
+    const [stream, people, mediaMentions, historicalBrands, backstageMoments, siteMetrics] =
+      await Promise.all([
+        buildHomeStream(),
+        getPeople(),
+        getMediaMentions(),
+        getHistoricalBrands(),
+        getBackstageMoments(),
+        getSiteMetrics(),
+      ]);
     return {
       stream,
-      clients,
-      proofModules,
       people,
       mediaMentions,
       historicalBrands,
@@ -78,17 +64,10 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const {
-    stream,
-    clients,
-    proofModules,
-    people,
-    mediaMentions,
-    historicalBrands,
-    backstageMoments,
-    siteMetrics,
-  } = Route.useLoaderData();
-  const proofModule = proofModules[0];
+  const { stream, people, mediaMentions, historicalBrands, backstageMoments, siteMetrics } =
+    Route.useLoaderData();
+  const showCasesCuration =
+    import.meta.env.DEV || import.meta.env.VITE_PRESENTATION_MODE === "true";
 
   return (
     <main>
@@ -105,7 +84,7 @@ function Home() {
 
       {/* FAIXA "O QUE FAZEMOS" — não numerada de propósito (ver
           CapabilityStrip): o que a MM faz precisa aparecer aqui, logo
-          após a Capa, não só lá no capítulo 04. */}
+          após a Capa. */}
       <CapabilityStrip
         id="o-que-fazemos"
         lead="O que a MM faz — muito além da assessoria de imprensa tradicional."
@@ -142,11 +121,11 @@ function Home() {
 
       <ThreadSpine />
 
-      {/* 03 — A MM POR DENTRO */}
+      {/* 03 — QUEM SOMOS */}
       <PeopleHistoryMovement
         id="quem-somos"
         index="03"
-        label="A MM por dentro"
+        label="Quem somos"
         people={people}
         originStatement="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
         originContinuation="Nosso trabalho vai além do volume de disparos: construímos um repertório público consistente para cada cliente."
@@ -157,97 +136,27 @@ function Home() {
         ]}
       />
 
-      {/* MARCAS HISTÓRICAS — prova de trajetória, não vitrine de clientes
-          atuais. Beat deliberadamente não numerado (não é um sétimo
-          capítulo) entre "A MM por dentro" e "Profundidade": a posição
-          natural para essa prova é logo depois de a MM se apresentar,
-          antes de aprofundar num caso específico. Framing explicitamente
-          histórico no rótulo — nunca "Nossos clientes" nem qualquer texto
-          que implique relação comercial em vigor. Reaproveita o mesmo
-          LogoMarquee genérico usado acima para os veículos de imprensa;
-          nenhum sistema de trilho novo. Fonte de dados própria e
-          desacoplada (`getHistoricalBrands()`/`HistoricalBrand`, não
-          `Client`) — `Client` também alimenta a lista "Relações no
-          arquivo" do capítulo 04 logo abaixo, então dar logo a um
-          `Client` mudaria a renderização desse capítulo, que este passe
-          não deve tocar. Ausente por completo sem marcas aprovadas. A
-          Iveco é histórica também, mas fica de fora por decisão
-          explícita da cliente — simplesmente não existe em
-          mockHistoricalBrands. */}
+      {/* MARCAS HISTÓRICAS — trajetória depois de Quem somos. Mantém
+          fonte própria, framing histórico e exclusão da Iveco. */}
       <LogoMarquee
         label="Marcas que fizeram parte da história da MM"
         items={historicalBrands.map((b) => ({ id: b.id, name: b.name, logo: b.logo }))}
       />
 
-      {/* 04 — PROFUNDIDADE: prova histórica + relações. Módulo inteiro
-          sujeito a publicação/aprovação no provider. */}
-      {proofModule ? (
-        <AutomotiveProofSection
-          index="04"
-          module={proofModule}
-          clients={clients}
-          depthPull="Poucas contas. Muita profundidade."
-          depthSupport="Grandes companhias não precisam de mais barulho; precisam de alguém que entenda o que está em jogo em cada anúncio. Escala, aqui, se mede pela relevância do que é publicado, independentemente do tamanho do time."
-          depthItems={[
-            "Comunicação corporativa e assessoria de imprensa",
-            "Textos escritos por jornalistas, não por templates",
-            "Relacionamento direto com editorias especializadas",
-          ]}
-        />
-      ) : null}
+      {/* 04 — CASES SELECIONADOS: curadoria visível apenas em revisão
+          local/apresentação. Nenhum registro histórico vira case. */}
+      {showCasesCuration ? <CasesCuration /> : null}
 
-      {/* BASTIDORES/AÇÕES — prova ao vivo, registro diferente da prova
-          histórica acima. Ausente por completo sem material aprovado. */}
+      {/* BASTIDORES/AÇÕES — ausente sem material aprovado. */}
       <BackstageReel label="Bastidores" items={backstageMoments} />
 
       {/* MM EM NÚMEROS — prova quantificada. Ausente por completo sem
           métricas aprovadas. */}
       <MetricsStrip label="MM em números" items={siteMetrics} />
 
-      <ThreadSpine />
-
-      {/* 05 — NOVOS CAPÍTULOS: automotivo como base, não como teto. */}
-      <NarrativeSection
-        index="05"
-        label="Novos capítulos"
-        width="split"
-        lead="A MM tem no automotivo seu maior repertório comprovado e pode ir além dele."
-        aside={
-          <div>
-            <p className="meta mb-4">Continua em</p>
-            <div className="space-y-3">
-              {[
-                { to: "/cases" as const, label: "Cases" },
-                { to: "/releases" as const, label: "Releases" },
-                { to: "/eventos" as const, label: "Eventos" },
-                { to: "/blog" as const, label: "Blog" },
-              ].map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  className="flex items-baseline justify-between border-t border-rule pt-3 hover:text-muted-foreground"
-                >
-                  <span className="lede font-normal">{link.label}</span>
-                  <span className="meta">→</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        }
-      >
-        <p className="body-text text-muted-foreground">
-          Com apuração, edição e relação direta com a imprensa, o método construído ao lado da
-          cadeia automotiva também abre espaço para novos territórios: turismo, gastronomia, saúde.
-          Ainda não é um portfólio nesses setores; é uma direção em aberto.
-        </p>
-      </NarrativeSection>
-
-      <ThreadSpine />
-
-      {/* 06 — CONTATO */}
+      {/* CONTATO — fechamento comercial, sem numeração de capítulo. */}
       <NarrativeSection
         id="contato"
-        index="06"
         label="Contato"
         width={siteConfig.contacts.length > 0 ? "aside" : "wide"}
         lead="Se existe uma história para ser bem contada, começa por uma conversa."

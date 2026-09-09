@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export type NarrativeWidth = "column" | "wide" | "split" | "aside" | "full";
 
 type NarrativeSectionProps = {
-  index: string;
+  index?: string;
   label: string;
   /** Título do capítulo — discreto, jamais heading gigante institucional. */
   title?: string;
@@ -54,10 +54,12 @@ export function NarrativeSection({
       <div className="editorial-grid">
         <div className="col-span-4 md:col-span-2 lg:col-span-2">
           <div className="sticky top-24 flex items-baseline gap-3 border-t border-rule pt-3">
-            <span className="chapter-marker chapter-number shrink-0 text-brand-accent">
-              {index}
-            </span>
-            <span className="chapter-marker">{label}</span>
+            {index ? (
+              <span className="chapter-marker chapter-number shrink-0 text-brand-accent">
+                {index}
+              </span>
+            ) : null}
+            <span className={index ? "chapter-marker" : "meta-lg"}>{label}</span>
           </div>
         </div>
 

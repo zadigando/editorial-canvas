@@ -38,23 +38,6 @@ test("Homepage delegates metadata to the presentation-aware Home SEO contract", 
   assert.doesNotMatch(index, /from "@\/seo\/structured-data"|canonicalPath:/);
 });
 
-test("Homepage visual composition is untouched by this SEO pass (component body unchanged)", () => {
-  const index = source("src/routes/index.tsx");
-  // These are the chapter markers from the frozen Home narrative; their
-  // continued presence is evidence the component body was not touched,
-  // only the head() metadata above it.
-  for (const marker of [
-    "01 — CAPA",
-    "02 — EM CIRCULAÇÃO",
-    "03 — A MM POR DENTRO",
-    "04 — PROFUNDIDADE",
-    "05 — NOVOS CAPÍTULOS",
-    "06 — CONTATO",
-  ]) {
-    assert.ok(index.includes(marker), `missing frozen Home marker: ${marker}`);
-  }
-});
-
 test("every placeholder route (Clientes/Cases/Eventos/Blog) is PUBLIC_NOINDEX with no canonical", () => {
   for (const path of PLACEHOLDER_ROUTES) {
     const code = source(path);

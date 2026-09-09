@@ -134,18 +134,19 @@ test("approved favicon and OG image remain committed public assets", () => {
   }
 });
 
-test("Home keeps all six chapter markers and review routes remain DEV-only", () => {
+test("Home removes historical highlights without deleting CMS records and keeps review routes DEV-only", () => {
   const home = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
-  for (const marker of [
-    "01 — CAPA",
-    "02 — EM CIRCULAÇÃO",
-    "03 — A MM POR DENTRO",
-    "04 — PROFUNDIDADE",
-    "05 — NOVOS CAPÍTULOS",
-    "06 — CONTATO",
-  ]) {
-    assert.ok(home.includes(marker), `missing Home chapter marker: ${marker}`);
-  }
+  assert.doesNotMatch(
+    home,
+    /AutomotiveProofSection|getHomeProofModules|getClients|Novos capítulos|Continua em/,
+  );
+  assert.match(
+    home,
+    /import\.meta\.env\.DEV \|\| import\.meta\.env\.VITE_PRESENTATION_MODE === "true"/,
+  );
+  assert.match(home, /showCasesCuration \? <CasesCuration \/> : null/);
+  assert.match(home, /id="contato"/);
+  assert.doesNotMatch(home, /index="0[56]"/);
   const detail = readFileSync(
     new URL("../src/routes/releases_.$slug.tsx", import.meta.url),
     "utf8",
