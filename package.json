@@ -13,7 +13,9 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "typecheck": "tsc --noEmit && tsc --project tsconfig.tests.json",
     "content:probe": "node --experimental-strip-types tools/wordpress-probe/cli.ts",
-    "seo:sitemap": "node --experimental-strip-types tools/seo/generate-sitemap.ts"
+    "seo:sitemap": "node --experimental-strip-types tools/seo/generate-sitemap.ts",
+    "db:migrate:local": "node --experimental-strip-types tools/editorial-db/migrate-local.ts",
+    "db:reset:local": "node -e \"require('node:fs').rmSync('.wrangler/mm-editorial-d1-local',{recursive:true,force:true})\""
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -87,9 +89,10 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "lightningcss": "^1.33.0",
+    "miniflare": "^4.20260730.0",
     "nitro": "3.0.260603-beta",
-    "prettier": "^3.7.3",
     "parse5": "8.0.1",
+    "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "8.1.5"
