@@ -26,7 +26,10 @@ import { AsyncLocalStorage } from "node:async_hooks";
  * present, so unrelated requests (the current public site) are unaffected
  * by this wrapper's mere presence.
  */
-const editorialRuntimeStorage = new AsyncLocalStorage<{ env: unknown }>();
+const editorialRuntimeStorage = new AsyncLocalStorage<{
+  env: unknown;
+  accessToken: string | undefined;
+}>();
 
 /**
  * Wraps `run` so any code it calls — synchronously, or later via awaits
@@ -34,8 +37,11 @@ const editorialRuntimeStorage = new AsyncLocalStorage<{ env: unknown }>();
  * once per incoming request (src/server.ts does this around the single
  * call to the TanStack Start server entry).
  */
-export function runWithEditorialRuntimeEnv<T>(env: unknown, run: () => T): T {
-  return editorialRuntimeStorage.run({ env }, run);
+export function runWithEditorialRuntimeEnv<T>(env: unknown, run: () => T, request?: Request): T {
+  // Snapshot the untrusted assertion at the existing request entry point.
+  // Presence confers no trust; auth/index.ts verifies it only when requested.
+  const accessToken = request?.headers.get("Cf-Access-Jwt-Assertion") ?? undefined;
+  return editorialRuntimeStorage.run({ env, accessToken }, run);
 }
 
 /**
@@ -51,4 +57,9 @@ export function runWithEditorialRuntimeEnv<T>(env: unknown, run: () => T): T {
  */
 export function getRequestCloudflareEnv(): unknown {
   return editorialRuntimeStorage.getStore()?.env;
+}
+
+/** Untrusted credential only. Never use this value directly as an actor. */
+export function getRequestAccessToken(): string | undefined {
+  return editorialRuntimeStorage.getStore()?.accessToken;
 }

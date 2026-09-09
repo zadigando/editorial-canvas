@@ -42,6 +42,8 @@ const migrationsDir = new URL("../../src/server/editorial/db/migrations", import
 async function open(persistDir: string): Promise<Omit<LocalD1Context, "migrations">> {
   const mf = new Miniflare({
     modules: true,
+    // Disable Miniflare's optional remote cf.json lookup: tests are offline.
+    cf: false,
     script: "export default { async fetch() { return new Response('local-d1-harness'); } }",
     d1Databases: { DB: "mm-editorial-local" },
     d1Persist: persistDir,

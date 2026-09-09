@@ -1,9 +1,9 @@
 # Editorial persistence — Phase 1 (Articles: drafts, revisions, publication)
 
 This is the D1-backed persistence foundation the future `/admin` will call.
-No UI, no auth, no upload, no R2 and no public-route wiring exist yet — this
-slice proves the persistence engine only. See the PR/commit description for
-the full scope; this file covers local setup and the persistence boundary.
+Server-side Access authentication and request-scoped services are available.
+No admin UI, authentication endpoint, upload, R2 or public Article delivery
+exists yet. This file covers local setup and the persistence/auth boundary.
 
 ## Scope
 
@@ -55,7 +55,8 @@ through to reach editorial persistence — never by reading `env` directly:
   specific `MissingEditorialBindingError` — never an in-memory mock — when
   it is absent or malformed. The only file that knows the binding's name.
 - **`runtime/request-context.ts`** — a request-scoped
-  `AsyncLocalStorage<{ env: unknown }>`, installed once at `src/server.ts`'s
+  `AsyncLocalStorage` containing the raw env and untrusted Access assertion,
+  installed once at `src/server.ts`'s
   own `fetch(request, env, ctx)` (wrapping the existing call into the
   TanStack Start server entry). This is the same kind of primitive TanStack
   Start itself uses internally for `getRequest()`/`getCookie()` — it safely
@@ -73,6 +74,66 @@ through to reach editorial persistence — never by reading `env` directly:
   composed services. This is what future server-side code calls. It fails
   **lazily** — only when actually invoked — so the binding's absence never
   breaks the current public site, which never calls it.
+
+## Editorial authentication contract
+
+`auth/index.ts` exposes three distinct responsibilities together with runtime:
+
+- `getEditorialServices()` (from `runtime/index.ts`) is infrastructure only;
+  it does **not** grant permission to a browser request.
+- `requireEditorialActor()` authenticates the current Access assertion and
+  checks the explicit editor allowlist. It does not require a D1 binding.
+- `requireEditorialContext()` authorizes first, then returns `{ actor, services }`
+  using the same existing request scope and its real `EDITORIAL_DB` binding.
+
+Configure these **server-only Worker runtime bindings** when Access is provisioned:
+
+| Binding                     | Required value                                                               |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `EDITORIAL_ACCESS_ISSUER`   | Exact `https://<team>.cloudflareaccess.com` issuer, without a trailing slash |
+| `EDITORIAL_ACCESS_AUDIENCE` | The Access application's audience tag                                        |
+| `EDITORIAL_EDITOR_EMAILS`   | JSON array of individually authorized, exact Access email claims             |
+
+No real issuer, audience, editor address or credential is checked in. Email
+matching is exact after trimming surrounding whitespace and lowercasing both
+configured emails and the verified claim. No wildcard, alias removal or fuzzy
+matching is performed. Removing an email
+revokes application authorization on subsequent requests using that config.
+There is one editorial permission level, no user table and no RBAC.
+
+`jose` verifies **RS256 signature, configured issuer and audience, expiration,
+issuance and any not-before claim** against the configured team's Access JWKS
+at `/cdn-cgi/access/certs`. A nonempty subject, valid email and human application
+token (`type: "app"`, not a service identity) are required. Only the
+`Cf-Access-Jwt-Assertion` credential is read; an email header or cookie alone
+never grants access. The key URL never comes from the token. Public signing keys
+are cached with bounded resolver storage, refresh/cooldown and a network timeout;
+tokens, actors and authorization decisions are never cached between requests.
+
+The actor is immutable and separate from content People, bylines and authorship.
+Its audit `id` is `cloudflare-access:<validated issuer>#<encoded subject>`;
+email is descriptive and does not define historical audit identity.
+**Future publish/withdraw handlers must obtain `actor.id` from
+`requireEditorialContext()` and pass that string to the existing publication
+services. Never accept an audit actor from browser input.** The existing audit
+schema and persistence signatures are unchanged. Authentication does not replace
+future endpoint validation, origin/CSRF protections or publication readiness checks.
+
+Missing/malformed config throws `EditorialAuthConfigurationError` only when
+editorial auth is requested. Invalid/missing credentials or unavailable/unusable
+JWKS throw `EditorialAuthenticationError`; a valid unlisted identity throws
+`EditorialAuthorizationError`. These errors contain no credential or low-level
+verification diagnostics. No HTTP/login behavior is introduced in this slice;
+future handlers must map errors without exposing config or tokens. Public routes
+never request auth and continue to work with no Access bindings.
+
+Tests use fixed **publicly known test-only** RSA keys and local JWKS with real
+signature verification. The server factory allows isolated test composition;
+production exports always use the actual Access verifier and real clock. There
+is no development env flag, local-header shortcut, remote test tenant or global
+verifier override. Auth stays under the existing `**/server/**` import protection.
+Until a future handler imports it, the verifier itself is correctly tree-shaken
+out of the public site's Worker; the request credential capture is wired today.
 
 ## Local development
 

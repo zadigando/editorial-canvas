@@ -54,8 +54,10 @@ export default {
       // this call only — see request-context.ts for why this is safe under
       // concurrent Worker requests, unlike a module-global. Everything else
       // about this handler (error capture, SSR normalization) is untouched.
-      const response = await runWithEditorialRuntimeEnv(env, () =>
-        handler.fetch(request, env, ctx),
+      const response = await runWithEditorialRuntimeEnv(
+        env,
+        () => handler.fetch(request, env, ctx),
+        request,
       );
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
