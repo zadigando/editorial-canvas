@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 import { Miniflare, Response as LocalResponse } from "miniflare";
 import { createServer } from "vite";
 import { applyMigrations, loadMigrationsFromDisk } from "../../src/server/editorial/db/migrate.ts";
+import { createEditorialServices } from "../../src/server/editorial/runtime/services.ts";
+import { authoringDocument } from "../../tests/helpers/authoring-document.ts";
 import {
   accessClaims,
   authEnv,
@@ -113,6 +115,39 @@ if (process.argv.includes("--check")) {
     console.log(
       "Admin Worker: unsigned request denied; RS256/JWKS authenticated empty list SSR passed",
     );
+    const db = await adminWorker.getD1Database("EDITORIAL_DB");
+    const services = createEditorialServices(db);
+    await services.drafts.create({
+      contentId: "local-preview-check",
+      kind: "editorial",
+      metadata: {
+        title: "Prévia local salva",
+        organizationRefs: [],
+        caseIds: [],
+        eventIds: [],
+        taxonomyRefs: [],
+      },
+      document: authoringDocument,
+      now: new Date().toISOString(),
+    });
+    const previewUrl = "https://mm.example.test/admin/previa/local-preview-check?version=1";
+    const unsignedPreview = await adminWorker.dispatchFetch(previewUrl);
+    assert.equal(unsignedPreview.status, 401);
+    const preview = await adminWorker.dispatchFetch(previewUrl, {
+      headers: { "Cf-Access-Jwt-Assertion": await credential() },
+    });
+    const previewHtml = await preview.text();
+    assert.equal(preview.status, 200);
+    assert.match(preview.headers.get("cache-control"), /no-store/);
+    assert.match(preview.headers.get("x-robots-tag"), /noindex/);
+    assert.match(previewHtml, /<h2>Subtítulo<\/h2>/);
+    assert.match(previewHtml, /ainda não foi publicado/);
+    assert.equal((await services.drafts.get("local-preview-check")).version, 1);
+    assert.deepEqual(await services.publication.listEvents("local-preview-check"), []);
+    assert.deepEqual(await services.revisions.list("local-preview-check"), []);
+    console.log(
+      "Private preview Worker: unsigned denied; saved canonical renderer SSR, no-store/noindex, no revision/publication writes passed",
+    );
   } finally {
     await adminWorker.dispose();
   }
@@ -136,6 +171,20 @@ if (process.argv.includes("--check")) {
         configureServer(vite) {
           vite.middlewares.use(async (req, res) => {
             try {
+              // Browser tooling has no viewport emulation API. This local-only
+              // harness displays the actual Worker page at a 390px layout width.
+              if (req.url?.startsWith("/__local_mobile_review.html")) {
+                const candidate =
+                  new URL(req.url, "http://local.test").searchParams.get("page") ?? "/admin";
+                const page = /^\/admin(?:\/previa\/[a-zA-Z0-9-]+\?version=\d+)?$/.test(candidate)
+                  ? candidate
+                  : "/admin";
+                res.setHeader("Content-Type", "text/html; charset=utf-8");
+                res.end(
+                  `<!doctype html><html lang="pt-BR"><title>Revisão local em 390px</title><style>body{margin:20px;background:#ddd}iframe{width:390px;height:844px;border:1px solid #aaa;background:white}</style><iframe id="mobile-review" title="Admin em 390px" src="${page}"></iframe></html>`,
+                );
+                return;
+              }
               // Fault injection lives only in QA tooling, never in app routes/auth.
               if (req.method === "POST" && existsSync(path.join(stateDir, "fail-save"))) {
                 res.statusCode = 503;

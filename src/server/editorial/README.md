@@ -2,8 +2,9 @@
 
 This is the D1-backed persistence foundation used by `/admin`.
 Server-side Access authentication, request-scoped services and the first admin
-slice are available: list/create/open/save Article title and summary. No login
-page, body editor, upload, R2 or public Article delivery exists yet.
+slice are available. Slice 2 adds canonical body authoring, the existing display
+byline and private saved preview. No login page, upload, R2, publication UI or
+public Article delivery exists yet.
 
 ## Scope
 
@@ -144,7 +145,7 @@ for display; actor construction, configuration, JWKS and D1 stay in the Worker.
 summary. `src/admin/functions.ts` contains TanStack Start server functions with
 server-only imports in their handlers. Every operation in `admin/operations.ts`
 requires the trusted context before validating input or touching persistence.
-Strict schemas reject actor, kind changes, body and hidden metadata in save
+Strict schemas reject actor, kind changes and hidden metadata in save
 payloads. Existing CSRF middleware remains active. Admin SSR and RPC responses
 are private/no-store; SSR access failures return 401/403/503 before rendering.
 
@@ -184,6 +185,64 @@ Production code has no testing switch or bypass. Browser data is local-only in
 `.wrangler/admin-local-preview/`. Creating `fail-save` in that directory simulates
 a POST transport failure in QA tooling, and removing it restores transport.
 Never provision this synthetic issuer, audience or signing key in production.
+
+## Admin slice 2 — write, save, preview
+
+The existing editor now edits title, summary, canonical body and the existing
+`byline` display contract (person/institution/name, none, or undefined). The
+byline is editorial content, never the authenticated account or a new Person
+registry. No schema migration is needed. Category/taxonomy and organization
+selectors await persistent registries; existing contextual references remain
+untouched. Cover, display date, draft slug and search/social overrides are
+deferred: the current draft contract does not own those fields. `mediaIds` is
+not a cover selector, provenance timestamps are not editable dates, and the
+canonical URL reservation remains owned by the URL service. Title and summary
+remain the source for future automatic SEO; preview is always noindex.
+
+ProseMirror provides selection, transactions, history and clipboard handling.
+Its deliberately restricted schema maps to `EditorialDocument`; neither HTML
+nor ProseMirror JSON is persisted. All current block families are supported,
+including preservation of imported H4–H6, ordered-list starts, line breaks,
+image provenance and inline captions. Untouched blocks retain their original
+canonical structure. Version 1 stays version 1. Unknown blocks fail visibly
+instead of being dropped. Word/Docs paste keeps basic semantics and strips
+source styles; unsupported layouts are flattened with a notice, and missing
+media is represented by explanatory text rather than a fake managed reference.
+
+There is no trusted asset registry/resolver yet. Existing images permit only
+per-article alt/caption edits; no upload or new-image insertion is offered.
+The server rejects invented media references, changed provenance and document
+version conversion. Captions remain independent rich inline content. Missing
+alt is allowed while saving an incomplete draft; informative images without
+meaningful alt are withheld by the real renderer, with an actionable preview
+message. Explicitly decorative, unlinked images may have empty alt. Unresolved
+files are shown as unavailable, never loaded from legacy/external source URLs.
+
+Title, summary, body and byline share one manual optimistic save. Omitted
+editable fields still preserve their server values (compatibility with slice 1);
+the current UI submits all its fields together. Other metadata is reread and
+preserved server-side. No partial autosave, merge or forced overwrite exists.
+Conflict copy includes article text and byline; the editor retains the complete
+local canonical document until the user explicitly reloads/discards it.
+
+`/admin/previa/$contentId?version=N` is an authenticated **read-only saved-draft
+version**, not a revision/history action. It uses `ArticleContent` and the same
+`EditorialDocumentRenderer` available to future public Article delivery. The
+GET operation accepts only an article identity and saved version; browser-only
+body/actor data is rejected. A loaded tab holds that saved content, without
+automatic updates. If the draft is saved again, refreshing an old preview URL
+returns a clear expired-preview response (409), never a newer version under
+the old URL. Reopen preview from the editor. Older preview versions are not
+retained as a browsable history. This avoids forcing incomplete drafts and
+unresolved registry references through revision assembly merely to preview.
+
+Preview creates **no** revision, publication event, pointer or URL reservation.
+Both SSR and RPC use the existing trusted context and private/no-store/noindex
+headers. Dirty editors offer "Salvar e pré-visualizar"; failed/conflicting saves
+keep local content and close the blank tab. Popup blocking leaves a real link
+to the successfully saved preview. The existing navigation/unload limitations
+described above still apply to all fields. No publication readiness grant or
+Publish action is introduced.
 
 ## Local development
 

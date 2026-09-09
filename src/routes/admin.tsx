@@ -19,7 +19,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminLayout() {
   const session = Route.useLoaderData();
-  const search = Route.useSearch();
+  const search = parseContentFilters(Route.useSearch());
   return (
     <div className="min-h-screen bg-background font-sans">
       <header className="border-b border-rule">

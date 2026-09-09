@@ -13,6 +13,7 @@ export async function respond<T>(operation: Promise<AdminResult<T>>): Promise<Ad
       unavailable: 503,
       invalid: 400,
       "not-found": 404,
+      "preview-expired": 409,
     };
     setResponseStatus(statuses[result.error.code]);
   }

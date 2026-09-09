@@ -1,3 +1,5 @@
+import type { EditorialDocument } from "../content/domain/document.ts";
+import type { Article } from "../content/domain/archive.ts";
 // Browser-safe presentation contracts. Persistence and trusted identity stay server-only.
 export const situationLabels = {
   draft: "Rascunho",
@@ -38,9 +40,14 @@ export type ContentItem = {
   situation: EditorialSituation;
   lastActivity: string;
 };
-export type DraftView = ContentItem & { version: number; savedAt: string };
+export type DraftView = ContentItem & {
+  version: number;
+  savedAt: string;
+  document: EditorialDocument;
+  byline: NonNullable<Article["byline"]> | null;
+};
 export type AdminErrorCode =
-  "authentication" | "authorization" | "unavailable" | "invalid" | "not-found";
+  "authentication" | "authorization" | "unavailable" | "invalid" | "not-found" | "preview-expired";
 export type AdminResult<T> =
   { ok: true; data: T } | { ok: false; error: { code: AdminErrorCode; message: string } };
 export type SaveOutcome = { saved: true; draft: DraftView } | { saved: false; conflict: true };

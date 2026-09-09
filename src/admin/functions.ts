@@ -30,3 +30,9 @@ export const saveAdminDraft = createServerFn({ method: "POST" })
     const { respond, adminOperations } = await import("../server/editorial/admin/http.ts");
     return respond(adminOperations.save(data));
   });
+export const loadAdminPreview = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond, adminOperations } = await import("../server/editorial/admin/http.ts");
+    return respond(adminOperations.preview(data));
+  });

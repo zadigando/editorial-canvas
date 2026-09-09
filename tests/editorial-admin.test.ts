@@ -72,6 +72,7 @@ test("every admin operation denies missing or unauthorized Access identity befor
     () => admin.open({ id: "unknown" }),
     () => admin.create({ title: "X", kind: "release" }),
     () => admin.save({}),
+    () => admin.preview({ id: "unknown", version: 1 }),
   ];
   for (const operation of operations) {
     const missing = await runWithEditorialRuntimeEnv(env, operation, accessRequest());
@@ -210,7 +211,8 @@ test("title/summary survive reopening and every unexposed metadata/body field su
       now,
     });
     const opened = value(await f.run(() => admin.open({ id: "existing" })));
-    assert.ok(!("document" in opened) && !("metadata" in opened));
+    assert.deepEqual(opened.document, body);
+    assert.ok(!("metadata" in opened));
     const outcome = value(
       await f.run(() =>
         admin.save({
@@ -259,7 +261,7 @@ test("browser mutation cannot supply actor, content identity on create, kind on 
       { actor: "forged" },
       { actor: { id: "forged" } },
       { kind: "release" },
-      { document },
+      { organizationRefs: [] },
       { metadata: metadata("forged") },
     ]) {
       const result = await f.run(() =>
@@ -403,6 +405,16 @@ test("situations derive from persisted revision content and publication history,
     assert.ok(resaved.saved);
     assert.equal(resaved.draft.situation, "published");
     const pointer = await f.services.publication.getPublished("changed");
+    const beforeEvents = await f.services.publication.listEvents("changed");
+    const beforeUrls = await f.services.urls.get("changed");
+    const current = value(await f.run(() => admin.open({ id: "changed" })));
+    const preview = value(
+      await f.run(() => admin.preview({ id: "changed", version: current.version })),
+    );
+    assert.equal(preview.situation, "changes");
+    assert.deepEqual(await f.services.publication.getPublished("changed"), pointer);
+    assert.deepEqual(await f.services.publication.listEvents("changed"), beforeEvents);
+    assert.deepEqual(await f.services.urls.get("changed"), beforeUrls);
     assert.equal(pointer?.revisionId, "revision-changed");
     assert.equal((await f.services.publication.listEvents("changed")).length, 1);
   } finally {

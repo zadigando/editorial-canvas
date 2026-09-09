@@ -8,6 +8,8 @@ import type {
 } from "../../../admin/contracts.ts";
 import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
 import { opaqueIdSchema } from "../../../content/validation/revision.ts";
+import { editorialDocumentSchema } from "../../../content/validation/document.ts";
+import type { EditorialDocument } from "../../../content/domain/document.ts";
 import { requireEditorialContext, EditorialAuthorizationError } from "../auth/index.ts";
 import { EditorialAuthenticationError } from "../auth/access-jwt.ts";
 import { EditorialAuthConfigurationError } from "../auth/config.ts";
@@ -21,12 +23,15 @@ const title = z
   .max(500, "Use até 500 caracteres no título.");
 const createInput = z.object({ kind: z.enum(["release", "editorial"]), title }).strict();
 const openInput = z.object({ id: opaqueIdSchema }).strict();
+const previewInput = openInput.extend({ version: z.number().int().positive().safe() }).strict();
 const saveInput = z
   .object({
     id: opaqueIdSchema,
     expectedVersion: z.number().int().positive().safe(),
     title,
     summary: z.string().trim().max(5000, "Use até 5.000 caracteres no resumo."),
+    document: editorialDocumentSchema.optional(),
+    byline: articleDraftMetadataSchema.shape.byline.nullable(),
   })
   .strict();
 const listInput = z
@@ -39,6 +44,23 @@ const listInput = z
   .strict();
 
 class DraftNotFoundError extends Error {}
+class PreviewExpiredError extends Error {}
+class MediaReferenceError extends Error {}
+
+// No upload/registry exists yet. Editing per-use alt/caption must never fabricate
+// native identities or rewrite imported provenance, even with a crafted request.
+function preserveMediaReferences(current: EditorialDocument, next: EditorialDocument) {
+  if (current.version !== next.version) throw new MediaReferenceError();
+  const references = (document: EditorialDocument) =>
+    document.blocks.flatMap((block) => {
+      if (block.type !== "image") return [];
+      const { alt: _alt, caption: _caption, ...identity } = block.media;
+      return [canonicalContentJson(identity)];
+    });
+  const available = new Set(references(current));
+  if (references(next).some((reference) => !available.has(reference)))
+    throw new MediaReferenceError();
+}
 
 /** Display projection only: no persisted status, revision or publication mutation. */
 async function presentDraft(
@@ -80,6 +102,8 @@ async function presentDraft(
     lastActivity,
     version: draft.version,
     savedAt: draft.updatedAt,
+    document: draft.document,
+    byline: draft.metadata.byline ?? null,
   };
 }
 
@@ -96,6 +120,24 @@ export function createAdminOperations(
       // Authentication precedes input validation AND every infrastructure operation.
       return { ok: true, data: await operation(await context()) };
     } catch (error) {
+      if (error instanceof PreviewExpiredError)
+        return {
+          ok: false,
+          error: {
+            code: "preview-expired",
+            message:
+              "Este rascunho foi salvo novamente. Abra uma nova prévia pelo editor para ver a versão salva mais recente.",
+          },
+        };
+      if (error instanceof MediaReferenceError)
+        return {
+          ok: false,
+          error: {
+            code: "invalid",
+            message:
+              "Não foi possível salvar as referências de imagem. Preserve as imagens existentes e tente novamente; novos uploads ainda não estão disponíveis.",
+          },
+        };
       if (error instanceof EditorialAuthenticationError)
         return {
           ok: false,
@@ -119,7 +161,7 @@ export function createAdminOperations(
           ok: false,
           error: {
             code: "invalid",
-            message: "Confira o título e os dados informados e tente novamente.",
+            message: "Confira o título, a assinatura e o conteúdo informado e tente novamente.",
           },
         };
       if (error instanceof DraftNotFoundError)
@@ -162,7 +204,15 @@ export function createAdminOperations(
         const views = await Promise.all(candidates.map((draft) => presentDraft(draft, services)));
         const items: ContentItem[] = views
           .filter((view) => filters.situation === "all" || view.situation === filters.situation)
-          .map(({ version: _version, savedAt: _savedAt, ...item }) => item);
+          .map(
+            ({
+              version: _version,
+              savedAt: _savedAt,
+              document: _document,
+              byline: _byline,
+              ...item
+            }) => item,
+          );
         items.sort(
           (a, b) =>
             (filters.sort === "title"
@@ -177,6 +227,16 @@ export function createAdminOperations(
         const { id } = openInput.parse(input);
         const draft = await services.drafts.get(id);
         if (!draft) throw new DraftNotFoundError();
+        return presentDraft(draft, services);
+      }),
+    // Read-only, explicitly versioned saved draft. A stale URL fails instead of
+    // silently showing newer content. No revision, URL or publication writes.
+    preview: (input: unknown) =>
+      run(async ({ services }) => {
+        const { id, version } = previewInput.parse(input);
+        const draft = await services.drafts.get(id);
+        if (!draft) throw new DraftNotFoundError();
+        if (draft.version !== version) throw new PreviewExpiredError();
         return presentDraft(draft, services);
       }),
     create: (input: unknown) =>
@@ -203,19 +263,22 @@ export function createAdminOperations(
         const current = await services.drafts.get(values.id);
         if (!current) throw new DraftNotFoundError();
         if (current.version !== values.expectedVersion) return { saved: false, conflict: true };
-        // Re-read protected metadata and body on the server. Never round-trip them
-        // through this limited editor, and never accept kind/actor from its payload.
+        // A single full-draft optimistic write; metadata outside this editor is
+        // always preserved from the current server row. No kind/actor input.
         const { summary: _summary, ...preserved } = current.metadata;
         const metadata = {
           ...preserved,
           title: values.title,
           ...(values.summary ? { summary: values.summary } : {}),
         };
+        if (values.byline === null) delete metadata.byline;
+        else if (values.byline !== undefined) metadata.byline = values.byline;
+        if (values.document) preserveMediaReferences(current.document, values.document);
         const result = await services.drafts.save({
           contentId: current.contentId,
           expectedVersion: values.expectedVersion,
           metadata,
-          document: current.document,
+          document: values.document ?? current.document,
           now: new Date().toISOString(),
         });
         if (!result.ok) {
