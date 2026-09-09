@@ -26,6 +26,7 @@ export const Route = createFileRoute("/releases")({
       description:
         "Newsroom da MM Editorial: releases e notícias produzidas para clientes e para a agência.",
       indexability: "PUBLIC_NOINDEX",
+      staging: import.meta.env.VITE_STAGING_MODE === "true",
     });
     return {
       meta: [

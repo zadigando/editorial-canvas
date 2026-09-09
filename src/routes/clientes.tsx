@@ -11,6 +11,7 @@ export const Route = createFileRoute("/clientes")({
       description:
         "Arquivo de clientes da MM Editorial: histórico, setores e as histórias construídas ao longo de mais de uma década.",
       indexability: "PUBLIC_NOINDEX",
+      staging: import.meta.env.VITE_STAGING_MODE === "true",
     }),
   }),
   component: ClientesPage,

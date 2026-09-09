@@ -10,6 +10,7 @@ export const Route = createFileRoute("/blog")({
       title: "Blog — MM Editorial",
       description: "O pensamento da MM Editorial sobre comunicação, imprensa, reputação e mercado.",
       indexability: "PUBLIC_NOINDEX",
+      staging: import.meta.env.VITE_STAGING_MODE === "true",
     }),
   }),
   component: BlogPage,

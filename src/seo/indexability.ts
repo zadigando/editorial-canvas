@@ -27,7 +27,21 @@ const ROBOTS_CONTENT: Record<Indexability, string> = {
   REVIEW_NOINDEX: "noindex, nofollow, noarchive",
 };
 
-export function robotsContent(indexability: Indexability): string {
+/**
+ * `staging` is a separate axis from `indexability`: it says "this whole
+ * deployment must never be indexed," regardless of what any individual
+ * page would otherwise be worth indexing in production. When true, every
+ * value weaker than REVIEW_NOINDEX's own "noindex, nofollow, noarchive"
+ * (i.e. PUBLIC_INDEXABLE's "index, follow, ..." and PUBLIC_NOINDEX's
+ * "noindex, follow") is raised to exactly "noindex, nofollow" — the
+ * stronger REVIEW_NOINDEX directive is left as-is rather than weakened.
+ * Production behavior is unchanged: this only ever applies when a caller
+ * explicitly passes `staging: true` (see src/seo/meta.ts) — never read
+ * from environment/build config here, so this function stays safe to call
+ * directly from the Node test suite (no import.meta.env dependency).
+ */
+export function robotsContent(indexability: Indexability, staging = false): string {
+  if (staging && indexability !== "REVIEW_NOINDEX") return "noindex, nofollow";
   return ROBOTS_CONTENT[indexability];
 }
 

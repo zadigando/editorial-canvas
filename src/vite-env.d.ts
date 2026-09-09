@@ -27,4 +27,5 @@ interface ViteTypeOptions {
 interface ImportMetaEnv {
   readonly VITE_PRESENTATION_MODE?: string;
   readonly VITE_PRESENTATION_ORIGIN?: string;
+  readonly VITE_STAGING_MODE?: string;
 }

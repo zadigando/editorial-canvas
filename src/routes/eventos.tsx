@@ -10,6 +10,7 @@ export const Route = createFileRoute("/eventos")({
       title: "Eventos — MM Editorial",
       description: "Eventos acompanhados e produzidos pela MM Editorial ao lado de seus clientes.",
       indexability: "PUBLIC_NOINDEX",
+      staging: import.meta.env.VITE_STAGING_MODE === "true",
     }),
   }),
   component: EventosPage,

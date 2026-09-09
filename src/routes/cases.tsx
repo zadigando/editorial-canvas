@@ -11,6 +11,7 @@ export const Route = createFileRoute("/cases")({
       description:
         "Repertório da MM Editorial: cases de comunicação corporativa e assessoria de imprensa.",
       indexability: "PUBLIC_NOINDEX",
+      staging: import.meta.env.VITE_STAGING_MODE === "true",
     }),
   }),
   component: CasesPage,

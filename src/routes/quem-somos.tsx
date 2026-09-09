@@ -21,6 +21,7 @@ export const Route = createFileRoute("/quem-somos")({
       description: DESCRIPTION,
       indexability: "PUBLIC_INDEXABLE",
       canonicalPath: "/quem-somos",
+      staging: import.meta.env.VITE_STAGING_MODE === "true",
     });
     return {
       // See src/routes/index.tsx's identical cast: "script:ld+json" is a

@@ -66,10 +66,16 @@ export default {
             if (denied) return denied;
           }
           const result = await handler.fetch(request, env, ctx);
-          if (!adminPage) return result;
+          // Staging builds (VITE_STAGING_MODE=true) must never be indexed,
+          // on top of and independent from the admin-only Cache-Control
+          // below — same header-rewrite mechanism, just a second reason to
+          // apply it. Production (the default, unset) never takes this
+          // branch: `result` is returned unchanged, same as before.
+          const staging = import.meta.env.VITE_STAGING_MODE === "true";
+          if (!adminPage && !staging) return result;
           const headers = new Headers(result.headers);
-          headers.set("Cache-Control", "private, no-store");
           headers.set("X-Robots-Tag", "noindex, nofollow");
+          if (adminPage) headers.set("Cache-Control", "private, no-store");
           return new Response(result.body, {
             status: result.status,
             statusText: result.statusText,

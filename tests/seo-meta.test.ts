@@ -83,6 +83,26 @@ test("default og:type is website; article pages can override it", () => {
   );
 });
 
+test("staging forces noindex, nofollow but does not touch canonical/og:url generation", () => {
+  const { meta, links } = buildPageMeta({
+    title: "MM Editorial",
+    description: "desc",
+    indexability: "PUBLIC_INDEXABLE",
+    canonicalPath: "/",
+    staging: true,
+  });
+  assert.equal(
+    findMeta(meta as Record<string, unknown>[], "name", "robots")?.["content"],
+    "noindex, nofollow",
+  );
+  // Canonical/og:url are unaffected by staging — still present, still pointing at production.
+  assert.deepEqual(links, [{ rel: "canonical", href: "https://mmeditorial.com.br/" }]);
+  assert.equal(
+    findMeta(meta as Record<string, unknown>[], "property", "og:url")?.["content"],
+    "https://mmeditorial.com.br/",
+  );
+});
+
 test("it is a type error to attach a canonicalPath to a non-PUBLIC_INDEXABLE page", () => {
   const input = { title: "t", description: "d", indexability: "PUBLIC_NOINDEX" as const };
   // @ts-expect-error canonicalPath only exists on the PUBLIC_INDEXABLE branch

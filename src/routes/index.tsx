@@ -46,6 +46,7 @@ export const Route = createFileRoute("/")({
   head: () => {
     const { meta, links } = buildHomeSeo(
       import.meta.env.VITE_PRESENTATION_MODE === "true",
+      import.meta.env.VITE_STAGING_MODE === "true",
     );
     return {
       // `"script:ld+json"` is a real, documented TanStack Router feature

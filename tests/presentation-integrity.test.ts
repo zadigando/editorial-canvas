@@ -89,6 +89,24 @@ test("final-production Home keeps canonical, indexability and both structured-da
   assert.equal(meta.filter((entry) => "script:ld+json" in entry).length, 2);
 });
 
+test("staging Home is forced to noindex, nofollow but keeps canonical/og:url pointing at production", () => {
+  const { meta, links } = buildHomeSeo(false, true);
+  assert.equal(
+    metaContent(meta as Record<string, unknown>[], "name", "robots"),
+    "noindex, nofollow",
+  );
+  assert.deepEqual(links, [{ rel: "canonical", href: "https://mmeditorial.com.br/" }]);
+  assert.equal(
+    metaContent(meta as Record<string, unknown>[], "property", "og:url"),
+    "https://mmeditorial.com.br/",
+  );
+});
+
+test("staging defaults to off when only presentationMode is passed", () => {
+  assert.deepEqual(buildHomeSeo(false), buildHomeSeo(false, false));
+  assert.deepEqual(buildHomeSeo(true), buildHomeSeo(true, false));
+});
+
 test("presentation origin changes only social asset delivery and must be a strict HTTPS origin", () => {
   const previewOrigin = "https://mm-client-review.example";
   assert.equal(

@@ -18,6 +18,8 @@ type PageSeoBase = {
   title: string;
   description: string;
   ogType?: OgType;
+  /** See indexability.ts's own doc comment — never read from env here; the caller (a route's head()) decides. */
+  staging?: boolean;
 };
 
 export type PageSeoInput =
@@ -44,7 +46,7 @@ export function buildPageMeta(input: PageSeoInput): { meta: PageMetaTag[]; links
   const meta: PageMetaTag[] = [
     { title: input.title },
     { name: "description", content: input.description },
-    { name: "robots", content: robotsContent(input.indexability) },
+    { name: "robots", content: robotsContent(input.indexability, input.staging) },
     { property: "og:title", content: input.title },
     { property: "og:description", content: input.description },
     { property: "og:type", content: input.ogType ?? "website" },
