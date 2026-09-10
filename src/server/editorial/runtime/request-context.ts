@@ -29,6 +29,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 const editorialRuntimeStorage = new AsyncLocalStorage<{
   env: unknown;
   accessToken: string | undefined;
+  servingOrigin: string | undefined;
 }>();
 
 /**
@@ -45,7 +46,13 @@ export function runWithEditorialRuntimeEnv<T>(env: unknown, run: () => T, reques
   const runtimeRequest = request as
     (Request & { runtime?: { cloudflare?: { env?: unknown } } }) | undefined;
   const requestEnv = env === undefined ? runtimeRequest?.runtime?.cloudflare?.env : env;
-  return editorialRuntimeStorage.run({ env: requestEnv, accessToken }, run);
+  let servingOrigin: string | undefined;
+  if (request) {
+    const url = new URL(request.url);
+    if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password)
+      servingOrigin = url.origin;
+  }
+  return editorialRuntimeStorage.run({ env: requestEnv, accessToken, servingOrigin }, run);
 }
 
 /**
@@ -66,4 +73,10 @@ export function getRequestCloudflareEnv(): unknown {
 /** Untrusted credential only. Never use this value directly as an actor. */
 export function getRequestAccessToken(): string | undefined {
   return editorialRuntimeStorage.getStore()?.accessToken;
+}
+
+/** Platform-normalized request target origin captured at the Worker boundary.
+ * Never consults Forwarded/X-Forwarded-* headers or SITE_ORIGIN. */
+export function getRequestServingOrigin(): string | undefined {
+  return editorialRuntimeStorage.getStore()?.servingOrigin;
 }

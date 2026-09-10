@@ -4,15 +4,15 @@ import type {
   ReadinessState,
 } from "./domain/article-revision.ts";
 import { articleReviewSchema } from "./validation/article-revision.ts";
+import { articleMediaReviewTargetList } from "./article-media.ts";
 
 export type ArticleReadiness = { state: ReadinessState; diagnostics: AssemblyDiagnostic[] };
 export function articleMediaReviewTargets(value: ArticleRevisionContent): string[] {
-  return [
-    ...value.body.document.blocks.flatMap((b, i) =>
-      b.type === "image" ? [`body.blocks.${i}.media`] : [],
-    ),
-    ...(value.article.mediaIds ?? []).map((id) => `article.mediaIds:${id}`),
-  ];
+  return articleMediaReviewTargetList({
+    cover: value.article.cover,
+    document: value.body.document,
+    mediaIds: value.article.mediaIds,
+  });
 }
 /** Structural assembly is a prerequisite. Review evidence is explicit, trusted and revision-scoped. */
 export function assessArticleReadiness(
@@ -90,6 +90,12 @@ export function assessArticleReadiness(
         "Empty source alt does not establish approved decorative intent",
       );
   });
+  if (value.article.cover && !value.article.cover.alt.trim())
+    add(
+      "ACCESSIBILITY_REVIEW_REQUIRED",
+      "article.cover.alt",
+      "Cover image needs a meaningful textual alternative",
+    );
   for (const check of data?.checks ?? [])
     if (check.state !== "ready")
       add(check.code, check.path, check.message, check.state === "blocked");

@@ -1,10 +1,10 @@
 # Editorial persistence — Phase 1 (Articles: drafts, revisions, publication)
 
 This is the D1-backed persistence foundation used by `/admin`.
-Server-side Access authentication, request-scoped services and the first admin
-slice are available. Slice 2 adds canonical body authoring, the existing display
-byline and private saved preview. No login page, upload, R2, publication UI or
-public Article delivery exists yet.
+Server-side Access authentication, request-scoped services, complete Article
+authoring/private preview, the publication lifecycle and native image authoring
+are available. Cloudflare Access remains the external login boundary; there is
+no application login page, media library or asset-management UI.
 
 ## Scope
 
@@ -561,3 +561,42 @@ clean value a route component can pass in (`src/seo/site.ts`'s `SITE_ORIGIN`
 is a static constant pointing at the separate WordPress domain, not this
 Worker). Wiring the resolver in for real — and deciding where that origin
 value comes from — is Slice 4B work, not invented here.
+
+## Admin Slice 4B — native image authoring and review evidence
+
+`Article.cover` is optional Article metadata; body images remain canonical
+`EditorialDocument` v2 blocks. Both use immutable `native-image:<sha256>`
+identities and measured intrinsic dimensions. The editor uploads bytes first
+through the Slice 4A raw endpoint, then saves only the managed identity and
+per-Article usage metadata. A media library, cropper, variants, deletion and
+garbage collection remain deliberately absent.
+
+Migration `0003_media_review_confirmations.sql` stores per-content/per-target
+rights and accessibility decisions. Fingerprints bind rights to target + media
+identity and accessibility to target + media identity + alt. Actor and timestamp
+come from the trusted request context. Draft content and its complete current
+confirmation set are written in one D1 batch guarded by the same optimistic
+save, so a stale save cannot alter either. Existing valid confirmation actor/time
+is retained when the relevant fingerprint has not changed.
+
+Body targets are intentionally positional (`body.blocks.<index>.media`) in this
+slice. Moving an image therefore reopens both confirmations. A stale decision
+cannot authorize a different image at the same position because each persisted
+decision also binds the native media ID; changing alt independently reopens
+accessibility while retaining rights for the same usage/media identity.
+
+Publication assembles evidence only from a structurally valid `media_assets`
+row plus current matching confirmations. Upload alone, a generated URL or
+nonempty alt never grants readiness. Legacy/imported images and `Article.mediaIds`
+keep their previous review-required semantics. A newly submitted native identity
+may enter a draft only when server-owned D1 persistence proves the uploaded asset
+and measured dimensions; a browser string alone remains insufficient.
+
+The serving origin is captured from the platform `Request.url` at the existing
+Worker request boundary and carried in request-scoped storage. Forwarded headers,
+`SITE_ORIGIN` and hardcoded Worker hosts are not used. Preview and public Article
+views pass that origin to the same native resolver and shared renderer. Missing
+R2 still does not prevent text rendering or D1-only operations; upload fails 503
+and individual media delivery may be unavailable. A native cover supplies the
+Article image for OG, Twitter and JSON-LD metadata, while no-cover Articles keep
+the existing global social fallback behavior.

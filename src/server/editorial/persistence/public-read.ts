@@ -73,6 +73,7 @@ async function summary(
       title: article.title,
       summary: article.summary ?? "",
       byline: article.byline ?? null,
+      cover: article.cover ?? null,
       publishedAt: row.first_published,
       updatedAt: row.published_at,
     };

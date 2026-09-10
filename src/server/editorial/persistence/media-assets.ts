@@ -107,3 +107,20 @@ export async function getMediaAsset(
     .first<MediaAssetDbRow>();
   return row ? parseRow(row) : null;
 }
+
+export async function getMediaAssets(
+  db: D1Database,
+  mediaIds: readonly string[],
+): Promise<MediaAssetRow[]> {
+  const ids = [...new Set(mediaIds)];
+  if (!ids.length) return [];
+  const rows = await db
+    .prepare(
+      `SELECT media_id, object_key, content_hash, mime_type, byte_size, width, height, uploaded_by, created_at
+       FROM media_assets WHERE media_id IN (${ids.map(() => "?").join(", ")})`,
+    )
+    .bind(...ids)
+    .all<MediaAssetDbRow>();
+  if (!rows.success) throw new Error("Unable to read media assets");
+  return rows.results.map(parseRow);
+}

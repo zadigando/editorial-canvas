@@ -7,6 +7,10 @@ import { assessArticleProduction } from "../../../application/article-production
 import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
 import { articleDraftMetadataSchema, type ArticleDraftRow } from "../validation/draft.ts";
 import type { ArticleRevisionContent } from "../../../content/domain/article-revision.ts";
+import { assembleNativeMediaReviewEvidence } from "../media-review.ts";
+import { nativeUsagesForRevision } from "../../../content/article-media.ts";
+import { getMediaAssets } from "./media-assets.ts";
+import { listMediaReviewConfirmations } from "./media-review-confirmations.ts";
 
 export type LifecycleOutcome =
   | { ok: true; changed: boolean }
@@ -99,6 +103,15 @@ export async function publishSavedDraft(
     };
   const revisionId = crypto.randomUUID();
   const content = await buildRevisionContent({ ...draft, revisionId, now });
+  const usages = nativeUsagesForRevision(content);
+  const review = await assembleNativeMediaReviewEvidence(
+    content,
+    await getMediaAssets(
+      db,
+      usages.map((usage) => usage.mediaId),
+    ),
+    await listMediaReviewConfirmations(db, id),
+  );
   const article = {
     ...content.article,
     revision: {
@@ -115,6 +128,7 @@ export async function publishSavedDraft(
     },
     {
       now,
+      review,
       publicUrl: {
         state: "resolved",
         assemblyId: content.assemblyId,

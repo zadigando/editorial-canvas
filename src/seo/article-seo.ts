@@ -1,9 +1,8 @@
 /**
- * Reusable SEO contract for a FUTURE authorized public article page
- * (release or editorial post). Nothing in this file is wired into any
- * route today — the three DEV review articles stay REVIEW_NOINDEX and
- * never pass through here (see src/presentation/article-review/, which
- * builds its own ArticleDetailViewModel and does not import this file).
+ * Reusable SEO contract for an authorized public Article page (release or
+ * editorial post). The three DEV review articles stay REVIEW_NOINDEX and
+ * never pass through here (see src/presentation/article-review/, which builds
+ * its own ArticleDetailViewModel and does not import this file).
  *
  * This exists so that when a real article is approved for production,
  * its route only has to supply verified fields to `buildArticleMeta` /
@@ -17,10 +16,28 @@
 import { absoluteUrl } from "./site.ts";
 import { robotsContent } from "./indexability.ts";
 import { organizationRef, type JsonLdNode } from "./structured-data.ts";
+import { isDocumentWebUrl } from "../content/domain/document-urls.ts";
 
 export type ArticleSeoByline = { kind: "person" | "institution"; name: string };
 
 export type ArticleSeoCover = { src: string; alt: string; width: number; height: number };
+
+function coverUrl(src: string, mediaOrigin?: string): string {
+  if (!mediaOrigin) return absoluteUrl(src);
+  if (/^https?:\/\//.test(src)) throw new Error("Expected an Article cover path");
+  const base = new URL(mediaOrigin);
+  if (
+    base.origin !== mediaOrigin ||
+    !isDocumentWebUrl(mediaOrigin) ||
+    base.username ||
+    base.password
+  )
+    throw new Error("Invalid Article media origin");
+  const resolved = new URL(src, base);
+  if (resolved.origin !== base.origin || !isDocumentWebUrl(resolved.toString()))
+    throw new Error("Invalid Article cover URL");
+  return resolved.toString();
+}
 
 export type ArticleSeoInput = {
   kind: "release" | "editorial";
@@ -34,6 +51,8 @@ export type ArticleSeoInput = {
   /** ISO datetime — only when a genuine, verified edit date exists. */
   dateModified?: string;
   cover?: ArticleSeoCover;
+  /** Trusted serving origin for a request-local native cover path. */
+  mediaOrigin?: string;
   /** Only when a verified byline exists; omit rather than guess. */
   author?: ArticleSeoByline;
 };
@@ -55,13 +74,13 @@ export function buildArticleMeta(input: ArticleSeoInput) {
   if (input.dateModified)
     meta.push({ property: "article:modified_time", content: input.dateModified });
   if (input.cover) {
-    const coverUrl = absoluteUrl(input.cover.src);
+    const imageUrl = coverUrl(input.cover.src, input.mediaOrigin);
     meta.push(
-      { property: "og:image", content: coverUrl },
+      { property: "og:image", content: imageUrl },
       { property: "og:image:width", content: String(input.cover.width) },
       { property: "og:image:height", content: String(input.cover.height) },
       { property: "og:image:alt", content: input.cover.alt },
-      { name: "twitter:image", content: coverUrl },
+      { name: "twitter:image", content: imageUrl },
     );
   }
   return { meta, links: [{ rel: "canonical", href: canonical }] };
@@ -85,7 +104,7 @@ export function articleJsonLd(input: ArticleSeoInput): JsonLdNode {
   if (input.cover) {
     node["image"] = {
       "@type": "ImageObject",
-      url: absoluteUrl(input.cover.src),
+      url: coverUrl(input.cover.src, input.mediaOrigin),
       width: input.cover.width,
       height: input.cover.height,
     };

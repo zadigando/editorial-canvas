@@ -1,5 +1,6 @@
 import type { EditorialDocument } from "../content/domain/document.ts";
 import type { Article } from "../content/domain/archive.ts";
+import type { ArticleCoverImage } from "../content/domain/archive.ts";
 // Browser-safe presentation contracts. Persistence and trusted identity stay server-only.
 export const situationLabels = {
   draft: "Rascunho",
@@ -45,6 +46,9 @@ export type DraftView = ContentItem & {
   savedAt: string;
   document: EditorialDocument;
   byline: NonNullable<Article["byline"]> | null;
+  cover: ArticleCoverImage | null;
+  mediaReview: MediaReviewView[];
+  servingOrigin: string | null;
   publicPath?: string | null;
   history?: {
     action: "published" | "updated" | "withdrawn" | "republished";
@@ -52,6 +56,13 @@ export type DraftView = ContentItem & {
     version: number | null;
     current: boolean;
   }[];
+};
+export type MediaReviewView = {
+  target: string;
+  mediaId: string;
+  alt: string | null;
+  rightsConfirmed: boolean;
+  accessibilityConfirmed: boolean;
 };
 export type AdminErrorCode =
   "authentication" | "authorization" | "unavailable" | "invalid" | "not-found" | "preview-expired";

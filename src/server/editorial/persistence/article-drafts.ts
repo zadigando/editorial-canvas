@@ -8,6 +8,10 @@ import {
   type ArticleDraftRow,
 } from "../validation/draft.ts";
 import { CorruptPersistedDataError } from "./errors.ts";
+import {
+  replaceMediaReviewConfirmationStatements,
+  type WriteMediaReviewConfirmation,
+} from "./media-review-confirmations.ts";
 
 export { CorruptPersistedDataError };
 
@@ -155,7 +159,8 @@ export async function saveArticleDraft(
   const result = await db
     .prepare(
       `UPDATE article_drafts
-       SET version = version + 1, metadata_json = ?, document_json = ?, updated_at = ?
+       SET version = version + 1, metadata_json = ?, document_json = ?, updated_at = ?,
+           media_review_generation = NULL
        WHERE content_id = ? AND version = ?`,
     )
     .bind(
@@ -168,6 +173,56 @@ export async function saveArticleDraft(
     .run();
   const changes = Number(result.meta["changes"] ?? 0);
   if (changes > 0) {
+    const draft = await getArticleDraft(db, input.contentId);
+    if (!draft) throw new CorruptPersistedDataError(`article_drafts.${input.contentId}`, null);
+    return { ok: true, draft };
+  }
+  const current = await getArticleDraft(db, input.contentId);
+  return current
+    ? { ok: false, reason: "stale-version", currentVersion: current.version }
+    : { ok: false, reason: "not-found" };
+}
+
+/** Full draft + its current per-usage review decisions in one D1 transaction.
+ * The confirmation statements are gated by the optimistic next version, so a
+ * stale UPDATE neither changes the draft nor its review evidence. */
+export async function saveArticleDraftWithMediaReview(
+  db: D1Database,
+  input: SaveArticleDraftInput & { confirmations: readonly WriteMediaReviewConfirmation[] },
+): Promise<SaveArticleDraftResult> {
+  const metadata = articleDraftMetadataSchema.parse(input.metadata);
+  const document = editorialDocumentSchema.parse(input.document);
+  const generation = crypto.randomUUID();
+  const update = db
+    .prepare(
+      `UPDATE article_drafts
+       SET version = version + 1, metadata_json = ?, document_json = ?, updated_at = ?,
+           media_review_generation = ?
+       WHERE content_id = ? AND version = ?`,
+    )
+    .bind(
+      JSON.stringify(metadata),
+      JSON.stringify(document),
+      input.now,
+      generation,
+      input.contentId,
+      input.expectedVersion,
+    );
+  const result = await db.batch([
+    update,
+    ...replaceMediaReviewConfirmationStatements(
+      db,
+      input.contentId,
+      generation,
+      input.confirmations,
+    ),
+    db
+      .prepare(
+        "UPDATE article_drafts SET media_review_generation = NULL WHERE content_id = ? AND media_review_generation = ?",
+      )
+      .bind(input.contentId, generation),
+  ]);
+  if (Number(result[0]?.meta["changes"] ?? 0) > 0) {
     const draft = await getArticleDraft(db, input.contentId);
     if (!draft) throw new CorruptPersistedDataError(`article_drafts.${input.contentId}`, null);
     return { ok: true, draft };

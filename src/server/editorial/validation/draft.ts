@@ -38,6 +38,19 @@ export const articleDraftMetadataSchema = z
         z.object({ kind: z.literal("none") }).strict(),
       ])
       .optional(),
+    cover: z
+      .object({
+        mediaId: z.string().regex(/^native-image:[a-f0-9]{64}$/),
+        alt: text,
+        sourceDimensions: z
+          .object({
+            width: z.number().int().positive().safe(),
+            height: z.number().int().positive().safe(),
+          })
+          .strict(),
+      })
+      .strict()
+      .optional(),
     mediaIds: z.array(opaqueIdSchema).optional(),
   })
   .strict();

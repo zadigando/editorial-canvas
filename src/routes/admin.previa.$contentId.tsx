@@ -5,6 +5,7 @@ import { defaultFilters } from "../admin/contracts";
 import { ArticleContent } from "../rendering/article/ArticleContent";
 import { AdminLoading, AdminFailure } from "../components/admin/common";
 import "../rendering/editorial-document/editorial-document.css";
+import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
 
 export const Route = createFileRoute("/admin/previa/$contentId")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -65,8 +66,13 @@ function Preview() {
             title={result.data.title}
             summary={result.data.summary}
             byline={result.data.byline}
+            cover={result.data.cover}
             document={result.data.document}
-            mediaResolver={() => null}
+            mediaResolver={
+              result.data.servingOrigin
+                ? createNativeMediaResolver(result.data.servingOrigin)
+                : () => null
+            }
             renderUnavailableMedia={({ diagnostics }) => (
               <p className="border border-rule p-4 text-sm leading-relaxed text-muted-foreground">
                 {diagnostics.some((item) =>

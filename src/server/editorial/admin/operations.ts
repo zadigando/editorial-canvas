@@ -10,11 +10,17 @@ import { canonicalContentJson } from "../../../content/fingerprint.ts";
 import { opaqueIdSchema } from "../../../content/validation/revision.ts";
 import { editorialDocumentSchema } from "../../../content/validation/document.ts";
 import type { EditorialDocument } from "../../../content/domain/document.ts";
+import type { ArticleCoverImage } from "../../../content/domain/archive.ts";
 import { requireEditorialContext, EditorialAuthorizationError } from "../auth/index.ts";
 import { EditorialAuthenticationError } from "../auth/access-jwt.ts";
 import { EditorialAuthConfigurationError } from "../auth/config.ts";
 import type { EditorialServices } from "../runtime/services.ts";
 import { articleDraftMetadataSchema, type ArticleDraftRow } from "../validation/draft.ts";
+import { mediaAssetMatchesUsage, mediaReviewFingerprints } from "../media-review.ts";
+import { articleNativeMediaUsages } from "../../../content/article-media.ts";
+import { getRequestServingOrigin } from "../runtime/request-context.ts";
+import type { WriteMediaReviewConfirmation } from "../persistence/media-review-confirmations.ts";
+import type { MediaReviewConfirmationRow } from "../persistence/media-review-confirmations.ts";
 
 import { matchesDraft, proposedArticlePath } from "../persistence/lifecycle.ts";
 
@@ -38,6 +44,19 @@ const saveInput = z
     summary: z.string().trim().max(5000, "Use até 5.000 caracteres no resumo."),
     document: editorialDocumentSchema.optional(),
     byline: articleDraftMetadataSchema.shape.byline.nullable(),
+    cover: articleDraftMetadataSchema.shape.cover.nullable().optional(),
+    mediaReview: z
+      .array(
+        z
+          .object({
+            target: z.string().min(1),
+            mediaId: z.string().min(1),
+            rightsConfirmed: z.boolean(),
+            accessibilityConfirmed: z.boolean(),
+          })
+          .strict(),
+      )
+      .optional(),
   })
   .strict();
 const listInput = z
@@ -53,9 +72,15 @@ class DraftNotFoundError extends Error {}
 class PreviewExpiredError extends Error {}
 class MediaReferenceError extends Error {}
 
-// No upload/registry exists yet. Editing per-use alt/caption must never fabricate
-// native identities or rewrite imported provenance, even with a crafted request.
-function preserveMediaReferences(current: EditorialDocument, next: EditorialDocument) {
+// Existing provenance stays immutable. A genuinely new native identity enters
+// only after server-owned media_assets persistence proves the upload exists.
+async function preserveMediaReferences(
+  current: EditorialDocument,
+  next: EditorialDocument,
+  currentCover: ArticleCoverImage | undefined,
+  nextCover: ArticleCoverImage | undefined,
+  services: EditorialServices,
+) {
   if (current.version !== next.version) throw new MediaReferenceError();
   const references = (document: EditorialDocument) =>
     document.blocks.flatMap((block) => {
@@ -64,8 +89,140 @@ function preserveMediaReferences(current: EditorialDocument, next: EditorialDocu
       return [canonicalContentJson(identity)];
     });
   const available = new Set(references(current));
-  if (references(next).some((reference) => !available.has(reference)))
+  for (const block of next.blocks) {
+    if (block.type !== "image") continue;
+    const { alt: _alt, caption: _caption, ...identity } = block.media;
+    if (available.has(canonicalContentJson(identity))) continue;
+    if (!("mediaId" in block.media)) throw new MediaReferenceError();
+    const asset = await services.mediaAssets.get(block.media.mediaId);
+    if (
+      !mediaAssetMatchesUsage(asset ?? undefined, {
+        target: "new-body-media",
+        mediaId: block.media.mediaId,
+        alt: block.media.alt,
+        sourceDimensions: block.media.sourceDimensions,
+      })
+    )
+      throw new MediaReferenceError();
+  }
+  if (
+    nextCover &&
+    canonicalContentJson({
+      mediaId: nextCover.mediaId,
+      sourceDimensions: nextCover.sourceDimensions,
+    }) !==
+      canonicalContentJson(
+        currentCover
+          ? { mediaId: currentCover.mediaId, sourceDimensions: currentCover.sourceDimensions }
+          : null,
+      )
+  ) {
+    const asset = await services.mediaAssets.get(nextCover.mediaId);
+    if (
+      !mediaAssetMatchesUsage(asset ?? undefined, {
+        target: "article.cover",
+        mediaId: nextCover.mediaId,
+        alt: nextCover.alt,
+        sourceDimensions: nextCover.sourceDimensions,
+      })
+    )
+      throw new MediaReferenceError();
+  }
+}
+
+async function presentMediaReview(draft: ArticleDraftRow, services: EditorialServices) {
+  const confirmations = new Map(
+    (await services.mediaReviews.list(draft.contentId)).map((item) => [item.target, item]),
+  );
+  return Promise.all(
+    articleNativeMediaUsages({ cover: draft.metadata.cover, document: draft.document }).map(
+      async (usage) => {
+        const fingerprints = await mediaReviewFingerprints(usage);
+        const confirmation = confirmations.get(usage.target);
+        return {
+          target: usage.target,
+          mediaId: usage.mediaId,
+          alt: usage.alt,
+          rightsConfirmed:
+            confirmation?.mediaId === usage.mediaId &&
+            confirmation.rightsFingerprint === fingerprints.rights,
+          accessibilityConfirmed:
+            confirmation?.mediaId === usage.mediaId &&
+            confirmation.accessibilityFingerprint === fingerprints.accessibility,
+        };
+      },
+    ),
+  );
+}
+
+async function confirmationWrites(
+  draft: ArticleDraftRow,
+  requested: NonNullable<z.infer<typeof saveInput>["mediaReview"]>,
+  existing: readonly MediaReviewConfirmationRow[],
+  actor: string,
+  now: string,
+): Promise<WriteMediaReviewConfirmation[]> {
+  const usages = articleNativeMediaUsages({
+    cover: draft.metadata.cover,
+    document: draft.document,
+  });
+  const byTarget = new Map(requested.map((item) => [item.target, item]));
+  const existingByTarget = new Map(existing.map((item) => [item.target, item]));
+  if (
+    byTarget.size !== requested.length ||
+    requested.some(
+      (item) =>
+        !usages.some((usage) => usage.target === item.target && usage.mediaId === item.mediaId),
+    )
+  )
     throw new MediaReferenceError();
+  return Promise.all(
+    usages.map(async (usage) => {
+      const requestedItem = byTarget.get(usage.target);
+      const fingerprints = await mediaReviewFingerprints(usage);
+      const previous = existingByTarget.get(usage.target);
+      const keepRights =
+        requestedItem?.rightsConfirmed &&
+        previous?.mediaId === usage.mediaId &&
+        previous.rightsFingerprint === fingerprints.rights &&
+        !!previous.rightsConfirmedBy &&
+        !!previous.rightsConfirmedAt;
+      const keepAccessibility =
+        requestedItem?.accessibilityConfirmed &&
+        previous?.mediaId === usage.mediaId &&
+        previous.accessibilityFingerprint === fingerprints.accessibility &&
+        !!previous.accessibilityConfirmedBy &&
+        !!previous.accessibilityConfirmedAt;
+      return {
+        target: usage.target,
+        mediaId: usage.mediaId,
+        rightsFingerprint: requestedItem?.rightsConfirmed ? fingerprints.rights : null,
+        rightsConfirmedBy: requestedItem?.rightsConfirmed
+          ? keepRights
+            ? previous.rightsConfirmedBy
+            : actor
+          : null,
+        rightsConfirmedAt: requestedItem?.rightsConfirmed
+          ? keepRights
+            ? previous.rightsConfirmedAt
+            : now
+          : null,
+        accessibilityFingerprint: requestedItem?.accessibilityConfirmed
+          ? fingerprints.accessibility
+          : null,
+        accessibilityConfirmedBy: requestedItem?.accessibilityConfirmed
+          ? keepAccessibility
+            ? previous.accessibilityConfirmedBy
+            : actor
+          : null,
+        accessibilityConfirmedAt: requestedItem?.accessibilityConfirmed
+          ? keepAccessibility
+            ? previous.accessibilityConfirmedAt
+            : now
+          : null,
+      };
+    }),
+  );
 }
 
 /** Display projection only: no persisted status, revision or publication mutation. */
@@ -106,6 +263,9 @@ async function presentDraft(
     savedAt: draft.updatedAt,
     document: draft.document,
     byline: draft.metadata.byline ?? null,
+    cover: draft.metadata.cover ?? null,
+    mediaReview: await presentMediaReview(draft, services),
+    servingOrigin: getRequestServingOrigin() ?? null,
   };
 }
 
@@ -137,7 +297,7 @@ export function createAdminOperations(
           error: {
             code: "invalid",
             message:
-              "Não foi possível salvar as referências de imagem. Preserve as imagens existentes e tente novamente; novos uploads ainda não estão disponíveis.",
+              "Não foi possível validar as imagens deste conteúdo. Use apenas arquivos enviados pelo CMS e tente novamente.",
           },
         };
       if (error instanceof EditorialAuthenticationError)
@@ -264,7 +424,7 @@ export function createAdminOperations(
         return presentDraft(draft, services);
       }),
     save: (input: unknown): Promise<AdminResult<SaveOutcome>> =>
-      run(async ({ services }) => {
+      run(async ({ services, actor }) => {
         const values = saveInput.parse(input);
         const current = await services.drafts.get(values.id);
         if (!current) throw new DraftNotFoundError();
@@ -279,14 +439,36 @@ export function createAdminOperations(
         };
         if (values.byline === null) delete metadata.byline;
         else if (values.byline !== undefined) metadata.byline = values.byline;
-        if (values.document) preserveMediaReferences(current.document, values.document);
-        const result = await services.drafts.save({
+        if (values.cover === null) delete metadata.cover;
+        else if (values.cover !== undefined) metadata.cover = values.cover;
+        const nextDocument = values.document ?? current.document;
+        await preserveMediaReferences(
+          current.document,
+          nextDocument,
+          current.metadata.cover,
+          metadata.cover,
+          services,
+        );
+        const now = new Date().toISOString();
+        const saveValues = {
           contentId: current.contentId,
           expectedVersion: values.expectedVersion,
           metadata,
-          document: values.document ?? current.document,
-          now: new Date().toISOString(),
-        });
+          document: nextDocument,
+          now,
+        };
+        const result = values.mediaReview
+          ? await services.drafts.saveWithMediaReview({
+              ...saveValues,
+              confirmations: await confirmationWrites(
+                { ...current, metadata, document: nextDocument },
+                values.mediaReview,
+                await services.mediaReviews.list(current.contentId),
+                actor.id,
+                now,
+              ),
+            })
+          : await services.drafts.save(saveValues);
         if (!result.ok) {
           if (result.reason === "not-found") throw new DraftNotFoundError();
           return { saved: false, conflict: true };

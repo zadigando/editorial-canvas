@@ -1,4 +1,4 @@
-import { isValidNativeMediaId } from "../../server/editorial/media/identity.ts";
+import { isValidNativeMediaId } from "../../content/native-media.ts";
 import type { EditorialMediaResolver } from "./media.ts";
 
 /**

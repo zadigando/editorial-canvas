@@ -41,6 +41,7 @@ export async function buildRevisionContent(input: {
     eventIds: input.metadata.eventIds,
     taxonomyRefs: input.metadata.taxonomyRefs,
     ...(input.metadata.byline !== undefined ? { byline: input.metadata.byline } : {}),
+    ...(input.metadata.cover !== undefined ? { cover: input.metadata.cover } : {}),
     ...(input.metadata.mediaIds !== undefined ? { mediaIds: input.metadata.mediaIds } : {}),
     // No publicUrl here: ownership belongs to the canonical URL registry
     // (canonical-urls.ts), never duplicated onto the Article record itself.

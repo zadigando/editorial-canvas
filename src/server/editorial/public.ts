@@ -1,5 +1,5 @@
 import { getEditorialServices } from "./runtime/index.ts";
-import { getRequestCloudflareEnv } from "./runtime/request-context.ts";
+import { getRequestCloudflareEnv, getRequestServingOrigin } from "./runtime/request-context.ts";
 
 function optionalServices() {
   const env = getRequestCloudflareEnv();
@@ -11,10 +11,18 @@ function optionalServices() {
 }
 export async function publicArticle(path: string) {
   if (!/^\/(releases|blog)\/[a-z0-9-]+\/?$/.test(path)) return null;
-  return optionalServices()?.publicArticles.get(path) ?? null;
+  const article = (await optionalServices()?.publicArticles.get(path)) ?? null;
+  if (!article) return null;
+  const servingOrigin = getRequestServingOrigin();
+  if (!servingOrigin) throw new Error("Public Article request origin unavailable");
+  return { ...article, servingOrigin };
 }
 export async function publicArticles(kind: "release" | "editorial") {
-  return optionalServices()?.publicArticles.list(kind) ?? [];
+  const items = (await optionalServices()?.publicArticles.list(kind)) ?? [];
+  if (!items.length) return [];
+  const servingOrigin = getRequestServingOrigin();
+  if (!servingOrigin) throw new Error("Public Article request origin unavailable");
+  return items.map((item) => ({ ...item, servingOrigin }));
 }
 
 /** Ordinary anonymous GET for client-side navigation. SSR calls the same read

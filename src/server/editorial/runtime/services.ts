@@ -8,9 +8,12 @@ import {
   getArticleDraft,
   listArticleDrafts,
   saveArticleDraft,
+  saveArticleDraftWithMediaReview,
   type CreateArticleDraftInput,
   type SaveArticleDraftInput,
 } from "../persistence/article-drafts.ts";
+import { getMediaAsset, getMediaAssets } from "../persistence/media-assets.ts";
+import { listMediaReviewConfirmations } from "../persistence/media-review-confirmations.ts";
 import {
   createArticleRevision,
   getArticleRevision,
@@ -69,6 +72,16 @@ export type EditorialServices = {
     create: (input: CreateArticleDraftInput) => ReturnType<typeof createArticleDraft>;
     get: (contentId: string) => ReturnType<typeof getArticleDraft>;
     save: (input: SaveArticleDraftInput) => ReturnType<typeof saveArticleDraft>;
+    saveWithMediaReview: (
+      input: Parameters<typeof saveArticleDraftWithMediaReview>[1],
+    ) => ReturnType<typeof saveArticleDraftWithMediaReview>;
+  };
+  mediaAssets: {
+    get: (mediaId: string) => ReturnType<typeof getMediaAsset>;
+    getMany: (mediaIds: readonly string[]) => ReturnType<typeof getMediaAssets>;
+  };
+  mediaReviews: {
+    list: (contentId: string) => ReturnType<typeof listMediaReviewConfirmations>;
   };
   revisions: {
     create: (input: CreateArticleRevisionInput) => ReturnType<typeof createArticleRevision>;
@@ -118,6 +131,14 @@ export function createEditorialServices(db: D1Database): EditorialServices {
       create: (input) => createArticleDraft(db, input),
       get: (contentId) => getArticleDraft(db, contentId),
       save: (input) => saveArticleDraft(db, input),
+      saveWithMediaReview: (input) => saveArticleDraftWithMediaReview(db, input),
+    },
+    mediaAssets: {
+      get: (mediaId) => getMediaAsset(db, mediaId),
+      getMany: (mediaIds) => getMediaAssets(db, mediaIds),
+    },
+    mediaReviews: {
+      list: (contentId) => listMediaReviewConfirmations(db, contentId),
     },
     revisions: {
       create: (input) => createArticleRevision(db, input),

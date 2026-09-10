@@ -132,6 +132,19 @@ export const articleSchema = z
         z.object({ kind: z.literal("none") }).strict(),
       ])
       .optional(),
+    cover: z
+      .object({
+        mediaId: z.string().regex(/^native-image:[a-f0-9]{64}$/),
+        alt: text,
+        sourceDimensions: z
+          .object({
+            width: z.number().int().positive().safe(),
+            height: z.number().int().positive().safe(),
+          })
+          .strict(),
+      })
+      .strict()
+      .optional(),
   })
   .strict() satisfies z.ZodType<Article>;
 export const caseSchema = z

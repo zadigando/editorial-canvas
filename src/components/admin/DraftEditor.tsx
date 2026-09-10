@@ -20,8 +20,10 @@ import {
 } from "../../admin/functions";
 import { kindLabels, type ContentFilters, type DraftView } from "../../admin/contracts";
 import { BodyEditor } from "./BodyEditor";
+import { CoverEditor } from "./CoverEditor";
 import { documentText } from "../../admin/body/document";
 import { previewAddress } from "../../admin/preview";
+import { reconcileMediaReview, type MediaReviewChoice } from "../../admin/media";
 
 const conflictMessage =
   "Este conteúdo foi alterado em outro lugar desde que você o abriu. Suas alterações estão preservadas nesta tela.";
@@ -34,6 +36,8 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
   const [document, setDocument] = useState(initial.document);
   const [bodyInitial, setBodyInitial] = useState(initial.document);
   const [byline, setByline] = useState(initial.byline);
+  const [cover, setCover] = useState(initial.cover);
+  const [mediaReview, setMediaReview] = useState<MediaReviewChoice[]>(initial.mediaReview);
   const [previewLink, setPreviewLink] = useState("");
   const [lifecycleAction, setLifecycleAction] = useState<"publish" | "withdraw" | null>(null);
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
@@ -49,7 +53,9 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
     title !== saved.title ||
     summary !== saved.summary ||
     JSON.stringify(document) !== JSON.stringify(saved.document) ||
-    JSON.stringify(byline) !== JSON.stringify(saved.byline);
+    JSON.stringify(byline) !== JSON.stringify(saved.byline) ||
+    JSON.stringify(cover) !== JSON.stringify(saved.cover) ||
+    JSON.stringify(mediaReview) !== JSON.stringify(saved.mediaReview);
   const blocker = useBlocker({
     shouldBlockFn: () => dirty || busy,
     enableBeforeUnload: dirty || busy,
@@ -73,7 +79,23 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
     setError("");
     try {
       const result = await saveAdminDraft({
-        data: { id: saved.id, expectedVersion: saved.version, title, summary, document, byline },
+        data: {
+          id: saved.id,
+          expectedVersion: saved.version,
+          title,
+          summary,
+          document,
+          byline,
+          cover,
+          mediaReview: mediaReview.map(
+            ({ target, mediaId, rightsConfirmed, accessibilityConfirmed }) => ({
+              target,
+              mediaId,
+              rightsConfirmed,
+              accessibilityConfirmed,
+            }),
+          ),
+        },
       });
       if (!result.ok) {
         setError(
@@ -90,6 +112,8 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setSummary(result.data.draft.summary);
       setDocument(result.data.draft.document);
       setByline(result.data.draft.byline);
+      setCover(result.data.draft.cover);
+      setMediaReview(result.data.draft.mediaReview);
       return result.data.draft;
     } catch {
       setError(saveFailure);
@@ -202,6 +226,8 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setDocument(result.data.document);
       setBodyInitial(result.data.document);
       setByline(result.data.byline);
+      setCover(result.data.cover);
+      setMediaReview(result.data.mediaReview);
       setConflict(false);
     } catch {
       setError("Não foi possível recarregar. Suas alterações continuam nesta tela.");
@@ -211,7 +237,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setReloadConfirm(false);
     }
   }
-  const ownChanges = `Título\n${title}\n\nResumo\n${summary}\n\nCorpo\n${documentText(document)}\n\nAssinatura\n${byline && byline.kind !== "none" ? byline.name : "Sem assinatura"}`;
+  const ownChanges = `Título\n${title}\n\nResumo\n${summary}\n\nCapa\n${cover?.alt ?? "Sem capa"}\n\nCorpo\n${documentText(document)}\n\nAssinatura\n${byline && byline.kind !== "none" ? byline.name : "Sem assinatura"}`;
   async function copy() {
     setCopyOpen(true);
     setCopyFeedback(
@@ -363,7 +389,26 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
           />
         </div>
         <div className="mt-8">
-          <BodyEditor initial={bodyInitial} disabled={busy} onChange={setDocument} />
+          <CoverEditor
+            cover={cover}
+            review={mediaReview.find((item) => item.target === "article.cover")}
+            servingOrigin={saved.servingOrigin ?? ""}
+            disabled={busy}
+            onChange={(nextCover, seed) => {
+              setCover(nextCover);
+              setMediaReview((current) => reconcileMediaReview(document, nextCover, current, seed));
+            }}
+          />
+          <BodyEditor
+            initial={bodyInitial}
+            disabled={busy}
+            servingOrigin={saved.servingOrigin ?? ""}
+            review={mediaReview}
+            onChange={(nextDocument, seed) => {
+              setDocument(nextDocument);
+              setMediaReview((current) => reconcileMediaReview(nextDocument, cover, current, seed));
+            }}
+          />
           <details className="mt-8 border-y border-rule py-4">
             <summary className="cursor-pointer text-sm font-semibold">Assinatura</summary>
             <p className="mb-4 mt-3 text-sm text-muted-foreground">

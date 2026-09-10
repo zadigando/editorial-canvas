@@ -26,6 +26,11 @@ export type TaxonomyKind = "sector" | "topic" | "tag";
 export type TaxonomyTerm = { id: string; kind: TaxonomyKind; label: string };
 export type TaxonomyReference = { termId: string; kind: TaxonomyKind };
 export type Byline = { kind: "person" | "institution"; name: string } | { kind: "none" };
+export type ArticleCoverImage = {
+  mediaId: string;
+  alt: string;
+  sourceDimensions: { width: number; height: number };
+};
 
 type ArchiveRecord = {
   revision: RevisionCandidate;
@@ -48,6 +53,7 @@ export type Article = ArchiveRecord & {
   eventIds: string[];
   taxonomyRefs: TaxonomyReference[];
   byline?: Byline | undefined;
+  cover?: ArticleCoverImage | undefined;
   // Body deliberately deferred. Original dates live in provenance; publishAt in authorization.
 };
 export type Case = ArchiveRecord & {

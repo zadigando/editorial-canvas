@@ -16,6 +16,7 @@ import {
 import { cleanPastedHtml } from "../../admin/body/paste";
 import { captionBreak, formatTextBlock, paragraphAfterDocument } from "../../admin/body/commands";
 import { AdminButton } from "./common";
+import { nativeMediaUrl, uploadNativeImage, type MediaReviewChoice } from "../../admin/media";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import "prosemirror-view/style/prosemirror.css";
 import "./body-editor.css";
@@ -23,15 +24,24 @@ import "./body-editor.css";
 type Props = {
   initial: EditorialDocument;
   disabled: boolean;
-  onChange: (document: EditorialDocument) => void;
+  servingOrigin: string;
+  review: readonly MediaReviewChoice[];
+  onChange: (document: EditorialDocument, seed?: MediaReviewChoice) => void;
 };
-type ImageSelection = { pos: number; media: AnyEditorialMediaReference };
+type ImageSelection = { pos: number | null; media: AnyEditorialMediaReference };
 
-export function BodyEditor({ initial, disabled, onChange }: Props) {
+export function BodyEditor({ initial, disabled, servingOrigin, review, onChange }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const callback = useRef(onChange);
   callback.current = onChange;
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
+  const reviewRef = useRef(review);
+  reviewRef.current = review;
+  const pendingSeed = useRef<MediaReviewChoice | undefined>(undefined);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const uploadInFlight = useRef(false);
   const [notice, setNotice] = useState("");
   const [format, setFormat] = useState("paragraph");
   const [marks, setMarks] = useState<string[]>([]);
@@ -42,6 +52,10 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
   const [image, setImage] = useState<ImageSelection | null>(null);
   const [alt, setAlt] = useState("");
   const [decorative, setDecorative] = useState(false);
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const [accessibilityConfirmed, setAccessibilityConfirmed] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   useEffect(() => {
     if (!mount.current) return;
@@ -81,12 +95,19 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
         lang: "pt-BR",
       },
       dispatchTransaction(transaction) {
+        // The insertion point captured immediately before a native upload is
+        // position-based. Freeze document mutations until that upload settles
+        // so the selection cannot become stale while bytes are in flight.
+        if ((disabledRef.current || uploadInFlight.current) && transaction.docChanged) return;
         const next = view.state.apply(transaction);
         view.updateState(next);
         const parent = next.selection.$from.parent;
         setFormat(parent.type.name === "heading" ? `h${parent.attrs["level"]}` : "paragraph");
         setMarks((next.storedMarks ?? next.selection.$from.marks()).map((mark) => mark.type.name));
-        if (transaction.docChanged) callback.current(fromEditorDocument(next.doc, initial.version));
+        if (transaction.docChanged) {
+          callback.current(fromEditorDocument(next.doc, initial.version), pendingSeed.current);
+          pendingSeed.current = undefined;
+        }
       },
       transformPastedHTML(html) {
         const result = cleanPastedHtml(html, view.dom.ownerDocument);
@@ -113,11 +134,28 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
             setImage({ pos, media });
             setAlt(media.alt ?? "");
             setDecorative(media.alt === "" && !media.link);
+            const savedReview = reviewRef.current.find(
+              (item) => item.target === targetAt(view.state.doc, pos),
+            );
+            setRightsConfirmed(savedReview?.rightsConfirmed ?? false);
+            setAccessibilityConfirmed(savedReview?.accessibilityConfirmed ?? false);
             setDialogError("");
             setDialog("image");
           };
           const caption = document.createElement("figcaption");
           caption.setAttribute("data-placeholder", "Escreva uma legenda, se necessário");
+          const media = node.attrs["media"] as AnyEditorialMediaReference;
+          if ("mediaId" in media) {
+            const preview = document.createElement("img");
+            preview.src = nativeMediaUrl(servingOrigin, media.mediaId);
+            preview.alt = media.alt ?? "";
+            if (media.sourceDimensions) {
+              preview.width = media.sourceDimensions.width;
+              preview.height = media.sourceDimensions.height;
+            }
+            preview.loading = "lazy";
+            dom.append(preview);
+          }
           dom.append(button, caption);
           return {
             dom,
@@ -137,14 +175,14 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
       view.destroy();
       editor.current = null;
     };
-  }, [initial]);
+  }, [initial, servingOrigin]);
 
   useEffect(() => {
-    editor.current?.setProps({ editable: () => !disabled });
-  }, [disabled]);
+    editor.current?.setProps({ editable: () => !disabled && !uploading });
+  }, [disabled, uploading]);
   function run(command: Command) {
     const view = editor.current;
-    if (!view || disabled) return;
+    if (!view || disabled || uploadInFlight.current) return;
     if (!command(view.state, view.dispatch, view))
       setNotice(
         "Selecione um parágrafo para aplicar este formato. Para sair de uma lista, use Lista → Sair da lista.",
@@ -153,7 +191,7 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
   }
   function openDialog(kind: "link" | "youtube") {
     const view = editor.current;
-    if (!view) return;
+    if (!view || disabled || uploadInFlight.current) return;
     selection.current = view.state.selection;
     const link = view.state.selection.$from.marks().find((mark) => mark.type.name === "link");
     setUrl(kind === "link" ? ((link?.attrs["href"] as string | undefined) ?? "") : "");
@@ -162,19 +200,48 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
   }
   function applyDialog(remove = false) {
     const view = editor.current;
-    if (!view) return;
+    if (!view || disabled || uploadInFlight.current) return;
     let tr = view.state.tr;
     if (dialog === "image" && image) {
       if (!decorative && !alt.trim()) {
         setDialogError("Descreva o que esta imagem informa ao leitor.");
         return;
       }
-      const node = tr.doc.nodeAt(image.pos);
-      if (!node || node.type.name !== "image") return;
-      tr = tr.setNodeMarkup(image.pos, undefined, {
-        ...node.attrs,
-        media: { ...image.media, alt: decorative ? "" : alt.trim() },
-      });
+      const native = "mediaId" in image.media;
+      if (native && (!rightsConfirmed || !accessibilityConfirmed)) {
+        setDialogError("Confirme a descrição acessível e o direito de uso antes de continuar.");
+        return;
+      }
+      const updatedMedia = { ...image.media, alt: decorative ? "" : alt.trim() };
+      let target: string;
+      if (image.pos === null) {
+        if (selection.current) {
+          if (!selection.current.$from.doc.eq(tr.doc)) {
+            setDialogError(
+              "O texto mudou durante o envio. Feche esta janela e insira a imagem novamente.",
+            );
+            return;
+          }
+          tr.setSelection(selection.current);
+        }
+        tr = tr.replaceSelectionWith(bodySchema.node("image", { media: updatedMedia }));
+        target = lastImageTargetBeforeSelection(tr.doc, tr.selection.from);
+      } else {
+        const node = tr.doc.nodeAt(image.pos);
+        if (!node || node.type.name !== "image") return;
+        target = targetAt(tr.doc, image.pos);
+        tr = tr.setNodeMarkup(image.pos, undefined, { ...node.attrs, media: updatedMedia });
+      }
+      if ("mediaId" in image.media) {
+        const mediaId = image.media.mediaId;
+        pendingSeed.current = {
+          target,
+          mediaId,
+          alt: updatedMedia.alt,
+          rightsConfirmed,
+          accessibilityConfirmed,
+        };
+      }
     } else {
       if (selection.current) tr.setSelection(selection.current);
       if (dialog === "link") {
@@ -204,16 +271,60 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
   }
   const control =
     "h-10 max-w-full border border-rule bg-background px-2 text-sm disabled:opacity-50";
+  const editingDisabled = disabled || uploading;
   return (
     <section aria-label="Escrita do artigo" className="body-editor">
       <label className="mb-3 block text-sm font-semibold" onClick={() => editor.current?.focus()}>
         Corpo
       </label>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        aria-label="Selecionar imagem"
+        disabled={editingDisabled}
+        onChange={async (event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (!file || !editor.current || disabled || uploadInFlight.current) return;
+          selection.current = editor.current.state.selection;
+          uploadInFlight.current = true;
+          setUploading(true);
+          setUploadProgress(0);
+          try {
+            const result = await uploadNativeImage(file, setUploadProgress);
+            setImage({
+              pos: null,
+              media: {
+                role: "body",
+                source: "native",
+                mediaId: result.mediaId,
+                alt: "",
+                caption: [],
+                sourceDimensions: { width: result.width, height: result.height },
+              },
+            });
+            setAlt("");
+            setDecorative(false);
+            setRightsConfirmed(false);
+            setAccessibilityConfirmed(false);
+            setDialogError("");
+            setDialog("image");
+          } catch (cause) {
+            setNotice(cause instanceof Error ? cause.message : "Não foi possível enviar a imagem.");
+          } finally {
+            uploadInFlight.current = false;
+            setUploading(false);
+            setUploadProgress(null);
+          }
+        }}
+      />
       <div role="toolbar" aria-label="Formatação do artigo" className="body-toolbar">
         <select
           aria-label="Formato do parágrafo"
           value={format}
-          disabled={disabled}
+          disabled={editingDisabled}
           className={control}
           onChange={(event) =>
             run(
@@ -235,7 +346,7 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
           className={control}
           aria-label="Negrito"
           aria-pressed={marks.includes("strong")}
-          disabled={disabled}
+          disabled={editingDisabled}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => run(toggleMark(bodySchema.marks["strong"]!))}
         >
@@ -246,7 +357,7 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
           className={control}
           aria-label="Itálico"
           aria-pressed={marks.includes("em")}
-          disabled={disabled}
+          disabled={editingDisabled}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => run(toggleMark(bodySchema.marks["em"]!))}
         >
@@ -255,7 +366,7 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
         <button
           type="button"
           className={control}
-          disabled={disabled}
+          disabled={editingDisabled}
           onClick={() => openDialog("link")}
         >
           Link
@@ -263,7 +374,7 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
         <select
           aria-label="Lista"
           value=""
-          disabled={disabled}
+          disabled={editingDisabled}
           className={control}
           onChange={(event) =>
             run(
@@ -283,7 +394,7 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
         <button
           type="button"
           className={control}
-          disabled={disabled}
+          disabled={editingDisabled}
           onClick={() => run(wrapIn(bodySchema.nodes["blockquote"]!))}
         >
           Citação
@@ -291,29 +402,37 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
         <select
           aria-label="Inserir"
           value=""
-          disabled={disabled}
+          disabled={editingDisabled}
           className={control}
           onChange={(event) =>
-            event.target.value === "youtube"
-              ? openDialog("youtube")
-              : run((state, dispatch) => {
-                  if (dispatch)
-                    dispatch(
-                      state.tr
-                        .replaceSelectionWith(bodySchema.node("horizontal_rule"))
-                        .scrollIntoView(),
-                    );
-                  return true;
-                })
+            event.target.value === "image"
+              ? fileInput.current?.click()
+              : event.target.value === "youtube"
+                ? openDialog("youtube")
+                : run((state, dispatch) => {
+                    if (dispatch)
+                      dispatch(
+                        state.tr
+                          .replaceSelectionWith(bodySchema.node("horizontal_rule"))
+                          .scrollIntoView(),
+                      );
+                    return true;
+                  })
           }
         >
           <option value="" disabled>
             Inserir
           </option>
+          <option value="image">Imagem</option>
           <option value="youtube">YouTube</option>
           <option value="rule">Separador</option>
         </select>
       </div>
+      {uploading && (
+        <p role="status" className="border-b border-rule px-4 py-3 text-sm">
+          Enviando imagem{uploadProgress === null ? "…" : `… ${uploadProgress}%`}
+        </p>
+      )}
       {notice && (
         <p role="status" className="border-b border-rule px-4 py-3 text-sm">
           {notice}{" "}
@@ -324,13 +443,13 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
       )}
       <div ref={mount} />
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Cole seu texto mantendo a formatação básica. Imagens existentes preservam descrição e
-        legenda; novos uploads ainda não estão disponíveis.
+        Cole seu texto mantendo a formatação básica. Imagens aceitam JPEG, PNG ou WebP de até 10 MB;
+        descrição e legenda pertencem somente a este artigo.
       </p>
       <Dialog
         open={dialog !== null}
         onOpenChange={(open) => {
-          if (!open) setDialog(null);
+          if (!open && !disabled && !uploadInFlight.current) setDialog(null);
         }}
       >
         <DialogContent
@@ -364,8 +483,11 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
                 <textarea
                   aria-label="Descrição da imagem"
                   value={alt}
-                  onChange={(event) => setAlt(event.target.value)}
-                  disabled={decorative}
+                  onChange={(event) => {
+                    setAlt(event.target.value);
+                    setAccessibilityConfirmed(false);
+                  }}
+                  disabled={decorative || editingDisabled}
                   className="mt-2 min-h-24 w-full border border-rule p-3"
                 />
               </label>
@@ -374,10 +496,38 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
                   <input
                     type="checkbox"
                     checked={decorative}
-                    onChange={(event) => setDecorative(event.target.checked)}
+                    disabled={editingDisabled}
+                    onChange={(event) => {
+                      setDecorative(event.target.checked);
+                      setAccessibilityConfirmed(false);
+                    }}
                   />
                   Imagem apenas decorativa
                 </label>
+              )}
+              {image && "mediaId" in image.media && (
+                <>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={accessibilityConfirmed}
+                      disabled={editingDisabled}
+                      onChange={(event) => setAccessibilityConfirmed(event.target.checked)}
+                    />
+                    {decorative
+                      ? "Revisei a imagem e confirmo que ela é apenas decorativa e não exige descrição textual."
+                      : "Revisei a descrição para que a imagem seja compreensível sem vê-la."}
+                  </label>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={rightsConfirmed}
+                      disabled={editingDisabled}
+                      onChange={(event) => setRightsConfirmed(event.target.checked)}
+                    />
+                    Confirmo que a MM tem direito de usar esta imagem.
+                  </label>
+                </>
               )}
               <p className="text-xs text-muted-foreground">
                 Edite a legenda diretamente abaixo da imagem no corpo.
@@ -389,6 +539,7 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
               <input
                 aria-label="Endereço"
                 value={url}
+                disabled={editingDisabled}
                 onChange={(event) => setUrl(event.target.value)}
                 className="mt-2 w-full border border-rule p-3"
                 placeholder="https://"
@@ -402,11 +553,20 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
           )}
           <div className="flex flex-wrap justify-end gap-3">
             {dialog === "link" && (
-              <AdminButton type="button" onClick={() => applyDialog(true)}>
+              <AdminButton
+                type="button"
+                disabled={editingDisabled}
+                onClick={() => applyDialog(true)}
+              >
                 Remover link
               </AdminButton>
             )}
-            <AdminButton type="button" primary onClick={() => applyDialog()}>
+            <AdminButton
+              type="button"
+              primary
+              disabled={editingDisabled}
+              onClick={() => applyDialog()}
+            >
               Aplicar
             </AdminButton>
           </div>
@@ -414,4 +574,26 @@ export function BodyEditor({ initial, disabled, onChange }: Props) {
       </Dialog>
     </section>
   );
+}
+
+function targetAt(doc: import("prosemirror-model").Node, pos: number) {
+  let target = "";
+  doc.forEach((_node, offset, index) => {
+    if (offset === pos) target = `body.blocks.${index}.media`;
+  });
+  if (!target) throw new Error("Image target unavailable");
+  return target;
+}
+
+function lastImageTargetBeforeSelection(
+  doc: import("prosemirror-model").Node,
+  selectionPosition: number,
+) {
+  let target = "";
+  doc.forEach((node, offset, index) => {
+    if (offset < selectionPosition && node.type.name === "image")
+      target = `body.blocks.${index}.media`;
+  });
+  if (!target) throw new Error("Inserted image target unavailable");
+  return target;
 }

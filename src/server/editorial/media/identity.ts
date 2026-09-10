@@ -6,12 +6,13 @@
  * safe, free no-op (see persistence/media-assets.ts) and what makes the
  * delivery route's immutable caching correct forever (see limits.ts).
  */
-const NATIVE_MEDIA_ID_PREFIX = "native-image:";
-const HEX_64 = /^[0-9a-f]{64}$/;
+import {
+  NATIVE_MEDIA_ID_PREFIX,
+  isValidContentHash,
+  isValidNativeMediaId,
+} from "../../../content/native-media.ts";
 
-export function isValidContentHash(value: string): boolean {
-  return HEX_64.test(value);
-}
+export { isValidContentHash, isValidNativeMediaId } from "../../../content/native-media.ts";
 
 export function nativeMediaId(contentHashHex: string): string {
   if (!isValidContentHash(contentHashHex))
@@ -22,13 +23,6 @@ export function nativeMediaId(contentHashHex: string): string {
 /** The one check every caller accepting an external mediaId (the delivery
  * route, a future admin insert path) must run before doing anything else
  * with it — never pass an unvalidated string into a DB lookup or object key. */
-export function isValidNativeMediaId(value: string): boolean {
-  return (
-    value.startsWith(NATIVE_MEDIA_ID_PREFIX) &&
-    isValidContentHash(value.slice(NATIVE_MEDIA_ID_PREFIX.length))
-  );
-}
-
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   // A copy via the TypedArray constructor is always ArrayBuffer-backed
   // (never SharedArrayBuffer), satisfying crypto.subtle.digest()'s stricter
