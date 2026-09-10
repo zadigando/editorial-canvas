@@ -9,10 +9,9 @@
  * absent: they are REVIEW_NOINDEX and 404 in production, so they were
  * never eligible and are not "excluded" so much as never candidates.
  *
- * When the first real CMS-backed public content route ships (an
- * approved release/case/post), extend this list from the same
- * publication-approved data the CMS gate already uses, rather than
- * hand-appending entries forever.
+ * Stable archive routes belong here. Individual CMS-backed Article URLs
+ * remain dynamic and must come from publication-approved data rather than
+ * being hand-appended to this static file.
  */
 import { absoluteUrl } from "./site.ts";
 import { isSitemapEligible, type Indexability } from "./indexability.ts";
@@ -24,8 +23,8 @@ export const SITE_ROUTES: readonly SitemapRoute[] = [
   { path: "/clientes", indexability: "PUBLIC_NOINDEX" },
   { path: "/cases", indexability: "PUBLIC_NOINDEX" },
   { path: "/eventos", indexability: "PUBLIC_NOINDEX" },
-  { path: "/releases", indexability: "PUBLIC_NOINDEX" },
-  { path: "/blog", indexability: "PUBLIC_NOINDEX" },
+  { path: "/releases", indexability: "PUBLIC_INDEXABLE" },
+  { path: "/blog", indexability: "PUBLIC_INDEXABLE" },
 ];
 
 export function sitemapUrls(): string[] {

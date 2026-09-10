@@ -1,6 +1,7 @@
 import { createElement as h } from "react";
 import type { Article } from "../../content/domain/archive.ts";
 import type { ArticleCoverImage } from "../../content/domain/archive.ts";
+import { formatDate } from "../../lib/format.ts";
 import { resolveBodyImage } from "../editorial-document/media.ts";
 import {
   EditorialDocumentRenderer,
@@ -13,12 +14,14 @@ export function ArticleContent({
   title,
   summary,
   byline,
+  publishedAt,
   cover,
   ...body
 }: EditorialDocumentRendererProps & {
   title: string;
   summary: string;
   byline: Article["byline"] | null;
+  publishedAt?: string;
   cover?: ArticleCoverImage | null;
 }) {
   const resolvedCover = cover
@@ -37,20 +40,41 @@ export function ArticleContent({
     : null;
   return h(
     "article",
-    { className: "mx-auto max-w-[760px] break-words py-8 md:py-12" },
+    { className: "break-words py-10 md:py-16" },
     h(
       "header",
-      { className: "mb-10 border-b border-rule pb-8" },
-      h("h1", { className: "font-display text-3xl leading-tight md:text-5xl" }, title),
+      { className: "max-w-[980px] border-b border-rule pb-10 md:pb-14" },
+      h(
+        "h1",
+        {
+          className:
+            "font-display text-[clamp(2.5rem,7vw,6.5rem)] font-medium leading-[0.98] tracking-[-0.04em] text-balance",
+        },
+        title,
+      ),
       summary
-        ? h("p", { className: "mt-5 text-lg leading-relaxed text-muted-foreground" }, summary)
+        ? h("p", { className: "lede mt-7 max-w-3xl text-muted-foreground md:mt-9" }, summary)
         : null,
-      byline && byline.kind !== "none" ? h("p", { className: "mt-5 text-sm" }, byline.name) : null,
+      publishedAt || (byline && byline.kind !== "none")
+        ? h(
+            "div",
+            {
+              className:
+                "mt-8 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t border-rule pt-4 text-sm md:mt-10",
+            },
+            publishedAt && formatDate(publishedAt)
+              ? h("time", { dateTime: publishedAt, className: "meta" }, formatDate(publishedAt))
+              : null,
+            byline && byline.kind !== "none"
+              ? h("p", { className: "font-medium" }, `Por ${byline.name}`)
+              : null,
+          )
+        : null,
     ),
     cover
       ? h(
           "figure",
-          { className: "mb-10 border-b border-rule pb-8" },
+          { className: "my-10 border-b border-rule pb-10 md:my-14 md:pb-14" },
           resolvedCover?.media
             ? h("img", {
                 src: resolvedCover.media.src,
@@ -66,6 +90,10 @@ export function ArticleContent({
               }),
         )
       : null,
-    h(EditorialDocumentRenderer, body),
+    h(
+      "div",
+      { className: cover ? "mx-auto max-w-[760px]" : "max-w-[760px] pt-10 md:pt-14" },
+      h(EditorialDocumentRenderer, body),
+    ),
   );
 }

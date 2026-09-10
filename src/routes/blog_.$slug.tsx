@@ -12,22 +12,17 @@ export const Route = createFileRoute("/blog_/$slug")({
     if (!article) throw notFound();
     return article;
   },
-  head: ({ loaderData }) =>
-    loaderData
-      ? {
-          ...publicArticleHead(loaderData, {
-            staging: import.meta.env.VITE_STAGING_MODE === "true",
-            presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
-          }),
-          links: [
-            ...publicArticleHead(loaderData, {
-              staging: import.meta.env.VITE_STAGING_MODE === "true",
-              presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
-            }).links,
-            { rel: "stylesheet", href: documentCss },
-          ],
-        }
-      : { meta: [{ name: "robots", content: "noindex, nofollow" }] },
+  head: ({ loaderData }) => {
+    if (!loaderData) return { meta: [{ name: "robots", content: "noindex, nofollow" }] };
+    const head = publicArticleHead(loaderData, {
+      staging: import.meta.env.VITE_STAGING_MODE === "true",
+      presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
+    });
+    return {
+      ...head,
+      links: [...head.links, { rel: "stylesheet", href: documentCss }],
+    };
+  },
   component: BlogArticle,
 });
 

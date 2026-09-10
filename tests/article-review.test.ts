@@ -185,15 +185,16 @@ test("mobile-safe native landmark structure, no additional header/footer shell",
   assert.match(css, /max-width: 767px/);
   assert.match(css, /height: auto/);
 });
-test("root owns unchanged Header/Footer; production archive retains its placeholder", () => {
+test("root owns unchanged Header/Footer; canonical archive remains separate from DEV review", () => {
   const root = source("src/routes/__root.tsx");
   assert.match(root, /<Header \/>/);
   assert.match(root, /<Footer \/>/);
   const archive = source("src/routes/releases.tsx");
-  assert.match(archive, /ChapterInProgress/);
+  assert.match(archive, /PublicArticleList/);
+  assert.doesNotMatch(archive, /ChapterInProgress/);
   assert.doesNotMatch(archive, /Outlet/);
   assert.match(archive, /if \(!import\.meta\.env\.DEV\) return \{ published, review: null \}/);
-  assert.match(archive, /if \(import\.meta\.env\.DEV && releases.review\)/);
+  assert.match(archive, /import\.meta\.env\.DEV && releases\.review/);
   for (const path of [
     "src/routes/index.tsx",
     "src/components/layout/Header.tsx",

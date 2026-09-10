@@ -1,11 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChapterInProgress } from "@/components/editorial/ChapterInProgress";
 import { ReleasesReviewPage } from "../presentation/article-review/ReleasesReviewPage";
 import reviewCss from "../presentation/article-review/releases-review.css?url";
-import { buildPageMeta } from "@/seo/meta";
 
 import { loadPublicArticles } from "../public-editorial/load";
 import { PublicArticleList } from "../public-editorial/ArticlePage";
+import { publicArchiveHead } from "../public-editorial/seo";
 
 export const Route = createFileRoute("/releases")({
   loader: async () => {
@@ -23,25 +22,13 @@ export const Route = createFileRoute("/releases")({
   staleTime: 0,
   gcTime: 0,
   head: () => {
-    // Production shows the ChapterInProgress placeholder — PUBLIC_NOINDEX
-    // until real releases are authorized. DEV additionally renders the
-    // review index (unpublished content), so it needs the stronger
-    // REVIEW_NOINDEX directive; appended last, it wins over the base
-    // "robots" entry above it (see docs/SEO.md on head-merge order).
-    const { meta, links } = buildPageMeta({
-      title: "Releases — MM Editorial",
-      description:
-        "Newsroom da MM Editorial: releases e notícias produzidas para clientes e para a agência.",
-      indexability: "PUBLIC_NOINDEX",
+    const { meta, links } = publicArchiveHead("release", {
       staging: import.meta.env.VITE_STAGING_MODE === "true",
+      presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
+      development: import.meta.env.DEV,
     });
     return {
-      meta: [
-        ...meta,
-        ...(import.meta.env.DEV
-          ? [{ name: "robots", content: "noindex, nofollow, noarchive" }]
-          : []),
-      ],
+      meta,
       links: import.meta.env.DEV ? [...links, { rel: "stylesheet", href: reviewCss }] : links,
     };
   },
@@ -50,16 +37,10 @@ export const Route = createFileRoute("/releases")({
 
 function ReleasesPage() {
   const releases = Route.useLoaderData();
-  if (releases.published.length)
-    return (
-      <>
-        <PublicArticleList items={releases.published} kind="release" />
-        {import.meta.env.DEV && releases.review && (
-          <ReleasesReviewPage releases={releases.review} />
-        )}
-      </>
-    );
-  if (import.meta.env.DEV && releases.review)
-    return <ReleasesReviewPage releases={releases.review} />;
-  return <ChapterInProgress index="03" label="Newsroom" title="Releases" />;
+  return (
+    <>
+      <PublicArticleList items={releases.published} kind="release" />
+      {import.meta.env.DEV && releases.review && <ReleasesReviewPage releases={releases.review} />}
+    </>
+  );
 }

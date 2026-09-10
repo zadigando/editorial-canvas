@@ -2,24 +2,72 @@ import { ArticleContent } from "../rendering/article/ArticleContent";
 import type { PublicArticle, PublicArticleItem } from "./contracts";
 import { ThreadRule } from "../components/editorial/EditorialThread";
 import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
+import { formatDate } from "../lib/format";
+import { cn } from "../lib/utils";
+
+const archiveCopy = {
+  release: {
+    index: "03",
+    label: "Newsroom",
+    title: "Releases",
+    intro:
+      "Notícias, comunicados e pautas produzidas com rigor jornalístico para circular com clareza.",
+    empty: "Ainda não há releases publicados.",
+  },
+  editorial: {
+    index: "05",
+    label: "Pensamento",
+    title: "Blog",
+    intro:
+      "Análises e perspectivas sobre comunicação, imprensa, reputação e os mercados em movimento.",
+    empty: "Ainda não há artigos publicados no blog.",
+  },
+} as const;
+
+function resolvedCover(item: PublicArticleItem) {
+  if (!item.cover || !item.servingOrigin) return null;
+  return (
+    createNativeMediaResolver(item.servingOrigin)({
+      role: "body",
+      source: "native",
+      mediaId: item.cover.mediaId,
+      alt: item.cover.alt,
+      caption: [],
+      sourceDimensions: item.cover.sourceDimensions,
+    })?.src ?? null
+  );
+}
+
+function PublicationDate({ value }: { value: string }) {
+  const label = formatDate(value);
+  return label ? <time dateTime={value}>{label}</time> : null;
+}
 
 export function PublicArticlePage({ article }: { article: PublicArticle }) {
+  const copy = archiveCopy[article.kind];
   const mediaResolver = article.servingOrigin
     ? createNativeMediaResolver(article.servingOrigin)
     : () => null;
   return (
-    <main className="shell py-12 md:py-20">
-      <div className="mx-auto max-w-[850px]">
-        <a
-          href={article.kind === "release" ? "/releases" : "/blog"}
-          className="mb-8 inline-block text-sm underline underline-offset-4"
-        >
-          {article.kind === "release" ? "Releases" : "Blog"}
-        </a>
+    <main className="shell pb-20 pt-10 md:pb-28 md:pt-16">
+      <div className="mx-auto max-w-[1180px]">
+        <ThreadRule index={copy.index} label={copy.label} />
+        <nav aria-label="Navegação do artigo" className="mt-6 md:mt-8">
+          <a
+            href={article.kind === "release" ? "/releases" : "/blog"}
+            className="group inline-flex items-center gap-2 text-sm font-medium underline decoration-rule underline-offset-4 transition-colors hover:text-brand-accent"
+          >
+            <span aria-hidden className="transition-transform group-hover:-translate-x-1">
+              ←
+            </span>
+            Voltar para {copy.title}
+          </a>
+        </nav>
         <ArticleContent
           title={article.title}
           summary={article.summary}
           byline={article.byline}
+          publishedAt={article.publishedAt}
           cover={article.cover ?? null}
           document={article.document}
           mediaResolver={mediaResolver}
@@ -31,6 +79,175 @@ export function PublicArticlePage({ article }: { article: PublicArticle }) {
     </main>
   );
 }
+
+function ArchiveHeader({ kind }: { kind: "release" | "editorial" }) {
+  const copy = archiveCopy[kind];
+  return (
+    <header>
+      <ThreadRule index={copy.index} label={copy.label} />
+      <div className="editorial-grid mt-8 items-end md:mt-12">
+        <h1 className="display-xl col-span-4 md:col-span-6 lg:col-span-8">{copy.title}</h1>
+        <p className="lede col-span-4 max-w-xl text-muted-foreground md:col-span-4 lg:col-span-4">
+          {copy.intro}
+        </p>
+      </div>
+    </header>
+  );
+}
+
+function EmptyArchive({ kind }: { kind: "release" | "editorial" }) {
+  const copy = archiveCopy[kind];
+  return (
+    <div className="editorial-grid mt-16 border-y border-rule py-12 md:mt-24 md:py-16">
+      <p className="chapter-marker col-span-4 text-brand-accent md:col-span-2">Arquivo editorial</p>
+      <div className="col-span-4 md:col-span-4 lg:col-span-6">
+        <h2 className="display-md">{copy.empty}</h2>
+        <p className="body-text mt-4 max-w-xl text-muted-foreground">
+          Novos conteúdos aparecem aqui depois de publicados pela equipe da MM Editorial.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ReleaseArchive({ items }: { items: PublicArticleItem[] }) {
+  return (
+    <ol className="mt-16 border-t border-foreground md:mt-24">
+      {items.map((item, index) => {
+        const cover = resolvedCover(item);
+        return (
+          <li key={item.path} className="border-b border-rule py-8 md:py-10">
+            <article className="grid gap-x-8 gap-y-6 md:grid-cols-[5rem_minmax(0,1fr)] lg:grid-cols-[6rem_minmax(0,1fr)_minmax(260px,30vw)]">
+              <div className="flex items-baseline justify-between gap-4 md:block">
+                <span className="chapter-number text-brand-accent">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <p className="meta mt-3 md:mt-5">
+                  <PublicationDate value={item.publishedAt} />
+                </p>
+              </div>
+              <div className={cn("min-w-0", !cover && "lg:col-span-2 lg:max-w-4xl")}>
+                <p className="meta text-brand-accent">Release</p>
+                <h2 className="mt-3 font-display text-[clamp(1.75rem,3vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.03em] text-balance">
+                  <a
+                    href={item.path}
+                    className="underline decoration-transparent underline-offset-8 transition-colors hover:text-brand-accent hover:decoration-current"
+                  >
+                    {item.title}
+                  </a>
+                </h2>
+                {item.summary ? (
+                  <p className="body-text mt-5 max-w-3xl text-muted-foreground">{item.summary}</p>
+                ) : null}
+                <a
+                  href={item.path}
+                  className="thread-hover-row mt-7 inline-flex items-baseline gap-2 pb-1 text-sm font-semibold"
+                  aria-label={`Ler release: ${item.title}`}
+                >
+                  Ler release <span aria-hidden>→</span>
+                </a>
+              </div>
+              {cover && item.cover ? (
+                <figure className="overflow-hidden md:col-start-2 lg:col-start-3 lg:row-start-1">
+                  <img
+                    src={cover}
+                    alt={item.cover.alt}
+                    width={item.cover.sourceDimensions.width}
+                    height={item.cover.sourceDimensions.height}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-[8/5] h-full max-h-[320px] w-full object-cover transition-transform duration-500 hover:scale-[1.025]"
+                  />
+                </figure>
+              ) : null}
+            </article>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function BlogStory({ item, lead = false }: { item: PublicArticleItem; lead?: boolean }) {
+  const cover = resolvedCover(item);
+  return (
+    <article
+      className={cn(
+        "border-t border-foreground pt-4",
+        lead && "md:grid md:grid-cols-2 md:gap-x-[var(--grid-gutter)] lg:grid-cols-12",
+      )}
+    >
+      {cover && item.cover ? (
+        <figure className={cn("block overflow-hidden", lead && "md:col-span-1 lg:col-span-7")}>
+          <img
+            src={cover}
+            alt={item.cover.alt}
+            width={item.cover.sourceDimensions.width}
+            height={item.cover.sourceDimensions.height}
+            loading="lazy"
+            decoding="async"
+            className={cn(
+              "h-auto w-full object-cover transition-transform duration-500 hover:scale-[1.025]",
+              lead ? "aspect-[8/5]" : "aspect-[4/3]",
+            )}
+          />
+        </figure>
+      ) : null}
+      <div
+        className={cn(
+          cover ? "mt-6" : "mt-2",
+          lead && cover
+            ? "md:col-span-1 md:mt-0 lg:col-span-5 lg:flex lg:flex-col lg:justify-end"
+            : lead && "md:col-span-2 lg:col-span-9 lg:max-w-5xl",
+        )}
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <span className="meta text-brand-accent">Artigo</span>
+          <span className="meta">
+            <PublicationDate value={item.publishedAt} />
+          </span>
+        </div>
+        <h2
+          className={cn(
+            "mt-4 font-display font-medium leading-[1.08] tracking-[-0.03em] text-balance",
+            lead ? "text-[clamp(2rem,4vw,4.5rem)]" : "text-[clamp(1.6rem,2.7vw,2.5rem)]",
+          )}
+        >
+          <a href={item.path} className="transition-colors hover:text-brand-accent">
+            {item.title}
+          </a>
+        </h2>
+        {item.summary ? (
+          <p className="body-text mt-5 text-muted-foreground">{item.summary}</p>
+        ) : null}
+        <a
+          href={item.path}
+          className="thread-hover-row mt-7 inline-flex w-fit items-baseline gap-2 pb-1 text-sm font-semibold"
+          aria-label={`Ler artigo: ${item.title}`}
+        >
+          Continuar lendo <span aria-hidden>→</span>
+        </a>
+      </div>
+    </article>
+  );
+}
+
+function BlogArchive({ items }: { items: PublicArticleItem[] }) {
+  const [lead, ...remaining] = items;
+  return (
+    <div className="mt-16 md:mt-24">
+      {lead ? <BlogStory item={lead} lead /> : null}
+      {remaining.length ? (
+        <div className="mt-16 grid gap-x-[var(--grid-gutter)] gap-y-14 md:mt-24 md:grid-cols-2">
+          {remaining.map((item) => (
+            <BlogStory key={item.path} item={item} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function PublicArticleList({
   items,
   kind,
@@ -39,50 +256,15 @@ export function PublicArticleList({
   kind: "release" | "editorial";
 }) {
   return (
-    <main className="shell py-20 md:py-28">
-      <ThreadRule
-        index={kind === "release" ? "03" : "05"}
-        label={kind === "release" ? "Newsroom" : "Pensamento"}
-      />
-      <h1 className="display-xl mt-8">{kind === "release" ? "Releases" : "Blog"}</h1>
-      <p className="mt-4 text-sm text-muted-foreground">Até 50 publicações mais recentes.</p>
-      <ul className="mt-10 max-w-4xl divide-y divide-rule border-y border-rule">
-        {items.map((item) => (
-          <li key={item.path} className="grid gap-5 py-7 sm:grid-cols-[160px_1fr]">
-            {item.cover && item.servingOrigin && (
-              <img
-                src={
-                  createNativeMediaResolver(item.servingOrigin)({
-                    role: "body",
-                    source: "native",
-                    mediaId: item.cover.mediaId,
-                    alt: item.cover.alt,
-                    caption: [],
-                    sourceDimensions: item.cover.sourceDimensions,
-                  })?.src
-                }
-                alt={item.cover.alt}
-                width={item.cover.sourceDimensions.width}
-                height={item.cover.sourceDimensions.height}
-                loading="lazy"
-                className="aspect-[4/3] h-auto w-full object-cover"
-              />
-            )}
-            <div>
-              <h2 className="font-display text-2xl md:text-3xl">
-                <a href={item.path} className="hover:text-brand-accent">
-                  {item.title}
-                </a>
-              </h2>
-              {item.summary && (
-                <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">
-                  {item.summary}
-                </p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+    <main className="shell pb-20 pt-12 md:pb-28 md:pt-20">
+      <ArchiveHeader kind={kind} />
+      {!items.length ? (
+        <EmptyArchive kind={kind} />
+      ) : kind === "release" ? (
+        <ReleaseArchive items={items} />
+      ) : (
+        <BlogArchive items={items} />
+      )}
     </main>
   );
 }

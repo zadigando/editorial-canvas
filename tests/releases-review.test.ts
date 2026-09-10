@@ -234,14 +234,16 @@ test("generic root-child route gates before import and translates unknown slug t
   assert.match(code, /noindex, nofollow, noarchive/);
   assert.doesNotMatch(code, /searchParams|rel:\s*"canonical"|fetch\(/);
 });
-test("index keeps production placeholder and DEV-only import, stylesheet and noindex", () => {
+test("index keeps canonical public archive and isolates DEV-only review import and stylesheet", () => {
   const code = source("src/routes/releases.tsx");
   assert.ok(
     code.indexOf("if (!import.meta.env.DEV) return { published, review: null }") <
       code.indexOf('import("../presentation/article-review/registry")'),
   );
   assert.match(code, /import.meta.env.DEV && releases/);
-  assert.match(code, /<ChapterInProgress index="03" label="Newsroom" title="Releases"/);
+  assert.match(code, /<PublicArticleList items=\{releases\.published\} kind="release"/);
+  assert.doesNotMatch(code, /ChapterInProgress/);
   assert.match(code, /links: import.meta.env.DEV \?/);
-  assert.doesNotMatch(code, /VITE_PRESENTATION_MODE|searchParams|fetch\(/);
+  assert.match(code, /VITE_PRESENTATION_MODE/);
+  assert.doesNotMatch(code, /searchParams|fetch\(/);
 });

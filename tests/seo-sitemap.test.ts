@@ -6,8 +6,12 @@ import { buildSitemapXml, sitemapUrls, SITE_ROUTES } from "../src/seo/sitemap.ts
 const checkedInSitemap = () =>
   readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
 
-test("only the Homepage is sitemap-eligible today — every placeholder route is excluded", () => {
-  assert.deepEqual(sitemapUrls(), ["https://mmeditorial.com.br/"]);
+test("Homepage and finished editorial archives are sitemap-eligible", () => {
+  assert.deepEqual(sitemapUrls(), [
+    "https://mmeditorial.com.br/",
+    "https://mmeditorial.com.br/releases",
+    "https://mmeditorial.com.br/blog",
+  ]);
 });
 
 test("DEV review routes are not sitemap candidates at all (never in SITE_ROUTES)", () => {

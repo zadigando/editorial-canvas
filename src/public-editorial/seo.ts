@@ -1,6 +1,50 @@
 import { articleJsonLd, buildArticleMeta } from "../seo/article-seo.ts";
+import { buildPageMeta } from "../seo/meta.ts";
 import { robotsContent } from "../seo/indexability.ts";
 import type { PublicArticle } from "./contracts.ts";
+
+const archiveSeo = {
+  release: {
+    title: "Releases — MM Editorial",
+    description:
+      "Releases, notícias e pautas produzidas pela MM Editorial para imprensa e comunicação corporativa.",
+    path: "/releases",
+  },
+  editorial: {
+    title: "Blog — MM Editorial",
+    description:
+      "Análises e perspectivas da MM Editorial sobre comunicação, imprensa, reputação e mercado.",
+    path: "/blog",
+  },
+} as const;
+
+export function publicArchiveHead(
+  kind: "release" | "editorial",
+  options: { staging: boolean; presentation: boolean; development: boolean },
+) {
+  const seo = archiveSeo[kind];
+  if (options.development)
+    return buildPageMeta({
+      title: seo.title,
+      description: seo.description,
+      indexability: "REVIEW_NOINDEX",
+      staging: options.staging,
+    });
+  if (options.presentation)
+    return buildPageMeta({
+      title: seo.title,
+      description: seo.description,
+      indexability: "PUBLIC_NOINDEX",
+      staging: options.staging,
+    });
+  return buildPageMeta({
+    title: seo.title,
+    description: seo.description,
+    indexability: "PUBLIC_INDEXABLE",
+    canonicalPath: seo.path,
+    staging: options.staging,
+  });
+}
 
 export function publicArticleHead(
   article: PublicArticle,

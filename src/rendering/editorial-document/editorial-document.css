@@ -1,9 +1,9 @@
-/* Opt-in document typography, not page composition. No active page imports this file. */
+/* Opt-in long-form typography shared by private preview and public Articles. */
 .mm-document {
   font-family: var(--font-family-body, Arial, sans-serif);
   color: var(--brand-ink, #000);
-  font-size: 1.125rem;
-  line-height: 1.7;
+  font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+  line-height: 1.78;
   overflow-wrap: anywhere;
 }
 .mm-document > * {
@@ -13,15 +13,18 @@
   margin-block-end: 0;
 }
 .mm-document :is(h2, h3, h4, h5, h6) {
-  font-weight: 700;
-  line-height: 1.25;
-  margin-block: 1.75em 0.65em;
+  font-family: var(--font-family-display, Georgia, serif);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  margin-block: 2em 0.7em;
 }
 .mm-document h2 {
-  font-size: 1.75em;
+  font-size: 2em;
 }
 .mm-document h3 {
-  font-size: 1.5em;
+  font-size: 1.55em;
 }
 .mm-document h4 {
   font-size: 1.25em;
@@ -57,14 +60,20 @@
   margin-block-start: 0.4em;
 }
 .mm-document blockquote {
+  margin-block: 2em;
   margin-inline: 0;
-  padding-inline-start: 1em;
+  padding-block: 0.25em;
+  padding-inline-start: 1.25em;
   border-inline-start: 3px solid var(--brand-accent, #a35400);
+  font-family: var(--font-family-display, Georgia, serif);
+  font-size: 1.25em;
+  line-height: 1.5;
 }
 .mm-document blockquote p {
   margin-block: 0 0.75em;
 }
 .mm-document figure {
+  margin-block: 2.25em;
   margin-inline: 0;
 }
 .mm-document img {
@@ -76,8 +85,10 @@
   margin-block-start: 0.5em;
   font-size: 1rem;
   line-height: 1.5;
+  color: var(--brand-muted, #666);
 }
 .mm-document hr {
+  margin-block: 2.5em;
   border: 0;
   border-block-start: 1px solid var(--brand-border, #ccc);
 }

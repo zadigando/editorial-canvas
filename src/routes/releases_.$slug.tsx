@@ -26,36 +26,33 @@ export const Route = createFileRoute("/releases_/$slug")({
     }
     return { published: null, review: result.value };
   },
-  head: ({ loaderData }) =>
-    loaderData?.published
-      ? {
-          ...publicArticleHead(loaderData.published, {
-            staging: import.meta.env.VITE_STAGING_MODE === "true",
-            presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
-          }),
-          links: [
-            ...publicArticleHead(loaderData.published, {
-              staging: import.meta.env.VITE_STAGING_MODE === "true",
-              presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
-            }).links,
-            { rel: "stylesheet", href: documentCss },
-          ],
-        }
-      : {
-          meta: [
-            {
-              title: loaderData
-                ? `${loaderData.review?.title} — Revisão | MM Editorial`
-                : "Revisão indisponível — MM Editorial",
-            },
-            { name: "robots", content: "noindex, nofollow, noarchive" },
-          ],
-          // Historical canonical paths stay in metadata; no canonical migration decision here.
-          links: [
-            { rel: "stylesheet", href: articleCss },
-            { rel: "stylesheet", href: documentCss },
-          ],
+  head: ({ loaderData }) => {
+    if (loaderData?.published) {
+      const head = publicArticleHead(loaderData.published, {
+        staging: import.meta.env.VITE_STAGING_MODE === "true",
+        presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
+      });
+      return {
+        ...head,
+        links: [...head.links, { rel: "stylesheet", href: documentCss }],
+      };
+    }
+    return {
+      meta: [
+        {
+          title: loaderData
+            ? `${loaderData.review?.title} — Revisão | MM Editorial`
+            : "Revisão indisponível — MM Editorial",
         },
+        { name: "robots", content: "noindex, nofollow, noarchive" },
+      ],
+      // Historical canonical paths stay in metadata; no canonical migration decision here.
+      links: [
+        { rel: "stylesheet", href: articleCss },
+        { rel: "stylesheet", href: documentCss },
+      ],
+    };
+  },
   component: ArticleReviewRoute,
 });
 

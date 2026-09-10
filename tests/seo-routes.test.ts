@@ -9,7 +9,6 @@ const PLACEHOLDER_ROUTES = [
   "src/routes/clientes.tsx",
   "src/routes/cases.tsx",
   "src/routes/eventos.tsx",
-  "src/routes/blog.tsx",
 ];
 
 test("root route wires the real favicon and a global OG image fallback", () => {
@@ -38,7 +37,7 @@ test("Homepage delegates metadata to the presentation-aware Home SEO contract", 
   assert.doesNotMatch(index, /from "@\/seo\/structured-data"|canonicalPath:/);
 });
 
-test("every placeholder route (Clientes/Cases/Eventos/Blog) is PUBLIC_NOINDEX with no canonical", () => {
+test("every remaining placeholder route is PUBLIC_NOINDEX with no canonical", () => {
   for (const path of PLACEHOLDER_ROUTES) {
     const code = source(path);
     assert.match(code, /indexability: "PUBLIC_NOINDEX"/, `${path} should be PUBLIC_NOINDEX`);
@@ -46,14 +45,18 @@ test("every placeholder route (Clientes/Cases/Eventos/Blog) is PUBLIC_NOINDEX wi
   }
 });
 
-test("production Releases placeholder is PUBLIC_NOINDEX by default (fixes prior missing-robots gap)", () => {
-  const releases = source("src/routes/releases.tsx");
-  assert.match(releases, /indexability: "PUBLIC_NOINDEX"/);
+test("finished Releases and Blog archives delegate environment-aware public metadata", () => {
+  for (const path of ["src/routes/releases.tsx", "src/routes/blog.tsx"]) {
+    const route = source(path);
+    assert.match(route, /publicArchiveHead/);
+    assert.match(route, /VITE_STAGING_MODE/);
+    assert.match(route, /VITE_PRESENTATION_MODE/);
+  }
 });
 
 test("DEV Releases review still escalates to the strongest noindex,nofollow,noarchive directive", () => {
-  const releases = source("src/routes/releases.tsx");
-  assert.match(releases, /import\.meta\.env\.DEV[\s\S]*noindex, nofollow, noarchive/);
+  const seo = source("src/public-editorial/seo.ts");
+  assert.match(seo, /options\.development[\s\S]*REVIEW_NOINDEX/);
 });
 
 test("review article route is unchanged: still unconditionally noindex,nofollow,noarchive with no canonical", () => {
