@@ -3,7 +3,7 @@ import { openAdminOrganization } from "../admin/organization-functions";
 import { OrganizationEditor } from "../components/admin/OrganizationEditor";
 import { AdminFailure, AdminLoading } from "../components/admin/common";
 
-export const Route = createFileRoute("/admin/clientes/$contentId")({
+export const Route = createFileRoute("/admin/clientes_/$contentId")({
   loader: ({ params }) => openAdminOrganization({ data: { id: params.contentId } }),
   staleTime: 0,
   gcTime: 0,

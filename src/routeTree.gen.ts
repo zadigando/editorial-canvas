@@ -22,7 +22,7 @@ import { Route as AdminClientesRouteImport } from './routes/admin.clientes'
 import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
 import { Route as ClientesSlugRouteImport } from './routes/clientes_.$slug'
 import { Route as ReleasesSlugRouteImport } from './routes/releases_.$slug'
-import { Route as AdminClientesContentIdRouteImport } from './routes/admin.clientes.$contentId'
+import { Route as AdminClientesContentIdRouteImport } from './routes/admin.clientes_.$contentId'
 import { Route as AdminConteudosContentIdRouteImport } from './routes/admin.conteudos.$contentId'
 import { Route as AdminPreviaClienteContentIdRouteImport } from './routes/admin.previa-cliente.$contentId'
 import { Route as AdminPreviaContentIdRouteImport } from './routes/admin.previa.$contentId'
@@ -93,9 +93,9 @@ const ReleasesSlugRoute = ReleasesSlugRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminClientesContentIdRoute = AdminClientesContentIdRouteImport.update({
-  id: '/$contentId',
-  path: '/$contentId',
-  getParentRoute: () => AdminClientesRoute,
+  id: '/clientes_/$contentId',
+  path: '/clientes/$contentId',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminConteudosContentIdRoute = AdminConteudosContentIdRouteImport.update({
   id: '/conteudos/$contentId',
@@ -123,7 +123,7 @@ export interface FileRoutesByFullPath {
   '/eventos': typeof EventosRoute
   '/quem-somos': typeof QuemSomosRoute
   '/releases': typeof ReleasesRoute
-  '/admin/clientes': typeof AdminClientesRouteWithChildren
+  '/admin/clientes': typeof AdminClientesRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/clientes/$slug': typeof ClientesSlugRoute
   '/releases/$slug': typeof ReleasesSlugRoute
@@ -141,7 +141,7 @@ export interface FileRoutesByTo {
   '/eventos': typeof EventosRoute
   '/quem-somos': typeof QuemSomosRoute
   '/releases': typeof ReleasesRoute
-  '/admin/clientes': typeof AdminClientesRouteWithChildren
+  '/admin/clientes': typeof AdminClientesRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/clientes/$slug': typeof ClientesSlugRoute
   '/releases/$slug': typeof ReleasesSlugRoute
@@ -161,12 +161,12 @@ export interface FileRoutesById {
   '/eventos': typeof EventosRoute
   '/quem-somos': typeof QuemSomosRoute
   '/releases': typeof ReleasesRoute
-  '/admin/clientes': typeof AdminClientesRouteWithChildren
+  '/admin/clientes': typeof AdminClientesRoute
   '/blog_/$slug': typeof BlogSlugRoute
   '/clientes_/$slug': typeof ClientesSlugRoute
   '/releases_/$slug': typeof ReleasesSlugRoute
   '/admin/': typeof AdminIndexRoute
-  '/admin/clientes/$contentId': typeof AdminClientesContentIdRoute
+  '/admin/clientes_/$contentId': typeof AdminClientesContentIdRoute
   '/admin/conteudos/$contentId': typeof AdminConteudosContentIdRoute
   '/admin/previa-cliente/$contentId': typeof AdminPreviaClienteContentIdRoute
   '/admin/previa/$contentId': typeof AdminPreviaContentIdRoute
@@ -224,7 +224,7 @@ export interface FileRouteTypes {
     | '/clientes_/$slug'
     | '/releases_/$slug'
     | '/admin/'
-    | '/admin/clientes/$contentId'
+    | '/admin/clientes_/$contentId'
     | '/admin/conteudos/$contentId'
     | '/admin/previa-cliente/$contentId'
     | '/admin/previa/$contentId'
@@ -337,12 +337,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReleasesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/clientes/$contentId': {
-      id: '/admin/clientes/$contentId'
-      path: '/$contentId'
+    '/admin/clientes_/$contentId': {
+      id: '/admin/clientes_/$contentId'
+      path: '/clientes/$contentId'
       fullPath: '/admin/clientes/$contentId'
       preLoaderRoute: typeof AdminClientesContentIdRouteImport
-      parentRoute: typeof AdminClientesRoute
+      parentRoute: typeof AdminRoute
     }
     '/admin/conteudos/$contentId': {
       id: '/admin/conteudos/$contentId'
@@ -368,29 +368,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AdminClientesRouteChildren {
-  AdminClientesContentIdRoute: typeof AdminClientesContentIdRoute
-}
-
-const AdminClientesRouteChildren: AdminClientesRouteChildren = {
-  AdminClientesContentIdRoute: AdminClientesContentIdRoute,
-}
-
-const AdminClientesRouteWithChildren = AdminClientesRoute._addFileChildren(
-  AdminClientesRouteChildren,
-)
-
 interface AdminRouteChildren {
-  AdminClientesRoute: typeof AdminClientesRouteWithChildren
+  AdminClientesRoute: typeof AdminClientesRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminClientesContentIdRoute: typeof AdminClientesContentIdRoute
   AdminConteudosContentIdRoute: typeof AdminConteudosContentIdRoute
   AdminPreviaClienteContentIdRoute: typeof AdminPreviaClienteContentIdRoute
   AdminPreviaContentIdRoute: typeof AdminPreviaContentIdRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
-  AdminClientesRoute: AdminClientesRouteWithChildren,
+  AdminClientesRoute: AdminClientesRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminClientesContentIdRoute: AdminClientesContentIdRoute,
   AdminConteudosContentIdRoute: AdminConteudosContentIdRoute,
   AdminPreviaClienteContentIdRoute: AdminPreviaClienteContentIdRoute,
   AdminPreviaContentIdRoute: AdminPreviaContentIdRoute,
