@@ -5,11 +5,7 @@ import { test } from "node:test";
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const CPF_PATTERN = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/;
 
-const PLACEHOLDER_ROUTES = [
-  "src/routes/clientes.tsx",
-  "src/routes/cases.tsx",
-  "src/routes/eventos.tsx",
-];
+const PLACEHOLDER_ROUTES = ["src/routes/cases.tsx", "src/routes/eventos.tsx"];
 
 test("root route wires the real favicon and a global OG image fallback", () => {
   const root = source("src/routes/__root.tsx");
@@ -45,10 +41,14 @@ test("every remaining placeholder route is PUBLIC_NOINDEX with no canonical", ()
   }
 });
 
-test("finished Releases and Blog archives delegate environment-aware public metadata", () => {
-  for (const path of ["src/routes/releases.tsx", "src/routes/blog.tsx"]) {
+test("finished Clients, Releases and Blog archives delegate environment-aware public metadata", () => {
+  for (const path of [
+    "src/routes/clientes.tsx",
+    "src/routes/releases.tsx",
+    "src/routes/blog.tsx",
+  ]) {
     const route = source(path);
-    assert.match(route, /publicArchiveHead/);
+    assert.match(route, /(?:organization|public)ArchiveHead/);
     assert.match(route, /VITE_STAGING_MODE/);
     assert.match(route, /VITE_PRESENTATION_MODE/);
   }
@@ -70,6 +70,7 @@ test("no CPF pattern in any route file touched by this SEO pass", () => {
   for (const path of [
     "src/routes/__root.tsx",
     "src/routes/index.tsx",
+    "src/routes/clientes.tsx",
     ...PLACEHOLDER_ROUTES,
     "src/routes/releases.tsx",
     "src/routes/releases_.$slug.tsx",
@@ -82,6 +83,7 @@ test("no route file fabricates contacts, social links or current-client claims v
   for (const path of [
     "src/routes/__root.tsx",
     "src/routes/index.tsx",
+    "src/routes/clientes.tsx",
     ...PLACEHOLDER_ROUTES,
     "src/routes/releases.tsx",
   ]) {

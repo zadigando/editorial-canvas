@@ -1,0 +1,677 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import type { AdminResult } from "../src/admin/contracts.ts";
+import type { OrganizationDraftView } from "../src/admin/organization-contracts.ts";
+import { organizationArchiveHead, organizationHead } from "../src/public-organizations/seo.ts";
+import { createOrganizationAdminOperations } from "../src/server/editorial/admin/organization-operations.ts";
+import { createMediaAsset } from "../src/server/editorial/persistence/media-assets.ts";
+import {
+  getOrganizationRevision,
+  listOrganizationEvents,
+  listOrganizationReviewConfirmations,
+  saveOrganizationDraft,
+} from "../src/server/editorial/persistence/organizations.ts";
+import {
+  createEditorialServices,
+  runWithEditorialRuntimeEnv,
+} from "../src/server/editorial/runtime/index.ts";
+import {
+  publicOrganization,
+  publicOrganizations,
+} from "../src/server/editorial/public-organizations.ts";
+import { withEphemeralLocalD1 } from "./helpers/local-d1.ts";
+import { accessRequest, authEnv, signAccess, testAuth } from "./helpers/access-auth.ts";
+
+const admin = createOrganizationAdminOperations(testAuth.requireEditorialContext);
+const actorId = `cloudflare-access:${authEnv.EDITORIAL_ACCESS_ISSUER}#test-subject-a`;
+const managedId = `native-image:${"a".repeat(64)}`;
+const secondManagedId = `native-image:${"b".repeat(64)}`;
+const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+function value<T>(result: AdminResult<T>): T {
+  assert.ok(result.ok, JSON.stringify(result));
+  return result.data;
+}
+
+async function fixture() {
+  const local = await withEphemeralLocalD1();
+  const token = await signAccess();
+  const request = accessRequest(token);
+  const env = { ...authEnv, EDITORIAL_DB: local.db };
+  const services = createEditorialServices(local.db);
+  return {
+    local,
+    services,
+    run: <T>(fn: () => T) => runWithEditorialRuntimeEnv(env, fn, request),
+    publicRun: <T>(fn: () => T) =>
+      runWithEditorialRuntimeEnv(
+        { EDITORIAL_DB: local.db },
+        fn,
+        new Request("https://site.example/"),
+      ),
+  };
+}
+
+async function createSaved(
+  f: Awaited<ReturnType<typeof fixture>>,
+  name: string,
+  overrides: Partial<{
+    relationshipStatus: "unclassified" | "current" | "historical";
+    periodStart: string;
+    periodEnd: string;
+    slug: string;
+  }> = {},
+) {
+  const created = value(await f.run(() => admin.create({ name })));
+  const result = value(
+    await f.run(() =>
+      admin.save({
+        id: created.id,
+        expectedVersion: created.version,
+        name,
+        summary: `Resumo de ${name}`,
+        sector: "Mobilidade",
+        slug: overrides.slug ?? created.slug,
+        relationshipStatus: overrides.relationshipStatus ?? "unclassified",
+        periodStart: overrides.periodStart ?? "",
+        periodEnd: overrides.periodEnd ?? "",
+        logo: null,
+        logoReview: null,
+      }),
+    ),
+  );
+  assert.ok(result.saved);
+  return result.saved ? result.draft : created;
+}
+
+test("real 0004 migration creates the Organization vertical and optimistic draft save is atomic", async () => {
+  const f = await fixture();
+  try {
+    assert.ok(f.local.migrations.applied.includes("0004_organizations.sql"));
+    const draft = await createSaved(f, "Organização Alfa", {
+      relationshipStatus: "historical",
+      periodStart: "1998",
+      periodEnd: "2004-06",
+    });
+    assert.equal(draft.version, 2);
+    assert.deepEqual(draft.mmRelationship, {
+      status: "historical",
+      source: { system: "native" },
+      period: { start: "1998", end: "2004-06" },
+    });
+    const stale = value(
+      await f.run(() =>
+        admin.save({
+          id: draft.id,
+          expectedVersion: 1,
+          name: "Não deve vencer",
+          summary: "",
+          sector: "",
+          slug: draft.slug,
+          relationshipStatus: "unclassified",
+          periodStart: "",
+          periodEnd: "",
+          logo: null,
+          logoReview: null,
+        }),
+      ),
+    );
+    assert.deepEqual(stale, { saved: false, conflict: true });
+    assert.equal(
+      (await f.services.organizations.drafts.get(draft.id))?.metadata.name,
+      "Organização Alfa",
+    );
+    const invalidPeriod = await f.run(() =>
+      admin.save({
+        id: draft.id,
+        expectedVersion: 2,
+        name: draft.name,
+        summary: draft.summary,
+        sector: draft.sector,
+        slug: draft.slug,
+        relationshipStatus: "historical",
+        periodStart: "2020-13",
+        periodEnd: "2021",
+        logo: null,
+        logoReview: null,
+      }),
+    );
+    assert.ok(!invalidPeriod.ok && invalidPeriod.error.code === "invalid");
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Organization draft and media confirmations roll back together on a real D1 constraint failure", async () => {
+  const f = await fixture();
+  try {
+    const draft = await createSaved(f, "Rollback organizacional");
+    const before = await f.services.organizations.drafts.get(draft.id);
+    assert.ok(before);
+    await assert.rejects(() =>
+      saveOrganizationDraft(f.local.db, {
+        contentId: draft.id,
+        expectedVersion: draft.version,
+        metadata: { ...before.metadata, name: "Não pode persistir" },
+        confirmations: [
+          {
+            target: "organization.logo",
+            mediaId: managedId,
+            rightsFingerprint: "forged",
+            rightsConfirmedBy: actorId,
+            rightsConfirmedAt: "2026-09-10T12:00:00Z",
+            accessibilityFingerprint: "forged",
+            accessibilityConfirmedBy: actorId,
+            accessibilityConfirmedAt: "2026-09-10T12:00:00Z",
+          },
+        ],
+        now: "2026-09-10T12:00:00Z",
+      }),
+    );
+    assert.deepEqual(await f.services.organizations.drafts.get(draft.id), before);
+    assert.deepEqual(await listOrganizationReviewConfirmations(f.local.db, draft.id), []);
+    const generation = await f.local.db
+      .prepare("SELECT media_review_generation FROM organization_drafts WHERE content_id = ?")
+      .bind(draft.id)
+      .first<{ media_review_generation: string | null }>();
+    assert.equal(generation?.media_review_generation, null);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("publish, update, no-op, withdraw and republish preserve immutable Organization snapshots", async () => {
+  const f = await fixture();
+  try {
+    const first = await createSaved(f, "Cliente Ciclo", {
+      relationshipStatus: "current",
+      periodStart: "2022",
+    });
+    const published = value(
+      await f.run(() => admin.publish({ id: first.id, expectedVersion: first.version })),
+    );
+    assert.deepEqual(published, { ok: true, changed: true });
+    const firstHead = (await f.services.organizations.publication.get(first.id))!;
+    const firstRevision = (await getOrganizationRevision(f.local.db, firstHead.revisionId))!;
+    assert.equal(firstRevision.organization.name, "Cliente Ciclo");
+    assert.deepEqual(
+      value(await f.run(() => admin.publish({ id: first.id, expectedVersion: first.version }))),
+      {
+        ok: true,
+        changed: false,
+      },
+    );
+    assert.equal((await listOrganizationEvents(f.local.db, first.id)).length, 1);
+
+    const changed = value(
+      await f.run(() =>
+        admin.save({
+          id: first.id,
+          expectedVersion: first.version,
+          name: "Cliente Ciclo Atualizado",
+          summary: first.summary,
+          sector: first.sector,
+          slug: "tentativa-de-alterar-url",
+          relationshipStatus: "current",
+          periodStart: "2022",
+          periodEnd: "",
+          logo: null,
+          logoReview: null,
+        }),
+      ),
+    );
+    assert.ok(changed.saved);
+    if (!changed.saved) return;
+    assert.equal(changed.draft.slug, first.slug);
+    assert.equal(
+      (await f.services.organizations.public.get(first.publicPath))?.name,
+      "Cliente Ciclo",
+    );
+    assert.ok(
+      value(
+        await f.run(() => admin.publish({ id: first.id, expectedVersion: changed.draft.version })),
+      ).ok,
+    );
+    const secondHead = (await f.services.organizations.publication.get(first.id))!;
+    assert.notEqual(secondHead.revisionId, firstHead.revisionId);
+    assert.deepEqual(
+      await getOrganizationRevision(f.local.db, firstHead.revisionId),
+      firstRevision,
+    );
+    await assert.rejects(() =>
+      f.local.db
+        .prepare("UPDATE organization_revisions SET created_at = ? WHERE revision_id = ?")
+        .bind("2099-01-01T00:00:00Z", firstHead.revisionId)
+        .run(),
+    );
+    assert.ok(
+      value(
+        await f.run(() => admin.withdraw({ id: first.id, expectedVersion: changed.draft.version })),
+      ).ok,
+    );
+    assert.equal(await f.services.organizations.public.get(first.publicPath), null);
+    assert.ok(await f.services.organizations.drafts.get(first.id));
+    assert.ok(await getOrganizationRevision(f.local.db, firstHead.revisionId));
+    assert.equal(await f.services.organizations.urls.get(first.id), first.publicPath);
+    assert.ok(
+      value(
+        await f.run(() => admin.publish({ id: first.id, expectedVersion: changed.draft.version })),
+      ).ok,
+    );
+    const events = await listOrganizationEvents(f.local.db, first.id);
+    assert.deepEqual(
+      events.map((event) => event.operation),
+      ["publish", "publish", "withdraw", "publish"],
+    );
+    assert.ok(events.every((event) => event.actor === actorId));
+    const opened = value(await f.run(() => admin.open({ id: first.id })));
+    assert.deepEqual(
+      opened.history.map((event) => event.action),
+      ["published", "updated", "withdrawn", "republished"],
+    );
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("canonical Organization URLs reject duplicate ownership without affecting identity", async () => {
+  const f = await fixture();
+  try {
+    const one = await createSaved(f, "Mesmo Nome");
+    const two = await createSaved(f, "Mesmo Nome");
+    assert.notEqual(one.id, two.id);
+    assert.deepEqual(
+      value(await f.run(() => admin.publish({ id: one.id, expectedVersion: one.version }))),
+      {
+        ok: true,
+        changed: true,
+      },
+    );
+    const collision = value(
+      await f.run(() => admin.publish({ id: two.id, expectedVersion: two.version })),
+    );
+    assert.ok(!collision.ok && collision.reason === "url-conflict");
+    assert.equal(await f.services.organizations.publication.get(two.id), null);
+    assert.equal(await f.services.organizations.urls.get(two.id), null);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("concurrent first publication creates one causal revision and event", async () => {
+  const f = await fixture();
+  try {
+    const draft = await createSaved(f, "Publicação simultânea");
+    const results = await Promise.all([
+      f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version })),
+      f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version })),
+    ]);
+    assert.ok(results.every((result) => result.ok));
+    assert.equal(
+      results.filter((result) => result.ok && result.data.ok && result.data.changed).length,
+      1,
+    );
+    const revisions = await f.local.db
+      .prepare("SELECT revision_id FROM organization_revisions WHERE content_id = ?")
+      .bind(draft.id)
+      .all();
+    assert.equal(revisions.results.length, 1);
+    assert.equal((await listOrganizationEvents(f.local.db, draft.id)).length, 1);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("public listing and detail use only active immutable Organization revisions", async () => {
+  const f = await fixture();
+  try {
+    const current = await createSaved(f, "Atual", {
+      relationshipStatus: "current",
+      periodStart: "2024",
+    });
+    const historical = await createSaved(f, "Histórica", {
+      relationshipStatus: "historical",
+      periodStart: "1999",
+      periodEnd: "2005",
+    });
+    await createSaved(f, "Só rascunho");
+    assert.ok(
+      value(await f.run(() => admin.publish({ id: current.id, expectedVersion: current.version })))
+        .ok,
+    );
+    assert.ok(
+      value(
+        await f.run(() =>
+          admin.publish({ id: historical.id, expectedVersion: historical.version }),
+        ),
+      ).ok,
+    );
+    assert.deepEqual(
+      (await f.publicRun(() => publicOrganizations())).map((item) => item.name),
+      ["Atual", "Histórica"],
+    );
+    const original = await f.publicRun(() => publicOrganization(current.publicPath));
+    assert.equal(original?.name, "Atual");
+    const saved = value(
+      await f.run(() =>
+        admin.save({
+          id: current.id,
+          expectedVersion: current.version,
+          name: "Atual ainda privada",
+          summary: current.summary,
+          sector: current.sector,
+          slug: current.slug,
+          relationshipStatus: "current",
+          periodStart: "2024",
+          periodEnd: "",
+          logo: null,
+          logoReview: null,
+        }),
+      ),
+    );
+    assert.ok(saved.saved);
+    assert.equal((await f.publicRun(() => publicOrganization(current.publicPath)))?.name, "Atual");
+    assert.ok(
+      value(
+        await f.run(() =>
+          admin.withdraw({ id: historical.id, expectedVersion: historical.version }),
+        ),
+      ).ok,
+    );
+    assert.deepEqual(
+      (await f.publicRun(() => publicOrganizations())).map((item) => item.name),
+      ["Atual"],
+    );
+    assert.equal(await f.publicRun(() => publicOrganization(historical.publicPath)), null);
+    assert.equal(await f.publicRun(() => publicOrganization("/clientes/desconhecida")), null);
+  } finally {
+    await f.local.close();
+  }
+});
+
+async function registerAsset(
+  f: Awaited<ReturnType<typeof fixture>>,
+  mediaId: string,
+  width: number,
+) {
+  return createMediaAsset(f.local.db, {
+    mediaId,
+    objectKey: `native/${mediaId.slice("native-image:".length)}`,
+    contentHash: mediaId.slice("native-image:".length),
+    mimeType: "image/png",
+    byteSize: 123,
+    width,
+    height: 200,
+    uploadedBy: actorId,
+    now: "2026-09-10T12:00:00Z",
+  });
+}
+
+test("native logo requires a genuine asset and current per-Organization review evidence", async () => {
+  const f = await fixture();
+  try {
+    const draft = await createSaved(f, "Com Logo");
+    const forged = await f.run(() =>
+      admin.save({
+        id: draft.id,
+        expectedVersion: draft.version,
+        name: draft.name,
+        summary: draft.summary,
+        sector: draft.sector,
+        slug: draft.slug,
+        relationshipStatus: "unclassified",
+        periodStart: "",
+        periodEnd: "",
+        logo: {
+          mediaId: managedId,
+          alt: "Marca Com Logo",
+          sourceDimensions: { width: 400, height: 200 },
+        },
+        logoReview: { mediaId: managedId, rightsConfirmed: true, accessibilityConfirmed: true },
+      }),
+    );
+    assert.ok(!forged.ok && forged.error.code === "invalid");
+    await registerAsset(f, managedId, 400);
+    const wrongDimensions = await f.run(() =>
+      admin.save({
+        id: draft.id,
+        expectedVersion: draft.version,
+        name: draft.name,
+        summary: draft.summary,
+        sector: draft.sector,
+        slug: draft.slug,
+        relationshipStatus: "unclassified",
+        periodStart: "",
+        periodEnd: "",
+        logo: {
+          mediaId: managedId,
+          alt: "Marca Com Logo",
+          sourceDimensions: { width: 401, height: 200 },
+        },
+        logoReview: { mediaId: managedId, rightsConfirmed: true, accessibilityConfirmed: true },
+      }),
+    );
+    assert.ok(!wrongDimensions.ok && wrongDimensions.error.code === "invalid");
+    const genuine = value(
+      await f.run(() =>
+        admin.save({
+          id: draft.id,
+          expectedVersion: draft.version,
+          name: draft.name,
+          summary: draft.summary,
+          sector: draft.sector,
+          slug: draft.slug,
+          relationshipStatus: "unclassified",
+          periodStart: "",
+          periodEnd: "",
+          logo: {
+            mediaId: managedId,
+            alt: "Marca Com Logo",
+            sourceDimensions: { width: 400, height: 200 },
+          },
+          logoReview: { mediaId: managedId, rightsConfirmed: false, accessibilityConfirmed: false },
+        }),
+      ),
+    );
+    assert.ok(genuine.saved);
+    if (!genuine.saved) return;
+    assert.equal(genuine.draft.logoReview?.rightsConfirmed, false);
+    const initiallyBlocked = value(
+      await f.run(() => admin.publish({ id: draft.id, expectedVersion: genuine.draft.version })),
+    );
+    assert.ok(!initiallyBlocked.ok && initiallyBlocked.reason === "blocked");
+    const confirmed = value(
+      await f.run(() =>
+        admin.save({
+          id: draft.id,
+          expectedVersion: genuine.draft.version,
+          name: draft.name,
+          summary: draft.summary,
+          sector: draft.sector,
+          slug: draft.slug,
+          relationshipStatus: "unclassified",
+          periodStart: "",
+          periodEnd: "",
+          logo: genuine.draft.logo,
+          logoReview: { mediaId: managedId, rightsConfirmed: true, accessibilityConfirmed: true },
+        }),
+      ),
+    );
+    assert.ok(confirmed.saved);
+    if (!confirmed.saved) return;
+    const confirmations = await listOrganizationReviewConfirmations(f.local.db, draft.id);
+    assert.equal(confirmations[0]?.rightsConfirmedBy, actorId);
+    assert.ok(confirmations[0]?.rightsConfirmedAt);
+    assert.ok(
+      value(
+        await f.run(() =>
+          admin.publish({ id: draft.id, expectedVersion: confirmed.draft.version }),
+        ),
+      ).ok,
+    );
+
+    const changedAlt = value(
+      await f.run(() =>
+        admin.save({
+          id: draft.id,
+          expectedVersion: confirmed.draft.version,
+          name: draft.name,
+          summary: draft.summary,
+          sector: draft.sector,
+          slug: draft.slug,
+          relationshipStatus: "unclassified",
+          periodStart: "",
+          periodEnd: "",
+          logo: {
+            mediaId: managedId,
+            alt: "Descrição alterada",
+            sourceDimensions: { width: 400, height: 200 },
+          },
+          logoReview: { mediaId: managedId, rightsConfirmed: true, accessibilityConfirmed: false },
+        }),
+      ),
+    );
+    assert.ok(changedAlt.saved);
+    if (!changedAlt.saved) return;
+    assert.equal(changedAlt.draft.logoReview?.rightsConfirmed, true);
+    assert.equal(changedAlt.draft.logoReview?.accessibilityConfirmed, false);
+    const blocked = value(
+      await f.run(() => admin.publish({ id: draft.id, expectedVersion: changedAlt.draft.version })),
+    );
+    assert.ok(!blocked.ok && blocked.reason === "blocked");
+
+    await registerAsset(f, secondManagedId, 500);
+    const swapped = value(
+      await f.run(() =>
+        admin.save({
+          id: draft.id,
+          expectedVersion: changedAlt.draft.version,
+          name: draft.name,
+          summary: draft.summary,
+          sector: draft.sector,
+          slug: draft.slug,
+          relationshipStatus: "unclassified",
+          periodStart: "",
+          periodEnd: "",
+          logo: {
+            mediaId: secondManagedId,
+            alt: "Outra marca",
+            sourceDimensions: { width: 500, height: 200 },
+          },
+          logoReview: {
+            mediaId: secondManagedId,
+            rightsConfirmed: false,
+            accessibilityConfirmed: false,
+          },
+        }),
+      ),
+    );
+    assert.ok(swapped.saved);
+    if (!swapped.saved) return;
+    assert.deepEqual(swapped.draft.logoReview, {
+      mediaId: secondManagedId,
+      rightsConfirmed: false,
+      accessibilityConfirmed: false,
+    });
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("corrupted active Organization publication fails loudly instead of disappearing", async () => {
+  const f = await fixture();
+  try {
+    const draft = await createSaved(f, "Estado inconsistente");
+    assert.ok(
+      value(await f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version }))).ok,
+    );
+    await f.local.db
+      .prepare("DELETE FROM organization_canonical_urls WHERE content_id = ?")
+      .bind(draft.id)
+      .run();
+    await assert.rejects(() => f.services.organizations.public.list(), /Corrupt persisted data/);
+    await assert.rejects(
+      () => f.services.organizations.public.get(draft.publicPath),
+      /Corrupt persisted data/,
+    );
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("browser payload cannot author audit identity or trusted confirmation evidence", async () => {
+  const f = await fixture();
+  try {
+    const created = value(await f.run(() => admin.create({ name: "Segura" })));
+    const forgedCreate = await f.run(() => admin.create({ name: "Invasora", actor: "browser" }));
+    assert.ok(!forgedCreate.ok && forgedCreate.error.code === "invalid");
+    const forgedLifecycle = await f.run(() =>
+      admin.publish({ id: created.id, expectedVersion: created.version, actor: "browser" }),
+    );
+    assert.ok(!forgedLifecycle.ok && forgedLifecycle.error.code === "invalid");
+    const stored = await f.services.organizations.drafts.get(created.id);
+    assert.deepEqual(stored?.metadata.mmRelationship, { status: "unclassified" });
+    const unauthorized = await runWithEditorialRuntimeEnv(
+      { ...authEnv, EDITORIAL_DB: f.local.db },
+      () => admin.preview({ id: created.id, expectedVersion: created.version }),
+      accessRequest(),
+    );
+    assert.ok(!unauthorized.ok && unauthorized.error.code === "authentication");
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Organization preview/public renderer parity, SEO and no-D1 degradation preserve indexability policy", async () => {
+  const organization = {
+    path: "/clientes/acme",
+    name: "ACME",
+    summary: "Relação documentada.",
+    sector: "Mobilidade",
+    mmRelationship: {
+      status: "historical",
+      source: { system: "native" },
+      period: { start: "2001", end: "2007" },
+    } as const,
+    logo: {
+      mediaId: managedId,
+      alt: "Logotipo ACME",
+      sourceDimensions: { width: 400, height: 200 },
+    },
+    publishedAt: "2026-09-10T12:00:00Z",
+    updatedAt: "2026-09-10T12:00:00Z",
+    servingOrigin: "https://site.example",
+  };
+  const renderer = source("src/public-organizations/OrganizationPage.tsx");
+  const preview = source("src/routes/admin.previa-cliente.$contentId.tsx");
+  assert.match(renderer, /createNativeMediaResolver\(item\.servingOrigin\)/);
+  assert.match(renderer, /alt=\{organization\.logo\.alt\}/);
+  assert.match(renderer, /Relação histórica/);
+  assert.match(preview, /PublicOrganizationPage/);
+  assert.doesNotMatch(preview, /OrganizationPreviewPage|article_drafts/);
+  const detail = organizationHead(organization, { staging: false, presentation: false });
+  assert.ok(
+    detail.links.some((link) => link.rel === "canonical" && link.href.endsWith("/clientes/acme")),
+  );
+  assert.ok(
+    detail.meta.some(
+      (meta) =>
+        "name" in meta &&
+        meta.name === "robots" &&
+        meta.content === "index, follow, max-image-preview:large",
+    ),
+  );
+  const staging = organizationArchiveHead({ staging: true, presentation: false });
+  assert.ok(
+    staging.meta.some(
+      (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, nofollow",
+    ),
+  );
+  const absent = await runWithEditorialRuntimeEnv(
+    {},
+    () => publicOrganizations(),
+    new Request("https://site.example/clientes"),
+  );
+  assert.deepEqual(absent, []);
+});

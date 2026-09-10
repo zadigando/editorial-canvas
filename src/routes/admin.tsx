@@ -27,13 +27,23 @@ function AdminLayout() {
           <Link to="/admin" search={search} aria-label="MM Editorial — Conteúdos">
             <img src="/logo-mm.png" alt="MM Editorial" className="h-7 w-auto" />
           </Link>
-          <nav aria-label="Administração">
+          <nav aria-label="Administração" className="flex items-center gap-5">
             <Link
               to="/admin"
               search={search}
-              className="border-b-2 border-brand pb-1 text-sm font-semibold"
+              activeOptions={{ exact: true }}
+              activeProps={{ className: "border-b-2 border-brand pb-1 text-sm font-semibold" }}
+              inactiveProps={{ className: "pb-1 text-sm font-medium text-muted-foreground" }}
             >
               Conteúdos
+            </Link>
+            <Link
+              to="/admin/clientes"
+              search={search}
+              activeProps={{ className: "border-b-2 border-brand pb-1 text-sm font-semibold" }}
+              inactiveProps={{ className: "pb-1 text-sm font-medium text-muted-foreground" }}
+            >
+              Clientes
             </Link>
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-5">

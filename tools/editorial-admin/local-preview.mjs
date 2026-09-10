@@ -87,7 +87,7 @@ async function credential() {
 if (process.argv.includes("--check")) {
   const publicWorker = await worker(false);
   try {
-    for (const route of ["/", "/cases", "/quem-somos", "/releases", "/blog"]) {
+    for (const route of ["/", "/cases", "/quem-somos", "/clientes", "/releases", "/blog"]) {
       const res = await publicWorker.dispatchFetch(`https://mm.example.test${route}`);
       const html = await res.text();
       assert.equal(res.status, 200);
@@ -117,6 +117,38 @@ if (process.argv.includes("--check")) {
     );
     const db = await adminWorker.getD1Database("EDITORIAL_DB");
     const services = createEditorialServices(db);
+    const clientsAdmin = await adminWorker.dispatchFetch("https://mm.example.test/admin/clientes", {
+      headers: { "Cf-Access-Jwt-Assertion": await credential() },
+    });
+    const clientsAdminHtml = await clientsAdmin.text();
+    assert.equal(clientsAdmin.status, 200);
+    assert.match(clientsAdminHtml, /Cadastre a primeira organização/);
+    const organization = await services.organizations.drafts.create({
+      contentId: "local-organization-check",
+      metadata: {
+        name: "Organização local de QA",
+        slug: "organizacao-local-de-qa",
+        mmRelationship: { status: "unclassified" },
+      },
+      now: new Date().toISOString(),
+    });
+    const organizationEditor = await adminWorker.dispatchFetch(
+      `https://mm.example.test/admin/clientes/${organization.contentId}`,
+      { headers: { "Cf-Access-Jwt-Assertion": await credential() } },
+    );
+    assert.equal(organizationEditor.status, 200);
+    assert.match(await organizationEditor.text(), /Organização local de QA/);
+    const organizationPreview = await adminWorker.dispatchFetch(
+      `https://mm.example.test/admin/previa-cliente/${organization.contentId}?version=1`,
+      { headers: { "Cf-Access-Jwt-Assertion": await credential() } },
+    );
+    assert.equal(organizationPreview.status, 200);
+    assert.match(await organizationPreview.text(), /Prévia privada/);
+    assert.equal((await services.organizations.drafts.get(organization.contentId))?.version, 1);
+    assert.deepEqual(await services.organizations.publication.events(organization.contentId), []);
+    console.log(
+      "Organization Admin Worker: authenticated list, draft editor and immutable saved-preview SSR passed",
+    );
     await services.drafts.create({
       contentId: "local-preview-check",
       kind: "editorial",
@@ -231,7 +263,7 @@ if (process.argv.includes("--check")) {
                 const candidate =
                   new URL(req.url, "http://local.test").searchParams.get("page") ?? "/admin";
                 const page =
-                  /^(?:\/admin(?:\/previa\/[a-zA-Z0-9-]+\?version=\d+)?|\/(?:releases|blog)\/[a-z0-9-]+)$/.test(
+                  /^(?:\/admin(?:\/clientes(?:\/[a-zA-Z0-9-]+)?|\/previa(?:-cliente)?\/[a-zA-Z0-9-]+\?version=\d+)?|\/(?:releases|blog|clientes)\/[a-z0-9-]+)$/.test(
                     candidate,
                   )
                     ? candidate

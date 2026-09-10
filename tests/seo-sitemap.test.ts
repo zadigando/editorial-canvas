@@ -9,6 +9,7 @@ const checkedInSitemap = () =>
 test("Homepage and finished editorial archives are sitemap-eligible", () => {
   assert.deepEqual(sitemapUrls(), [
     "https://mmeditorial.com.br/",
+    "https://mmeditorial.com.br/clientes",
     "https://mmeditorial.com.br/releases",
     "https://mmeditorial.com.br/blog",
   ]);

@@ -1,0 +1,735 @@
+import type { Organization } from "../../../content/domain/archive.ts";
+import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
+import { organizationSchema } from "../../../content/validation/archive.ts";
+import type { D1Database, D1PreparedStatement } from "../db/d1-types.ts";
+import {
+  organizationDraftMetadataSchema,
+  organizationDraftRowSchema,
+  type OrganizationDraftMetadata,
+  type OrganizationDraftRow,
+} from "../validation/organization.ts";
+import { mediaAssetMatchesUsage, mediaReviewFingerprints } from "../media-review.ts";
+import { CorruptPersistedDataError } from "./errors.ts";
+import { getMediaAsset } from "./media-assets.ts";
+
+export const ORGANIZATION_LIST_LIMIT = 100;
+export const PUBLIC_ORGANIZATION_LIST_LIMIT = 100;
+export const ORGANIZATION_LOGO_TARGET = "organization.logo";
+
+type DraftDbRow = {
+  content_id: string;
+  version: number;
+  metadata_json: string;
+  created_at: string;
+  updated_at: string;
+};
+
+function parseDraft(row: DraftDbRow): OrganizationDraftRow {
+  try {
+    const parsed = organizationDraftRowSchema.safeParse({
+      contentId: row.content_id,
+      version: row.version,
+      metadata: JSON.parse(row.metadata_json),
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    });
+    if (!parsed.success) throw parsed.error;
+    return parsed.data;
+  } catch (cause) {
+    throw new CorruptPersistedDataError(`organization_drafts.${row.content_id}`, cause);
+  }
+}
+
+export function proposedOrganizationSlug(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 120)
+    .replace(/-$/, "");
+}
+
+export async function createOrganizationDraft(
+  db: D1Database,
+  input: { contentId: string; metadata: OrganizationDraftMetadata; now: string },
+) {
+  const metadata = organizationDraftMetadataSchema.parse(input.metadata);
+  await db.batch([
+    db
+      .prepare("INSERT INTO organizations (content_id, created_at) VALUES (?, ?)")
+      .bind(input.contentId, input.now),
+    db
+      .prepare(
+        `INSERT INTO organization_drafts
+         (content_id, version, metadata_json, created_at, updated_at)
+         VALUES (?, 1, ?, ?, ?)`,
+      )
+      .bind(input.contentId, JSON.stringify(metadata), input.now, input.now),
+  ]);
+  return (await getOrganizationDraft(db, input.contentId))!;
+}
+
+export async function getOrganizationDraft(db: D1Database, contentId: string) {
+  const row = await db
+    .prepare(
+      `SELECT content_id, version, metadata_json, created_at, updated_at
+       FROM organization_drafts WHERE content_id = ?`,
+    )
+    .bind(contentId)
+    .first<DraftDbRow>();
+  return row ? parseDraft(row) : null;
+}
+
+export type OrganizationReviewConfirmation = {
+  contentId: string;
+  target: string;
+  mediaId: string;
+  rightsFingerprint: string | null;
+  rightsConfirmedBy: string | null;
+  rightsConfirmedAt: string | null;
+  accessibilityFingerprint: string | null;
+  accessibilityConfirmedBy: string | null;
+  accessibilityConfirmedAt: string | null;
+};
+
+export async function listOrganizationReviewConfirmations(db: D1Database, contentId: string) {
+  const rows = await db
+    .prepare(
+      `SELECT content_id, target, media_id, rights_fingerprint, rights_confirmed_by,
+       rights_confirmed_at, accessibility_fingerprint, accessibility_confirmed_by,
+       accessibility_confirmed_at FROM organization_media_review_confirmations
+       WHERE content_id = ?`,
+    )
+    .bind(contentId)
+    .all<{
+      content_id: string;
+      target: string;
+      media_id: string;
+      rights_fingerprint: string | null;
+      rights_confirmed_by: string | null;
+      rights_confirmed_at: string | null;
+      accessibility_fingerprint: string | null;
+      accessibility_confirmed_by: string | null;
+      accessibility_confirmed_at: string | null;
+    }>();
+  return rows.results.map((row) => ({
+    contentId: row.content_id,
+    target: row.target,
+    mediaId: row.media_id,
+    rightsFingerprint: row.rights_fingerprint,
+    rightsConfirmedBy: row.rights_confirmed_by,
+    rightsConfirmedAt: row.rights_confirmed_at,
+    accessibilityFingerprint: row.accessibility_fingerprint,
+    accessibilityConfirmedBy: row.accessibility_confirmed_by,
+    accessibilityConfirmedAt: row.accessibility_confirmed_at,
+  }));
+}
+
+export type OrganizationReviewWrite = Omit<OrganizationReviewConfirmation, "contentId">;
+
+function reviewReplacementStatements(
+  db: D1Database,
+  contentId: string,
+  generation: string,
+  confirmations: readonly OrganizationReviewWrite[],
+): D1PreparedStatement[] {
+  const guard =
+    "EXISTS (SELECT 1 FROM organization_drafts WHERE content_id = ? AND media_review_generation = ?)";
+  return [
+    db
+      .prepare(
+        `DELETE FROM organization_media_review_confirmations WHERE content_id = ? AND ${guard}`,
+      )
+      .bind(contentId, contentId, generation),
+    ...confirmations.map((item) =>
+      db
+        .prepare(
+          `INSERT INTO organization_media_review_confirmations
+          (content_id, target, media_id, rights_fingerprint, rights_confirmed_by,
+           rights_confirmed_at, accessibility_fingerprint, accessibility_confirmed_by,
+           accessibility_confirmed_at)
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${guard}`,
+        )
+        .bind(
+          contentId,
+          item.target,
+          item.mediaId,
+          item.rightsFingerprint,
+          item.rightsConfirmedBy,
+          item.rightsConfirmedAt,
+          item.accessibilityFingerprint,
+          item.accessibilityConfirmedBy,
+          item.accessibilityConfirmedAt,
+          contentId,
+          generation,
+        ),
+    ),
+  ];
+}
+
+export async function saveOrganizationDraft(
+  db: D1Database,
+  input: {
+    contentId: string;
+    expectedVersion: number;
+    metadata: OrganizationDraftMetadata;
+    confirmations: readonly OrganizationReviewWrite[];
+    now: string;
+  },
+): Promise<
+  | { ok: true; draft: OrganizationDraftRow }
+  | { ok: false; reason: "not-found" | "stale-version"; currentVersion?: number }
+> {
+  const metadata = organizationDraftMetadataSchema.parse(input.metadata);
+  const generation = crypto.randomUUID();
+  const result = await db.batch([
+    db
+      .prepare(
+        `UPDATE organization_drafts SET version = version + 1, metadata_json = ?,
+         updated_at = ?, media_review_generation = ? WHERE content_id = ? AND version = ?`,
+      )
+      .bind(
+        JSON.stringify(metadata),
+        input.now,
+        generation,
+        input.contentId,
+        input.expectedVersion,
+      ),
+    ...reviewReplacementStatements(db, input.contentId, generation, input.confirmations),
+    db
+      .prepare(
+        `UPDATE organization_drafts SET media_review_generation = NULL
+         WHERE content_id = ? AND media_review_generation = ?`,
+      )
+      .bind(input.contentId, generation),
+  ]);
+  if (Number(result[0]?.meta["changes"] ?? 0) === 1)
+    return { ok: true, draft: (await getOrganizationDraft(db, input.contentId))! };
+  const current = await getOrganizationDraft(db, input.contentId);
+  return current
+    ? { ok: false, reason: "stale-version", currentVersion: current.version }
+    : { ok: false, reason: "not-found" };
+}
+
+export function organizationLogoUsage(metadata: OrganizationDraftMetadata) {
+  return metadata.logo
+    ? {
+        target: ORGANIZATION_LOGO_TARGET,
+        mediaId: metadata.logo.mediaId,
+        alt: metadata.logo.alt,
+        sourceDimensions: metadata.logo.sourceDimensions,
+      }
+    : null;
+}
+
+export async function organizationReviewWrites(
+  metadata: OrganizationDraftMetadata,
+  requested: { rightsConfirmed: boolean; accessibilityConfirmed: boolean } | null,
+  previous: readonly OrganizationReviewConfirmation[],
+  actor: string,
+  now: string,
+): Promise<OrganizationReviewWrite[]> {
+  const usage = organizationLogoUsage(metadata);
+  if (!usage) return [];
+  const fingerprints = await mediaReviewFingerprints(usage);
+  const prior = previous.find(
+    (item) => item.target === ORGANIZATION_LOGO_TARGET && item.mediaId === usage.mediaId,
+  );
+  const keepRights = prior?.rightsFingerprint === fingerprints.rights;
+  const keepAccessibility = prior?.accessibilityFingerprint === fingerprints.accessibility;
+  return [
+    {
+      target: ORGANIZATION_LOGO_TARGET,
+      mediaId: usage.mediaId,
+      rightsFingerprint: requested?.rightsConfirmed ? fingerprints.rights : null,
+      rightsConfirmedBy: requested?.rightsConfirmed
+        ? keepRights
+          ? (prior?.rightsConfirmedBy ?? actor)
+          : actor
+        : null,
+      rightsConfirmedAt: requested?.rightsConfirmed
+        ? keepRights
+          ? (prior?.rightsConfirmedAt ?? now)
+          : now
+        : null,
+      accessibilityFingerprint: requested?.accessibilityConfirmed
+        ? fingerprints.accessibility
+        : null,
+      accessibilityConfirmedBy: requested?.accessibilityConfirmed
+        ? keepAccessibility
+          ? (prior?.accessibilityConfirmedBy ?? actor)
+          : actor
+        : null,
+      accessibilityConfirmedAt: requested?.accessibilityConfirmed
+        ? keepAccessibility
+          ? (prior?.accessibilityConfirmedAt ?? now)
+          : now
+        : null,
+    },
+  ];
+}
+
+export type OrganizationRevision = {
+  organization: Organization;
+  contentFingerprint: string;
+  createdAt: string;
+};
+
+export async function buildOrganizationRevision(
+  draft: OrganizationDraftRow,
+  revisionId: string,
+  canonicalPath: string,
+  now: string,
+): Promise<OrganizationRevision> {
+  const identity = { contentId: draft.contentId, revisionId };
+  const organization = organizationSchema.parse({
+    type: "organization",
+    name: draft.metadata.name,
+    ...(draft.metadata.summary ? { summary: draft.metadata.summary } : {}),
+    ...(draft.metadata.sector ? { sector: draft.metadata.sector } : {}),
+    mmRelationship: draft.metadata.mmRelationship,
+    ...(draft.metadata.logo ? { logo: draft.metadata.logo } : {}),
+    publicUrl: { canonicalPath, slug: draft.metadata.slug },
+    revision: {
+      identity,
+      provenance: { system: "native" },
+      availability: "active",
+      authorization: { ...identity, approvedAt: now, publishAt: now },
+    },
+  });
+  return {
+    organization,
+    contentFingerprint: await contentFingerprint(draft.metadata),
+    createdAt: now,
+  };
+}
+
+export async function getOrganizationRevision(db: D1Database, revisionId: string) {
+  const row = await db
+    .prepare(
+      `SELECT organization_json, content_fingerprint, created_at
+       FROM organization_revisions WHERE revision_id = ?`,
+    )
+    .bind(revisionId)
+    .first<{ organization_json: string; content_fingerprint: string; created_at: string }>();
+  if (!row) return null;
+  try {
+    return {
+      organization: organizationSchema.parse(JSON.parse(row.organization_json)),
+      contentFingerprint: row.content_fingerprint,
+      createdAt: row.created_at,
+    } satisfies OrganizationRevision;
+  } catch (cause) {
+    throw new CorruptPersistedDataError(`organization_revisions.${revisionId}`, cause);
+  }
+}
+
+export type OrganizationPublicationHead = {
+  contentId: string;
+  revisionId: string;
+  publishedAt: string;
+};
+
+export async function getOrganizationPublicationHead(db: D1Database, contentId: string) {
+  const row = await db
+    .prepare(
+      `SELECT content_id, revision_id, published_at FROM organization_publication_head
+       WHERE content_id = ?`,
+    )
+    .bind(contentId)
+    .first<{ content_id: string; revision_id: string; published_at: string }>();
+  return row
+    ? { contentId: row.content_id, revisionId: row.revision_id, publishedAt: row.published_at }
+    : null;
+}
+
+export type OrganizationPublicationEvent = {
+  sequence: number;
+  contentId: string;
+  revisionId: string;
+  operation: "publish" | "withdraw";
+  actor: string;
+  occurredAt: string;
+};
+
+export async function listOrganizationEvents(db: D1Database, contentId: string) {
+  const rows = await db
+    .prepare(
+      `SELECT id, content_id, revision_id, operation, actor, occurred_at
+       FROM organization_publication_events WHERE content_id = ? ORDER BY id ASC`,
+    )
+    .bind(contentId)
+    .all<{
+      id: number;
+      content_id: string;
+      revision_id: string;
+      operation: "publish" | "withdraw";
+      actor: string;
+      occurred_at: string;
+    }>();
+  return rows.results.map((row) => ({
+    sequence: row.id,
+    contentId: row.content_id,
+    revisionId: row.revision_id,
+    operation: row.operation,
+    actor: row.actor,
+    occurredAt: row.occurred_at,
+  }));
+}
+
+export async function getOrganizationCanonicalPath(db: D1Database, contentId: string) {
+  const row = await db
+    .prepare(
+      `SELECT canonical_path FROM organization_canonical_urls
+       WHERE content_id = ? AND is_primary = 1`,
+    )
+    .bind(contentId)
+    .first<{ canonical_path: string }>();
+  return row?.canonical_path ?? null;
+}
+
+async function reserveOrganizationPath(
+  db: D1Database,
+  contentId: string,
+  version: number,
+  path: string,
+  now: string,
+) {
+  if (!/^\/clientes\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) return "invalid" as const;
+  const articleCollision = await db
+    .prepare("SELECT content_id FROM canonical_urls WHERE canonical_path IN (?, ?)")
+    .bind(path, `${path}/`)
+    .first();
+  if (articleCollision) return "conflict" as const;
+  try {
+    await db
+      .prepare(
+        `INSERT INTO organization_canonical_urls
+         (canonical_path, content_id, is_primary, reserved_at)
+         SELECT ?, ?, 1, ? WHERE EXISTS
+           (SELECT 1 FROM organization_drafts WHERE content_id = ? AND version = ?)
+         AND NOT EXISTS (
+           SELECT 1 FROM organization_canonical_urls WHERE content_id = ? AND is_primary = 1
+         ) AND NOT EXISTS (
+           SELECT 1 FROM organization_canonical_urls WHERE canonical_path = ?
+         )`,
+      )
+      .bind(path, contentId, now, contentId, version, contentId, `${path}/`)
+      .run();
+  } catch (error) {
+    if (error instanceof Error && /UNIQUE constraint failed/.test(error.message))
+      return "conflict" as const;
+    throw error;
+  }
+  const owned = await getOrganizationCanonicalPath(db, contentId);
+  return owned ? (owned === path ? "ok" : "conflict") : "stale";
+}
+
+export type OrganizationLifecycleOutcome =
+  | { ok: true; changed: boolean }
+  | { ok: false; reason: "conflict" | "not-found" | "url-conflict" | "blocked"; message: string };
+
+const lifecycleConflict = (): OrganizationLifecycleOutcome => ({
+  ok: false,
+  reason: "conflict",
+  message: "Esta organização foi alterada em outro lugar. Recarregue antes de continuar.",
+});
+
+export async function publishOrganization(
+  db: D1Database,
+  contentId: string,
+  version: number,
+  actor: string,
+  now: string,
+): Promise<OrganizationLifecycleOutcome> {
+  const draft = await getOrganizationDraft(db, contentId);
+  if (!draft) return { ok: false, reason: "not-found", message: "Organização não encontrada." };
+  if (draft.version !== version) return lifecycleConflict();
+  const head = await getOrganizationPublicationHead(db, contentId);
+  if (head) {
+    const current = await getOrganizationRevision(db, head.revisionId);
+    if (!current || current.organization.revision.identity.contentId !== contentId)
+      throw new Error("Invalid Organization publication head");
+    if (current.contentFingerprint === (await contentFingerprint(draft.metadata)))
+      return { ok: true, changed: false };
+  }
+  const path =
+    (await getOrganizationCanonicalPath(db, contentId)) ?? `/clientes/${draft.metadata.slug}`;
+  const usage = organizationLogoUsage(draft.metadata);
+  if (usage) {
+    const asset = await getMediaAsset(db, usage.mediaId);
+    const confirmation = (await listOrganizationReviewConfirmations(db, contentId))[0];
+    const fingerprints = await mediaReviewFingerprints(usage);
+    if (
+      !mediaAssetMatchesUsage(asset ?? undefined, usage) ||
+      confirmation?.mediaId !== usage.mediaId ||
+      confirmation.rightsFingerprint !== fingerprints.rights ||
+      confirmation.accessibilityFingerprint !== fingerprints.accessibility ||
+      !confirmation.rightsConfirmedBy ||
+      !confirmation.rightsConfirmedAt ||
+      !confirmation.accessibilityConfirmedBy ||
+      !confirmation.accessibilityConfirmedAt
+    )
+      return {
+        ok: false,
+        reason: "blocked",
+        message: "Revise o arquivo, a descrição acessível e o direito de uso do logotipo.",
+      };
+  }
+  const reservation = await reserveOrganizationPath(db, contentId, version, path, now);
+  if (reservation === "stale") return lifecycleConflict();
+  if (reservation !== "ok")
+    return {
+      ok: false,
+      reason: reservation === "invalid" ? "blocked" : "url-conflict",
+      message: "O endereço desta organização é inválido ou já pertence a outro conteúdo.",
+    };
+  const revisionId = crypto.randomUUID();
+  const revision = await buildOrganizationRevision(draft, revisionId, path, now);
+  const result = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO organization_revisions
+         (revision_id, content_id, organization_json, content_fingerprint, created_at)
+         SELECT ?, ?, ?, ?, ? WHERE EXISTS (
+           SELECT 1 FROM organization_drafts WHERE content_id = ? AND version = ?
+         ) AND COALESCE((SELECT revision_id FROM organization_publication_head WHERE content_id = ?), '') = ?`,
+      )
+      .bind(
+        revisionId,
+        contentId,
+        JSON.stringify(revision.organization),
+        revision.contentFingerprint,
+        now,
+        contentId,
+        version,
+        contentId,
+        head?.revisionId ?? "",
+      ),
+    db
+      .prepare(
+        `INSERT INTO organization_publication_head (content_id, revision_id, published_at)
+         SELECT ?, ?, ? WHERE EXISTS (
+           SELECT 1 FROM organization_revisions WHERE revision_id = ?
+         ) ON CONFLICT(content_id) DO UPDATE SET revision_id = excluded.revision_id,
+         published_at = excluded.published_at`,
+      )
+      .bind(contentId, revisionId, now, revisionId),
+    db
+      .prepare(
+        `INSERT INTO organization_publication_events
+         (content_id, revision_id, operation, actor, occurred_at)
+         SELECT ?, ?, 'publish', ?, ? WHERE EXISTS (
+           SELECT 1 FROM organization_revisions WHERE revision_id = ?
+         )`,
+      )
+      .bind(contentId, revisionId, actor, now, revisionId),
+  ]);
+  return Number(result[0]?.meta["changes"] ?? 0) === 1
+    ? { ok: true, changed: true }
+    : lifecycleConflict();
+}
+
+export async function withdrawOrganization(
+  db: D1Database,
+  contentId: string,
+  version: number,
+  actor: string,
+  now: string,
+): Promise<OrganizationLifecycleOutcome> {
+  const draft = await getOrganizationDraft(db, contentId);
+  if (!draft) return { ok: false, reason: "not-found", message: "Organização não encontrada." };
+  if (draft.version !== version) return lifecycleConflict();
+  const head = await getOrganizationPublicationHead(db, contentId);
+  if (!head) return { ok: true, changed: false };
+  const guard = `content_id = ? AND revision_id = ? AND EXISTS (
+    SELECT 1 FROM organization_drafts WHERE content_id = ? AND version = ?
+  )`;
+  const result = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO organization_publication_events
+         (content_id, revision_id, operation, actor, occurred_at)
+         SELECT content_id, revision_id, 'withdraw', ?, ?
+         FROM organization_publication_head WHERE ${guard}`,
+      )
+      .bind(actor, now, contentId, head.revisionId, contentId, version),
+    db
+      .prepare(`DELETE FROM organization_publication_head WHERE ${guard}`)
+      .bind(contentId, head.revisionId, contentId, version),
+  ]);
+  return Number(result[0]?.meta["changes"] ?? 0) === 1
+    ? { ok: true, changed: true }
+    : lifecycleConflict();
+}
+
+export type PublicOrganization = {
+  path: string;
+  name: string;
+  summary: string | null;
+  sector: string | null;
+  mmRelationship: NonNullable<Organization["mmRelationship"]>;
+  logo: NonNullable<Organization["logo"]> | null;
+  publishedAt: string;
+  updatedAt: string;
+};
+
+type PublicRow = {
+  canonical_path: string;
+  organization_json: string;
+  published_at: string;
+  event_at: string;
+};
+
+function parsePublic(row: PublicRow): PublicOrganization {
+  try {
+    const organization = organizationSchema.parse(JSON.parse(row.organization_json));
+    if (organization.publicUrl?.canonicalPath !== row.canonical_path)
+      throw new Error("Organization revision URL does not match its reservation");
+    return {
+      path: row.canonical_path,
+      name: organization.name,
+      summary: organization.summary ?? null,
+      sector: organization.sector ?? null,
+      mmRelationship: organization.mmRelationship ?? { status: "unclassified" },
+      logo: organization.logo ?? null,
+      publishedAt: row.published_at,
+      updatedAt: row.event_at,
+    };
+  } catch (cause) {
+    throw new CorruptPersistedDataError("public organization", cause);
+  }
+}
+
+const publicSelection = `SELECT u.canonical_path, r.organization_json, h.published_at,
+  (SELECT occurred_at FROM organization_publication_events e
+   WHERE e.content_id = h.content_id ORDER BY id DESC LIMIT 1) AS event_at
+  FROM organization_publication_head h
+  JOIN organization_revisions r ON r.revision_id = h.revision_id AND r.content_id = h.content_id
+  JOIN organization_canonical_urls u ON u.content_id = h.content_id AND u.is_primary = 1
+  WHERE EXISTS (
+    SELECT 1 FROM organization_publication_events e WHERE e.content_id = h.content_id
+    AND e.revision_id = h.revision_id AND e.operation = 'publish'
+  )`;
+
+async function assertPublicOrganizationIntegrity(db: D1Database) {
+  const corrupt = await db
+    .prepare(
+      `SELECT h.content_id FROM organization_publication_head h
+       LEFT JOIN organization_revisions r
+         ON r.revision_id = h.revision_id AND r.content_id = h.content_id
+       LEFT JOIN organization_canonical_urls u
+         ON u.content_id = h.content_id AND u.is_primary = 1
+       WHERE r.revision_id IS NULL OR u.canonical_path IS NULL OR NOT EXISTS (
+         SELECT 1 FROM organization_publication_events e
+         WHERE e.content_id = h.content_id AND e.revision_id = h.revision_id
+           AND e.operation = 'publish'
+       ) LIMIT 1`,
+    )
+    .first<{ content_id: string }>();
+  if (corrupt)
+    throw new CorruptPersistedDataError(
+      "active public organization",
+      new Error("Publication head is missing its immutable revision, URL, or publication evidence"),
+    );
+}
+
+export async function listPublicOrganizations(db: D1Database) {
+  await assertPublicOrganizationIntegrity(db);
+  const rows = await db
+    .prepare(
+      `${publicSelection} ORDER BY
+       CASE json_extract(r.organization_json, '$.mmRelationship.status')
+         WHEN 'current' THEN 0 WHEN 'historical' THEN 1 ELSE 2 END,
+       json_extract(r.organization_json, '$.name') COLLATE NOCASE ASC,
+       h.content_id ASC LIMIT ?`,
+    )
+    .bind(PUBLIC_ORGANIZATION_LIST_LIMIT)
+    .all<PublicRow>();
+  if (!rows.success) throw new Error("Unable to list public Organizations");
+  return rows.results.map(parsePublic);
+}
+
+export async function readPublicOrganization(db: D1Database, path: string) {
+  if (!/^\/clientes\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(path)) return null;
+  await assertPublicOrganizationIntegrity(db);
+  const normalized = path.endsWith("/") ? path.slice(0, -1) : path;
+  const row = await db
+    .prepare(`${publicSelection} AND u.canonical_path = ? LIMIT 1`)
+    .bind(normalized)
+    .first<PublicRow>();
+  if (row) return parsePublic(row);
+  const reserved = await db
+    .prepare(
+      `SELECT u.content_id, h.content_id AS active_content_id
+       FROM organization_canonical_urls u
+       LEFT JOIN organization_publication_head h ON h.content_id = u.content_id
+       WHERE u.canonical_path = ? AND u.is_primary = 1 LIMIT 1`,
+    )
+    .bind(normalized)
+    .first<{ content_id: string; active_content_id: string | null }>();
+  if (reserved?.active_content_id)
+    throw new CorruptPersistedDataError(
+      "active public organization",
+      new Error("Reserved active Organization could not be reconstructed"),
+    );
+  return null;
+}
+
+export type OrganizationAdminItem = {
+  id: string;
+  name: string;
+  summary: string;
+  situation: "draft" | "published" | "changes" | "withdrawn";
+  lastActivity: string;
+};
+
+export async function listAdminOrganizations(db: D1Database) {
+  const rows = await db
+    .prepare(
+      `SELECT d.content_id, d.metadata_json, d.updated_at, h.revision_id,
+       r.content_fingerprint,
+       (SELECT operation FROM organization_publication_events e
+        WHERE e.content_id = d.content_id ORDER BY id DESC LIMIT 1) AS last_operation,
+       (SELECT occurred_at FROM organization_publication_events e
+        WHERE e.content_id = d.content_id ORDER BY id DESC LIMIT 1) AS event_at,
+       COUNT(*) OVER() AS total
+       FROM organization_drafts d
+       LEFT JOIN organization_publication_head h ON h.content_id = d.content_id
+       LEFT JOIN organization_revisions r ON r.revision_id = h.revision_id
+       ORDER BY MAX(d.updated_at, COALESCE(event_at, '')) DESC, d.content_id ASC LIMIT ?`,
+    )
+    .bind(ORGANIZATION_LIST_LIMIT)
+    .all<{
+      content_id: string;
+      metadata_json: string;
+      updated_at: string;
+      revision_id: string | null;
+      content_fingerprint: string | null;
+      last_operation: "publish" | "withdraw" | null;
+      event_at: string | null;
+      total: number;
+    }>();
+  const items = await Promise.all(
+    rows.results.map(async (row) => {
+      const metadata = organizationDraftMetadataSchema.parse(JSON.parse(row.metadata_json));
+      const situation = row.revision_id
+        ? row.content_fingerprint === (await contentFingerprint(metadata))
+          ? "published"
+          : "changes"
+        : row.last_operation === "withdraw"
+          ? "withdrawn"
+          : "draft";
+      return {
+        id: row.content_id,
+        name: metadata.name,
+        summary: metadata.summary ?? "",
+        situation,
+        lastActivity: row.event_at && row.event_at > row.updated_at ? row.event_at : row.updated_at,
+      } satisfies OrganizationAdminItem;
+    }),
+  );
+  return { items, total: rows.results[0]?.total ?? 0, limit: ORGANIZATION_LIST_LIMIT };
+}

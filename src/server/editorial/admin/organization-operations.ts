@@ -1,0 +1,320 @@
+import { z } from "zod";
+import type { AdminResult, EditorialSituation } from "../../../admin/contracts.ts";
+import type {
+  OrganizationDraftView,
+  OrganizationHistoryItem,
+  OrganizationSaveOutcome,
+} from "../../../admin/organization-contracts.ts";
+import { contentFingerprint } from "../../../content/fingerprint.ts";
+import { opaqueIdSchema } from "../../../content/validation/revision.ts";
+import { requireEditorialContext, EditorialAuthorizationError } from "../auth/index.ts";
+import { EditorialAuthenticationError } from "../auth/access-jwt.ts";
+import { EditorialAuthConfigurationError } from "../auth/config.ts";
+import { getRequestServingOrigin } from "../runtime/request-context.ts";
+import type { EditorialServices } from "../runtime/services.ts";
+import { mediaAssetMatchesUsage, mediaReviewFingerprints } from "../media-review.ts";
+import {
+  ORGANIZATION_LOGO_TARGET,
+  organizationLogoUsage,
+  organizationReviewWrites,
+  proposedOrganizationSlug,
+  type OrganizationPublicationEvent,
+  type OrganizationPublicationHead,
+} from "../persistence/organizations.ts";
+import {
+  organizationDraftMetadataSchema,
+  organizationLogoSchema,
+  type OrganizationDraftRow,
+  type OrganizationDraftMetadata,
+} from "../validation/organization.ts";
+
+const idInput = z.object({ id: opaqueIdSchema }).strict();
+const lifecycleInput = idInput
+  .extend({ expectedVersion: z.number().int().positive().safe() })
+  .strict();
+const previewInput = lifecycleInput;
+const name = z.string().trim().min(1, "Informe o nome.").max(500);
+const createInput = z.object({ name }).strict();
+const saveInput = z
+  .object({
+    id: opaqueIdSchema,
+    expectedVersion: z.number().int().positive().safe(),
+    name,
+    summary: z.string().trim().max(5000),
+    sector: z.string().trim().max(500),
+    slug: z.string().trim().max(120),
+    relationshipStatus: z.enum(["unclassified", "current", "historical"]),
+    periodStart: z.string().trim().max(10),
+    periodEnd: z.string().trim().max(10),
+    logo: organizationLogoSchema.nullable(),
+    logoReview: z
+      .object({
+        mediaId: z.string().min(1),
+        rightsConfirmed: z.boolean(),
+        accessibilityConfirmed: z.boolean(),
+      })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+
+class OrganizationNotFoundError extends Error {}
+class OrganizationPreviewExpiredError extends Error {}
+class OrganizationMediaError extends Error {}
+
+function history(
+  events: OrganizationPublicationEvent[],
+  head: OrganizationPublicationHead | null,
+): OrganizationHistoryItem[] {
+  const versions = new Map<string, number>();
+  let withdrawn = false;
+  let published = false;
+  return [...events]
+    .sort((a, b) => a.sequence - b.sequence)
+    .map((event) => {
+      if (event.operation === "publish" && event.revisionId && !versions.has(event.revisionId))
+        versions.set(event.revisionId, versions.size + 1);
+      const action =
+        event.operation === "withdraw"
+          ? "withdrawn"
+          : withdrawn
+            ? "republished"
+            : published
+              ? "updated"
+              : "published";
+      withdrawn = event.operation === "withdraw";
+      if (!withdrawn) published = true;
+      return {
+        action,
+        at: event.occurredAt,
+        version: event.revisionId ? (versions.get(event.revisionId) ?? null) : null,
+        current:
+          event.operation === "publish" &&
+          !!head &&
+          head.revisionId === event.revisionId &&
+          !events.some(
+            (later) =>
+              later.sequence > event.sequence &&
+              later.operation === "publish" &&
+              later.revisionId === event.revisionId,
+          ),
+      };
+    });
+}
+
+async function present(draft: OrganizationDraftRow, services: EditorialServices) {
+  const head = await services.organizations.publication.get(draft.contentId);
+  const events = await services.organizations.publication.events(draft.contentId);
+  let situation: EditorialSituation;
+  if (head) {
+    const revision = await services.organizations.revisions.get(head.revisionId);
+    if (!revision || revision.organization.revision.identity.contentId !== draft.contentId)
+      throw new Error("Invalid Organization publication state");
+    situation =
+      revision.contentFingerprint === (await contentFingerprint(draft.metadata))
+        ? "published"
+        : "changes";
+  } else {
+    situation = events.some((event) => event.operation === "publish") ? "withdrawn" : "draft";
+  }
+  const path =
+    (await services.organizations.urls.get(draft.contentId)) ?? `/clientes/${draft.metadata.slug}`;
+  const confirmations = await services.organizations.reviews.list(draft.contentId);
+  const usage = organizationLogoUsage(draft.metadata);
+  let logoReview: OrganizationDraftView["logoReview"] = null;
+  if (usage) {
+    const fingerprints = await mediaReviewFingerprints(usage);
+    const current = confirmations.find((item) => item.target === ORGANIZATION_LOGO_TARGET);
+    logoReview = {
+      mediaId: usage.mediaId,
+      rightsConfirmed:
+        current?.mediaId === usage.mediaId &&
+        current.rightsFingerprint === fingerprints.rights &&
+        !!current.rightsConfirmedBy &&
+        !!current.rightsConfirmedAt,
+      accessibilityConfirmed:
+        current?.mediaId === usage.mediaId &&
+        current.accessibilityFingerprint === fingerprints.accessibility &&
+        !!current.accessibilityConfirmedBy &&
+        !!current.accessibilityConfirmedAt,
+    };
+  }
+  const lastEvent = events.at(-1)?.occurredAt;
+  return {
+    id: draft.contentId,
+    name: draft.metadata.name,
+    summary: draft.metadata.summary ?? "",
+    sector: draft.metadata.sector ?? "",
+    slug: draft.metadata.slug,
+    slugLocked: !!(await services.organizations.urls.get(draft.contentId)),
+    mmRelationship: draft.metadata.mmRelationship,
+    logo: draft.metadata.logo ?? null,
+    logoReview,
+    situation,
+    lastActivity:
+      lastEvent && Date.parse(lastEvent) > Date.parse(draft.updatedAt)
+        ? lastEvent
+        : draft.updatedAt,
+    version: draft.version,
+    savedAt: draft.updatedAt,
+    publicPath: path,
+    servingOrigin: getRequestServingOrigin() ?? null,
+    history: history(events, head),
+  } satisfies OrganizationDraftView;
+}
+
+function relationship(
+  values: z.infer<typeof saveInput>,
+): OrganizationDraftMetadata["mmRelationship"] {
+  if (values.relationshipStatus === "unclassified") return { status: "unclassified" };
+  const period = {
+    ...(values.periodStart ? { start: values.periodStart } : {}),
+    ...(values.periodEnd ? { end: values.periodEnd } : {}),
+  };
+  return {
+    status: values.relationshipStatus,
+    source: { system: "native" },
+    ...(Object.keys(period).length ? { period } : {}),
+  };
+}
+
+export function createOrganizationAdminOperations(
+  context: typeof requireEditorialContext = requireEditorialContext,
+) {
+  async function run<T>(
+    operation: (ctx: Awaited<ReturnType<typeof context>>) => Promise<T>,
+  ): Promise<AdminResult<T>> {
+    try {
+      return { ok: true, data: await operation(await context()) };
+    } catch (error) {
+      if (error instanceof EditorialAuthenticationError)
+        return {
+          ok: false,
+          error: { code: "authentication", message: "Sua sessão não está disponível." },
+        };
+      if (error instanceof EditorialAuthorizationError)
+        return {
+          ok: false,
+          error: { code: "authorization", message: "Esta conta não tem acesso ao CMS." },
+        };
+      if (error instanceof OrganizationNotFoundError)
+        return { ok: false, error: { code: "not-found", message: "Organização não encontrada." } };
+      if (error instanceof OrganizationPreviewExpiredError)
+        return {
+          ok: false,
+          error: {
+            code: "preview-expired",
+            message: "Esta organização foi salva novamente. Abra uma nova prévia.",
+          },
+        };
+      if (error instanceof OrganizationMediaError)
+        return {
+          ok: false,
+          error: { code: "invalid", message: "Use somente um logotipo enviado pelo CMS." },
+        };
+      if (error instanceof z.ZodError)
+        return {
+          ok: false,
+          error: { code: "invalid", message: "Revise os campos da organização e tente novamente." },
+        };
+      return {
+        ok: false,
+        error: {
+          code: "unavailable",
+          message:
+            error instanceof EditorialAuthConfigurationError
+              ? "O acesso editorial ainda não está disponível."
+              : "Não foi possível carregar as organizações. Tente novamente.",
+        },
+      };
+    }
+  }
+  const lifecycle = (input: unknown, operation: "publish" | "withdraw") =>
+    run(async ({ services, actor }) => {
+      const values = lifecycleInput.parse(input);
+      return services.organizations.publication[operation](
+        values.id,
+        values.expectedVersion,
+        actor.id,
+        new Date().toISOString(),
+      );
+    });
+  return {
+    list: () => run(async ({ services }) => services.organizations.adminList()),
+    create: (input: unknown) =>
+      run(async ({ services }) => {
+        const values = createInput.parse(input);
+        const slug = proposedOrganizationSlug(values.name);
+        if (!slug) throw new z.ZodError([]);
+        const draft = await services.organizations.drafts.create({
+          contentId: crypto.randomUUID(),
+          metadata: { name: values.name, slug, mmRelationship: { status: "unclassified" } },
+          now: new Date().toISOString(),
+        });
+        return present(draft, services);
+      }),
+    open: (input: unknown) =>
+      run(async ({ services }) => {
+        const { id } = idInput.parse(input);
+        const draft = await services.organizations.drafts.get(id);
+        if (!draft) throw new OrganizationNotFoundError();
+        return present(draft, services);
+      }),
+    preview: (input: unknown) =>
+      run(async ({ services }) => {
+        const { id, expectedVersion } = previewInput.parse(input);
+        const draft = await services.organizations.drafts.get(id);
+        if (!draft) throw new OrganizationNotFoundError();
+        if (draft.version !== expectedVersion) throw new OrganizationPreviewExpiredError();
+        return present(draft, services);
+      }),
+    publish: (input: unknown) => lifecycle(input, "publish"),
+    withdraw: (input: unknown) => lifecycle(input, "withdraw"),
+    save: (input: unknown): Promise<AdminResult<OrganizationSaveOutcome>> =>
+      run(async ({ services, actor }) => {
+        const values = saveInput.parse(input);
+        const current = await services.organizations.drafts.get(values.id);
+        if (!current) throw new OrganizationNotFoundError();
+        if (current.version !== values.expectedVersion) return { saved: false, conflict: true };
+        const reserved = await services.organizations.urls.get(values.id);
+        const metadata = organizationDraftMetadataSchema.parse({
+          name: values.name,
+          ...(values.summary ? { summary: values.summary } : {}),
+          ...(values.sector ? { sector: values.sector } : {}),
+          slug: reserved ? current.metadata.slug : values.slug,
+          mmRelationship: relationship(values),
+          ...(values.logo ? { logo: values.logo } : {}),
+        });
+        const usage = organizationLogoUsage(metadata);
+        if (usage) {
+          const asset = await services.mediaAssets.get(usage.mediaId);
+          if (!mediaAssetMatchesUsage(asset ?? undefined, usage))
+            throw new OrganizationMediaError();
+          if (values.logoReview?.mediaId !== usage.mediaId) throw new OrganizationMediaError();
+        } else if (values.logoReview) throw new OrganizationMediaError();
+        const now = new Date().toISOString();
+        const result = await services.organizations.drafts.save({
+          contentId: values.id,
+          expectedVersion: values.expectedVersion,
+          metadata,
+          confirmations: await organizationReviewWrites(
+            metadata,
+            values.logoReview,
+            await services.organizations.reviews.list(values.id),
+            actor.id,
+            now,
+          ),
+          now,
+        });
+        if (!result.ok)
+          return result.reason === "stale-version"
+            ? { saved: false, conflict: true }
+            : (() => {
+                throw new OrganizationNotFoundError();
+              })();
+        return { saved: true, draft: await present(result.draft, services) };
+      }),
+  };
+}
+
+export const organizationAdminOperations = createOrganizationAdminOperations();

@@ -31,6 +31,11 @@ export type ArticleCoverImage = {
   alt: string;
   sourceDimensions: { width: number; height: number };
 };
+export type OrganizationLogoImage = {
+  mediaId: string;
+  alt: string;
+  sourceDimensions: { width: number; height: number };
+};
 
 type ArchiveRecord = {
   revision: RevisionCandidate;
@@ -42,6 +47,8 @@ type ArchiveRecord = {
 export type Organization = ArchiveRecord & {
   type: "organization";
   name: string;
+  sector?: string | undefined;
+  logo?: OrganizationLogoImage | undefined;
   mmRelationship?: MMRelationshipProfile | undefined;
 };
 export type Article = ArchiveRecord & {

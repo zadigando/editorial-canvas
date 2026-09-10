@@ -1,0 +1,177 @@
+import { ThreadRule } from "../components/editorial/EditorialThread";
+import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
+import type { PublicOrganization } from "./contracts";
+
+function logoUrl(item: PublicOrganization) {
+  if (!item.logo || !item.servingOrigin) return null;
+  return createNativeMediaResolver(item.servingOrigin)({
+    role: "body",
+    source: "native",
+    mediaId: item.logo.mediaId,
+    alt: item.logo.alt,
+    caption: [],
+    sourceDimensions: item.logo.sourceDimensions,
+  })?.src;
+}
+
+function relationshipLabel(item: PublicOrganization) {
+  if (item.mmRelationship?.status === "current") return "Cliente atual";
+  if (item.mmRelationship?.status === "historical") return "Relação histórica";
+  return null;
+}
+
+function periodLabel(item: PublicOrganization) {
+  const period =
+    item.mmRelationship?.status !== "unclassified" ? item.mmRelationship?.period : null;
+  if (!period) return null;
+  if (period.start && period.end) return `${period.start} — ${period.end}`;
+  if (period.start) return `Desde ${period.start}`;
+  return period.end ? `Até ${period.end}` : null;
+}
+
+function OrganizationCard({ item }: { item: PublicOrganization }) {
+  const logo = logoUrl(item);
+  const relationship = relationshipLabel(item);
+  return (
+    <article className="grid min-h-full grid-rows-[auto_1fr] border-t border-foreground pt-5">
+      <div className="flex min-h-28 items-center justify-center border-b border-rule bg-surface p-6">
+        {logo && item.logo ? (
+          <img
+            src={logo}
+            alt={item.logo.alt}
+            width={item.logo.sourceDimensions.width}
+            height={item.logo.sourceDimensions.height}
+            loading="lazy"
+            decoding="async"
+            className="max-h-20 w-auto max-w-[80%] object-contain"
+          />
+        ) : (
+          <span aria-hidden className="font-display text-5xl text-brand-accent">
+            {item.name.slice(0, 1)}
+          </span>
+        )}
+      </div>
+      <div className="pt-6">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs uppercase tracking-[0.16em] text-muted-foreground">
+          {relationship ? <span>{relationship}</span> : null}
+          {item.sector ? <span>{item.sector}</span> : null}
+        </div>
+        <h2 className="mt-3 font-display text-3xl font-medium leading-tight">
+          <a href={item.path} className="transition-colors hover:text-brand-accent">
+            {item.name}
+          </a>
+        </h2>
+        {item.summary ? (
+          <p className="mt-4 leading-relaxed text-muted-foreground">{item.summary}</p>
+        ) : null}
+        <a
+          href={item.path}
+          className="thread-hover-row mt-6 inline-flex gap-2 pb-1 text-sm font-semibold"
+        >
+          Ver relação <span aria-hidden>→</span>
+        </a>
+      </div>
+    </article>
+  );
+}
+
+function Group({ title, items }: { title: string; items: PublicOrganization[] }) {
+  if (!items.length) return null;
+  return (
+    <section className="mt-16 md:mt-24" aria-labelledby={`group-${title}`}>
+      <div className="flex items-baseline justify-between border-b border-rule pb-4">
+        <h2 id={`group-${title}`} className="chapter-marker text-brand-accent">
+          {title}
+        </h2>
+        <span className="meta">{String(items.length).padStart(2, "0")}</span>
+      </div>
+      <div className="mt-8 grid gap-x-[var(--grid-gutter)] gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => (
+          <OrganizationCard key={item.path} item={item} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function PublicOrganizationList({ items }: { items: PublicOrganization[] }) {
+  const current = items.filter((item) => item.mmRelationship?.status === "current");
+  const historical = items.filter((item) => item.mmRelationship?.status === "historical");
+  const neutral = items.filter(
+    (item) => !item.mmRelationship || item.mmRelationship.status === "unclassified",
+  );
+  return (
+    <main className="shell pb-20 pt-12 md:pb-28 md:pt-20">
+      <ThreadRule index="01" label="Arquivo de relações" />
+      <div className="editorial-grid mt-8 items-end md:mt-12">
+        <h1 className="display-xl col-span-4 md:col-span-6 lg:col-span-8">Clientes</h1>
+        <p className="lede col-span-4 max-w-xl text-muted-foreground md:col-span-4">
+          Relações construídas pela MM Editorial ao longo de sua trajetória.
+        </p>
+      </div>
+      {!items.length ? (
+        <section className="mt-16 border-y border-rule py-14 md:mt-24">
+          <h2 className="display-md">O arquivo de clientes está sendo preparado.</h2>
+          <p className="mt-4 max-w-xl text-muted-foreground">
+            Organizações aparecem aqui somente depois de revisadas e publicadas pela MM Editorial.
+          </p>
+        </section>
+      ) : (
+        <>
+          <Group title="Relações atuais" items={current} />
+          <Group title="Trajetória" items={historical} />
+          <Group title="Arquivo" items={neutral} />
+        </>
+      )}
+    </main>
+  );
+}
+
+export function PublicOrganizationPage({ organization }: { organization: PublicOrganization }) {
+  const logo = logoUrl(organization);
+  const relationship = relationshipLabel(organization);
+  const period = periodLabel(organization);
+  return (
+    <main className="shell pb-20 pt-10 md:pb-28 md:pt-16">
+      <ThreadRule index="01" label="Arquivo de relações" />
+      <nav aria-label="Navegação da organização" className="mt-7">
+        <a
+          href="/clientes"
+          className="text-sm underline underline-offset-4 hover:text-brand-accent"
+        >
+          ← Voltar para Clientes
+        </a>
+      </nav>
+      <article className="editorial-grid mt-12 border-t border-foreground pt-8 md:mt-16 md:pt-12">
+        <div className="col-span-4 md:col-span-6 lg:col-span-8">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs uppercase tracking-[0.16em] text-muted-foreground">
+            {relationship ? <span>{relationship}</span> : null}
+            {period ? <span>{period}</span> : null}
+            {organization.sector ? <span>{organization.sector}</span> : null}
+          </div>
+          <h1 className="mt-5 font-display text-[clamp(3rem,8vw,7.5rem)] font-medium leading-[0.95] tracking-[-0.04em] text-balance">
+            {organization.name}
+          </h1>
+          {organization.summary ? (
+            <p className="lede mt-8 max-w-3xl text-muted-foreground">{organization.summary}</p>
+          ) : null}
+        </div>
+        <div className="col-span-4 mt-10 flex min-h-56 items-center justify-center border-y border-rule bg-surface p-8 md:col-span-4 md:mt-0">
+          {logo && organization.logo ? (
+            <img
+              src={logo}
+              alt={organization.logo.alt}
+              width={organization.logo.sourceDimensions.width}
+              height={organization.logo.sourceDimensions.height}
+              className="max-h-40 w-auto max-w-full object-contain"
+            />
+          ) : (
+            <span aria-hidden className="font-display text-8xl text-brand-accent">
+              {organization.name.slice(0, 1)}
+            </span>
+          )}
+        </div>
+      </article>
+    </main>
+  );
+}

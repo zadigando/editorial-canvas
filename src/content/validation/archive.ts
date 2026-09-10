@@ -68,7 +68,7 @@ const period = z
     if (value.start && value.end && value.start.padEnd(10, "-00") > value.end.padEnd(10, "-99"))
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Relationship start follows end" });
   });
-const relationship = z
+export const mmRelationshipProfileSchema = z
   .discriminatedUnion("status", [
     z.object({ status: z.literal("unclassified") }).strict(),
     z
@@ -112,7 +112,21 @@ export const organizationSchema = z
     ...common,
     type: z.literal("organization"),
     name: text,
-    mmRelationship: relationship.optional(),
+    sector: text.optional(),
+    logo: z
+      .object({
+        mediaId: z.string().regex(/^native-image:[a-f0-9]{64}$/),
+        alt: text,
+        sourceDimensions: z
+          .object({
+            width: z.number().int().positive().safe(),
+            height: z.number().int().positive().safe(),
+          })
+          .strict(),
+      })
+      .strict()
+      .optional(),
+    mmRelationship: mmRelationshipProfileSchema.optional(),
   })
   .strict() satisfies z.ZodType<Organization>;
 export const articleSchema = z

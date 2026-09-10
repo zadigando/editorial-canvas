@@ -1,22 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChapterInProgress } from "@/components/editorial/ChapterInProgress";
-import { buildPageMeta } from "@/seo/meta";
+import { loadPublicOrganizations } from "../public-organizations/load";
+import { PublicOrganizationList } from "../public-organizations/OrganizationPage";
+import { organizationArchiveHead } from "../public-organizations/seo";
 
 export const Route = createFileRoute("/clientes")({
-  head: () => ({
-    // Chapter placeholder, no substantive content yet — noindex, follow
-    // (see src/seo/indexability.ts) until the route carries real clients.
-    ...buildPageMeta({
-      title: "Clientes — MM Editorial",
-      description:
-        "Arquivo de clientes da MM Editorial: histórico, setores e as histórias construídas ao longo de mais de uma década.",
-      indexability: "PUBLIC_NOINDEX",
+  loader: () => loadPublicOrganizations(),
+  staleTime: 0,
+  gcTime: 0,
+  head: () =>
+    organizationArchiveHead({
       staging: import.meta.env.VITE_STAGING_MODE === "true",
+      presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
+      development: import.meta.env.DEV,
     }),
-  }),
   component: ClientesPage,
 });
 
 function ClientesPage() {
-  return <ChapterInProgress index="01" label="Arquivo" title="Clientes" />;
+  return <PublicOrganizationList items={Route.useLoaderData()} />;
 }

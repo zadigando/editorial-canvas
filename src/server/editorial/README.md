@@ -1,19 +1,20 @@
-# Editorial persistence — Phase 1 (Articles: drafts, revisions, publication)
+# Editorial persistence — Articles and Organizations
 
 This is the D1-backed persistence foundation used by `/admin`.
-Server-side Access authentication, request-scoped services, complete Article
-authoring/private preview, the publication lifecycle and native image authoring
-are available. Cloudflare Access remains the external login boundary; there is
-no application login page, media library or asset-management UI.
+Server-side Access authentication, request-scoped services, Article and
+Organization authoring/private preview, publication lifecycles and native image
+authoring are available. Cloudflare Access remains the external login boundary;
+there is no application login page, media library or asset-management UI.
 
 ## Scope
 
-Articles only (`kind: "release" | "editorial"`). Cases/Events/Organizations/
-People/Metrics/Backstage/Historical brands/Media mentions are **not**
-modeled here. The schema (`db/migrations/0001_init.sql`) is intentionally
-narrow rather than a speculative generic CMS schema; a future entity would
-get its own tables following the same shape (identity table + working-draft
-table + append-only revision table), not a shared generic one.
+Articles (`kind: "release" | "editorial"`) and Organizations are persistent.
+Cases/Events/People/Metrics/Backstage/Historical brands/Media mentions are
+**not** modeled here. The Article schema (`db/migrations/0001_init.sql`) and
+Organization schema (`db/migrations/0004_organizations.sql`) stay deliberately
+entity-specific rather than forming a speculative generic CMS schema. Each has
+its own identity, working draft, append-only revisions, publication head, URL
+ownership and lifecycle audit.
 
 ## Local D1 setup
 
@@ -515,7 +516,7 @@ being fully buffered.
 
 **This path is not yet covered by Cloudflare Access.** Access today protects
 only `/admin` and `/_serverFn/*`. `requireEditorialActor()` is this route's
-*only* gate, and it fails closed by construction: Access only ever injects
+_only_ gate, and it fails closed by construction: Access only ever injects
 the `Cf-Access-Jwt-Assertion` header for paths it is configured to protect,
 so until `/api/admin-media-upload` is added to that application's protected
 paths, every request here simply arrives with no assertion header and is
@@ -532,7 +533,7 @@ anything that doesn't match one of the three signatures — SVG included — is
 rejected); intrinsic width/height are parsed from each format's own
 container header, bounds-checked throughout so a truncated/malformed file
 returns null rather than reading out of range or throwing. R2 is written
-*before* the D1 row, always — a `media_assets` row must never claim a valid
+_before_ the D1 row, always — a `media_assets` row must never claim a valid
 asset exists when the R2 write failed. Identical-byte re-uploads dedupe for
 free (content-addressed `ON CONFLICT DO NOTHING`); no deletion or garbage
 collection exists anywhere in this slice.

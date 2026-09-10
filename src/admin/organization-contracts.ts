@@ -1,0 +1,42 @@
+import type { MMRelationshipProfile, OrganizationLogoImage } from "../content/domain/archive.ts";
+import type { AdminResult, EditorialSituation } from "./contracts.ts";
+
+export type OrganizationListItem = {
+  id: string;
+  name: string;
+  summary: string;
+  situation: EditorialSituation;
+  lastActivity: string;
+};
+
+export type OrganizationHistoryItem = {
+  action: "published" | "updated" | "withdrawn" | "republished";
+  at: string;
+  version: number | null;
+  current: boolean;
+};
+
+export type OrganizationDraftView = OrganizationListItem & {
+  version: number;
+  savedAt: string;
+  sector: string;
+  slug: string;
+  slugLocked: boolean;
+  mmRelationship: MMRelationshipProfile;
+  logo: OrganizationLogoImage | null;
+  logoReview: { mediaId: string; rightsConfirmed: boolean; accessibilityConfirmed: boolean } | null;
+  publicPath: string;
+  servingOrigin: string | null;
+  history: OrganizationHistoryItem[];
+};
+
+export type OrganizationListPage = {
+  items: OrganizationListItem[];
+  total: number;
+  limit: number;
+};
+
+export type OrganizationSaveOutcome =
+  { saved: true; draft: OrganizationDraftView } | { saved: false; conflict: true };
+
+export type OrganizationAdminResult<T> = AdminResult<T>;
