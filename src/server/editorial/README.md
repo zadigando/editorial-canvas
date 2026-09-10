@@ -467,3 +467,97 @@ unpublished revisions receive no publication number. A publish following withdra
 is labelled Republicado. The head determines which published revision is current.
 DEV Releases deduplicate canonical paths with live D1 precedence, preserving the
 remaining review entries. Production and staging never import that review registry.
+
+## Admin Slice 4A — native media storage foundation
+
+A smaller, deliberate checkpoint of the approved Slice 4 media architecture:
+upload, durable storage and immutable delivery for native (document v2) images
+only. It does **not** make any article with an image publishable — that needs
+Slice 4B's evidence/readiness work, untouched here — and it does not add any
+UI. `preserveMediaReferences()` (admin/operations.ts) is unchanged: no new
+`mediaId` can enter a saved draft yet, so nothing here is reachable from the
+authoring surface until 4B relaxes that check against a real `media_assets`
+row.
+
+**R2 is optional, never global.** `EDITORIAL_MEDIA` (an R2 bucket) is
+extracted by its own `extractEditorialMediaBinding()` (runtime/env.ts),
+deliberately separate from `MMCloudflareEnv`/`extractEditorialBinding()` and
+never threaded through `createEditorialServices()`/`getEditorialServices()`.
+Every EDITORIAL_DB-only capability (drafts, publish/withdraw, public text
+Article reads) works identically whether or not EDITORIAL_MEDIA is bound.
+Only the two Slice 4A routes below call `extractEditorialMediaBinding()`
+directly, the same way they call `extractEditorialBinding()` directly for D1.
+
+**Identity is content**: `mediaId = "native-image:" + sha256(bytes)`
+(media/identity.ts). Same bytes always produce the same id; different bytes
+always produce a different one. The R2 object key is always
+`native/<hex>` — derived solely from that hash, never from a client-supplied
+filename, so path traversal is structural, not merely validated against.
+`media_assets` rows (migrations/0002_media_foundation.sql) are
+infrastructure facts only (object key, mime, size, measured dimensions,
+uploader, timestamp) — deliberately outside `EditorialDocument`'s
+fingerprinted content tree, so this table's existence changes nothing about
+how any existing document/revision/fingerprint is computed. Rows are never
+updated or deleted; a "replacement" image is simply a different hash, hence a
+different row, never an edit to this one.
+
+**Upload is a raw route, not a createServerFn RPC.** `POST
+/api/admin-media-upload` (admin/media-upload.ts) is dispatched directly in
+src/server.ts, the same way `/api/public-articles` already is — confirmed by
+reading `@tanstack/start-server-core`'s dispatch source directly:
+`createServerFn`'s FormData and JSON input paths both fully buffer the
+request body (`request.formData()`/`request.json()`) before any application
+code runs, which makes true streaming size enforcement impossible there.
+This route reads the body itself (media/body-limit.ts's `readBoundedBody()`)
+so an oversized upload — including one lying about or omitting
+Content-Length via chunked transfer — is rejected mid-stream, never after
+being fully buffered.
+
+**This path is not yet covered by Cloudflare Access.** Access today protects
+only `/admin` and `/_serverFn/*`. `requireEditorialActor()` is this route's
+*only* gate, and it fails closed by construction: Access only ever injects
+the `Cf-Access-Jwt-Assertion` header for paths it is configured to protect,
+so until `/api/admin-media-upload` is added to that application's protected
+paths, every request here simply arrives with no assertion header and is
+rejected (401), never silently allowed through. **Before any real
+deployment, add `/api/admin-media-upload` to the same Cloudflare Access
+application/policy that already covers `/admin*` and `/_serverFn/*`** — this
+is a manual Cloudflare Dashboard step, not something this codebase can do
+for itself, and not yet performed.
+
+Every upload is validated from its own bytes, never from client-declared
+metadata: real magic-byte sniffing (media/sniff.ts) identifies JPEG/PNG/WebP
+and is cross-checked against the declared `Content-Type` (a mismatch, or
+anything that doesn't match one of the three signatures — SVG included — is
+rejected); intrinsic width/height are parsed from each format's own
+container header, bounds-checked throughout so a truncated/malformed file
+returns null rather than reading out of range or throwing. R2 is written
+*before* the D1 row, always — a `media_assets` row must never claim a valid
+asset exists when the R2 write failed. Identical-byte re-uploads dedupe for
+free (content-addressed `ON CONFLICT DO NOTHING`); no deletion or garbage
+collection exists anywhere in this slice.
+
+**Delivery** (`GET /media/<encoded-media-id>`, media-delivery.ts) is
+anonymous — same posture as every existing public `<img>` reference in this
+app — and validates the id's shape before any lookup; the R2 object key
+always comes from the looked-up row, never from the request. Missing DB
+metadata, a missing R2 binding and a missing R2 object are three distinct,
+all-safe outcomes (404/503/404 respectively), never a crash. Responses are
+cached `public, max-age=31536000, immutable` with a stable ETag — correct
+forever because the URL is content-addressed and objects are never mutated.
+
+**The real `EditorialMediaResolver`** (`src/rendering/editorial-document/
+resolve-native-media.ts`) is implemented and tested, but **deliberately not
+wired into `ArticlePage.tsx`/`admin.previa.$contentId.tsx` in this slice**.
+Reason, discovered rather than assumed: `resolveBodyImage()` (media.ts)
+validates a resolver's `src` with `isDocumentWebUrl()`, which requires an
+absolute `http(s)` URL — a bare relative `/media/<id>` path fails that
+existing check (`new URL()` with no base throws on a relative input), and
+this slice does not modify that boundary. `createNativeMediaResolver(origin)`
+is therefore a factory: given a real absolute origin it builds a fully valid
+URL via `new URL(path, origin)`. No existing code path in this app currently
+exposes "the real origin the current request is being served from" as a
+clean value a route component can pass in (`src/seo/site.ts`'s `SITE_ORIGIN`
+is a static constant pointing at the separate WordPress domain, not this
+Worker). Wiring the resolver in for real — and deciding where that origin
+value comes from — is Slice 4B work, not invented here.

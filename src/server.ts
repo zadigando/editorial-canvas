@@ -66,9 +66,24 @@ export default {
             if (denied) return denied;
           }
           const publicEndpoint = pathname === "/api/public-articles";
+          // Slice 4A: a raw binary upload/delivery pair, deliberately not
+          // createServerFn RPC or SSR — see admin/media-upload.ts's own
+          // comment for why. mediaUploadEndpoint is treated as admin-like
+          // below (never cached/indexed); mediaDeliveryEndpoint is not —
+          // it sets its own long-lived immutable Cache-Control itself.
+          const mediaUploadEndpoint = pathname === "/api/admin-media-upload";
+          const mediaDeliveryEndpoint = pathname.startsWith("/media/");
           const result = publicEndpoint
             ? await (await import("./server/editorial/public.ts")).publicArticleResponse(request)
-            : await handler.fetch(request, env, ctx);
+            : mediaUploadEndpoint
+              ? await (
+                  await import("./server/editorial/admin/media-upload.ts")
+                ).uploadMediaResponse(request)
+              : mediaDeliveryEndpoint
+                ? await (
+                    await import("./server/editorial/media-delivery.ts")
+                  ).mediaDeliveryResponse(request)
+                : await handler.fetch(request, env, ctx);
           const editorialPage = /^\/(releases|blog)(?:\/[^/]+)?\/?$/.test(pathname);
           // Staging builds (VITE_STAGING_MODE=true) must never be indexed,
           // on top of and independent from the admin-only Cache-Control
@@ -76,11 +91,12 @@ export default {
           // apply it. Unrelated production responses remain unchanged.
           // Editorial public reads additionally avoid caching withdrawn versions.
           const staging = import.meta.env.VITE_STAGING_MODE === "true";
-          if (!adminPage && !staging && !editorialPage) return result;
+          const adminLike = adminPage || mediaUploadEndpoint;
+          if (!adminLike && !staging && !editorialPage) return result;
           const headers = new Headers(result.headers);
-          if (adminPage || staging) headers.set("X-Robots-Tag", "noindex, nofollow");
+          if (adminLike || staging) headers.set("X-Robots-Tag", "noindex, nofollow");
           if (editorialPage) headers.set("Cache-Control", "no-store");
-          if (adminPage) headers.set("Cache-Control", "private, no-store");
+          if (adminLike) headers.set("Cache-Control", "private, no-store");
           return new Response(result.body, {
             status: result.status,
             statusText: result.statusText,
