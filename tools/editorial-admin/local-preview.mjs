@@ -149,6 +149,76 @@ if (process.argv.includes("--check")) {
     console.log(
       "Organization Admin Worker: authenticated list, draft editor and immutable saved-preview SSR passed",
     );
+    const casesAdmin = await adminWorker.dispatchFetch("https://mm.example.test/admin/cases", {
+      headers: { "Cf-Access-Jwt-Assertion": await credential() },
+    });
+    assert.equal(casesAdmin.status, 200);
+    assert.match(await casesAdmin.text(), /primeiro case/);
+    const caseDraft = await services.cases.drafts.create({
+      contentId: "local-case-check",
+      metadata: {
+        title: "Case local de QA",
+        summary: "Persistência e entrega pública verificadas no Worker local.",
+        slug: "case-local-de-qa",
+        organizationRefs: [{ organizationId: organization.contentId, role: "operation-client" }],
+      },
+      document: {
+        version: 2,
+        blocks: [
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: "Narrativa canônica do Case local." }],
+          },
+        ],
+      },
+      now: new Date().toISOString(),
+    });
+    const caseEditor = await adminWorker.dispatchFetch(
+      `https://mm.example.test/admin/cases/${caseDraft.contentId}`,
+      { headers: { "Cf-Access-Jwt-Assertion": await credential() } },
+    );
+    assert.equal(caseEditor.status, 200);
+    assert.match(await caseEditor.text(), /Case local de QA/);
+    const casePreview = await adminWorker.dispatchFetch(
+      `https://mm.example.test/admin/previa-case/${caseDraft.contentId}?version=1`,
+      { headers: { "Cf-Access-Jwt-Assertion": await credential() } },
+    );
+    assert.equal(casePreview.status, 200);
+    assert.match(await casePreview.text(), /Narrativa canônica do Case local/);
+    assert.equal(
+      (
+        await services.cases.publication.publish(
+          caseDraft.contentId,
+          caseDraft.version,
+          "local-worker-qa",
+          new Date().toISOString(),
+        )
+      ).ok,
+      true,
+    );
+    const publicCase = await adminWorker.dispatchFetch(
+      "https://mm.example.test/cases/case-local-de-qa",
+    );
+    assert.equal(publicCase.status, 200);
+    assert.match(await publicCase.text(), /Narrativa canônica do Case local/);
+    assert.equal(
+      (
+        await services.cases.publication.withdraw(
+          caseDraft.contentId,
+          caseDraft.version,
+          "local-worker-qa",
+          new Date().toISOString(),
+        )
+      ).ok,
+      true,
+    );
+    assert.equal(
+      (await adminWorker.dispatchFetch("https://mm.example.test/cases/case-local-de-qa")).status,
+      404,
+    );
+    console.log(
+      "Case Worker: authenticated list/editor/preview, anonymous immutable detail and withdrawal 404 passed",
+    );
     await services.drafts.create({
       contentId: "local-preview-check",
       kind: "editorial",

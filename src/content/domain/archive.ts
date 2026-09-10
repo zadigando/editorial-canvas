@@ -31,6 +31,11 @@ export type ArticleCoverImage = {
   alt: string;
   sourceDimensions: { width: number; height: number };
 };
+export type CaseCoverImage = {
+  mediaId: string;
+  alt: string;
+  sourceDimensions: { width: number; height: number };
+};
 export type OrganizationLogoImage = {
   mediaId: string;
   alt: string;
@@ -66,6 +71,8 @@ export type Article = ArchiveRecord & {
 export type Case = ArchiveRecord & {
   type: "case";
   title: string;
+  year?: string | undefined;
+  cover?: CaseCoverImage | undefined;
   organizationRefs: OrganizationReference[];
   eventIds: string[];
   evidenceIds?: string[] | undefined;

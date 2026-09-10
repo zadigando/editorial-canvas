@@ -1,18 +1,19 @@
-# Editorial persistence — Articles and Organizations
+# Editorial persistence — Articles, Organizations and Cases
 
 This is the D1-backed persistence foundation used by `/admin`.
 Server-side Access authentication, request-scoped services, Article and
-Organization authoring/private preview, publication lifecycles and native image
+Organization and Case authoring/private preview, publication lifecycles and native image
 authoring are available. Cloudflare Access remains the external login boundary;
 there is no application login page, media library or asset-management UI.
 
 ## Scope
 
-Articles (`kind: "release" | "editorial"`) and Organizations are persistent.
-Cases/Events/People/Metrics/Backstage/Historical brands/Media mentions are
-**not** modeled here. The Article schema (`db/migrations/0001_init.sql`) and
-Organization schema (`db/migrations/0004_organizations.sql`) stay deliberately
-entity-specific rather than forming a speculative generic CMS schema. Each has
+Articles (`kind: "release" | "editorial"`), Organizations and Cases are persistent.
+Events/People/Metrics/Backstage/Historical brands/Media mentions are **not**
+modeled here. The Article schema (`db/migrations/0001_init.sql`), Organization
+schema (`db/migrations/0004_organizations.sql`) and Case schema
+(`db/migrations/0005_cases.sql`) stay deliberately entity-specific rather than
+forming a speculative generic CMS schema. Each has
 its own identity, working draft, append-only revisions, publication head, URL
 ownership and lifecycle audit.
 

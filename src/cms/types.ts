@@ -55,9 +55,10 @@ export type Feature = {
  * TRANSICIONAL — não é mais o corpo canônico. A decisão de arquitetura
  * aprovada estabelece `EditorialDocument` (src/content/domain/document.ts)
  * como o contrato semântico canônico de corpo editorial. `RichContent`
- * permanece apenas porque `CaseStudy` (body/challenge/approach/results)
- * ainda não migrou — arquitetura de Case é deliberadamente adiada para
- * uma slice própria. Release/Post/EventEntry já usam `EditorialDocument`.
+ * permanece apenas para compatibilidade dos fixtures/providers legados de
+ * desenvolvimento. Cases persistentes usam um único `EditorialDocument` e
+ * nunca leem `CaseStudy` na entrega pública. Release/Post/EventEntry também
+ * usam `EditorialDocument`.
  */
 export type RichBlock =
   | { type: "paragraph"; text: string }
@@ -165,11 +166,7 @@ export type HomeProofModule = {
   relationshipClientIds: string[];
 };
 
-export type CaseLayoutVariant =
-  | "editorial"
-  | "cinematic"
-  | "text-led"
-  | "image-led";
+export type CaseLayoutVariant = "editorial" | "cinematic" | "text-led" | "image-led";
 
 export type CaseStudy = BaseEntry & {
   clientId?: string;

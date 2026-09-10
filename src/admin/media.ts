@@ -65,13 +65,15 @@ export function reconcileMediaReview(
   cover: ArticleCoverImage | null,
   previous: readonly MediaReviewChoice[],
   seed?: MediaReviewChoice,
+  coverTarget = "article.cover",
 ): MediaReviewChoice[] {
   const before = new Map(previous.map((item) => [item.target, item]));
   return articleNativeMediaUsages({ cover: cover ?? undefined, document }).map((usage) => {
-    const candidate = seed?.target === usage.target ? seed : before.get(usage.target);
+    const target = usage.target === "article.cover" ? coverTarget : usage.target;
+    const candidate = seed?.target === target ? seed : before.get(target);
     const sameMedia = candidate?.mediaId === usage.mediaId;
     return {
-      target: usage.target,
+      target,
       mediaId: usage.mediaId,
       alt: usage.alt,
       rightsConfirmed: !!candidate?.rightsConfirmed && sameMedia,

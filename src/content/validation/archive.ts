@@ -166,6 +166,23 @@ export const caseSchema = z
     ...common,
     type: z.literal("case"),
     title: text,
+    year: z
+      .string()
+      .regex(/^\d{4}$/)
+      .optional(),
+    cover: z
+      .object({
+        mediaId: z.string().regex(/^native-image:[a-f0-9]{64}$/),
+        alt: text,
+        sourceDimensions: z
+          .object({
+            width: z.number().int().positive().safe(),
+            height: z.number().int().positive().safe(),
+          })
+          .strict(),
+      })
+      .strict()
+      .optional(),
     organizationRefs: z.array(organizationReferenceSchema),
     eventIds: z.array(opaqueIdSchema),
     evidenceIds: z.array(opaqueIdSchema).optional(),

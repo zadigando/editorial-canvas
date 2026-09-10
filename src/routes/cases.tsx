@@ -1,22 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChapterInProgress } from "@/components/editorial/ChapterInProgress";
-import { buildPageMeta } from "@/seo/meta";
+import { loadPublicCases } from "../public-cases/load";
+import { PublicCaseList } from "../public-cases/CasePage";
+import { caseArchiveHead } from "../public-cases/seo";
 
 export const Route = createFileRoute("/cases")({
-  head: () => ({
-    // Chapter placeholder, no substantive content yet — noindex, follow
-    // (see src/seo/indexability.ts) until the route carries real cases.
-    ...buildPageMeta({
-      title: "Cases — MM Editorial",
-      description:
-        "Repertório da MM Editorial: cases de comunicação corporativa e assessoria de imprensa.",
-      indexability: "PUBLIC_NOINDEX",
+  loader: () => loadPublicCases(),
+  staleTime: 0,
+  gcTime: 0,
+  head: () =>
+    caseArchiveHead({
       staging: import.meta.env.VITE_STAGING_MODE === "true",
+      presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
+      development: import.meta.env.DEV,
     }),
-  }),
   component: CasesPage,
 });
 
 function CasesPage() {
-  return <ChapterInProgress index="02" label="Repertório" title="Cases" />;
+  return <PublicCaseList items={Route.useLoaderData()} />;
 }

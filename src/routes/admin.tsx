@@ -45,6 +45,14 @@ function AdminLayout() {
             >
               Clientes
             </Link>
+            <Link
+              to="/admin/cases"
+              search={search}
+              activeProps={{ className: "border-b-2 border-brand pb-1 text-sm font-semibold" }}
+              inactiveProps={{ className: "pb-1 text-sm font-medium text-muted-foreground" }}
+            >
+              Cases
+            </Link>
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-5">
             {session.ok && (

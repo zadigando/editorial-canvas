@@ -46,6 +46,23 @@ import {
   saveOrganizationDraft,
   withdrawOrganization,
 } from "../persistence/organizations.ts";
+import {
+  createCaseDraft,
+  getCaseCanonicalPath,
+  getCaseDraft,
+  getCaseOrganizationOption,
+  getCasePublicationHead,
+  getCaseRevision,
+  listAdminCases,
+  listCaseEvents,
+  listCaseOrganizationOptions,
+  listCaseReviewConfirmations,
+  listPublicCases,
+  publishCase,
+  readPublicCase,
+  saveCaseDraft,
+  withdrawCase,
+} from "../persistence/cases.ts";
 
 /**
  * A cohesive, callable-shaped view over the Phase 1 editorial persistence
@@ -63,6 +80,41 @@ import {
  * request/runtime-context machinery involved at all.
  */
 export type EditorialServices = {
+  cases: {
+    adminList: () => ReturnType<typeof listAdminCases>;
+    drafts: {
+      create: (input: Parameters<typeof createCaseDraft>[1]) => ReturnType<typeof createCaseDraft>;
+      get: (id: string) => ReturnType<typeof getCaseDraft>;
+      save: (input: Parameters<typeof saveCaseDraft>[1]) => ReturnType<typeof saveCaseDraft>;
+    };
+    revisions: { get: (id: string) => ReturnType<typeof getCaseRevision> };
+    publication: {
+      get: (id: string) => ReturnType<typeof getCasePublicationHead>;
+      events: (id: string) => ReturnType<typeof listCaseEvents>;
+      publish: (
+        id: string,
+        version: number,
+        actor: string,
+        now: string,
+      ) => ReturnType<typeof publishCase>;
+      withdraw: (
+        id: string,
+        version: number,
+        actor: string,
+        now: string,
+      ) => ReturnType<typeof withdrawCase>;
+    };
+    urls: { get: (id: string) => ReturnType<typeof getCaseCanonicalPath> };
+    reviews: { list: (id: string) => ReturnType<typeof listCaseReviewConfirmations> };
+    organizations: {
+      list: () => ReturnType<typeof listCaseOrganizationOptions>;
+      get: (id: string) => ReturnType<typeof getCaseOrganizationOption>;
+    };
+    public: {
+      list: () => ReturnType<typeof listPublicCases>;
+      get: (path: string) => ReturnType<typeof readPublicCase>;
+    };
+  };
   organizations: {
     adminList: () => ReturnType<typeof listAdminOrganizations>;
     drafts: {
@@ -167,6 +219,31 @@ export type EditorialServices = {
 /** Pure composition: given a D1Database, returns editorial operations bound to it. No env, no request, no Cloudflare knowledge. */
 export function createEditorialServices(db: D1Database): EditorialServices {
   return {
+    cases: {
+      adminList: () => listAdminCases(db),
+      drafts: {
+        create: (input) => createCaseDraft(db, input),
+        get: (id) => getCaseDraft(db, id),
+        save: (input) => saveCaseDraft(db, input),
+      },
+      revisions: { get: (id) => getCaseRevision(db, id) },
+      publication: {
+        get: (id) => getCasePublicationHead(db, id),
+        events: (id) => listCaseEvents(db, id),
+        publish: (id, version, actor, now) => publishCase(db, id, version, actor, now),
+        withdraw: (id, version, actor, now) => withdrawCase(db, id, version, actor, now),
+      },
+      urls: { get: (id) => getCaseCanonicalPath(db, id) },
+      reviews: { list: (id) => listCaseReviewConfirmations(db, id) },
+      organizations: {
+        list: () => listCaseOrganizationOptions(db),
+        get: (id) => getCaseOrganizationOption(db, id),
+      },
+      public: {
+        list: () => listPublicCases(db),
+        get: (path) => readPublicCase(db, path),
+      },
+    },
     organizations: {
       adminList: () => listAdminOrganizations(db),
       drafts: {

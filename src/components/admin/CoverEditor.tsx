@@ -10,9 +10,17 @@ type Props = {
   servingOrigin: string;
   disabled: boolean;
   onChange: (cover: ArticleCoverImage | null, seed?: MediaReviewChoice) => void;
+  target?: string;
 };
 
-export function CoverEditor({ cover, review, servingOrigin, disabled, onChange }: Props) {
+export function CoverEditor({
+  cover,
+  review,
+  servingOrigin,
+  disabled,
+  onChange,
+  target = "article.cover",
+}: Props) {
   const input = useRef<HTMLInputElement>(null);
   const uploadInFlight = useRef(false);
   const [pending, setPending] = useState<ArticleCoverImage | null>(null);
@@ -28,7 +36,7 @@ export function CoverEditor({ cover, review, servingOrigin, disabled, onChange }
     rightsConfirmed: boolean,
     accessibilityConfirmed: boolean,
   ): MediaReviewChoice => ({
-    target: "article.cover",
+    target,
     mediaId: value.mediaId,
     alt: value.alt,
     rightsConfirmed,

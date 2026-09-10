@@ -67,6 +67,7 @@ export default {
           }
           const publicEndpoint = pathname === "/api/public-articles";
           const publicOrganizationsEndpoint = pathname === "/api/public-organizations";
+          const publicCasesEndpoint = pathname === "/api/public-cases";
           // Slice 4A: a raw binary upload/delivery pair, deliberately not
           // createServerFn RPC or SSR — see admin/media-upload.ts's own
           // comment for why. mediaUploadEndpoint is treated as admin-like
@@ -80,16 +81,20 @@ export default {
               ? await (
                   await import("./server/editorial/public-organizations.ts")
                 ).publicOrganizationResponse(request)
-              : mediaUploadEndpoint
+              : publicCasesEndpoint
                 ? await (
-                    await import("./server/editorial/admin/media-upload.ts")
-                  ).uploadMediaResponse(request)
-                : mediaDeliveryEndpoint
+                    await import("./server/editorial/public-cases.ts")
+                  ).publicCaseResponse(request)
+                : mediaUploadEndpoint
                   ? await (
-                      await import("./server/editorial/media-delivery.ts")
-                    ).mediaDeliveryResponse(request)
-                  : await handler.fetch(request, env, ctx);
-          const editorialPage = /^\/(releases|blog|clientes)(?:\/[^/]+)?\/?$/.test(pathname);
+                      await import("./server/editorial/admin/media-upload.ts")
+                    ).uploadMediaResponse(request)
+                  : mediaDeliveryEndpoint
+                    ? await (
+                        await import("./server/editorial/media-delivery.ts")
+                      ).mediaDeliveryResponse(request)
+                    : await handler.fetch(request, env, ctx);
+          const editorialPage = /^\/(releases|blog|clientes|cases)(?:\/[^/]+)?\/?$/.test(pathname);
           // Staging builds (VITE_STAGING_MODE=true) must never be indexed,
           // on top of and independent from the admin-only Cache-Control
           // below — same header-rewrite mechanism, just a second reason to

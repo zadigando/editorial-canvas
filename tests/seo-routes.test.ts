@@ -5,7 +5,7 @@ import { test } from "node:test";
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const CPF_PATTERN = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/;
 
-const PLACEHOLDER_ROUTES = ["src/routes/cases.tsx", "src/routes/eventos.tsx"];
+const PLACEHOLDER_ROUTES = ["src/routes/eventos.tsx"];
 
 test("root route wires the real favicon and a global OG image fallback", () => {
   const root = source("src/routes/__root.tsx");
@@ -41,14 +41,15 @@ test("every remaining placeholder route is PUBLIC_NOINDEX with no canonical", ()
   }
 });
 
-test("finished Clients, Releases and Blog archives delegate environment-aware public metadata", () => {
+test("finished Clients, Cases, Releases and Blog archives delegate environment-aware public metadata", () => {
   for (const path of [
     "src/routes/clientes.tsx",
+    "src/routes/cases.tsx",
     "src/routes/releases.tsx",
     "src/routes/blog.tsx",
   ]) {
     const route = source(path);
-    assert.match(route, /(?:organization|public)ArchiveHead/);
+    assert.match(route, /(?:organization|case|public)ArchiveHead/);
     assert.match(route, /VITE_STAGING_MODE/);
     assert.match(route, /VITE_PRESENTATION_MODE/);
   }
