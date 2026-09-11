@@ -3,6 +3,7 @@ import { getPeople } from "@/cms";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { Reveal } from "@/components/editorial/Reveal";
 import { SampleTag } from "@/components/editorial/SampleNotice";
+import { EditorialImagePlaceholder } from "@/components/editorial/EditorialImagePlaceholder";
 import { contactCta, hashLinkProps } from "@/config/site";
 import { buildPageMeta } from "@/seo/meta";
 import { organizationJsonLd } from "@/seo/structured-data";
@@ -53,6 +54,14 @@ export const Route = createFileRoute("/quem-somos")({
 function QuemSomosPage() {
   const { people } = Route.useLoaderData();
 
+  // See src/routes/index.tsx's identical constant and its comment: this
+  // must live inside the component body, not at module scope, so a real
+  // production build can fully dead-code-eliminate it (and everything it
+  // gates below) — verified against actual .output/public build output,
+  // not assumed.
+  const showPresentationPreview =
+    import.meta.env.DEV || import.meta.env.VITE_PRESENTATION_MODE === "true";
+
   return (
     <main className="pb-24 pt-16 md:pb-32 md:pt-20">
       <div className="shell">
@@ -92,8 +101,13 @@ function QuemSomosPage() {
       <NarrativeSection
         index="03"
         label="Como trabalhamos"
-        width="wide"
+        width={people.length === 0 && showPresentationPreview ? "aside" : "wide"}
         lead="A proximidade dos sócios não é discurso. É parte da forma como a MM apura, edita e entrega."
+        aside={
+          people.length === 0 && showPresentationPreview ? (
+            <EditorialImagePlaceholder label="Retrato institucional" note="Imagem em curadoria" />
+          ) : undefined
+        }
       >
         <p className="body-text text-muted-foreground">
           Os clientes são acompanhados de perto pelos sócios. Essa proximidade combina participação

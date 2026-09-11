@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Person } from "@/cms/types";
 import { Link } from "@tanstack/react-router";
 import { Reveal } from "./Reveal";
@@ -29,6 +30,16 @@ type PeopleHistoryMovementProps = {
    * Opcional para não quebrar outros usos futuros deste componente sem
    * essa rota. */
   cta?: { label: string; to: string };
+
+  /**
+   * Ocupa exatamente o lugar de PeopleRail quando `people` está vazio —
+   * ensaio visual do que uma foto real de equipe vai assumir ali, não um
+   * card genérico à parte. Decisão de mostrar ou não (dev/apresentação)
+   * é do chamador (ver showPresentationPreview em routes/index.tsx);
+   * este componente só decide ENTRE pessoas reais e este placeholder,
+   * nunca ambiente.
+   */
+  placeholder?: ReactNode;
 };
 
 /**
@@ -54,6 +65,7 @@ export function PeopleHistoryMovement({
   proximityLines,
   methodNotes,
   cta,
+  placeholder,
 }: PeopleHistoryMovementProps) {
   return (
     <section id={id} className="pt-12 pb-20 md:pt-16 md:pb-28">
@@ -91,10 +103,23 @@ export function PeopleHistoryMovement({
           <div className="mt-16 md:mt-20">
             <PeopleRail people={people} />
           </div>
+        ) : placeholder ? (
+          <div className="mt-16 md:mt-20">
+            <div className="editorial-grid">
+              <div className="col-span-4 border-t border-rule pt-6 md:col-span-3 lg:col-span-5">
+                {placeholder}
+              </div>
+            </div>
+          </div>
         ) : null}
 
         {/* MÉTODO — traços quietos, não um capítulo de arquivo à parte. */}
-        <div className={cn("editorial-grid gap-y-6 mt-16", people.length > 0 && "md:mt-20")}>
+        <div
+          className={cn(
+            "editorial-grid gap-y-6 mt-16",
+            (people.length > 0 || placeholder) && "md:mt-20",
+          )}
+        >
           {methodNotes.map((note, i) => (
             <Reveal
               key={note.label}

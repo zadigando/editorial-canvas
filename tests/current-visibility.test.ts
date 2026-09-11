@@ -198,3 +198,29 @@ test("CURRENT: fixture mutation is isolated between test module caches", async (
   assert.equal((await first.provider.getClients()).length, 0);
   assert.equal((await loadCurrentCms("development").provider.getClients()).length, 5);
 });
+
+// Marcas na trajetória — restaurado como isPresentationContent (ver
+// cms/mock/historical-brands.ts), não isSampleContent: deve sobreviver ao
+// mesmo critério de SHOW_PRESENTATION_CONTENT que o resto do conteúdo de
+// apresentação (development OU presentation), nunca aparecendo por
+// padrão em produção final.
+for (const channel of channels) {
+  test(`CURRENT ${channel}: historical/trajectory brand marquee follows isPresentationContent, not isSampleContent`, async () => {
+    const { provider } = loadCurrentCms(channel);
+    const brands = await provider.getHistoricalBrands();
+    assert.equal(brands.length, channel === "public" ? 0 : 5);
+    assert.ok(brands.every((brand) => brand.isPresentationContent === true));
+    assert.ok(brands.every((brand) => !brand.isSampleContent));
+  });
+}
+
+test("CURRENT: unrelated sample-only content stays development-only even though trajectory brands are now presentation-visible", async () => {
+  // Same real dataset the suite above already exercises (mockPeople/
+  // mockClients are isSampleContent, never isPresentationContent) —
+  // proves this change did not loosen the unrelated isSampleContent gate
+  // for anything else in the CMS.
+  const presentation = loadCurrentCms("presentation").provider;
+  assert.equal((await presentation.getClients()).length, 0);
+  const development = loadCurrentCms("development").provider;
+  assert.equal((await development.getClients()).length, 5);
+});

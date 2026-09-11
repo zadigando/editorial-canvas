@@ -11,10 +11,12 @@ import { CapabilityStrip } from "@/components/editorial/CapabilityStrip";
 import { HomeCases, HomeCurrentOrganizations } from "@/components/editorial/HomeCommercialProof";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { PeopleHistoryMovement } from "@/components/editorial/PeopleHistoryMovement";
+import { EditorialImagePlaceholder } from "@/components/editorial/EditorialImagePlaceholder";
 import { EditorialStream } from "@/components/editorial/EditorialStream";
 import { LogoMarquee } from "@/components/editorial/LogoMarquee";
 import { BackstageReel } from "@/components/editorial/BackstageReel";
 import { MetricsStrip } from "@/components/editorial/MetricsStrip";
+import { MetricsPreview } from "@/components/editorial/MetricsPreview";
 import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
 import { ContactAddress, ContactLinks, SocialLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
@@ -104,6 +106,19 @@ function Home() {
     siteMetrics,
   } = Route.useLoaderData();
 
+  // Computed INSIDE the component body (not at module scope) on purpose:
+  // TanStack Router code-splits `component` into its own chunk, separate
+  // from `loader` — a module-level const here would cross that chunk
+  // boundary as an imported binding, which defeats the minifier's ability
+  // to inline/constant-fold it away in a normal production build (proven
+  // empirically: the text leaked into the built client chunk until this
+  // was moved here). Declaring and using it in the same scope lets Vite
+  // fully dead-code-eliminate every dev/presentation-only branch below
+  // from a real production build — verified by grepping .output/public
+  // for "Imagem da equipe"/"Dado em validação" after `npm run build`.
+  const showPresentationPreview =
+    import.meta.env.DEV || import.meta.env.VITE_PRESENTATION_MODE === "true";
+
   return (
     <main>
       {/* 01 — CAPA */}
@@ -113,7 +128,7 @@ function Home() {
         primary="Redação"
         bridge="antes de"
         secondary="Agência"
-        lede="Uma agência completa de comunicação — DNA jornalístico, inteligência de comunicação e visão de marca, com os sócios acompanhando cada projeto de perto."
+        lede="Uma agência completa de comunicação, DNA jornalístico, inteligência de comunicação e visão de marca, com os sócios acompanhando cada projeto de perto."
         media={{ mode: "art" }}
       />
 
@@ -122,7 +137,7 @@ function Home() {
           após a Capa. */}
       <CapabilityStrip
         id="o-que-fazemos"
-        lead="O que a MM faz — da estratégia de marca à execução no dia a dia."
+        lead="O que a MM faz, da estratégia de marca à execução no dia a dia."
         items={[
           "Estratégia, reputação e comunicação corporativa",
           "Imprensa, relações públicas e Media Training",
@@ -170,14 +185,22 @@ function Home() {
           { label: "Tempo", value: "Décadas de experiência em comunicação corporativa." },
         ]}
         cta={{ label: "Conheça a MM", to: "/quem-somos" }}
+        placeholder={
+          showPresentationPreview ? (
+            <EditorialImagePlaceholder label="Imagem da equipe" note="Imagem em curadoria" />
+          ) : undefined
+        }
       />
 
       <HomeCurrentOrganizations items={currentOrganizations} />
 
-      {/* MARCAS HISTÓRICAS — trajetória depois de Quem somos. Mantém
-          fonte própria, framing histórico e exclusão da Iveco. */}
+      {/* MARCAS NA TRAJETÓRIA — depois de Quem somos. Rótulo deliberadamente
+          não diz "clientes atuais" nem enquadra as marcas como ex-clientes:
+          algumas podem também ser clientes atuais, e essa verdade vem só das
+          Organizations persistentes (HomeCurrentOrganizations acima), nunca
+          deste trilho. Mantém fonte própria e exclusão da Iveco. */}
       <LogoMarquee
-        label="Marcas que fizeram parte da história da MM"
+        label="Marcas na trajetória da MM"
         items={historicalBrands.map((b) => ({ id: b.id, name: b.name, logo: b.logo }))}
       />
 
@@ -187,9 +210,28 @@ function Home() {
       {/* BASTIDORES/AÇÕES — ausente sem material aprovado. */}
       <BackstageReel label="Bastidores" items={backstageMoments} />
 
-      {/* MM EM NÚMEROS — prova quantificada. Ausente por completo sem
-          métricas aprovadas. */}
-      <MetricsStrip label="MM em números" items={siteMetrics} />
+      {/* MM EM NÚMEROS — prova quantificada. Sem métricas aprovadas, cede o
+          lugar a uma prévia de intenção (categorias, sem valor) em
+          desenvolvimento/apresentação; ausente por completo em produção
+          final, exatamente como antes. Métricas reais sempre vencem a
+          prévia (ver shouldShowMetricsPreview). */}
+      {siteMetrics.length > 0 ? (
+        <MetricsStrip label="MM em números" items={siteMetrics} />
+      ) : showPresentationPreview ? (
+        // Written as the same direct boolean this file already computes
+        // (equivalent to shouldShowMetricsPreview(siteMetrics.length,
+        // showPresentationPreview), which this exact branch already makes
+        // true) rather than calling that imported function here: an
+        // opaque cross-module call is not something the production
+        // minifier folds away, so routing the dead branch through it kept
+        // <MetricsPreview>'s JSX (and its "Dado em validação" categories)
+        // reachable in a real production build even though it could never
+        // render — verified empirically against .output/public, the same
+        // way the placeholder gate above was. shouldShowMetricsPreview
+        // itself stays exported from metrics-preview.ts as the tested,
+        // authoritative statement of this decision.
+        <MetricsPreview label="MM em números" />
+      ) : null}
 
       {/* CONTATO — fechamento comercial, sem numeração de capítulo. */}
       <NarrativeSection
