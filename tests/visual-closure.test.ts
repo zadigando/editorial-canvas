@@ -296,3 +296,162 @@ test("EditorialStream keeps distinct 1/2/3-story layouts: trio columns, balanced
   assert.match(component, /const isSingle = stories\.length === 1;/);
   assert.match(component, /isSingle \? "max-w-2xl" : ""/);
 });
+
+// ---------------------------------------------------------------------------
+// "Home Commercial Closure" — metrics preview/strip typography, Header
+// conversion CTA, the stuck-underline fix, and the trajectory logo audit.
+// ---------------------------------------------------------------------------
+
+test("MetricsPreview's pending value and category labels use stronger, display-scale typography matching the final MetricsStrip hierarchy", () => {
+  const preview = source("src/components/editorial/MetricsPreview.tsx");
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  // Only the actual JSX, not the doc comments explaining the old-vs-new
+  // sizes (which legitimately mention the old class in prose).
+  const previewJsx = preview.slice(preview.indexOf("export function MetricsPreview"));
+  const stripJsx = strip.slice(strip.indexOf("export function MetricsStrip"));
+  // Section label: text-[0.6875rem] -> text-xs, in both files.
+  assert.doesNotMatch(previewJsx, /text-\[0\.6875rem\]/);
+  assert.doesNotMatch(stripJsx, /text-\[0\.6875rem\]/);
+  assert.match(previewJsx, /font-meta text-xs uppercase tracking-\[0\.14em\]/);
+  assert.match(stripJsx, /font-meta text-xs uppercase tracking-\[0\.14em\]/);
+  // Pending value reads at display scale, not a tiny text-sm caption —
+  // and deliberately NOT MetricCounter's own even-larger clamp (sized for
+  // 1-4 digit numbers, not an 18-character phrase).
+  assert.match(previewJsx, /display-md text-\[color:var\(--brand-on-accent\)\]/);
+  // Category/metric labels: one real step up (text-sm), same tracking, in
+  // both files — preview and real component represent the same hierarchy.
+  assert.match(previewJsx, /mt-3 font-meta text-sm uppercase tracking-\[0\.08em\]/);
+  assert.match(stripJsx, /mt-3 font-meta text-sm uppercase tracking-\[0\.08em\]/);
+  // The real numeric value itself is untouched — it was already the
+  // strongest element.
+  assert.match(stripJsx, /text-\[clamp\(2\.5rem,6vw,4\.5rem\)\] font-bold/);
+});
+
+test("Header conversion CTA opens the official configured mailto, not an in-page anchor, on desktop and mobile", () => {
+  const site = source("src/config/site.ts");
+  const header = source("src/components/layout/Header.tsx");
+  // Single official email source — headerConversionCta derives its href
+  // from the same `contacts` array ContactLinks already reads, never a
+  // second hardcoded "mailto:marta@..." string anywhere.
+  assert.match(
+    site,
+    /headerConversionCta = \{\s*\n\s*label: "Fale com a MM",\s*\n\s*href: siteConfig\.contacts\.find/,
+  );
+  assert.doesNotMatch(header, /mailto:/);
+  assert.equal(
+    (source("src/config/site.ts").match(/mailto:marta@mmeditorial\.com\.br/g) ?? []).length,
+    1,
+  );
+  // Header imports and uses headerConversionCta (both desktop and mobile
+  // drawer), and no longer routes its own CTA through contactCta (the
+  // in-page anchor — /quem-somos keeps using that one, untouched).
+  assert.match(header, /headerConversionCta/);
+  // Two CTA instances (desktop + mobile drawer), each referencing
+  // headerConversionCta.href twice: once in its own-hide guard, once as
+  // the actual href attribute.
+  assert.equal((header.match(/headerConversionCta\.href/g) ?? []).length, 4);
+  assert.equal((header.match(/href=\{headerConversionCta\.href\}/g) ?? []).length, 2);
+  assert.doesNotMatch(header, /to=\{contactCta\.to\}/);
+  // Home Contact section itself is untouched — still id="contato" wired
+  // from index.tsx (not part of this file, spot-checked in the Home test
+  // above), this just proves Header stopped depending on contactCta.
+});
+
+test("Header CTA's stuck-underline bug is fixed with a scoped variant, never a global thread-hover-row change", () => {
+  const header = source("src/components/layout/Header.tsx");
+  const style = source("src/styles.css");
+  // Header's desktop CTA uses the new scoped class...
+  assert.match(header, /thread-hover-row-cta/);
+  // ...and no longer the global one (which every other consumer keeps).
+  assert.doesNotMatch(header, /className="group thread-hover-row hidden/);
+
+  // The global utility is untouched: still :focus-within, still backing
+  // every one of its other 5 real consumers.
+  const globalUtility = style.slice(
+    style.indexOf("@utility thread-hover-row {"),
+    style.indexOf("@utility thread-hover-row {") + 400,
+  );
+  assert.match(globalUtility, /:focus-within::after/);
+  for (const path of [
+    "src/components/editorial/EditorialStream.tsx",
+    "src/components/editorial/HomeCommercialProof.tsx",
+    "src/public-editorial/ArticlePage.tsx",
+    "src/public-cases/CasePage.tsx",
+    "src/public-organizations/OrganizationPage.tsx",
+  ]) {
+    assert.match(source(path), /className="thread-hover-row /);
+  }
+
+  // The new scoped variant swaps :focus-within for :focus-visible — a
+  // mouse click's resulting focus never matches :focus-visible, so the
+  // underline can't get stuck after a click; Tab focus still triggers it.
+  const ctaUtility = style.slice(
+    style.indexOf("@utility thread-hover-row-cta {"),
+    style.indexOf("@utility thread-hover-row-cta {") + 400,
+  );
+  assert.match(ctaUtility, /:focus-visible::after/);
+  assert.doesNotMatch(ctaUtility, /:focus-within/);
+
+  // The global keyboard-focus outline rule (unrelated mechanism) is
+  // untouched by any of this.
+  assert.match(style, /:focus-visible \{\s*\n\s*outline: 2px solid var\(--brand-ink\);/);
+});
+
+test("Trajectory logo audit: existing five brands remain, four newly identified brands are added, Iveco stays excluded", () => {
+  const full = source("src/cms/mock/historical-brands.ts");
+  // Only the actual array entries, not the audit-trail doc comment above
+  // it (which legitimately names excluded/duplicate assets and quotes
+  // `isPresentationContent: true` in prose).
+  const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
+  for (const name of ["ZF", "TRW", "Foton", "Librelato", "Becomex"]) {
+    assert.match(data, new RegExp(`name: "${name}"`));
+  }
+  for (const [name, alt] of [
+    ["FPT", "FPT Powertrain Technologies"],
+    ["MA8", "MA8 Management Consulting Group"],
+    ["SVD", "Grupo SVD"],
+    ["TE Connectivity", "TE Connectivity"],
+  ]) {
+    assert.match(data, new RegExp(`name: "${name}"`));
+    assert.match(data, new RegExp(`alt: "${alt}"`));
+  }
+  assert.equal((data.match(/id: "brand-/g) ?? []).length, 9);
+  // Iveco rule stays locked: no Iveco entry in the actual data (the
+  // audit-trail comment above names the excluded source asset, in prose,
+  // as evidence it was inspected and deliberately left out).
+  assert.doesNotMatch(data, /name: "Iveco"/i);
+  assert.doesNotMatch(data, /logos\/historical\/iveco/);
+  // Every entry keeps the same presentation-only gate as before — no
+  // brand added here loosens isSampleContent/publicationApproved.
+  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 9);
+  assert.doesNotMatch(data, /isSampleContent: true/);
+  assert.doesNotMatch(data, /publicationApproved: true/);
+});
+
+test("Newly normalized logo source files exist and are distinct from the excluded/ambiguous raw assets", () => {
+  for (const path of [
+    "public/logos/historical/fpt.png",
+    "public/logos/historical/ma8.png",
+    "public/logos/historical/svd.png",
+    "public/logos/historical/te-connectivity.png",
+  ]) {
+    assert.doesNotThrow(() => readFileSync(new URL(`../${path}`, import.meta.url)));
+  }
+  // The raw committed source files remain untouched (never deleted) —
+  // both the ones normalized above and the ones left out (Iveco, and the
+  // plain duplicates of already-present brands).
+  for (const path of [
+    "public/logos/cl_ftp_01.jpg",
+    "public/logos/cl_ma8_01.jpg",
+    "public/logos/svd.png",
+    "public/logos/download-e1593097564973.png",
+    "public/logos/cl_iveco_01.jpg",
+    "public/logos/Becomex-01-e1593097721657.png",
+    "public/logos/FOTON-Monochrome-Logo-vertical.png",
+    "public/logos/cl_trw_01.jpg",
+    "public/logos/logo_librelato.png",
+    "public/logos/zf_logo_ok.png",
+  ]) {
+    assert.doesNotThrow(() => readFileSync(new URL(`../${path}`, import.meta.url)));
+  }
+});

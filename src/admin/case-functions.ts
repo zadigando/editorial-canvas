@@ -46,3 +46,13 @@ export const withdrawAdminCase = createServerFn({ method: "POST" })
     const { respond, caseAdminOperations } = await operations();
     return respond(caseAdminOperations.withdraw(data));
   });
+export const getAdminHomeCaseCuration = createServerFn({ method: "GET" }).handler(async () => {
+  const { respond, caseAdminOperations } = await operations();
+  return respond(caseAdminOperations.homeCuration());
+});
+export const saveAdminHomeCaseCuration = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond, caseAdminOperations } = await operations();
+    return respond(caseAdminOperations.saveHomeCuration(data));
+  });

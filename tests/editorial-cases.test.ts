@@ -639,3 +639,111 @@ test("Case presentation shares native resolver and canonical document renderer",
   assert.match(page, /organization\.publicPath/);
   assert.match(page, /item\.cover\.sourceDimensions\.width/);
 });
+
+// ---------------------------------------------------------------------------
+// Home Case curation — Admin surface (persistence-layer behavior itself is
+// covered exhaustively in tests/home-case-curation.test.ts). These tests
+// exercise the same real authenticated-editorial-context/http-shaped path
+// as every other admin Case operation above.
+// ---------------------------------------------------------------------------
+
+test("Admin Home Case curation read/write goes through the same authenticated editorial context as every other Case admin operation", async () => {
+  const f = await fixture();
+  try {
+    const { org, draft } = await savedCase(f, "Case Curável");
+    // listArticleCaseOptions (reused for the "eligible to add" list) also
+    // requires the related Organization to be currently published, not
+    // just the Case itself — publish it too, or the Case would never
+    // appear as eligible regardless of curation logic.
+    await f.services.organizations.publication.publish(
+      org.contentId,
+      org.version,
+      "trusted",
+      "2026-09-10T10:00:00Z",
+    );
+    assert.ok(
+      value(await f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version }))).ok,
+    );
+
+    // Unauthenticated read is rejected the same way admin.preview is above.
+    const unauthenticated = await runWithEditorialRuntimeEnv(
+      { ...authEnv, EDITORIAL_DB: f.local.db },
+      () => admin.homeCuration(),
+      accessRequest(),
+    );
+    assert.ok(!unauthenticated.ok && unauthenticated.error.code === "authentication");
+
+    // Authenticated read returns the current (empty) curation and lists the
+    // published Case as eligible to add.
+    const empty = value(await f.run(() => admin.homeCuration()));
+    assert.equal(empty.version, 0);
+    assert.deepEqual(empty.selected, []);
+    assert.deepEqual(
+      empty.eligible.map((item) => item.id),
+      [draft.id],
+    );
+
+    // A client-supplied actor/timestamp cannot be smuggled in: the save
+    // input schema is strict and has no actor/now field at all, exactly
+    // like lifecycleInput's forgedActor case above.
+    const forged = await f.run(() =>
+      admin.saveHomeCuration({ items: [draft.id], expectedVersion: 0, actor: "browser" }),
+    );
+    assert.ok(!forged.ok && forged.error.code === "invalid");
+
+    const saved = value(
+      await f.run(() => admin.saveHomeCuration({ items: [draft.id], expectedVersion: 0 })),
+    );
+    assert.ok(saved.saved);
+    assert.equal(saved.saved && saved.curation.version, 1);
+    assert.deepEqual(saved.saved ? saved.curation.selected.map((item) => item.id) : [], [draft.id]);
+    assert.deepEqual(saved.saved ? saved.curation.eligible : [], []);
+
+    // The read reflects the just-saved selection.
+    const after = value(await f.run(() => admin.homeCuration()));
+    assert.deepEqual(
+      after.selected.map((item) => item.id),
+      [draft.id],
+    );
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Admin Home Case curation save rejects an unpublished Case and reports a stale-version conflict distinctly", async () => {
+  const f = await fixture();
+  try {
+    const { draft: draftDraft } = await savedCase(f, "Case Rascunho");
+    const unpublished = await f.run(() =>
+      admin.saveHomeCuration({ items: [draftDraft.id], expectedVersion: 0 }),
+    );
+    assert.ok(unpublished.ok);
+    assert.ok(!unpublished.ok || unpublished.data.saved === false);
+    assert.ok(
+      unpublished.ok &&
+        unpublished.data.saved === false &&
+        unpublished.data.reason === "ineligible",
+    );
+
+    const { draft } = await savedCase(f, "Case Publicado");
+    assert.ok(
+      value(await f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version }))).ok,
+    );
+    const first = value(
+      await f.run(() => admin.saveHomeCuration({ items: [draft.id], expectedVersion: 0 })),
+    );
+    assert.ok(first.saved);
+
+    // Stale expectedVersion is rejected distinctly from an ineligible Case.
+    const stale = await f.run(() => admin.saveHomeCuration({ items: [], expectedVersion: 0 }));
+    assert.ok(stale.ok);
+    assert.ok(
+      stale.ok &&
+        stale.data.saved === false &&
+        stale.data.reason === "conflict" &&
+        stale.data.currentVersion === 1,
+    );
+  } finally {
+    await f.local.close();
+  }
+});

@@ -4,6 +4,8 @@ import type {
   CaseDraftView,
   CaseHistoryItem,
   CaseSaveOutcome,
+  HomeCaseCurationSaveOutcome,
+  HomeCaseCurationView,
 } from "../../../admin/case-contracts.ts";
 import type { CaseCoverImage } from "../../../content/domain/archive.ts";
 import type { EditorialDocument } from "../../../content/domain/document.ts";
@@ -11,6 +13,7 @@ import { caseNativeMediaUsages } from "../../../content/case-media.ts";
 import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
 import { editorialDocumentSchema } from "../../../content/validation/document.ts";
 import { opaqueIdSchema } from "../../../content/validation/revision.ts";
+import { HOME_CASES_LIMIT } from "../../../public-home/contracts.ts";
 import { EditorialAuthenticationError } from "../auth/access-jwt.ts";
 import { EditorialAuthConfigurationError } from "../auth/config.ts";
 import { EditorialAuthorizationError, requireEditorialContext } from "../auth/index.ts";
@@ -52,6 +55,12 @@ const saveInput = z
     cover: caseCoverSchema.nullable(),
     document: editorialDocumentSchema,
     mediaReview: z.array(reviewInput),
+  })
+  .strict();
+const saveHomeCurationInput = z
+  .object({
+    items: z.array(opaqueIdSchema).max(HOME_CASES_LIMIT),
+    expectedVersion: z.number().int().nonnegative().safe(),
   })
   .strict();
 
@@ -234,6 +243,33 @@ async function preserveMediaReferences(
   }
 }
 
+async function presentHomeCuration(services: EditorialServices): Promise<HomeCaseCurationView> {
+  const [curation, listedOptions] = await Promise.all([
+    services.cases.homeCuration.get(),
+    services.cases.articleRelations.listOptions(),
+  ]);
+  const selectedOptions = curation.items.length
+    ? await services.cases.articleRelations.getOptions(curation.items)
+    : [];
+  const byId = new Map(selectedOptions.map((option) => [option.id, option]));
+  return {
+    version: curation.version,
+    max: HOME_CASES_LIMIT,
+    selected: curation.items.map((id) => {
+      const option = byId.get(id);
+      return {
+        id,
+        title: option?.title ?? id,
+        year: option?.year ?? null,
+        available: !!option?.available,
+      };
+    }),
+    eligible: listedOptions
+      .filter((option) => !curation.items.includes(option.id))
+      .map((option) => ({ id: option.id, title: option.title, year: option.year })),
+  };
+}
+
 export function createCaseAdminOperations(
   context: typeof requireEditorialContext = requireEditorialContext,
 ) {
@@ -381,6 +417,24 @@ export function createCaseAdminOperations(
           return { saved: false, conflict: true };
         }
         return { saved: true, draft: await present(result.draft, services) };
+      }),
+    homeCuration: () => run(async ({ services }) => presentHomeCuration(services)),
+    saveHomeCuration: (input: unknown): Promise<AdminResult<HomeCaseCurationSaveOutcome>> =>
+      run(async ({ services, actor }) => {
+        const values = saveHomeCurationInput.parse(input);
+        const result = await services.cases.homeCuration.save({
+          items: values.items,
+          expectedVersion: values.expectedVersion,
+          actor: actor.id,
+          now: new Date().toISOString(),
+        });
+        if (!result.ok) {
+          if (result.reason === "invalid") throw new z.ZodError([]);
+          if (result.reason === "ineligible")
+            return { saved: false, reason: "ineligible", invalidIds: result.invalidIds };
+          return { saved: false, reason: "conflict", currentVersion: result.currentVersion };
+        }
+        return { saved: true, curation: await presentHomeCuration(services) };
       }),
   };
 }

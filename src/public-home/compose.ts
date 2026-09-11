@@ -56,6 +56,15 @@ function articleStreamItem(item: PublicArticleItem): StreamItem {
  * Home-only composition over already validated public projections. Input lists
  * remain bounded by their public persistence operations; these smaller limits
  * keep the commercial page intentionally concise.
+ *
+ * `sources.cases` is expected to already be the explicitly curated,
+ * server-resolved "Cases selecionados" set (services.cases.public.
+ * homeCurated() — see server/editorial/public-home.ts), never the broader
+ * public Case collection: this function does not decide which Cases
+ * appear, only re-asserts the shared HOME_CASES_LIMIT bound as a defensive
+ * belt-and-suspenders (the curation table itself already enforces it at
+ * save time). There is no slice-of-all-public-Cases fallback here —
+ * "published" and "selected for Home" stay separate concepts throughout.
  */
 export function composePublicHome(sources: HomeSources): PublicHomeProjection {
   const currentOrganizations = sources.organizations

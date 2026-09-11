@@ -128,6 +128,18 @@ test("Home public projection uses immutable heads and excludes non-current, draf
     );
 
     const liveCase = await publishedCase(f, "case-live", current.contentId);
+    // "Published" and "selected for Home" are separate concepts now — a
+    // Case only reaches home.cases once explicitly curated.
+    assert.ok(
+      (
+        await f.services.cases.homeCuration.save({
+          items: [liveCase.contentId],
+          expectedVersion: 0,
+          actor: "trusted",
+          now,
+        })
+      ).ok,
+    );
     const withdrawnCase = await publishedCase(f, "case-withdrawn", current.contentId);
     await f.services.cases.publication.withdraw(
       withdrawnCase.contentId,
@@ -212,6 +224,16 @@ test("Home lifecycle follows each current publication head across withdrawal and
   try {
     const org = await organization(f, "org-cycle", "current");
     const caseDraft = await publishedCase(f, "case-cycle", org.contentId);
+    assert.ok(
+      (
+        await f.services.cases.homeCuration.save({
+          items: [caseDraft.contentId],
+          expectedVersion: 0,
+          actor: "trusted",
+          now,
+        })
+      ).ok,
+    );
     const articleDraft = await article(f, "article-cycle", "editorial");
     assert.deepEqual(
       (await f.publicRun(() => publicHome())).articles.map((item) => item.title),

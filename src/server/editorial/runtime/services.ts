@@ -56,6 +56,7 @@ import {
   getCaseDraft,
   getCaseOrganizationOption,
   getArticleCaseOptions,
+  getHomeCuratedCases,
   getPublicCasesForArticle,
   resolveArticleCaseSnapshot,
   getCasePublicationHead,
@@ -71,6 +72,7 @@ import {
   saveCaseDraft,
   withdrawCase,
 } from "../persistence/cases.ts";
+import { getHomeCaseCuration, saveHomeCaseCuration } from "../persistence/home-case-curation.ts";
 
 /**
  * A cohesive, callable-shaped view over the Phase 1 editorial persistence
@@ -130,6 +132,13 @@ export type EditorialServices = {
     public: {
       list: () => ReturnType<typeof listPublicCases>;
       get: (path: string) => ReturnType<typeof readPublicCase>;
+      homeCurated: () => ReturnType<typeof getHomeCuratedCases>;
+    };
+    homeCuration: {
+      get: () => ReturnType<typeof getHomeCaseCuration>;
+      save: (
+        input: Parameters<typeof saveHomeCaseCuration>[1],
+      ) => ReturnType<typeof saveHomeCaseCuration>;
     };
   };
   organizations: {
@@ -266,6 +275,11 @@ export function createEditorialServices(db: D1Database): EditorialServices {
       public: {
         list: () => listPublicCases(db),
         get: (path) => readPublicCase(db, path),
+        homeCurated: async () => getHomeCuratedCases(db, (await getHomeCaseCuration(db)).items),
+      },
+      homeCuration: {
+        get: () => getHomeCaseCuration(db),
+        save: (input) => saveHomeCaseCuration(db, input),
       },
     },
     organizations: {

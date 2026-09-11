@@ -545,6 +545,41 @@
 }
 
 /*
+ * Mesmo mecanismo de `thread-hover-row`, variante para o CTA de conversão
+ * do cabeçalho — nunca uma mudança global em `thread-hover-row` em si (ela
+ * continua servindo EditorialStream/HomeCommercialProof/ArticlePage/
+ * CasePage/OrganizationPage exatamente como antes). Bug reproduzido: um
+ * `<a>` clicado retém foco do navegador, e `:focus-within` inclui o
+ * próprio elemento em foco — então o traço laranja ficava aceso depois de
+ * um clique de mouse até o foco ir para outro lugar, mesmo sem nenhum
+ * `:hover` ativo. Troca `:focus-within` por `:focus-visible`: foco por
+ * clique de mouse não ativa `:focus-visible` (heurística padrão dos
+ * navegadores), então o traço nunca fica "grudado" depois de clicar; foco
+ * por teclado (Tab) continua acionando o traço como reforço visual — o
+ * contorno `:focus-visible` global (ver a regra acima, não tocada por
+ * esta) continua sendo o indicador de acesso real, este é só reforço.
+ */
+@utility thread-hover-row-cta {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    height: 1px;
+    width: 0%;
+    background-color: var(--brand-primary);
+    transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    width: 100%;
+  }
+}
+
+/*
  * Prévia de conteúdo relacionado (HoverCard) — mesma curva/duração do
  * resto do fio editorial, sem o zoom-pop padrão de UI de produto.
  */

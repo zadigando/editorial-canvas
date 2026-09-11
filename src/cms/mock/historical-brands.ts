@@ -17,6 +17,25 @@ import type { HistoricalBrand } from "../types";
  * da cliente), e ausente por completo em produção final até aprovação
  * explícita — sem precisar (nem afrouxar) o portão de amostra que o
  * resto do CMS usa para fixtures inventadas.
+ *
+ * AUDITORIA DA COMMIT "ADD: Logos" (0b725a63) — arquivos brutos em
+ * `public/logos/*.{png,jpg}`, inspecionados visualmente um a um, nunca só
+ * pelo nome do arquivo:
+ * - Becomex-01-e1593097721657.png, cl_trw_01.jpg, zf_logo_ok.png,
+ *   logo_librelato.png, FOTON-Monochrome-Logo-vertical.png: a mesma marca
+ *   já presente abaixo (Becomex/TRW/ZF/Librelato/Foton), em versão
+ *   alternativa — os PNGs já normalizados aqui (fundo transparente) são
+ *   iguais ou superiores em qualidade; nenhum foi substituído.
+ * - cl_iveco_01.jpg: IVECO, claramente identificável — excluída por
+ *   decisão já travada (ver acima), não incluída aqui.
+ * - cl_ftp_01.jpg, cl_ma8_01.jpg, svd.png, download-e1593097564973.png:
+ *   quatro marcas novas, claramente identificáveis (não por suposição a
+ *   partir do nome do arquivo) — FPT (Powertrain Technologies), MA8
+ *   (Management Consulting Group), Grupo SVD e TE Connectivity —
+ *   recortadas para `public/logos/historical/{fpt,ma8,svd,
+ *   te-connectivity}.png` preservando a arte original (nenhum redesenho/
+ *   recoloração; MA8 e TE Connectivity mantêm o próprio fundo colorido
+ *   da marca, que faz parte da peça de origem, não uma escolha da MM).
  */
 export const mockHistoricalBrands: HistoricalBrand[] = [
   {
@@ -63,5 +82,56 @@ export const mockHistoricalBrands: HistoricalBrand[] = [
     isPresentationContent: true,
     order: 5,
     logo: { src: "/logos/historical/becomex.png", alt: "Becomex", width: 222, height: 46 },
+  },
+  {
+    id: "brand-fpt",
+    name: "FPT",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 6,
+    logo: {
+      src: "/logos/historical/fpt.png",
+      alt: "FPT Powertrain Technologies",
+      width: 193,
+      height: 66,
+    },
+  },
+  {
+    id: "brand-ma8",
+    name: "MA8",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 7,
+    logo: {
+      src: "/logos/historical/ma8.png",
+      alt: "MA8 Management Consulting Group",
+      width: 200,
+      height: 56,
+    },
+  },
+  {
+    id: "brand-svd",
+    name: "SVD",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 8,
+    logo: { src: "/logos/historical/svd.png", alt: "Grupo SVD", width: 171, height: 77 },
+  },
+  {
+    id: "brand-te-connectivity",
+    name: "TE Connectivity",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 9,
+    logo: {
+      src: "/logos/historical/te-connectivity.png",
+      alt: "TE Connectivity",
+      width: 206,
+      height: 111,
+    },
   },
 ];

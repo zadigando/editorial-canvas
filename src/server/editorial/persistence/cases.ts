@@ -1184,6 +1184,43 @@ export async function getPublicCasesForArticle(db: D1Database, ids: readonly str
   return ids.map((id) => byId.get(id)).filter((item): item is ArticleCaseOption => !!item);
 }
 
+/** Which of `ids` are CURRENTLY public (have a valid, active publication
+ * head) right now — the eligibility check Home Case curation needs both to
+ * report a clear "not published" error at save time and, less narrowly, as
+ * the in-batch guard closing the TOCTOU window at commit time (see
+ * saveHomeCaseCuration). A nonexistent Case is simply never a member of the
+ * returned set — same as any other ineligible id. */
+export async function activePublicCaseIds(
+  db: D1Database,
+  ids: readonly string[],
+): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  return new Set((await activeCaseRows(db, ids)).map((row) => row.content_id));
+}
+
+/** Home Case curation's public-resolution step: given the curated, ordered
+ * content_id list (from home-case-curation.ts), return only the ones that
+ * are CURRENTLY public, in curation order — a withdrawn selection silently
+ * disappears (activeCaseRows only returns active heads), never auto-filled
+ * by another Case, and a republished Case reappears in its original
+ * position for free since the curation row itself was never touched. Same
+ * "order restored from the caller's id list, withdrawn omitted" shape as
+ * getPublicCasesForArticle above, just returning PublicCaseItem instead of
+ * ArticleCaseOption. */
+export async function getHomeCuratedCases(
+  db: D1Database,
+  ids: readonly string[],
+): Promise<PublicCaseItem[]> {
+  if (!ids.length) return [];
+  const byId = new Map(
+    (await activeCaseRows(db, ids)).map((row) => [
+      row.content_id,
+      parsePublicCase(row, false) as PublicCaseItem,
+    ]),
+  );
+  return ids.map((id) => byId.get(id)).filter((item): item is PublicCaseItem => !!item);
+}
+
 export type CaseAdminItem = {
   id: string;
   title: string;

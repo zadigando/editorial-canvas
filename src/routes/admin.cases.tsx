@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { listAdminCases } from "../admin/case-functions";
+import { getAdminHomeCaseCuration, listAdminCases } from "../admin/case-functions";
 import { CaseList } from "../components/admin/CaseList";
+import { HomeCaseCurationPanel } from "../components/admin/HomeCaseCurationPanel";
 import { AdminFailure, AdminLoading } from "../components/admin/common";
 
 export const Route = createFileRoute("/admin/cases")({
-  loader: () => listAdminCases(),
+  loader: async () => {
+    const [cases, curation] = await Promise.all([listAdminCases(), getAdminHomeCaseCuration()]);
+    return { cases, curation };
+  },
   staleTime: 0,
   gcTime: 0,
   head: () => ({ meta: [{ title: "Cases — MM Editorial" }] }),
@@ -13,10 +17,16 @@ export const Route = createFileRoute("/admin/cases")({
   errorComponent: () => <AdminFailure />,
 });
 function Page() {
-  const result = Route.useLoaderData();
-  return result.ok ? (
-    <CaseList data={result.data} />
-  ) : (
-    <AdminFailure message={result.error.message} />
+  const { cases, curation } = Route.useLoaderData();
+  if (!cases.ok) return <AdminFailure message={cases.error.message} />;
+  return (
+    <>
+      <CaseList data={cases.data} />
+      {curation.ok ? (
+        <HomeCaseCurationPanel initial={curation.data} />
+      ) : (
+        <AdminFailure message={curation.error.message} />
+      )}
+    </>
   );
 }

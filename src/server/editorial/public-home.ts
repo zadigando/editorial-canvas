@@ -11,7 +11,12 @@ export async function publicHome() {
   const services = getEditorialServices();
   const [organizations, cases, articles] = await Promise.all([
     services.organizations.public.list(),
-    services.cases.public.list(),
+    // Explicit Home Case curation, not the broader public Case collection
+    // — "published" and "selected for Home" are different concepts (see
+    // public-home/compose.ts's comment on this). Already ordered and
+    // bounded to HOME_CASES_LIMIT by construction (the curation table),
+    // and already excludes anything withdrawn.
+    services.cases.public.homeCurated(),
     services.publicArticles.listRecent(HOME_ARTICLES_LIMIT),
   ]);
   const servingOrigin = getRequestServingOrigin();

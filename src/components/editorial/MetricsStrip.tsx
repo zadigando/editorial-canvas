@@ -20,6 +20,13 @@ type MetricsStripProps = {
  * assim no site inteiro (ver styles.css/brand.ts: uso pequeno,
  * localizado, nunca uma seção inteira "pintada"). "Mais laranja", não
  * "site laranja".
+ *
+ * Rótulo da seção e rótulo de cada métrica sobem de `text-[0.6875rem]`
+ * para `text-xs`/`text-sm` — atualizado em paralelo com MetricsPreview.tsx
+ * (ver o comentário lá) para que a prévia de apresentação e este
+ * componente real representem exatamente a mesma hierarquia tipográfica;
+ * o próprio valor numérico (`MetricCounter`, abaixo) não muda — já era o
+ * elemento de maior destaque.
  */
 export function MetricsStrip({ label, items }: MetricsStripProps) {
   if (items.length === 0) return null;
@@ -28,7 +35,7 @@ export function MetricsStrip({ label, items }: MetricsStripProps) {
     <div className="bg-brand py-10 md:py-14">
       <div className="shell">
         <Reveal>
-          <p className="mb-6 font-meta text-[0.6875rem] uppercase tracking-[0.14em] text-[color:var(--brand-on-accent)] opacity-70 md:mb-8">
+          <p className="mb-6 font-meta text-xs uppercase tracking-[0.14em] text-[color:var(--brand-on-accent)] opacity-70 md:mb-8">
             {label}
           </p>
           <ul className="editorial-grid">
@@ -77,7 +84,7 @@ function MetricCounter({ item }: { item: SiteMetric }) {
         {display}
         {item.suffix ?? ""}
       </p>
-      <p className="mt-3 font-meta text-[0.6875rem] uppercase tracking-[0.14em] text-[color:var(--brand-on-accent)] opacity-80">
+      <p className="mt-3 font-meta text-sm uppercase tracking-[0.08em] text-[color:var(--brand-on-accent)] opacity-80">
         {item.label}
       </p>
     </div>

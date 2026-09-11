@@ -87,10 +87,30 @@ export const primaryNavigation = [
 ] as const;
 
 /**
- * CTA comercial do cabeçalho/rodapé. Aponta para o capítulo 06 (Contato),
- * que reúne os canais oficiais da configuração central.
+ * CTA in-page para o capítulo de Contato da Home — usado por /quem-somos
+ * (rota mais profunda, sem canal de contato próprio) para levar de volta
+ * ao capítulo de Contato. Não é mais o que o cabeçalho usa (ver
+ * `headerConversionCta` abaixo) — os dois divergiram de propósito: aqui é
+ * navegação in-page, ali é uma ação de conversão direta.
  */
 export const contactCta = { label: "Fale com a MM", to: "/", hash: "contato" } as const;
+
+/**
+ * CTA de conversão do cabeçalho — ação direta (e-mail oficial), não mais
+ * uma âncora de rolagem até o capítulo de Contato. QA apontou que o CTA
+ * comercial mais visível do site (persistente, sempre à vista) só rolava
+ * a Home até uma seção, em vez de converter de fato.
+ *
+ * `href` deriva do mesmo contato oficial já configurado em `contacts`
+ * acima — nunca uma segunda fonte de e-mail hardcoded — e fica `undefined`
+ * (o cabeçalho simplesmente não renderiza o CTA) se nenhum contato de
+ * e-mail oficial estiver configurado, mesma disciplina que ContactLinks já
+ * aplica silenciosamente.
+ */
+export const headerConversionCta = {
+  label: "Fale com a MM",
+  href: siteConfig.contacts.find((contact) => contact.label === "E-mail")?.href,
+} as const;
 
 /**
  * `exactOptionalPropertyTypes` proíbe passar `hash={undefined}` a

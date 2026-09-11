@@ -2,7 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { contactCta, hashLinkProps, navigation, primaryNavigation, siteConfig } from "@/config/site";
+import {
+  hashLinkProps,
+  headerConversionCta,
+  navigation,
+  primaryNavigation,
+  siteConfig,
+} from "@/config/site";
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -60,35 +66,42 @@ export function Header() {
           </ul>
         </nav>
 
-        {/* CTA comercial — antes um retângulo laranja sólido, que lia como
-            um botão de landing page/SaaS colado numa composição
-            editorial. Agora nasce do mesmo sistema da navegação ao lado:
-            texto + seta, sem preenchimento em repouso. `.thread-hover-row`
-            (mesmo mecanismo CSS puro que a CapabilityStrip e as
-            listagens do site já usam) desenha o traço laranja sob o
-            conjunto inteiro (rótulo + seta) no hover/foco; a seta em si
-            se desloca um pouco para a direita no mesmo instante — o
-            "convite" fica no movimento, não numa caixa. O laranja vívido
-            e permanente fica só na seta (marcador pequeno, não
-            preenchimento de fundo — a regra do projeto contra laranja
-            como cor de fundo permanece intacta), o que já é o suficiente
-            para diferenciar o CTA dos itens de navegação ao lado sem
-            precisar de uma superfície própria. `:focus-visible` global
-            (ver styles.css) continua sendo o indicador de acesso real;
-            isso aqui é reforço visual, não substituto. */}
-        <Link
-          to={contactCta.to}
-          {...hashLinkProps(contactCta.hash)}
-          className="group thread-hover-row hidden shrink-0 items-baseline gap-2 pb-1 font-sans text-[0.9375rem] font-bold tracking-[-0.005em] text-foreground transition-colors hover:text-brand-accent lg:inline-flex"
-        >
-          {contactCta.label}
-          <span
-            aria-hidden
-            className="text-brand transition-transform duration-300 group-hover:translate-x-1"
+        {/* CTA comercial — ação de conversão direta (e-mail oficial), não
+            mais uma âncora de rolagem até o capítulo de Contato da Home
+            (ver headerConversionCta em config/site.ts). Nasce do mesmo
+            sistema da navegação ao lado: texto + seta, sem preenchimento
+            em repouso. `.thread-hover-row-cta` (variante escopada de
+            `.thread-hover-row` — ver styles.css) desenha o traço laranja
+            sob o conjunto inteiro (rótulo + seta) no hover/foco por
+            teclado; a seta em si se desloca um pouco para a direita no
+            mesmo instante — o "convite" fica no movimento, não numa
+            caixa. Variante escopada em vez da classe global: um `<a>`
+            clicado retém foco do navegador, e a classe global usa
+            `:focus-within` (que inclui o próprio elemento em foco) — o
+            CTA mais visível e persistente do site é exatamente onde esse
+            traço "grudado" incomodava mais; os outros consumidores de
+            `.thread-hover-row` continuam com o comportamento de sempre.
+            O laranja vívido e permanente fica só na seta (marcador
+            pequeno, não preenchimento de fundo — a regra do projeto
+            contra laranja como cor de fundo permanece intacta).
+            `:focus-visible` global (ver styles.css) continua sendo o
+            indicador de acesso real; isso aqui é reforço visual, não
+            substituto. Ausente por completo se nenhum e-mail oficial
+            estiver configurado — mesma disciplina de ContactLinks. */}
+        {headerConversionCta.href ? (
+          <a
+            href={headerConversionCta.href}
+            className="group thread-hover-row-cta hidden shrink-0 items-baseline gap-2 pb-1 font-sans text-[0.9375rem] font-bold tracking-[-0.005em] text-foreground transition-colors hover:text-brand-accent lg:inline-flex"
           >
-            →
-          </span>
-        </Link>
+            {headerConversionCta.label}
+            <span
+              aria-hidden
+              className="text-brand transition-transform duration-300 group-hover:translate-x-1"
+            >
+              →
+            </span>
+          </a>
+        ) : null}
 
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
@@ -97,26 +110,30 @@ export function Header() {
           >
             <Menu className="size-5" aria-hidden />
           </SheetTrigger>
-          <SheetContent side="right" className="w-[86vw] max-w-sm border-l border-rule bg-background">
+          <SheetContent
+            side="right"
+            className="w-[86vw] max-w-sm border-l border-rule bg-background"
+          >
             <SheetTitle className="meta px-6 pt-6">Navegação</SheetTitle>
             <nav aria-label="Navegação móvel" className="px-6 pb-10 pt-8">
               <ul className="space-y-6">
-                <li className="border-b-2 border-brand pb-5">
-                  <Link
-                    to={contactCta.to}
-                    {...hashLinkProps(contactCta.hash)}
-                    onClick={() => setOpen(false)}
-                    className="group inline-flex items-baseline gap-2 display-md"
-                  >
-                    {contactCta.label}
-                    <span
-                      aria-hidden
-                      className="text-brand transition-transform duration-300 group-hover:translate-x-1"
+                {headerConversionCta.href ? (
+                  <li className="border-b-2 border-brand pb-5">
+                    <a
+                      href={headerConversionCta.href}
+                      onClick={() => setOpen(false)}
+                      className="group inline-flex items-baseline gap-2 display-md"
                     >
-                      →
-                    </span>
-                  </Link>
-                </li>
+                      {headerConversionCta.label}
+                      <span
+                        aria-hidden
+                        className="text-brand transition-transform duration-300 group-hover:translate-x-1"
+                      >
+                        →
+                      </span>
+                    </a>
+                  </li>
+                ) : null}
                 {navigation.map((item) => (
                   <li key={item.label} className="border-b border-rule pb-5">
                     <Link

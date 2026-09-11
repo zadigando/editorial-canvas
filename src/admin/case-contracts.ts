@@ -44,3 +44,23 @@ export type CaseListPage = { items: CaseListItem[]; total: number; limit: number
 export type CaseSaveOutcome =
   { saved: true; draft: CaseDraftView } | { saved: false; conflict: true };
 export type CaseAdminResult<T> = AdminResult<T>;
+
+/** Home "Cases selecionados" curation — separate from Case publication
+ * itself (see persistence/home-case-curation.ts). `selected` mirrors the
+ * saved order exactly; `available: false` marks a selection whose Case is
+ * currently withdrawn (kept, not silently dropped, so the editor can
+ * understand and explicitly remove it — see task's Admin UX requirement).
+ * `eligible` lists published Cases the editor can add, already excluding
+ * anything already selected. */
+export type HomeCaseCurationOption = { id: string; title: string; year: string | null };
+export type HomeCaseCurationSelection = HomeCaseCurationOption & { available: boolean };
+export type HomeCaseCurationView = {
+  version: number;
+  max: number;
+  selected: HomeCaseCurationSelection[];
+  eligible: HomeCaseCurationOption[];
+};
+export type HomeCaseCurationSaveOutcome =
+  | { saved: true; curation: HomeCaseCurationView }
+  | { saved: false; reason: "conflict"; currentVersion: number }
+  | { saved: false; reason: "ineligible"; invalidIds: string[] };
