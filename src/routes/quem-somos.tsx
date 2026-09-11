@@ -47,8 +47,13 @@ export const Route = createFileRoute("/quem-somos")({
  * de "About Us": mesma tipografia, mesma régua, mesmo ritmo de capítulo.
  *
  * Escopo deliberadamente contido: origem jornalística, como a MM pensa
- * comunicação, como trabalha (proximidade dos sócios) e trajetória —
- * sem cronologia inventada, sem métrica, sem nome de cliente. Ver
+ * comunicação, como trabalha (proximidade dos sócios), repertório que
+ * atravessa setores (automotivo como bagagem, não teto, com turismo
+ * entrando por repertório/especialização editorial — nunca como aba ou
+ * seção "Novos Mercados") e trajetória — sem cronologia inventada, sem
+ * métrica, sem nome de cliente. A seção de repertório cita Marcel Vincenti
+ * nominalmente pelo jornalismo de viagens (fato verificado, fornecido pelo
+ * produto), mas isso não cria um Person/cadastro de equipe — ver
  * PENDING_CONTENT.md para o que ainda falta (equipe, por exemplo).
  */
 function QuemSomosPage() {
@@ -80,8 +85,9 @@ function QuemSomosPage() {
         lead="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
       >
         <p className="body-text text-muted-foreground">
-          Antes de ser agência, a MM é redação: apuração, edição e relação direta com a imprensa
-          como base de tudo o que vem depois, da estratégia à marca e à reputação.
+          Antes de ser agência, a MM é redação. Apuração, edição, repertório e relação direta com a
+          imprensa formam a base de um trabalho que evoluiu para integrar estratégia de comunicação,
+          reputação, conteúdo e visão de marca.
         </p>
       </NarrativeSection>
 
@@ -89,12 +95,16 @@ function QuemSomosPage() {
         index="02"
         label="Como pensamos comunicação"
         width="wide"
-        lead="Elevar a reputação de um cliente exige mais do que visibilidade. Exige critério editorial."
+        lead="Comunicação relevante começa entendendo o negócio antes de escolher o canal."
       >
         <p className="body-text text-muted-foreground">
-          A MM une inteligência de comunicação, estratégia de marca e apuração jornalística em cada
-          projeto, da assessoria de imprensa à comunicação institucional, do conteúdo à experiência
-          de marca.
+          A MM combina inteligência de comunicação, estratégia de marca e rigor editorial para
+          transformar temas corporativos em histórias que façam sentido para cada público.
+        </p>
+        <p className="body-text mt-4 text-muted-foreground">
+          Assessoria de imprensa, conteúdo, digital, audiovisual, Media Training e projetos de marca
+          não funcionam como frentes isoladas. Fazem parte da mesma estratégia: construir reputação,
+          criar experiências e dar consistência à forma como uma empresa se comunica.
         </p>
       </NarrativeSection>
 
@@ -102,7 +112,7 @@ function QuemSomosPage() {
         index="03"
         label="Como trabalhamos"
         width={people.length === 0 && showPresentationPreview ? "aside" : "wide"}
-        lead="A proximidade dos sócios não é discurso. É parte da forma como a MM apura, edita e entrega."
+        lead="Proximidade não significa fazer tudo sozinho. Significa acompanhar de perto o que importa."
         aside={
           people.length === 0 && showPresentationPreview ? (
             // Composição de apresentação evoluída: já não é uma imagem
@@ -143,8 +153,12 @@ function QuemSomosPage() {
       >
         <p className="flex items-start gap-3 body-text text-muted-foreground">
           <span aria-hidden className="mt-[0.4em] h-[0.6em] w-1 shrink-0 bg-brand" />
-          Os clientes são acompanhados de perto pelos sócios. Essa proximidade combina participação
-          editorial, visão estratégica e autoridade nas entregas.
+          Os clientes são acompanhados de perto pelos sócios, com participação estratégica nos
+          projetos e o rigor editorial presente nas entregas.
+        </p>
+        <p className="body-text mt-4 text-muted-foreground">
+          A MM trabalha com equipes e especialistas de acordo com cada desafio, mantendo
+          proximidade, agilidade e consistência entre estratégia e execução.
         </p>
 
         {people.length > 0 ? (
@@ -156,13 +170,42 @@ function QuemSomosPage() {
 
       <NarrativeSection
         index="04"
-        label="Trajetória"
+        label="Repertório que atravessa setores"
         width="wide"
-        lead="Décadas de experiência em comunicação corporativa sustentam o trabalho da MM."
+        lead="Experiência em um setor não precisa virar limite. Pode virar repertório."
       >
         <p className="body-text text-muted-foreground">
-          Um repertório construído ao lado de clientes de setores diferentes, sempre com o mesmo
-          rigor editorial.
+          A trajetória da MM foi construída em ambientes corporativos de alta complexidade e com
+          forte presença no setor automotivo. Esse aprendizado — lidar com temas técnicos, imprensa
+          especializada, lançamentos, executivos, produtos e reputação — se transforma em método
+          para outros mercados.
+        </p>
+        <p className="body-text mt-4 text-muted-foreground">
+          No turismo, esse repertório encontra também uma experiência editorial especializada. A
+          vivência de Marcel Vincenti no jornalismo de viagens amplia a capacidade da MM de
+          compreender destinos, hotelaria, experiências e histórias que precisam disputar atenção em
+          um mercado movido por conteúdo.
+        </p>
+        <p className="body-text mt-4 text-muted-foreground">
+          O setor muda. O princípio permanece: entender profundamente o assunto antes de comunicar.
+        </p>
+      </NarrativeSection>
+
+      <NarrativeSection
+        index="05"
+        label="Trajetória"
+        width="wide"
+        lead="Décadas de experiência construíram repertório. O próximo projeto começa do zero."
+      >
+        <p className="body-text text-muted-foreground">
+          A MM carrega uma trajetória de relações duradouras, projetos corporativos e convivência
+          direta com empresas e imprensa. Esse histórico não serve para repetir fórmulas, mas para
+          dar contexto às decisões de hoje.
+        </p>
+        <p className="body-text mt-4 text-muted-foreground">
+          Cada cliente exige uma leitura própria de negócio, público, momento e reputação. É dessa
+          combinação entre experiência acumulada e atenção ao presente que a MM continua construindo
+          novos capítulos.
         </p>
       </NarrativeSection>
 
