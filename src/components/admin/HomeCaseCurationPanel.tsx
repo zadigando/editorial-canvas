@@ -138,14 +138,17 @@ export function HomeCaseCurationPanel({ initial }: { initial: HomeCaseCurationVi
       )}
 
       {selected.length < view.max ? (
-        <div className="mt-6 flex flex-wrap items-end gap-3">
-          <label className="text-sm">
+        <div className="mt-6">
+          <label htmlFor="home-case-add" className="text-sm">
             Adicionar case publicado
+          </label>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
             <select
+              id="home-case-add"
               value={addId}
               disabled={busy || !availableToAdd.length}
               onChange={(event) => setAddId(event.target.value)}
-              className="mt-2 block min-h-11 min-w-64 border border-rule px-3"
+              className="min-h-11 min-w-64 border border-rule px-3"
             >
               <option value="">
                 {availableToAdd.length ? "Selecione um case" : "Nenhum case publicado disponível"}
@@ -157,10 +160,10 @@ export function HomeCaseCurationPanel({ initial }: { initial: HomeCaseCurationVi
                 </option>
               ))}
             </select>
-          </label>
-          <AdminButton type="button" disabled={busy || !addId} onClick={add}>
-            Adicionar
-          </AdminButton>
+            <AdminButton type="button" disabled={busy || !addId} onClick={add}>
+              Adicionar
+            </AdminButton>
+          </div>
         </div>
       ) : null}
 
