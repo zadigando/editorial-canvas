@@ -9,6 +9,7 @@ const article: PublicArticle = {
   summary: "Resumo verificado",
   document: { version: 2, blocks: [] },
   byline: null,
+  relatedCases: [],
   publishedAt: "2026-09-09T12:00:00Z",
   updatedAt: "2026-09-09T12:00:00Z",
 };

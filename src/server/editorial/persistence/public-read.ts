@@ -5,6 +5,7 @@ import { articleSchema } from "../../../content/validation/archive.ts";
 import { articleMetadataFingerprint, contentFingerprint } from "../../../content/fingerprint.ts";
 import { CorruptPersistedDataError } from "./errors.ts";
 import type { PublicArticle, PublicArticleItem } from "../../../public-editorial/contracts.ts";
+import { getPublicCasesForArticle } from "./cases.ts";
 
 export const PUBLIC_LIST_LIMIT = 50;
 // Select from heads, not URLs, so a missing primary reservation cannot disappear
@@ -115,7 +116,11 @@ export async function readPublicArticle(
     revision.assemblyId !== row.assembly_id
   )
     corrupt();
-  return { ...item, document: revision.body.document };
+  return {
+    ...item,
+    document: revision.body.document,
+    relatedCases: await getPublicCasesForArticle(db, revision.article.caseIds),
+  };
 }
 
 /** Two statements regardless of page size: relational guard + bounded metadata

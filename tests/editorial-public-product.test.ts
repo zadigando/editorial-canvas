@@ -119,6 +119,7 @@ test("Blog archive has an editorial lead, preserves no-cover stories and has a r
 test("shared Article detail renders publication context, cover and canonical long-form blocks", () => {
   const article: PublicArticle = {
     ...item(),
+    relatedCases: [],
     byline: { kind: "person", name: "Redação MM" },
     document: {
       version: 2,

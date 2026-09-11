@@ -15,7 +15,11 @@ export async function publicArticle(path: string) {
   if (!article) return null;
   const servingOrigin = getRequestServingOrigin();
   if (!servingOrigin) throw new Error("Public Article request origin unavailable");
-  return { ...article, servingOrigin };
+  return {
+    ...article,
+    servingOrigin,
+    relatedCases: article.relatedCases.map((item) => ({ ...item, servingOrigin })),
+  };
 }
 export async function publicArticles(kind: "release" | "editorial") {
   const items = (await optionalServices()?.publicArticles.list(kind)) ?? [];

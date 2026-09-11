@@ -45,6 +45,11 @@ const saveInput = z
     document: editorialDocumentSchema.optional(),
     byline: articleDraftMetadataSchema.shape.byline.nullable(),
     cover: articleDraftMetadataSchema.shape.cover.nullable().optional(),
+    caseIds: z
+      .array(opaqueIdSchema)
+      .max(20)
+      .refine((items) => new Set(items).size === items.length, "Cases relacionados repetidos.")
+      .optional(),
     mediaReview: z
       .array(
         z
@@ -230,6 +235,13 @@ async function presentDraft(
   draft: ArticleDraftRow,
   services: EditorialServices,
 ): Promise<DraftView> {
+  const listedCaseOptions = await services.cases.articleRelations.listOptions();
+  const listedCaseIds = new Set(listedCaseOptions.map((item) => item.id));
+  const missingSelectedIds = draft.metadata.caseIds.filter((id) => !listedCaseIds.has(id));
+  const selectedFallback = missingSelectedIds.length
+    ? await services.cases.articleRelations.getOptions(missingSelectedIds)
+    : [];
+  const caseOptions = [...listedCaseOptions, ...selectedFallback];
   const pointer = await services.publication.getPublished(draft.contentId);
   let situation: EditorialSituation;
   let lastActivity = draft.updatedAt;
@@ -264,6 +276,8 @@ async function presentDraft(
     document: draft.document,
     byline: draft.metadata.byline ?? null,
     cover: draft.metadata.cover ?? null,
+    caseIds: draft.metadata.caseIds,
+    caseOptions,
     mediaReview: await presentMediaReview(draft, services),
     servingOrigin: getRequestServingOrigin() ?? null,
   };
@@ -432,11 +446,35 @@ export function createAdminOperations(
         // A single full-draft optimistic write; metadata outside this editor is
         // always preserved from the current server row. No kind/actor input.
         const { summary: _summary, ...preserved } = current.metadata;
+        const nextCaseIds = values.caseIds ?? current.metadata.caseIds;
         const metadata = {
           ...preserved,
           title: values.title,
+          caseIds: nextCaseIds,
           ...(values.summary ? { summary: values.summary } : {}),
         };
+        const newlySelected = nextCaseIds.filter((id) => !current.metadata.caseIds.includes(id));
+        let requiredPublishedCases: { contentId: string; revisionId: string }[] = [];
+        if (newlySelected.length) {
+          const choices = await services.cases.articleRelations.getOptions(newlySelected);
+          const available = new Set(
+            choices.filter((item) => item.available).map((item) => item.id),
+          );
+          if (newlySelected.some((id) => !available.has(id)))
+            throw new z.ZodError([
+              {
+                code: "custom",
+                path: ["caseIds"],
+                message: "Selecione apenas Cases publicados e disponíveis.",
+              },
+            ]);
+          const snapshot = await services.cases.articleRelations.snapshot(newlySelected);
+          if (!snapshot) throw new z.ZodError([]);
+          requiredPublishedCases = snapshot.cases.map((item) => ({
+            contentId: item.revision.identity.contentId,
+            revisionId: item.revision.identity.revisionId,
+          }));
+        }
         if (values.byline === null) delete metadata.byline;
         else if (values.byline !== undefined) metadata.byline = values.byline;
         if (values.cover === null) delete metadata.cover;
@@ -456,6 +494,7 @@ export function createAdminOperations(
           metadata,
           document: nextDocument,
           now,
+          requiredPublishedCases,
         };
         const result = values.mediaReview
           ? await services.drafts.saveWithMediaReview({

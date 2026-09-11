@@ -1,6 +1,7 @@
 import type {
   Case,
   CaseCoverImage,
+  Organization,
   OrganizationReference,
 } from "../../../content/domain/archive.ts";
 import type {
@@ -29,6 +30,8 @@ import { getMediaAsset, getMediaAssets } from "./media-assets.ts";
 
 export const CASE_ADMIN_LIST_LIMIT = 100;
 export const PUBLIC_CASE_LIST_LIMIT = 50;
+export const ARTICLE_CASE_OPTION_LIMIT = 100;
+export const ARTICLE_CASE_RELATION_LIMIT = 20;
 
 type DraftDbRow = {
   content_id: string;
@@ -844,6 +847,19 @@ type PublicSelection = {
   event_at: string;
 };
 
+type ArticleCaseRevisionRow = PublicSelection & { active: number };
+
+export type ArticleCaseOption = {
+  id: string;
+  title: string;
+  summary: string | null;
+  year: string | null;
+  path: string | null;
+  cover: CaseCoverImage | null;
+  organizations: CaseOrganizationSnapshot[];
+  available: boolean;
+};
+
 const publicSelection = `WITH selected AS (
  SELECT h.content_id, h.revision_id, h.published_at,
  r.content_id AS revision_content_id, r.case_json, r.document_json,
@@ -880,11 +896,12 @@ function corruptCase(): never {
   throw new CorruptPersistedDataError("active public Case", null);
 }
 
-async function verifyActiveCaseSelections(db: D1Database, id?: string) {
+async function verifyActiveCaseSelections(db: D1Database, ids?: readonly string[]) {
+  const filtered = ids?.length ? `AND content_id IN (${ids.map(() => "?").join(", ")})` : "";
   const statement = db.prepare(
-    `${publicSelection} SELECT content_id FROM checked WHERE (${invalidSelection}) ${id ? "AND content_id = ?" : ""} LIMIT 1`,
+    `${publicSelection} SELECT content_id FROM checked WHERE (${invalidSelection}) ${filtered} LIMIT 1`,
   );
-  if (await (id ? statement.bind(id) : statement).first()) corruptCase();
+  if (await (ids?.length ? statement.bind(...ids) : statement).first()) corruptCase();
 }
 
 function parsePublicCase(row: PublicSelection, detail: boolean): PublicCase | PublicCaseItem {
@@ -954,6 +971,217 @@ export async function readPublicCase(db: D1Database, path: string) {
   if (!row) return null;
   if (row.canonical_path !== normalized) return null;
   return parsePublicCase(row, true) as PublicCase;
+}
+
+function parseArticleCaseOption(row: PublicSelection, available: boolean): ArticleCaseOption {
+  const parsed = parsePublicCase(row, false) as PublicCaseItem;
+  return {
+    id: row.content_id,
+    title: parsed.title,
+    summary: parsed.summary,
+    year: parsed.year,
+    path: available ? parsed.path : null,
+    cover: parsed.cover,
+    organizations: parsed.organizations,
+    available,
+  };
+}
+
+async function activeCaseRows(db: D1Database, ids?: readonly string[]) {
+  if (ids && !ids.length) return [];
+  await verifyActiveCaseSelections(db, ids);
+  const filtered = ids?.length ? `WHERE content_id IN (${ids.map(() => "?").join(", ")})` : "";
+  const statement = db.prepare(
+    `${publicSelection} SELECT content_id, revision_id, canonical_path, case_json,
+     document_json, organization_snapshots_json, published_at, event_id, event_at
+     FROM checked ${filtered} ORDER BY event_id DESC, content_id ASC LIMIT ?`,
+  );
+  const values = ids?.length ? [...ids, ARTICLE_CASE_OPTION_LIMIT] : [ARTICLE_CASE_OPTION_LIMIT];
+  const rows = await statement.bind(...values).all<PublicSelection>();
+  if (!rows.success) throw new Error("Unable to resolve published Case relationships");
+  return rows.results;
+}
+
+async function historicalCaseRows(db: D1Database, ids: readonly string[]) {
+  if (!ids.length) return [];
+  const placeholders = ids.map(() => "?").join(", ");
+  const rows = await db
+    .prepare(
+      `WITH latest_publish AS (
+       SELECT e.content_id, e.revision_id, e.id AS event_id, e.occurred_at AS event_at
+       FROM case_publication_events e
+       WHERE e.operation = 'publish' AND e.content_id IN (${placeholders})
+       AND e.id = (
+         SELECT MAX(e2.id) FROM case_publication_events e2
+         WHERE e2.content_id = e.content_id AND e2.operation = 'publish'
+       )
+      )
+      SELECT p.content_id, p.revision_id, u.canonical_path, r.case_json, r.document_json,
+       r.organization_snapshots_json, p.event_at AS published_at, p.event_id, p.event_at,
+       CASE WHEN h.revision_id = p.revision_id THEN 1 ELSE 0 END AS active
+      FROM latest_publish p
+      JOIN case_revisions r ON r.content_id = p.content_id AND r.revision_id = p.revision_id
+      JOIN case_canonical_urls u ON u.content_id = p.content_id AND u.is_primary = 1
+      LEFT JOIN case_publication_head h ON h.content_id = p.content_id
+      ORDER BY p.event_id DESC, p.content_id ASC LIMIT ?`,
+    )
+    .bind(...ids, ARTICLE_CASE_RELATION_LIMIT)
+    .all<ArticleCaseRevisionRow>();
+  if (!rows.success) throw new Error("Unable to resolve historical Case relationships");
+  return rows.results;
+}
+
+async function latestPublishedOrganizations(db: D1Database, ids: readonly string[]) {
+  if (!ids.length) return [];
+  const placeholders = ids.map(() => "?").join(", ");
+  const rows = await db
+    .prepare(
+      `WITH latest_publish AS (
+       SELECT e.content_id, e.revision_id
+       FROM organization_publication_events e
+       WHERE e.operation = 'publish' AND e.content_id IN (${placeholders})
+       AND e.id = (
+         SELECT MAX(e2.id) FROM organization_publication_events e2
+         WHERE e2.content_id = e.content_id AND e2.operation = 'publish'
+       )
+      )
+      SELECT p.content_id, p.revision_id, r.organization_json
+      FROM latest_publish p
+      JOIN organization_revisions r
+        ON r.content_id = p.content_id AND r.revision_id = p.revision_id`,
+    )
+    .bind(...ids)
+    .all<{ content_id: string; revision_id: string; organization_json: string }>();
+  if (!rows.success) throw new Error("Unable to resolve Case Organization snapshot members");
+  return rows.results.map((row) => {
+    try {
+      const organization = organizationSchema.parse(JSON.parse(row.organization_json));
+      if (
+        organization.revision.identity.contentId !== row.content_id ||
+        organization.revision.identity.revisionId !== row.revision_id
+      )
+        throw new Error("Organization revision identity mismatch");
+      return organization;
+    } catch (cause) {
+      throw new CorruptPersistedDataError(`organization_revisions.${row.revision_id}`, cause);
+    }
+  });
+}
+
+function parseArticleCaseRevision(row: PublicSelection) {
+  try {
+    const revision = caseRevisionContentSchema.parse({
+      case: JSON.parse(row.case_json),
+      document: JSON.parse(row.document_json),
+      organizations: JSON.parse(row.organization_snapshots_json),
+    });
+    if (
+      revision.case.revision.identity.contentId !== row.content_id ||
+      revision.case.revision.identity.revisionId !== row.revision_id ||
+      revision.case.publicUrl?.canonicalPath !== row.canonical_path
+    )
+      throw new Error("Case revision identity mismatch");
+    return revision;
+  } catch (cause) {
+    throw new CorruptPersistedDataError(`case_revisions.${row.revision_id}`, cause);
+  }
+}
+
+/** Canonical dependency snapshot for Article assembly. Current mode is the
+ * publication admission boundary; historical mode only reconstructs an
+ * already-immutable Article revision after a related Case is withdrawn. */
+export async function resolveArticleCaseSnapshot(
+  db: D1Database,
+  caseIds: readonly string[],
+  requireCurrent = true,
+): Promise<{ cases: Case[]; organizations: Organization[] } | null> {
+  if (!caseIds.length) return { cases: [], organizations: [] };
+  if (caseIds.length > ARTICLE_CASE_RELATION_LIMIT || new Set(caseIds).size !== caseIds.length)
+    return null;
+  const rows = requireCurrent
+    ? await activeCaseRows(db, caseIds)
+    : await historicalCaseRows(db, caseIds);
+  const byId = new Map(rows.map((row) => [row.content_id, row]));
+  if (byId.size !== caseIds.length) return null;
+  const cases: Case[] = [];
+  const organizationIds: string[] = [];
+  for (const id of caseIds) {
+    const row = byId.get(id);
+    if (!row) return null;
+    const revision = parseArticleCaseRevision(row);
+    cases.push(revision.case);
+    for (const reference of revision.case.organizationRefs)
+      if (!organizationIds.includes(reference.organizationId))
+        organizationIds.push(reference.organizationId);
+  }
+  const organizations = await latestPublishedOrganizations(db, organizationIds);
+  if (organizations.length !== organizationIds.length) return null;
+  const byOrganization = new Map(
+    organizations.map((organization) => [organization.revision.identity.contentId, organization]),
+  );
+  return {
+    cases,
+    organizations: organizationIds.map((id) => byOrganization.get(id)!).filter(Boolean),
+  };
+}
+
+/** Bounded browser-safe projection. A published Case is offered only when it
+ * can also produce the complete canonical dependency snapshot Article
+ * publication requires. */
+export async function listArticleCaseOptions(db: D1Database) {
+  const rows = await activeCaseRows(db);
+  const revisions = rows.map((row) => ({ row, revision: parseArticleCaseRevision(row) }));
+  const organizationIds = [
+    ...new Set(
+      revisions.flatMap(({ revision }) =>
+        revision.case.organizationRefs.map((reference) => reference.organizationId),
+      ),
+    ),
+  ];
+  const availableOrganizations = new Set(
+    (await latestPublishedOrganizations(db, organizationIds)).map(
+      (organization) => organization.revision.identity.contentId,
+    ),
+  );
+  return revisions
+    .filter(({ revision }) =>
+      revision.case.organizationRefs.every((reference) =>
+        availableOrganizations.has(reference.organizationId),
+      ),
+    )
+    .map(({ row }) => parseArticleCaseOption(row, true));
+}
+
+/** Selected relationships remain visible after withdrawal, using only the
+ * last immutable published Case revision; no Case draft is consulted. */
+export async function getArticleCaseOptions(db: D1Database, ids: readonly string[]) {
+  if (!ids.length) return [];
+  const currentRows = await activeCaseRows(db, ids);
+  const current = new Map<string, ArticleCaseOption>();
+  for (const row of currentRows) {
+    const eligible = !!(await resolveArticleCaseSnapshot(db, [row.content_id]));
+    current.set(row.content_id, parseArticleCaseOption(row, eligible));
+  }
+  const missing = ids.filter((id) => !current.has(id));
+  if (missing.length) {
+    for (const row of await historicalCaseRows(db, missing))
+      current.set(row.content_id, parseArticleCaseOption(row, false));
+  }
+  return ids.map((id) => current.get(id)).filter((item): item is ArticleCaseOption => !!item);
+}
+
+/** Lightweight current-public projection for Article detail. Order is
+ * restored from the immutable Article caseIds array, while withdrawn Cases
+ * are deliberately omitted. */
+export async function getPublicCasesForArticle(db: D1Database, ids: readonly string[]) {
+  if (!ids.length) return [];
+  const byId = new Map(
+    (await activeCaseRows(db, ids)).map((row) => [
+      row.content_id,
+      parseArticleCaseOption(row, true),
+    ]),
+  );
+  return ids.map((id) => byId.get(id)).filter((item): item is ArticleCaseOption => !!item);
 }
 
 export type CaseAdminItem = {

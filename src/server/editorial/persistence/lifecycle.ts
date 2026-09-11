@@ -11,6 +11,7 @@ import { assembleNativeMediaReviewEvidence } from "../media-review.ts";
 import { nativeUsagesForRevision } from "../../../content/article-media.ts";
 import { getMediaAssets } from "./media-assets.ts";
 import { listMediaReviewConfirmations } from "./media-review-confirmations.ts";
+import { resolveArticleCaseSnapshot } from "./cases.ts";
 
 export type LifecycleOutcome =
   | { ok: true; changed: boolean }
@@ -102,7 +103,16 @@ export async function publishSavedDraft(
         "O endereço deste conteúdo precisa ser revisado pelo responsável pelo site antes da publicação.",
     };
   const revisionId = crypto.randomUUID();
-  const content = await buildRevisionContent({ ...draft, revisionId, now });
+  const caseSnapshot = await resolveArticleCaseSnapshot(db, draft.metadata.caseIds);
+  if (!caseSnapshot)
+    return {
+      ok: false,
+      reason: "blocked",
+      message:
+        "Um case relacionado não está publicado ou não possui todas as referências necessárias. Revise os cases relacionados antes de publicar.",
+    };
+  const snapshot = { ...caseSnapshot, events: [], terms: [] };
+  const content = await buildRevisionContent({ ...draft, revisionId, now }, snapshot);
   const usages = nativeUsagesForRevision(content);
   const review = await assembleNativeMediaReviewEvidence(
     content,
@@ -124,7 +134,7 @@ export async function publishSavedDraft(
       article,
       body: content.body,
       binding: content.binding,
-      snapshot: { articles: [article], organizations: [], cases: [], events: [], terms: [] },
+      snapshot: { articles: [article], ...snapshot },
     },
     {
       now,
@@ -158,6 +168,27 @@ export async function publishSavedDraft(
       message:
         "Este endereço já pertence a outro conteúdo. Ajuste o título antes da primeira publicação e tente novamente.",
     };
+  const relatedCaseGuard = caseSnapshot.cases.length
+    ? caseSnapshot.cases
+        .map(
+          () => `EXISTS (
+        SELECT 1 FROM case_publication_head case_head
+        WHERE case_head.content_id = ? AND case_head.revision_id = ?
+        AND EXISTS (
+          SELECT 1 FROM case_publication_events case_event
+          WHERE case_event.content_id = case_head.content_id
+          AND case_event.revision_id = case_head.revision_id
+          AND case_event.operation = 'publish'
+          AND case_event.occurred_at = case_head.published_at
+        )
+      )`,
+        )
+        .join(" AND ")
+    : "1 = 1";
+  const relatedCaseBindings = caseSnapshot.cases.flatMap((item) => [
+    item.revision.identity.contentId,
+    item.revision.identity.revisionId,
+  ]);
   const batch = await db.batch([
     db
       .prepare(
@@ -166,7 +197,8 @@ export async function publishSavedDraft(
        normalization_status, metadata_fingerprint, body_fingerprint, created_at)
       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
       WHERE EXISTS (SELECT 1 FROM article_drafts WHERE content_id = ? AND version = ?)
-      AND COALESCE((SELECT revision_id FROM article_publication_head WHERE content_id = ?), '') = ?`,
+      AND COALESCE((SELECT revision_id FROM article_publication_head WHERE content_id = ?), '') = ?
+      AND ${relatedCaseGuard}`,
       )
       .bind(
         revisionId,
@@ -183,6 +215,7 @@ export async function publishSavedDraft(
         version,
         id,
         head?.revisionId ?? "",
+        ...relatedCaseBindings,
       ),
     db
       .prepare(

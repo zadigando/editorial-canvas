@@ -51,11 +51,15 @@ import {
   getCaseCanonicalPath,
   getCaseDraft,
   getCaseOrganizationOption,
+  getArticleCaseOptions,
+  getPublicCasesForArticle,
+  resolveArticleCaseSnapshot,
   getCasePublicationHead,
   getCaseRevision,
   listAdminCases,
   listCaseEvents,
   listCaseOrganizationOptions,
+  listArticleCaseOptions,
   listCaseReviewConfirmations,
   listPublicCases,
   publishCase,
@@ -109,6 +113,15 @@ export type EditorialServices = {
     organizations: {
       list: () => ReturnType<typeof listCaseOrganizationOptions>;
       get: (id: string) => ReturnType<typeof getCaseOrganizationOption>;
+    };
+    articleRelations: {
+      listOptions: () => ReturnType<typeof listArticleCaseOptions>;
+      getOptions: (ids: readonly string[]) => ReturnType<typeof getArticleCaseOptions>;
+      getPublic: (ids: readonly string[]) => ReturnType<typeof getPublicCasesForArticle>;
+      snapshot: (
+        ids: readonly string[],
+        current?: boolean,
+      ) => ReturnType<typeof resolveArticleCaseSnapshot>;
     };
     public: {
       list: () => ReturnType<typeof listPublicCases>;
@@ -238,6 +251,12 @@ export function createEditorialServices(db: D1Database): EditorialServices {
       organizations: {
         list: () => listCaseOrganizationOptions(db),
         get: (id) => getCaseOrganizationOption(db, id),
+      },
+      articleRelations: {
+        listOptions: () => listArticleCaseOptions(db),
+        getOptions: (ids) => getArticleCaseOptions(db, ids),
+        getPublic: (ids) => getPublicCasesForArticle(db, ids),
+        snapshot: (ids, current = true) => resolveArticleCaseSnapshot(db, ids, current),
       },
       public: {
         list: () => listPublicCases(db),

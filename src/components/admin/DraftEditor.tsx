@@ -37,6 +37,8 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
   const [bodyInitial, setBodyInitial] = useState(initial.document);
   const [byline, setByline] = useState(initial.byline);
   const [cover, setCover] = useState(initial.cover);
+  const [caseIds, setCaseIds] = useState(initial.caseIds);
+  const [caseToAdd, setCaseToAdd] = useState("");
   const [mediaReview, setMediaReview] = useState<MediaReviewChoice[]>(initial.mediaReview);
   const [previewLink, setPreviewLink] = useState("");
   const [lifecycleAction, setLifecycleAction] = useState<"publish" | "withdraw" | null>(null);
@@ -55,6 +57,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
     JSON.stringify(document) !== JSON.stringify(saved.document) ||
     JSON.stringify(byline) !== JSON.stringify(saved.byline) ||
     JSON.stringify(cover) !== JSON.stringify(saved.cover) ||
+    JSON.stringify(caseIds) !== JSON.stringify(saved.caseIds) ||
     JSON.stringify(mediaReview) !== JSON.stringify(saved.mediaReview);
   const blocker = useBlocker({
     shouldBlockFn: () => dirty || busy,
@@ -87,6 +90,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
           document,
           byline,
           cover,
+          caseIds,
           mediaReview: mediaReview.map(
             ({ target, mediaId, rightsConfirmed, accessibilityConfirmed }) => ({
               target,
@@ -113,6 +117,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setDocument(result.data.draft.document);
       setByline(result.data.draft.byline);
       setCover(result.data.draft.cover);
+      setCaseIds(result.data.draft.caseIds);
       setMediaReview(result.data.draft.mediaReview);
       return result.data.draft;
     } catch {
@@ -227,6 +232,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setBodyInitial(result.data.document);
       setByline(result.data.byline);
       setCover(result.data.cover);
+      setCaseIds(result.data.caseIds);
       setMediaReview(result.data.mediaReview);
       setConflict(false);
     } catch {
@@ -237,7 +243,8 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setReloadConfirm(false);
     }
   }
-  const ownChanges = `Título\n${title}\n\nResumo\n${summary}\n\nCapa\n${cover?.alt ?? "Sem capa"}\n\nCorpo\n${documentText(document)}\n\nAssinatura\n${byline && byline.kind !== "none" ? byline.name : "Sem assinatura"}`;
+  const selectedCases = caseIds.map((id) => saved.caseOptions.find((item) => item.id === id));
+  const ownChanges = `Título\n${title}\n\nResumo\n${summary}\n\nCapa\n${cover?.alt ?? "Sem capa"}\n\nCases relacionados\n${selectedCases.map((item, index) => `${index + 1}. ${item?.title ?? "Case indisponível"}`).join("\n") || "Nenhum"}\n\nCorpo\n${documentText(document)}\n\nAssinatura\n${byline && byline.kind !== "none" ? byline.name : "Sem assinatura"}`;
   async function copy() {
     setCopyOpen(true);
     setCopyFeedback(
@@ -409,6 +416,88 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
               setMediaReview((current) => reconcileMediaReview(nextDocument, cover, current, seed));
             }}
           />
+          <section
+            className="mt-8 border-y border-rule py-5"
+            aria-labelledby="related-cases-editor-title"
+          >
+            <h2 id="related-cases-editor-title" className="text-sm font-semibold">
+              Cases relacionados
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              A ordem abaixo será preservada na publicação. Apenas Cases publicados podem ser
+              adicionados.
+            </p>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <select
+                aria-label="Selecionar Case relacionado"
+                value={caseToAdd}
+                disabled={busy}
+                onChange={(event) => setCaseToAdd(event.target.value)}
+                className="min-h-11 min-w-0 flex-1 border border-rule bg-background px-3 text-sm"
+              >
+                <option value="">Selecione um Case publicado</option>
+                {saved.caseOptions
+                  .filter((item) => item.available && !caseIds.includes(item.id))
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {[item.title, item.year].filter(Boolean).join(" · ")}
+                    </option>
+                  ))}
+              </select>
+              <AdminButton
+                type="button"
+                disabled={busy || !caseToAdd || caseIds.includes(caseToAdd)}
+                onClick={() => {
+                  if (busy || !caseToAdd || caseIds.includes(caseToAdd)) return;
+                  setCaseIds((current) => [...current, caseToAdd]);
+                  setCaseToAdd("");
+                }}
+              >
+                Adicionar Case
+              </AdminButton>
+            </div>
+            {caseIds.length ? (
+              <ol className="mt-5 space-y-3">
+                {selectedCases.map((item, index) => (
+                  <li
+                    key={caseIds[index]}
+                    className="flex items-start justify-between gap-4 border-t border-rule pt-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">
+                        {index + 1}. {item?.title ?? "Case indisponível"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {item?.available
+                          ? [
+                              item.organizations.find(
+                                (organization) => organization.role === "operation-client",
+                              )?.displayName,
+                              item.year,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "Publicado"
+                          : "Indisponível ou retirado do ar — remova ou republique o Case antes de publicar este conteúdo."}
+                      </p>
+                    </div>
+                    <AdminButton
+                      type="button"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        if (busy) return;
+                        setCaseIds((current) => current.filter((id) => id !== caseIds[index]));
+                      }}
+                    >
+                      Remover
+                    </AdminButton>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-5 text-sm text-muted-foreground">Nenhum Case relacionado.</p>
+            )}
+          </section>
           <details className="mt-8 border-y border-rule py-4">
             <summary className="cursor-pointer text-sm font-semibold">Assinatura</summary>
             <p className="mb-4 mt-3 text-sm text-muted-foreground">

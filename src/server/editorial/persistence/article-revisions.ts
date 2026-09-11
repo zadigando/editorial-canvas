@@ -1,4 +1,5 @@
 import type { Article } from "../../../content/domain/archive.ts";
+import type { ContentSnapshot } from "../../../content/domain/archive.ts";
 import type { EditorialDocument } from "../../../content/domain/document.ts";
 import type {
   ArticleRevisionContent,
@@ -10,6 +11,19 @@ import { articleMetadataFingerprint, contentFingerprint } from "../../../content
 import type { D1Database } from "../db/d1-types.ts";
 import type { ArticleDraftMetadata } from "../validation/draft.ts";
 import { CorruptPersistedDataError } from "./errors.ts";
+import { resolveArticleCaseSnapshot } from "./cases.ts";
+
+export type ArticleSnapshotDependencies = Pick<
+  ContentSnapshot,
+  "organizations" | "cases" | "events" | "terms"
+>;
+
+const emptyDependencies = (): ArticleSnapshotDependencies => ({
+  organizations: [],
+  cases: [],
+  events: [],
+  terms: [],
+});
 
 /**
  * Builds and validates a new immutable revision snapshot — reusing the
@@ -22,14 +36,17 @@ import { CorruptPersistedDataError } from "./errors.ts";
  * "synthetic" fixture, which uses the same tag for non-WordPress content.
  * `provenance: { system: "native" }` — never fabricated WordPress fields.
  */
-export async function buildRevisionContent(input: {
-  contentId: string;
-  revisionId: string;
-  kind: "release" | "editorial";
-  metadata: ArticleDraftMetadata;
-  document: EditorialDocument;
-  now: string;
-}): Promise<ArticleRevisionContent> {
+export async function buildRevisionContent(
+  input: {
+    contentId: string;
+    revisionId: string;
+    kind: "release" | "editorial";
+    metadata: ArticleDraftMetadata;
+    document: EditorialDocument;
+    now: string;
+  },
+  dependencies: ArticleSnapshotDependencies = emptyDependencies(),
+): Promise<ArticleRevisionContent> {
   const identity = { contentId: input.contentId, revisionId: input.revisionId };
   const article: Article = {
     type: "article",
@@ -73,7 +90,7 @@ export async function buildRevisionContent(input: {
     article,
     body,
     binding,
-    snapshot: { articles: [article], organizations: [], cases: [], events: [], terms: [] },
+    snapshot: { articles: [article], ...dependencies },
   });
   if (!assembly.valid)
     throw new Error(
@@ -172,11 +189,23 @@ export async function getArticleRevision(
     trace,
     normalizationStatus: row.normalization_status,
   };
+  const parsedArticle = article as { caseIds?: unknown };
+  const caseIds = Array.isArray(parsedArticle.caseIds)
+    ? parsedArticle.caseIds.filter((value): value is string => typeof value === "string")
+    : [];
+  const dependencies = caseIds.length
+    ? await resolveArticleCaseSnapshot(db, caseIds, false)
+    : emptyDependencies();
+  if (!dependencies)
+    throw new CorruptPersistedDataError(
+      `article_revisions.${revisionId}`,
+      new Error("Related Case snapshot members are unavailable"),
+    );
   const assembly = await assembleArticleRevision({
     article,
     body,
     binding,
-    snapshot: { articles: [article], organizations: [], cases: [], events: [], terms: [] },
+    snapshot: { articles: [article], ...dependencies, events: [], terms: [] },
   });
   if (!assembly.valid)
     throw new CorruptPersistedDataError(`article_revisions.${revisionId}`, assembly.diagnostics);

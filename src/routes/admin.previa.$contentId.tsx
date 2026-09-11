@@ -6,6 +6,7 @@ import { ArticleContent } from "../rendering/article/ArticleContent";
 import { AdminLoading, AdminFailure } from "../components/admin/common";
 import "../rendering/editorial-document/editorial-document.css";
 import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
+import { RelatedCases } from "../public-editorial/RelatedCases";
 
 export const Route = createFileRoute("/admin/previa/$contentId")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -82,6 +83,29 @@ function Preview() {
                   : "Imagem ainda indisponível. A referência e a legenda estão preservadas; a integração dos arquivos de mídia será feita em outra etapa."}
               </p>
             )}
+          />
+          <RelatedCases
+            showUnavailable
+            items={result.data.caseIds.map((id) => {
+              const item = result.data.caseOptions.find((option) => option.id === id);
+              return item
+                ? {
+                    ...item,
+                    ...(result.data.servingOrigin
+                      ? { servingOrigin: result.data.servingOrigin }
+                      : {}),
+                  }
+                : {
+                    id,
+                    title: "Case indisponível",
+                    summary: null,
+                    year: null,
+                    path: null,
+                    cover: null,
+                    organizations: [],
+                    available: false,
+                  };
+            })}
           />
         </>
       ) : (

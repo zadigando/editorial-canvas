@@ -134,6 +134,7 @@ export type SaveArticleDraftInput = {
   metadata: ArticleDraftMetadata;
   document: EditorialDocument;
   now: string;
+  requiredPublishedCases?: readonly { contentId: string; revisionId: string }[];
 };
 export type SaveArticleDraftResult =
   | { ok: true; draft: ArticleDraftRow }
@@ -156,12 +157,22 @@ export async function saveArticleDraft(
 ): Promise<SaveArticleDraftResult> {
   const metadata = articleDraftMetadataSchema.parse(input.metadata);
   const document = editorialDocumentSchema.parse(input.document);
+  const caseGuard = input.requiredPublishedCases?.length
+    ? input.requiredPublishedCases
+        .map(
+          () =>
+            "EXISTS (SELECT 1 FROM case_publication_head WHERE content_id = ? AND revision_id = ?)",
+        )
+        .join(" AND ")
+    : "1 = 1";
+  const caseBindings =
+    input.requiredPublishedCases?.flatMap((item) => [item.contentId, item.revisionId]) ?? [];
   const result = await db
     .prepare(
       `UPDATE article_drafts
        SET version = version + 1, metadata_json = ?, document_json = ?, updated_at = ?,
            media_review_generation = NULL
-       WHERE content_id = ? AND version = ?`,
+       WHERE content_id = ? AND version = ? AND ${caseGuard}`,
     )
     .bind(
       JSON.stringify(metadata),
@@ -169,6 +180,7 @@ export async function saveArticleDraft(
       input.now,
       input.contentId,
       input.expectedVersion,
+      ...caseBindings,
     )
     .run();
   const changes = Number(result.meta["changes"] ?? 0);
@@ -192,13 +204,23 @@ export async function saveArticleDraftWithMediaReview(
 ): Promise<SaveArticleDraftResult> {
   const metadata = articleDraftMetadataSchema.parse(input.metadata);
   const document = editorialDocumentSchema.parse(input.document);
+  const caseGuard = input.requiredPublishedCases?.length
+    ? input.requiredPublishedCases
+        .map(
+          () =>
+            "EXISTS (SELECT 1 FROM case_publication_head WHERE content_id = ? AND revision_id = ?)",
+        )
+        .join(" AND ")
+    : "1 = 1";
+  const caseBindings =
+    input.requiredPublishedCases?.flatMap((item) => [item.contentId, item.revisionId]) ?? [];
   const generation = crypto.randomUUID();
   const update = db
     .prepare(
       `UPDATE article_drafts
        SET version = version + 1, metadata_json = ?, document_json = ?, updated_at = ?,
            media_review_generation = ?
-       WHERE content_id = ? AND version = ?`,
+       WHERE content_id = ? AND version = ? AND ${caseGuard}`,
     )
     .bind(
       JSON.stringify(metadata),
@@ -207,6 +229,7 @@ export async function saveArticleDraftWithMediaReview(
       generation,
       input.contentId,
       input.expectedVersion,
+      ...caseBindings,
     );
   const result = await db.batch([
     update,

@@ -4,6 +4,7 @@ import { ThreadRule } from "../components/editorial/EditorialThread";
 import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
 import { formatDate } from "../lib/format";
 import { cn } from "../lib/utils";
+import { RelatedCases } from "./RelatedCases";
 
 const archiveCopy = {
   release: {
@@ -75,6 +76,7 @@ export function PublicArticlePage({ article }: { article: PublicArticle }) {
             <p className="border border-rule p-4 text-sm">Imagem indisponível.</p>
           )}
         />
+        <RelatedCases items={article.relatedCases} />
       </div>
     </main>
   );
