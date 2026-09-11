@@ -113,27 +113,70 @@ test("Home gates image-placeholder and metrics-preview visibility on the same de
   assert.doesNotMatch(home, /\? shouldShowMetricsPreview\(/);
 });
 
-test("quem-somos gates its main+secondary placeholder composition identically and only when no real people exist", () => {
+test("quem-somos gates its repeatable-portrait placeholder composition identically and only when no real people exist", () => {
   const page = source("src/routes/quem-somos.tsx");
   assert.match(
     page,
     /const showPresentationPreview =\s*\n\s*import\.meta\.env\.DEV \|\| import\.meta\.env\.VITE_PRESENTATION_MODE === "true";/,
   );
   assert.match(page, /people\.length === 0 && showPresentationPreview/);
-  // Main portrait placeholder — unchanged label/note from the prior phase.
-  assert.match(page, /label="Retrato institucional"/);
+  // Evolved model: repeatable individual-portrait slots (at least two —
+  // "one portrait per person", not one generic institutional image), plus
+  // one secondary editorial-work image. All still gated by the exact same
+  // condition, never a separate one.
+  assert.equal(page.match(/label="Retrato individual"/g)?.length, 2);
   assert.match(page, /note="Imagem em curadoria"/);
-  // Secondary tiles evolve the single placeholder into a restrained
-  // main+secondary composition (request: suggest future team/people
-  // imagery without inventing real content) — both gated by the exact
-  // same condition as the main tile, never a separate one.
-  assert.match(page, /label="Equipe"/);
   // Deliberately not "Bastidores" — that literal string is the always-
   // rendered, real BackstageReel section label on the Home route, and
   // reusing it here for a presentation-only placeholder would blur two
   // unrelated things under one grep-able string.
   assert.match(page, /label="Dia a dia"/);
-  assert.match(page, /aspect="square"/);
+  assert.match(page, /aspect="landscape"/);
+  // No fake headcount claim: the "square" duplicate-generic-tile model
+  // from the prior phase is gone, and nothing here should read as an
+  // exact team size (see the file's own comment on this point).
+  assert.doesNotMatch(page, /aspect="square"/);
+});
+
+test("quem-somos wraps the presentation portrait composition in one contained orange field, tied to the people/proximity moment", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  // The orange field wraps the placeholder composition specifically (not
+  // the whole page, not a NarrativeSection-wide change) — reuses the same
+  // bg-brand token MetricsStrip/MetricsPreview already validated for
+  // contrast against --brand-on-accent, never a new hex.
+  assert.match(page, /<div className="bg-brand p-4 md:p-6">/);
+  // A smaller, second orange touch on the same chapter's lead paragraph —
+  // "smaller orange details" alongside the "one larger orange surface",
+  // not orange flooding every chapter on the page.
+  assert.match(page, /Os clientes são acompanhados de perto pelos sócios/);
+  const chapter03 = page.slice(
+    page.indexOf('label="Como trabalhamos"'),
+    page.indexOf('index="04"'),
+  );
+  assert.equal((chapter03.match(/bg-brand/g) ?? []).length >= 2, true);
+  // Chapters 01/02/04 stay untouched — one strong orange moment, not every
+  // chapter on the page turned orange.
+  const chapter01 = page.slice(
+    page.indexOf('label="Origem"'),
+    page.indexOf('label="Como pensamos'),
+  );
+  const chapter04 = page.slice(
+    page.indexOf('index="04"'),
+    page.indexOf('<div className="shell mt-16 md:mt-20">'),
+  );
+  assert.doesNotMatch(chapter01, /bg-brand/);
+  assert.doesNotMatch(chapter04, /bg-brand/);
+});
+
+test("quem-somos real PeopleList renders each person's portrait when present and degrades gracefully without one", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  const peopleList = page.slice(page.indexOf("function PeopleList"));
+  assert.match(peopleList, /person\.portrait \? \(/);
+  assert.match(peopleList, /src=\{person\.portrait\.src\}/);
+  assert.match(peopleList, /alt=\{person\.portrait\.alt\}/);
+  // Graceful fallback — no image, no broken/placeholder src, just the
+  // existing text-only card, never a fabricated portrait.
+  assert.match(peopleList, /person\.portrait \? \(\s*<img[\s\S]{0,320}?\) : null/);
 });
 
 test("Home's proximity statement renders as two separate emphasis lines, not one <br/>-joined paragraph", () => {
@@ -155,6 +198,29 @@ test("Home's team placeholder sits beside the proximity statement on desktop, no
   assert.doesNotMatch(component, /lg:col-span-5"\s*>\s*\{placeholder\}/);
 });
 
+test("Home's presentation placeholder begins alongside the opening institutional statement, not only the later proximity block", () => {
+  const component = source("src/components/editorial/PeopleHistoryMovement.tsx");
+  // Visual QA found the placeholder starting too low: originStatement and
+  // proximityLines used to live in two separate `.shell` blocks, with the
+  // placeholder only entering beside the second. Proving they're now in
+  // the same shell (no new "shell" boundary between the opening statement
+  // and the placeholder reference) is direct evidence the image begins
+  // with the chapter's opening, not a late-arriving addition beside
+  // proximity alone.
+  const openingToPlaceholder = component.slice(
+    component.indexOf("{originStatement}"),
+    component.indexOf("{placeholder}"),
+  );
+  assert.doesNotMatch(openingToPlaceholder, /className="shell"/);
+  // The placeholder branch is keyed on showPlaceholder (people-empty AND a
+  // placeholder was actually supplied) — the real-people path is untouched
+  // and keeps rendering PeopleRail full-width, independently of this.
+  assert.match(
+    component,
+    /const showPlaceholder = people\.length === 0 && Boolean\(placeholder\);/,
+  );
+});
+
 test("EditorialImagePlaceholder never ships a crude wireframe label and keeps decoration out of the a11y tree", () => {
   const component = source("src/components/editorial/EditorialImagePlaceholder.tsx");
   assert.doesNotMatch(component, /AQUI VAI UMA IMAGEM/i);
@@ -171,7 +237,62 @@ test("no new component hardcodes a fresh brand-orange hex value outside the exis
   for (const path of [
     "src/components/editorial/EditorialImagePlaceholder.tsx",
     "src/components/editorial/MetricsPreview.tsx",
+    "src/components/editorial/CapabilityStrip.tsx",
   ]) {
     assert.doesNotMatch(source(path), /#ff8300/i);
   }
+});
+
+// ---------------------------------------------------------------------------
+// CapabilityStrip — orange field treatment (supersedes the prior light-field
+// design; see the component's own comment for the full rationale).
+// ---------------------------------------------------------------------------
+
+test("CapabilityStrip is a solid orange field using only existing brand tokens, with on-accent text for contrast", () => {
+  const component = source("src/components/editorial/CapabilityStrip.tsx");
+  assert.match(component, /bg-brand/);
+  // All visible text over the orange field uses the fixed, theme-stable
+  // on-accent token (~8.5:1 contrast against #ff8300, validated in the
+  // component's own comment) — never `text-foreground`/`text-brand-accent`,
+  // which either flip with theme or aren't contrast-safe against a vivid,
+  // theme-independent orange field.
+  assert.equal(
+    (component.match(/text-\[color:var\(--brand-on-accent\)\]/g) ?? []).length >= 2,
+    true,
+  );
+  assert.doesNotMatch(component, /text-foreground/);
+  // The old light-field framing (a black rule around a light section) was
+  // deliberately dropped, not carried over blindly — the color field
+  // itself is now the section break, same principle as MetricsStrip.
+  assert.doesNotMatch(component, /border-y-2 border-foreground/);
+  // Hover/focus state was revisited for an orange base too: the old
+  // "orange chip on a light field" doesn't work once the field itself is
+  // already orange, so it inverts to a solid on-accent chip with orange
+  // text instead of another orange fill.
+  assert.match(component, /hover:bg-\[color:var\(--brand-on-accent\)\] hover:text-brand/);
+});
+
+// ---------------------------------------------------------------------------
+// EditorialStream — capped at 3 stories, no four-story/two-pair mode left.
+// ---------------------------------------------------------------------------
+
+test("EditorialStream never renders more than 3 stories and drops the old four-story mode entirely", () => {
+  const component = source("src/components/editorial/EditorialStream.tsx");
+  assert.match(component, /items\.slice\(0, 3\)/);
+  assert.doesNotMatch(component, /items\.slice\(0, 4\)/);
+  assert.doesNotMatch(component, /\bduas duplas\b/);
+});
+
+test("EditorialStream keeps distinct 1/2/3-story layouts: trio columns, balanced pair, restrained single", () => {
+  const component = source("src/components/editorial/EditorialStream.tsx");
+  assert.match(component, /isTrio \? "lg:grid-cols-3"/);
+  // Two stories: a balanced pair (stories.length === 2), not the old
+  // "more than one" condition that used to also fire for the removed
+  // four-story case.
+  assert.match(component, /stories\.length === 2 && "md:grid-cols-2"/);
+  assert.doesNotMatch(component, /stories\.length > 1 &&/);
+  // A single story is restrained (constrained width), not an
+  // unnecessarily gigantic full-grid billboard.
+  assert.match(component, /const isSingle = stories\.length === 1;/);
+  assert.match(component, /isSingle \? "max-w-2xl" : ""/);
 });

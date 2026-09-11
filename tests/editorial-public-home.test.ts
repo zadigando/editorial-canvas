@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import type { StreamItem } from "../src/cms/types.ts";
 import type { PublicArticleItem } from "../src/public-editorial/contracts.ts";
-import {
-  composePublicHome,
-  mergeHomeEditorialStream,
-  recoverPublicHome,
-} from "../src/public-home/compose.ts";
+import { composePublicHome, recoverPublicHome } from "../src/public-home/compose.ts";
 import {
   EMPTY_PUBLIC_HOME_PROJECTION,
   HOME_ARTICLES_LIMIT,
@@ -283,7 +278,7 @@ function publicArticle(path: string, updatedAt: string, kind: "release" | "edito
   } satisfies PublicArticleItem;
 }
 
-test("Home composition has explicit small limits, stable ordering and presentation-safe canonical deduplication", () => {
+test("Home composition has explicit small limits and caps articles to HOME_ARTICLES_LIMIT (3), preserving caller order", () => {
   const organizations = Array.from(
     { length: HOME_CURRENT_ORGANIZATIONS_LIMIT + 5 },
     (_, index) => ({
@@ -308,6 +303,13 @@ test("Home composition has explicit small limits, stable ordering and presentati
     updatedAt: now,
   }));
   const dates = ["2026-09-01T00:00:00Z", "2026-09-04T00:00:00Z", "2026-09-03T00:00:00Z"];
+  // Four candidate articles, one more than HOME_ARTICLES_LIMIT: proves the
+  // limit genuinely caps the output rather than merely happening to match
+  // a smaller input. composePublicHome never reorders — the D1-authoritative
+  // newest-first order is the caller's job (see listRecentPublicArticles's
+  // own ORDER BY and the dedicated ordering test below); this only proves
+  // the slice itself is a straight prefix of whatever order it receives.
+  assert.equal(HOME_ARTICLES_LIMIT, 3);
   const home = composePublicHome({
     organizations,
     cases,
@@ -321,36 +323,7 @@ test("Home composition has explicit small limits, stable ordering and presentati
   assert.equal(home.articles.length, HOME_ARTICLES_LIMIT);
   assert.deepEqual(
     home.articles.map((item) => item.href),
-    ["/blog/a", "/releases/r-0", "/releases/r-1", "/releases/r-2"],
-  );
-
-  const fixture = (id: string, href: string, sample = false): StreamItem => ({
-    id,
-    kind: "post",
-    title: id,
-    href,
-    variant: "standard",
-    order: 0,
-    isSampleContent: sample,
-  });
-  const persistent = [fixture("persistente", "/blog/a")];
-  persistent[0]!.linkable = true;
-  const fixtures = [
-    fixture("duplicado", "/blog/a/"),
-    fixture("apresentacao", "/blog/b"),
-    fixture("amostra", "/blog/c", true),
-  ];
-  assert.deepEqual(
-    mergeHomeEditorialStream(persistent, fixtures, "none").map((item) => item.id),
-    ["persistente"],
-  );
-  assert.deepEqual(
-    mergeHomeEditorialStream(persistent, fixtures, "presentation").map((item) => item.id),
-    ["persistente", "apresentacao"],
-  );
-  assert.deepEqual(
-    mergeHomeEditorialStream(persistent, fixtures, "development").map((item) => item.id),
-    ["persistente", "apresentacao", "amostra"],
+    ["/blog/a", "/releases/r-0", "/releases/r-1"],
   );
 });
 
@@ -408,6 +381,95 @@ test("Home public composition is fixed-query and configured failures remain dist
   } finally {
     await f.local.close();
   }
+});
+
+test("publicHome's article ordering is driven by real publish-event recency, not creation/content-id/title order", async () => {
+  const f = await fixture();
+  try {
+    // Five Articles published in this exact sequence: a, b, c, d, e. Every
+    // one of these calls shares the same fixed `now` timestamp on purpose
+    // (the same pattern every other test in this file already uses) — if
+    // ordering were driven by wall-clock time it would be ambiguous/tied
+    // here; it isn't, because the real mechanism is publication_events'
+    // AUTOINCREMENT id (causal, insertion-ordered), never occurred_at.
+    await article(f, "article-a", "editorial");
+    const b = await article(f, "article-b", "release");
+    await article(f, "article-c", "editorial");
+    await article(f, "article-d", "release");
+    await article(f, "article-e", "editorial");
+
+    const initial = await f.publicRun(() => publicHome());
+    assert.deepEqual(
+      initial.articles.map((item) => item.title),
+      ["article-e", "article-d", "article-c"],
+    );
+
+    // Withdraw and republish "article-b" — the SECOND article ever
+    // published, oldest of the current top-3 group's neighbors, not the
+    // newest by content-id/title. Only a real event-recency ordering (not
+    // title, not content_id, not creation order) explains it jumping back
+    // to first place here.
+    await f.services.lifecycle.withdraw(b.contentId, b.version, "trusted", now);
+    await f.services.lifecycle.publish(b.contentId, b.version, "trusted", now);
+
+    const afterRepublish = await f.publicRun(() => publicHome());
+    assert.deepEqual(
+      afterRepublish.articles.map((item) => item.title),
+      ["article-b", "article-e", "article-d"],
+    );
+    assert.equal(afterRepublish.articles.length, HOME_ARTICLES_LIMIT);
+  } finally {
+    await f.local.close();
+  }
+
+  const publicHomeSource = readFileSync(
+    new URL("../src/server/editorial/public-home.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(publicHomeSource, /listRecent\(HOME_ARTICLES_LIMIT\)/);
+});
+
+test("Home never treats dev/presentation Article fixtures (e.g. the ZF/Foton entries) as public authorization", async () => {
+  const { presentationPosts } = await import("../src/cms/mock/presentation-posts.ts");
+  const fixtureTitles = new Set(presentationPosts.map((post) => post.title));
+  assert.ok(fixtureTitles.size > 0);
+
+  const f = await fixture();
+  try {
+    await article(f, "article-real", "editorial");
+    const home = await f.publicRun(() => publicHome());
+    assert.deepEqual(
+      home.articles.map((item) => item.title),
+      ["article-real"],
+    );
+    assert.ok(home.articles.every((item) => !fixtureTitles.has(item.title)));
+  } finally {
+    await f.local.close();
+  }
+
+  // Structural guarantee, not just the one behavioral assertion above: the
+  // server-side Home composition never imports the fixture/mock CMS layer
+  // at all, so no dev/presentation Article fixture (ZF/Foton included, nor
+  // any isSampleContent dev fixture from the same cms/mock tree) can reach
+  // "Em circulação" regardless of environment or gating flags.
+  const publicHomeSource = readFileSync(
+    new URL("../src/server/editorial/public-home.ts", import.meta.url),
+    "utf8",
+  );
+  const composeSource = readFileSync(
+    new URL("../src/public-home/compose.ts", import.meta.url),
+    "utf8",
+  );
+  // Real imports/calls only — not prose: both files' own comments name
+  // home-stream.ts/presentation-posts.ts/mergeHomeEditorialStream to
+  // explain what was intentionally removed and why, so a bare keyword
+  // search would false-positive on that documentation.
+  assert.doesNotMatch(publicHomeSource, /from ["'][^"']*home-stream/);
+  assert.doesNotMatch(publicHomeSource, /from ["'][^"']*presentation-posts/);
+  assert.doesNotMatch(composeSource, /from ["'][^"']*home-stream/);
+  assert.doesNotMatch(composeSource, /from ["'][^"']*presentation-posts/);
+  assert.doesNotMatch(composeSource, /mergeHomeEditorialStream\(/);
+  assert.doesNotMatch(composeSource, /export function mergeHomeEditorialStream/);
 });
 
 test("Home commercial components expose canonical links, omit empty proof and preserve static-shell recovery", () => {

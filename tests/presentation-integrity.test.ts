@@ -158,10 +158,15 @@ test("Home removes historical highlights without deleting CMS records and keeps 
     home,
     /AutomotiveProofSection|getHomeProofModules|getClients|Novos capítulos|Continua em/,
   );
-  assert.match(
-    home,
-    /const fixtureMode:[\s\S]*import\.meta\.env\.DEV[\s\S]*VITE_PRESENTATION_MODE/,
-  );
+  // Superseded by "Public Presentation Visual Refinement 3": "Em
+  // circulação" no longer merges dev/presentation fixtures into the
+  // persistent Article stream — fixtureMode and its DEV/
+  // VITE_PRESENTATION_MODE branch were removed from this route entirely
+  // (the merge layer that used to live in public-home/compose.ts is gone
+  // too; see its own comment). Assert the absence instead of the old
+  // presence, so a regression that reintroduces fixture-filling here is
+  // caught.
+  assert.doesNotMatch(home, /fixtureMode|mergeHomeEditorialStream|buildHomeStream/);
   assert.match(home, /<HomeCases items=\{cases\} \/>/);
   assert.doesNotMatch(home, /CasesCuration/);
   assert.match(home, /id="contato"/);

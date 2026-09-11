@@ -5,12 +5,18 @@ import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
 
 /**
- * Fluxo atual — a ordem vem da curadoria, sem presumir que o primeiro
- * item merece uma manchete dominante. Três histórias ocupam três
- * colunas editoriais no desktop e linhas com fotografia no tablet.
- * Quatro histórias reais formam duas duplas; nenhum espaço é fabricado.
- * Régua, metadados, fotografia e tipografia fazem a composição, sem
- * caixas de cards nem links para páginas ainda indisponíveis.
+ * Fluxo atual — a ordem vem da curadoria (na Home, o próprio Article mais
+ * recente publicado primeiro; ver public-home/contracts.ts's
+ * HOME_ARTICLES_LIMIT), sem presumir que o primeiro item merece uma
+ * manchete dominante. No máximo três histórias — o antigo modo de quatro
+ * histórias em par duplo não existe mais: a Home nunca envia mais de
+ * três Articles a este componente, e este componente também não confia
+ * apenas nisso, cortando a lista aqui de propósito. Três histórias
+ * ocupam três colunas editoriais no desktop; duas formam um par
+ * equilibrado; uma única história fica contida (não vira um cartaz),
+ * com largura restrita em vez de ocupar toda a grade. Régua, metadados,
+ * fotografia e tipografia fazem a composição, sem caixas de cards nem
+ * links para páginas ainda indisponíveis.
  */
 export function EditorialStream({ items }: { items: StreamItem[] }) {
   if (items.length === 0) {
@@ -24,19 +30,24 @@ export function EditorialStream({ items }: { items: StreamItem[] }) {
     );
   }
 
-  const stories = items.slice(0, 4);
+  const stories = items.slice(0, 3);
   const isTrio = stories.length === 3;
+  const isSingle = stories.length === 1;
 
   return (
     <div
       data-story-count={stories.length}
       className={cn(
         "grid gap-x-[var(--grid-gutter)] gap-y-12",
-        isTrio ? "lg:grid-cols-3" : stories.length > 1 && "md:grid-cols-2",
+        isTrio ? "lg:grid-cols-3" : stories.length === 2 && "md:grid-cols-2",
       )}
     >
       {stories.map((item, index) => (
-        <Reveal key={streamItemKey(item)} delay={index * 60}>
+        <Reveal
+          key={streamItemKey(item)}
+          delay={index * 60}
+          className={isSingle ? "max-w-2xl" : ""}
+        >
           <Story item={item} isTrio={isTrio} />
         </Reveal>
       ))}

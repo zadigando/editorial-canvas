@@ -105,24 +105,44 @@ function QuemSomosPage() {
         lead="A proximidade dos sócios não é discurso. É parte da forma como a MM apura, edita e entrega."
         aside={
           people.length === 0 && showPresentationPreview ? (
-            // Composição de apresentação: um retrato principal mais duas
-            // peças secundárias menores, sugerindo o espaço que portraits
-            // reais/imagens de equipe vão ocupar, sem inventar conteúdo —
-            // nenhum nome, cargo ou rosto. Três instâncias do mesmo
+            // Composição de apresentação evoluída: já não é uma imagem
+            // institucional genérica — comunica o modelo pretendido de
+            // retrato profissional individual, repetível por sócio/pessoa
+            // (duas peças "Retrato individual", não uma, para deixar claro
+            // que o padrão se repete por pessoa), mais uma peça secundária
+            // de trabalho editorial fechando a composição. A quantidade de
+            // peças é ilustrativa de um padrão, nunca uma contagem real de
+            // equipe — nenhum nome, cargo ou rosto é inventado. Envolvida
+            // por um campo laranja sólido (`bg-brand`, mesmo token de
+            // MetricsStrip/MetricsPreview): o único momento de laranja
+            // "cheio" desta página, propositalmente ligado ao instante em
+            // que a proximidade das pessoas é o assunto — cada retrato
+            // continua sobre seu próprio fundo claro (`bg-muted`, interno
+            // ao EditorialImagePlaceholder), então o laranja funciona como
+            // moldura, não como fundo de texto. Reaproveita o mesmo
             // EditorialImagePlaceholder (não um novo componente) para não
             // tocar sua marcação interna e o teste que conta seus
             // aria-hidden.
-            <div className="space-y-4">
-              <EditorialImagePlaceholder label="Retrato institucional" note="Imagem em curadoria" />
-              <div className="grid grid-cols-2 gap-4">
-                <EditorialImagePlaceholder label="Equipe" aspect="square" />
-                <EditorialImagePlaceholder label="Dia a dia" aspect="square" />
+            <div className="bg-brand p-4 md:p-6">
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <EditorialImagePlaceholder
+                    label="Retrato individual"
+                    note="Imagem em curadoria"
+                  />
+                  <EditorialImagePlaceholder
+                    label="Retrato individual"
+                    note="Imagem em curadoria"
+                  />
+                </div>
+                <EditorialImagePlaceholder label="Dia a dia" aspect="landscape" />
               </div>
             </div>
           ) : undefined
         }
       >
-        <p className="body-text text-muted-foreground">
+        <p className="flex items-start gap-3 body-text text-muted-foreground">
+          <span aria-hidden className="mt-[0.4em] h-[0.6em] w-1 shrink-0 bg-brand" />
           Os clientes são acompanhados de perto pelos sócios. Essa proximidade combina participação
           editorial, visão estratégica e autoridade nas entregas.
         </p>
@@ -173,6 +193,13 @@ function QuemSomosPage() {
  * apresentar quem está por trás do trabalho, não repetir o mesmo momento
  * visual da Home. Some por completo sem cadastro aprovado (ver chamada
  * condicional acima) — nenhum nome, cargo ou retrato é inventado.
+ *
+ * Renderiza `person.portrait` quando existir — o modelo real que a
+ * composição de placeholders acima (`aside`) ilustra: um retrato
+ * profissional por pessoa, no mesmo tratamento visual (`aspect-[4/5]`,
+ * `object-cover`) que PeopleRail já usa na Home. Sem retrato cadastrado,
+ * o card degrada graciosamente para o texto sozinho — nenhuma imagem
+ * quebrada, nenhum placeholder inventado no caminho de conteúdo real.
  */
 function PeopleList({ people }: { people: Awaited<ReturnType<typeof getPeople>> }) {
   return (
@@ -182,6 +209,14 @@ function PeopleList({ people }: { people: Awaited<ReturnType<typeof getPeople>> 
           key={person.id}
           className="col-span-4 border-t border-rule pt-4 md:col-span-3 lg:col-span-4"
         >
+          {person.portrait ? (
+            <img
+              src={person.portrait.src}
+              alt={person.portrait.alt}
+              loading="lazy"
+              className="mb-4 aspect-[4/5] w-full object-cover"
+            />
+          ) : null}
           <p className="meta text-brand-accent">{person.role}</p>
           <h3 className="display-md mt-2">{person.name}</h3>
           {person.shortBio ? (

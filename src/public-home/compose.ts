@@ -66,28 +66,17 @@ export function composePublicHome(sources: HomeSources): PublicHomeProjection {
   return { currentOrganizations, cases, articles };
 }
 
-function canonicalHref(value: string) {
-  return value.replace(/\/$/, "");
-}
-
-export type FixtureMode = "none" | "presentation" | "development";
-
-/** Persistent content always leads and owns a duplicate canonical path. */
-export function mergeHomeEditorialStream(
-  persistent: StreamItem[],
-  fixtures: StreamItem[],
-  mode: FixtureMode,
-) {
-  const acceptedFixtures =
-    mode === "none"
-      ? []
-      : fixtures.filter((item) => mode === "development" || !item.isSampleContent);
-  const paths = new Set(persistent.map((item) => canonicalHref(item.href)));
-  return [
-    ...persistent,
-    ...acceptedFixtures.filter((item) => !paths.has(canonicalHref(item.href))),
-  ].slice(0, HOME_ARTICLES_LIMIT);
-}
+// mergeHomeEditorialStream/FixtureMode (dev/presentation fixture fill for
+// "Em circulação") were removed here: the Home route now renders
+// composePublicHome's articles directly, with no fixture supplementation
+// of any kind (see src/routes/index.tsx's loader). This keeps "Em
+// circulação" an honest reflection of persisted, published Articles only —
+// a known presentation fixture (e.g. the ZF/Foton entries in
+// src/cms/mock/presentation-posts.ts) is never itself treated as public
+// authorization to render on Home. buildHomeStream/sortStream in
+// src/cms/home-stream.ts are untouched and still back other call sites
+// (related-content previews, dev-only fixture tests) — only Home's own
+// merge layer was removed.
 
 export async function recoverPublicHome(
   load: () => Promise<PublicHomeProjection>,

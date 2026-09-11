@@ -21,49 +21,29 @@ import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread"
 import { ContactAddress, ContactLinks, SocialLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
 import { buildHomeSeo } from "@/seo/home";
-import {
-  mergeHomeEditorialStream,
-  recoverPublicHome,
-  type FixtureMode,
-} from "@/public-home/compose";
+import { recoverPublicHome } from "@/public-home/compose";
 import { loadPublicHome } from "@/public-home/load";
 
 type PageMeta = ReturnType<typeof import("@/seo/meta").buildPageMeta>["meta"];
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const presentation = import.meta.env.VITE_PRESENTATION_MODE === "true";
-    const fixtureMode: FixtureMode = import.meta.env.DEV
-      ? "development"
-      : presentation
-        ? "presentation"
-        : "none";
-    const [
-      publicProof,
-      fixtureStream,
-      people,
-      mediaMentions,
-      historicalBrands,
-      backstageMoments,
-      siteMetrics,
-    ] = await Promise.all([
-      recoverPublicHome(loadPublicHome),
-      fixtureMode === "none"
-        ? []
-        : import("@/cms/home-stream").then(({ buildHomeStream }) => buildHomeStream()),
-      getPeople(),
-      getMediaMentions(),
-      getHistoricalBrands(),
-      getBackstageMoments(),
-      getSiteMetrics(),
-    ]);
-    const stream = mergeHomeEditorialStream(
-      publicProof.projection.articles,
-      publicProof.available ? fixtureStream : [],
-      fixtureMode,
-    );
+    // "Em circulação" now renders persisted, published Articles only — no
+    // dev/presentation fixture supplementation (see the comment in
+    // public-home/compose.ts, where the old merge layer used to live). A
+    // known presentation fixture (ZF/Foton, src/cms/mock/presentation-
+    // posts.ts) is never treated as authorization to appear here.
+    const [publicProof, people, mediaMentions, historicalBrands, backstageMoments, siteMetrics] =
+      await Promise.all([
+        recoverPublicHome(loadPublicHome),
+        getPeople(),
+        getMediaMentions(),
+        getHistoricalBrands(),
+        getBackstageMoments(),
+        getSiteMetrics(),
+      ]);
     return {
-      stream,
+      stream: publicProof.projection.articles,
       currentOrganizations: publicProof.projection.currentOrganizations,
       cases: publicProof.projection.cases,
       people,

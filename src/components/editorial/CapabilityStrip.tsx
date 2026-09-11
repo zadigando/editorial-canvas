@@ -13,65 +13,73 @@ type CapabilityStripProps = {
  * SaaS/agência genérica — é uma faixa compacta e confiante que qualquer
  * visitante lê em segundos, antes mesmo de "Em circulação".
  *
- * Esta é a segunda versão do componente. A primeira era um campo preto
- * cheio, ecoando o campo de mídia da Capa — visualmente correta em
- * isolamento, mas ao reinspecionar a sequência completa (Capa → esta
- * faixa → Em circulação) em navegador, duas massas pretas quase
- * consecutivas liam como uma faixa preta "colada" na página, não como um
- * segundo momento deliberado — o próprio risco que a decisão original já
- * havia identificado como hipótese a testar, não como veredito.
+ * Esta é a terceira versão do componente. A primeira era um campo preto
+ * cheio; a segunda trocou isso por regras pretas grossas envolvendo um
+ * fundo claro, com o laranja restrito a um selo pequeno e a um chip de
+ * hover — a leitura de QA visual manual foi "correta, mas ainda sem
+ * presença de marca suficiente logo após a Capa". Esta versão inverte a
+ * decisão de propósito: o laranja de marca (`bg-brand`) passa a ser o
+ * campo inteiro da faixa, não mais um acento pontual sobre fundo claro —
+ * a mesma superfície sólida já estabelecida em MetricsStrip/MetricsPreview
+ * (ver aqueles arquivos), reaproveitada aqui como o primeiro momento de
+ * marca forte depois da Capa preta, criando ritmo (preto → laranja →
+ * branco) antes de "Em circulação".
  *
- * A versão atual troca o campo cheio por regras pretas grossas (borda
- * superior/inferior de 2px, o mesmo dispositivo de "régua editorial" já
- * usado no Fio Editorial, só mais espessa aqui) envolvendo fundo claro —
- * a faixa ganha presença por tipografia/regra, não por massa de cor.
- * Isso mantém a sequência de abertura predominantemente branco/preto/
- * foto (só o próprio campo de mídia da Capa interrompe o branco), em vez
- * de empilhar um segundo retângulo escuro logo depois do primeiro.
+ * Bordas/regras foram revisadas para fazer sentido sobre laranja, não
+ * mantidas por inércia do tratamento anterior: a régua preta superior/
+ * inferior de 2px foi removida — o próprio campo de cor já é a quebra de
+ * seção (mesmo princípio de MetricsStrip, que também não tem borda), e
+ * uma régua preta emoldurando um campo laranja pareceria um botão, não
+ * uma faixa editorial. O separador "|" entre termos, antes cinza
+ * (`text-rule`, que não foi desenhado para contraste sobre laranja),
+ * passa a usar `--brand-on-accent` com opacidade reduzida — o mesmo
+ * padrão "acento fixo com opacidade" que MetricsStrip já usa para texto
+ * secundário sobre `bg-brand`.
  *
- * O laranja aparece de duas formas deliberadas, nenhuma delas fundo de
- * página: (1) uma etiqueta pequena com preenchimento sólido antes do
- * rótulo — o mesmo padrão "preenchimento pequeno/selo" que o CTA do
- * cabeçalho e o painel de Contato já usam, dá presença de marca em
- * repouso sem virar cor de fundo; (2) no hover/foco de um termo, um chip
- * de preenchimento laranja sólido (não só troca de cor de texto) —
- * reação bem mais forte que a versão anterior, o "estado ativo laranja
- * mais forte" pedido explicitamente. Os termos não são links (a página
- * de matéria ainda não existe nesta publicação) — `cursor-default`
- * evita a leitura de "isto navega para algum lugar".
+ * Todo texto sobre o campo laranja usa `--brand-on-accent` (preto fixo,
+ * não `--foreground`/`--brand-accent`, que mudam de tom ou não têm
+ * contraste garantido contra o laranja vívido, inclusive no tema escuro —
+ * ver comentário de `--brand-on-accent` em styles.css). Preto sobre o
+ * laranja vívido de `--brand-primary` mede ~8.5:1 de contraste (WCAG),
+ * acima até do limiar AAA de 7:1 — a mesma dupla de tokens já validada em
+ * MetricsStrip/MetricsPreview.
  *
- * O rótulo ("O que a MM faz...") passou de 0.6875rem/cinza para
- * text-sm/md:text-base em --foreground (preto cheio) — os sócios
- * pediram explicitamente mais presença de letra/marcador de seção.
- * Continua monoespaçado/maiúsculo (mesmo registro "anotado" de
- * `.meta-lg`, nenhuma família nova) e continua nitidamente secundário
- * aos termos de serviço (18–24px, bold, grotesca) — maior e mais escuro,
- * não outro headline.
+ * O selo/seta antes do rótulo inverte para um quadrado preto com seta
+ * laranja (`bg-[--brand-on-accent] text-brand`) — sobre um campo já
+ * laranja, um selo também laranja desapareceria; a inversão preto/laranja
+ * mantém a mesma ideia de "presença de marca em repouso" do desenho
+ * anterior. O hover/foco de um termo segue a mesma inversão (chip preto,
+ * texto laranja) em vez do antigo "chip laranja sobre fundo claro", pela
+ * mesma razão. Os termos continuam não-linkáveis (`cursor-default`) — a
+ * página de matéria ainda não existe nesta publicação.
  */
 export function CapabilityStrip({ id, lead, items }: CapabilityStripProps) {
   return (
-    <section id={id} className="mt-8 border-y-2 border-foreground md:mt-10">
-      <div className="shell py-6 md:py-8">
+    <section id={id} className="mt-8 bg-brand md:mt-10">
+      <div className="shell py-7 md:py-9">
         <Reveal>
           <div className="flex items-baseline gap-3">
             <span
               aria-hidden
-              className="inline-flex shrink-0 items-center bg-brand px-2.5 py-1 text-xs font-bold text-[color:var(--brand-on-accent)]"
+              className="inline-flex shrink-0 items-center bg-[color:var(--brand-on-accent)] px-2.5 py-1 text-xs font-bold text-brand"
             >
               →
             </span>
-            <p className="font-meta text-sm uppercase tracking-[0.1em] text-foreground md:text-base">
+            <p className="font-meta text-sm uppercase tracking-[0.1em] text-[color:var(--brand-on-accent)] md:text-base">
               {lead}
             </p>
           </div>
           <ul className="mt-5 flex flex-wrap items-baseline gap-x-0 gap-y-2 md:mt-6">
             {items.map((item, i) => (
               <li key={item} className="flex items-baseline">
-                <span className="cursor-default px-1.5 py-0.5 text-lg font-semibold tracking-[-0.01em] text-foreground transition-colors duration-200 hover:bg-brand hover:text-[color:var(--brand-on-accent)] sm:text-xl md:text-2xl">
+                <span className="cursor-default px-1.5 py-0.5 text-lg font-semibold tracking-[-0.01em] text-[color:var(--brand-on-accent)] transition-colors duration-200 hover:bg-[color:var(--brand-on-accent)] hover:text-brand sm:text-xl md:text-2xl">
                   {item}
                 </span>
                 {i < items.length - 1 ? (
-                  <span aria-hidden className="mx-2 text-rule md:mx-3">
+                  <span
+                    aria-hidden
+                    className="mx-2 text-[color:var(--brand-on-accent)] opacity-40 md:mx-3"
+                  >
                     |
                   </span>
                 ) : null}
