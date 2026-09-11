@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  buildHomeStream,
   getBackstageMoments,
   getHistoricalBrands,
   getMediaMentions,
@@ -9,7 +8,7 @@ import {
 } from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
 import { CapabilityStrip } from "@/components/editorial/CapabilityStrip";
-import { CasesCuration } from "@/components/editorial/CasesCuration";
+import { HomeCases, HomeCurrentOrganizations } from "@/components/editorial/HomeCommercialProof";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { PeopleHistoryMovement } from "@/components/editorial/PeopleHistoryMovement";
 import { EditorialStream } from "@/components/editorial/EditorialStream";
@@ -20,22 +19,51 @@ import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread"
 import { ContactAddress, ContactLinks, SocialLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
 import { buildHomeSeo } from "@/seo/home";
+import {
+  mergeHomeEditorialStream,
+  recoverPublicHome,
+  type FixtureMode,
+} from "@/public-home/compose";
+import { loadPublicHome } from "@/public-home/load";
 
 type PageMeta = ReturnType<typeof import("@/seo/meta").buildPageMeta>["meta"];
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [stream, people, mediaMentions, historicalBrands, backstageMoments, siteMetrics] =
-      await Promise.all([
-        buildHomeStream(),
-        getPeople(),
-        getMediaMentions(),
-        getHistoricalBrands(),
-        getBackstageMoments(),
-        getSiteMetrics(),
-      ]);
+    const presentation = import.meta.env.VITE_PRESENTATION_MODE === "true";
+    const fixtureMode: FixtureMode = import.meta.env.DEV
+      ? "development"
+      : presentation
+        ? "presentation"
+        : "none";
+    const [
+      publicProof,
+      fixtureStream,
+      people,
+      mediaMentions,
+      historicalBrands,
+      backstageMoments,
+      siteMetrics,
+    ] = await Promise.all([
+      recoverPublicHome(loadPublicHome),
+      fixtureMode === "none"
+        ? []
+        : import("@/cms/home-stream").then(({ buildHomeStream }) => buildHomeStream()),
+      getPeople(),
+      getMediaMentions(),
+      getHistoricalBrands(),
+      getBackstageMoments(),
+      getSiteMetrics(),
+    ]);
+    const stream = mergeHomeEditorialStream(
+      publicProof.projection.articles,
+      publicProof.available ? fixtureStream : [],
+      fixtureMode,
+    );
     return {
       stream,
+      currentOrganizations: publicProof.projection.currentOrganizations,
+      cases: publicProof.projection.cases,
       people,
       mediaMentions,
       historicalBrands,
@@ -65,10 +93,16 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { stream, people, mediaMentions, historicalBrands, backstageMoments, siteMetrics } =
-    Route.useLoaderData();
-  const showCasesCuration =
-    import.meta.env.DEV || import.meta.env.VITE_PRESENTATION_MODE === "true";
+  const {
+    stream,
+    currentOrganizations,
+    cases,
+    people,
+    mediaMentions,
+    historicalBrands,
+    backstageMoments,
+    siteMetrics,
+  } = Route.useLoaderData();
 
   return (
     <main>
@@ -101,8 +135,8 @@ function Home() {
       <section id="stream" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
         <ThreadRule index="02" label="Em circulação" />
         <p className="lede mt-8 max-w-xl">
-          Comunicação corporativa em movimento: pautas, histórias e ações
-          que estão circulando agora.
+          Comunicação corporativa em movimento: pautas, histórias e ações que estão circulando
+          agora.
         </p>
         <div className="mt-12">
           <EditorialStream items={stream} />
@@ -127,13 +161,18 @@ function Home() {
         people={people}
         originStatement="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
         originContinuation="Jornalismo, estratégia e visão de marca a serviço de cada cliente."
-        proximityLines={["O sócio atende.", "O sócio escreve."]}
+        proximityLines={[
+          "Os sócios acompanham de perto.",
+          "O rigor editorial orienta cada entrega.",
+        ]}
         methodNotes={[
           { label: "Método", value: "Apuração, edição, relação direta com imprensa." },
           { label: "Tempo", value: "Décadas de experiência em comunicação corporativa." },
         ]}
         cta={{ label: "Conheça a MM", to: "/quem-somos" }}
       />
+
+      <HomeCurrentOrganizations items={currentOrganizations} />
 
       {/* MARCAS HISTÓRICAS — trajetória depois de Quem somos. Mantém
           fonte própria, framing histórico e exclusão da Iveco. */}
@@ -142,9 +181,8 @@ function Home() {
         items={historicalBrands.map((b) => ({ id: b.id, name: b.name, logo: b.logo }))}
       />
 
-      {/* 04 — CASES SELECIONADOS: curadoria visível apenas em revisão
-          local/apresentação. Nenhum registro histórico vira case. */}
-      {showCasesCuration ? <CasesCuration /> : null}
+      {/* CASES SELECIONADOS — somente heads públicos persistentes. */}
+      <HomeCases items={cases} />
 
       {/* BASTIDORES/AÇÕES — ausente sem material aprovado. */}
       <BackstageReel label="Bastidores" items={backstageMoments} />

@@ -1,6 +1,10 @@
 import { listAdminArticles } from "../persistence/admin-list.ts";
 import { publishSavedDraft, withdrawSavedDraft } from "../persistence/lifecycle.ts";
-import { readPublicArticle, listPublicArticles } from "../persistence/public-read.ts";
+import {
+  readPublicArticle,
+  listPublicArticles,
+  listRecentPublicArticles,
+} from "../persistence/public-read.ts";
 import type { ArticleProductionResult } from "../../../application/article-production.ts";
 import type { D1Database } from "../db/d1-types.ts";
 import {
@@ -181,6 +185,7 @@ export type EditorialServices = {
   publicArticles: {
     get: (path: string) => ReturnType<typeof readPublicArticle>;
     list: (kind: "release" | "editorial") => ReturnType<typeof listPublicArticles>;
+    listRecent: (limit: number) => ReturnType<typeof listRecentPublicArticles>;
   };
   drafts: {
     list: () => ReturnType<typeof listArticleDrafts>;
@@ -292,6 +297,7 @@ export function createEditorialServices(db: D1Database): EditorialServices {
     publicArticles: {
       get: (path) => readPublicArticle(db, path),
       list: (kind) => listPublicArticles(db, kind),
+      listRecent: (limit) => listRecentPublicArticles(db, limit),
     },
     drafts: {
       list: () => listArticleDrafts(db),

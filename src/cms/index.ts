@@ -1,7 +1,11 @@
 import { localProvider } from "./providers/local";
 import type { CmsProvider } from "./providers/types";
 
-/** Provider ativo. Trocar aqui quando o CMS real for integrado. */
+/**
+ * Provider local transitório para superfícies ainda não persistentes
+ * (pessoas, imprensa, marcas históricas, bastidores e métricas). Articles,
+ * Organizations e Cases públicos usam o runtime editorial D1 diretamente.
+ */
 export const cms: CmsProvider = localProvider;
 
 export const getHomeProofModules = () => cms.getHomeProofModules();

@@ -96,8 +96,8 @@ function QuemSomosPage() {
         lead="A proximidade dos sócios não é discurso. É parte da forma como a MM apura, edita e entrega."
       >
         <p className="body-text text-muted-foreground">
-          Cada projeto passa pelos sócios não como aprovação formal, mas como parte do trabalho, do
-          primeiro contato à história publicada.
+          Os clientes são acompanhados de perto pelos sócios. Essa proximidade combina participação
+          editorial, visão estratégica e autoridade nas entregas.
         </p>
 
         {people.length > 0 ? (

@@ -148,3 +148,31 @@ export async function listPublicArticles(
     }),
   );
 }
+
+/** Combined Home projection: causal order spans Release and Blog because both
+ * kinds share publication_events. The caller chooses a small server-owned
+ * limit; browser input never reaches this persistence operation. */
+export async function listRecentPublicArticles(
+  db: D1Database,
+  requestedLimit: number,
+): Promise<PublicArticleItem[]> {
+  const limit = Math.min(Math.max(Math.trunc(requestedLimit), 1), PUBLIC_LIST_LIMIT);
+  await verifyActiveSelections(db);
+  const rows = await db
+    .prepare(
+      `${selection} SELECT * FROM checked
+       WHERE registered_kind IN ('release', 'editorial')
+       ORDER BY event_id DESC, content_id ASC LIMIT ?`,
+    )
+    .bind(limit)
+    .all<Selection>();
+  if (!rows.success) throw new Error("Recent public Article list unavailable");
+  return Promise.all(
+    rows.results.map(async (row) => {
+      const { byline: _byline, ...item } = await summary(row);
+      const root = item.kind === "release" ? "releases" : "blog";
+      if (!new RegExp(`^/${root}/[a-z0-9-]+/?$`).test(item.path)) corrupt();
+      return item;
+    }),
+  );
+}

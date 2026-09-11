@@ -320,4 +320,6 @@ export type StreamItem = {
   variant: HomeVariant;
   order: number;
   isSampleContent?: boolean | undefined;
+  /** Only canonical public records receive navigable links on the Home. */
+  linkable?: boolean | undefined;
 };

@@ -160,9 +160,10 @@ test("Home removes historical highlights without deleting CMS records and keeps 
   );
   assert.match(
     home,
-    /import\.meta\.env\.DEV \|\| import\.meta\.env\.VITE_PRESENTATION_MODE === "true"/,
+    /const fixtureMode:[\s\S]*import\.meta\.env\.DEV[\s\S]*VITE_PRESENTATION_MODE/,
   );
-  assert.match(home, /showCasesCuration \? <CasesCuration \/> : null/);
+  assert.match(home, /<HomeCases items=\{cases\} \/>/);
+  assert.doesNotMatch(home, /CasesCuration/);
   assert.match(home, /id="contato"/);
   assert.doesNotMatch(home, /index="0[56]"/);
   const detail = readFileSync(

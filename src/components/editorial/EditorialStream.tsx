@@ -55,6 +55,13 @@ function StoryMeta({ item }: { item: StreamItem }) {
 }
 
 function Story({ item, isTrio }: { item: StreamItem; isTrio: boolean }) {
+  const title = item.linkable ? (
+    <a href={item.href} className="transition-colors hover:text-brand-accent">
+      {item.title}
+    </a>
+  ) : (
+    item.title
+  );
   return (
     <article
       className={cn(
@@ -80,10 +87,19 @@ function Story({ item, isTrio }: { item: StreamItem; isTrio: boolean }) {
 
       <div className={cn("mt-6", !item.cover && "md:col-span-2")}>
         <h3 className="font-display text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.12] font-medium tracking-[-0.025em] text-balance">
-          {item.title}
+          {title}
         </h3>
         {item.summary ? (
           <p className="body-text mt-4 text-muted-foreground">{item.summary}</p>
+        ) : null}
+        {item.linkable ? (
+          <a
+            href={item.href}
+            className="thread-hover-row mt-6 inline-flex gap-2 pb-1 text-sm font-semibold"
+            aria-label={`Abrir: ${item.title}`}
+          >
+            Ler conteúdo <span aria-hidden>→</span>
+          </a>
         ) : null}
       </div>
     </article>
