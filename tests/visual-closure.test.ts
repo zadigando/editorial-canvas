@@ -113,14 +113,46 @@ test("Home gates image-placeholder and metrics-preview visibility on the same de
   assert.doesNotMatch(home, /\? shouldShowMetricsPreview\(/);
 });
 
-test("quem-somos gates its single image placeholder identically and only when no real people exist", () => {
+test("quem-somos gates its main+secondary placeholder composition identically and only when no real people exist", () => {
   const page = source("src/routes/quem-somos.tsx");
   assert.match(
     page,
     /const showPresentationPreview =\s*\n\s*import\.meta\.env\.DEV \|\| import\.meta\.env\.VITE_PRESENTATION_MODE === "true";/,
   );
   assert.match(page, /people\.length === 0 && showPresentationPreview/);
+  // Main portrait placeholder — unchanged label/note from the prior phase.
   assert.match(page, /label="Retrato institucional"/);
+  assert.match(page, /note="Imagem em curadoria"/);
+  // Secondary tiles evolve the single placeholder into a restrained
+  // main+secondary composition (request: suggest future team/people
+  // imagery without inventing real content) — both gated by the exact
+  // same condition as the main tile, never a separate one.
+  assert.match(page, /label="Equipe"/);
+  // Deliberately not "Bastidores" — that literal string is the always-
+  // rendered, real BackstageReel section label on the Home route, and
+  // reusing it here for a presentation-only placeholder would blur two
+  // unrelated things under one grep-able string.
+  assert.match(page, /label="Dia a dia"/);
+  assert.match(page, /aspect="square"/);
+});
+
+test("Home's proximity statement renders as two separate emphasis lines, not one <br/>-joined paragraph", () => {
+  const component = source("src/components/editorial/PeopleHistoryMovement.tsx");
+  // The old single-paragraph, <br/>-joined rendering must be gone...
+  assert.doesNotMatch(component, /\{proximityLines\[0\]\}\s*<br\s*\/>\s*\{proximityLines\[1\]\}/);
+  // ...replaced by iterating both lines into their own emphasized block.
+  assert.match(component, /proximityLines\.map/);
+});
+
+test("Home's team placeholder sits beside the proximity statement on desktop, not in a full-width row below it", () => {
+  const component = source("src/components/editorial/PeopleHistoryMovement.tsx");
+  // Statement and placeholder live in the same editorial-grid as sibling
+  // columns (not the statement's grid followed by a separate full-width
+  // grid further down the markup) — the placeholder's column starts
+  // partway across the 12-column grid at lg, leaving room beside it for
+  // the statement rather than stacking under it.
+  assert.match(component, /lg:col-start-8/);
+  assert.doesNotMatch(component, /lg:col-span-5"\s*>\s*\{placeholder\}/);
 });
 
 test("EditorialImagePlaceholder never ships a crude wireframe label and keeps decoration out of the a11y tree", () => {

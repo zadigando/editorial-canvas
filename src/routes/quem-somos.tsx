@@ -105,7 +105,20 @@ function QuemSomosPage() {
         lead="A proximidade dos sócios não é discurso. É parte da forma como a MM apura, edita e entrega."
         aside={
           people.length === 0 && showPresentationPreview ? (
-            <EditorialImagePlaceholder label="Retrato institucional" note="Imagem em curadoria" />
+            // Composição de apresentação: um retrato principal mais duas
+            // peças secundárias menores, sugerindo o espaço que portraits
+            // reais/imagens de equipe vão ocupar, sem inventar conteúdo —
+            // nenhum nome, cargo ou rosto. Três instâncias do mesmo
+            // EditorialImagePlaceholder (não um novo componente) para não
+            // tocar sua marcação interna e o teste que conta seus
+            // aria-hidden.
+            <div className="space-y-4">
+              <EditorialImagePlaceholder label="Retrato institucional" note="Imagem em curadoria" />
+              <div className="grid grid-cols-2 gap-4">
+                <EditorialImagePlaceholder label="Equipe" aspect="square" />
+                <EditorialImagePlaceholder label="Dia a dia" aspect="square" />
+              </div>
+            </div>
           ) : undefined
         }
       >

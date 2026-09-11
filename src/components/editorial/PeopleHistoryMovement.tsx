@@ -81,35 +81,41 @@ export function PeopleHistoryMovement({
         </div>
       </div>
 
-      {/* PROXIMIDADE — declaração curta, não outra Capa: duas linhas,
-          sem parágrafo de apoio, sem lista. O papel de pessoas é a
-          evidência dessa declaração e mora logo abaixo dela; some por
-          completo sem cadastro aprovado — nenhum nome, cargo ou retrato
-          é inventado aqui.
-
-          As duas linhas formam uma única declaração, com a mesma
-          margem e uma só entrada. PeopleRail continua entrando logo
-          abaixo quando houver material real aprovado. */}
+      {/* PROXIMIDADE — declaração curta, não outra Capa: duas linhas
+          tratadas como duas afirmações separadas (cada uma com seu
+          próprio traço laranja de ênfase), não um único parágrafo com
+          quebra de linha — a âncora visual do capítulo. Sem cadastro
+          aprovado, o placeholder de imagem senta ao lado da declaração
+          (não abaixo): a composição fica equilibrada em vez de deixar um
+          vazio branco à direita. PeopleRail continua entrando abaixo,
+          largura cheia, quando houver material real aprovado — este
+          rearranjo não mexe nesse caminho. */}
       <div className="shell mt-16 md:mt-20">
-        <Reveal className="max-w-4xl">
-          <p className="display-lg leading-[1.08]">
-            {proximityLines[0]}
-            <br />
-            {proximityLines[1]}
-          </p>
-        </Reveal>
+        <div className="editorial-grid">
+          <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
+            <div className="space-y-4">
+              {proximityLines.map((line) => (
+                <p key={line} className="flex items-start gap-3 display-lg leading-[1.05]">
+                  <span aria-hidden className="mt-[0.3em] h-[0.65em] w-1 shrink-0 bg-brand" />
+                  {line}
+                </p>
+              ))}
+            </div>
+          </Reveal>
+
+          {people.length === 0 && placeholder ? (
+            <Reveal
+              className="col-span-4 mt-10 md:col-span-6 md:mt-12 lg:col-span-5 lg:col-start-8 lg:mt-0"
+              delay={100}
+            >
+              {placeholder}
+            </Reveal>
+          ) : null}
+        </div>
 
         {people.length > 0 ? (
           <div className="mt-16 md:mt-20">
             <PeopleRail people={people} />
-          </div>
-        ) : placeholder ? (
-          <div className="mt-16 md:mt-20">
-            <div className="editorial-grid">
-              <div className="col-span-4 border-t border-rule pt-6 md:col-span-3 lg:col-span-5">
-                {placeholder}
-              </div>
-            </div>
           </div>
         ) : null}
 
