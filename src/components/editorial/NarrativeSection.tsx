@@ -20,6 +20,24 @@ type NarrativeSectionProps = {
   width?: NarrativeWidth;
   className?: string;
   id?: string;
+  /**
+   * Lado visual do `aside` em relação ao corpo (lead/children), a partir
+   * de `lg`. Padrão `"end"` — comportamento inalterado de sempre (ordem
+   * visual marcação → corpo → aside, a única que este componente já
+   * suportava). `"start"` usa `order` (não `col-start`, para não
+   * recalcular a matemática de grade por `width`): o `aside` recebe
+   * `lg:order-first`, tornando-se o primeiro item visual da grade a
+   * partir de `lg` — a marcação de capítulo (que não tem `order` próprio,
+   * portanto fica em `order: 0`, o padrão) deixa de ser visualmente a
+   * primeira coluna nesse caso, produzindo a ordem visual
+   * aside → marcação → corpo (confirmado em navegador; ver os
+   * screenshots do capítulo 02/04 no relatório desta evolução). Abaixo de
+   * `lg`, nada disso se aplica: a ordem do DOM prevalece sempre (marcação
+   * → corpo → aside) — inverter em telas pequenas criaria uma coluna
+   * vazia ou uma imagem antes do texto que a justifica, o que a própria
+   * tarefa que introduziu esta prop pede para evitar.
+   */
+  asideSide?: "start" | "end";
 };
 
 const bodyWidth: Record<NarrativeWidth, string> = {
@@ -48,6 +66,7 @@ export function NarrativeSection({
   width = "column",
   className,
   id,
+  asideSide = "end",
 }: NarrativeSectionProps) {
   return (
     <section id={id} className={cn("shell py-16 md:py-24", className)}>
@@ -65,14 +84,15 @@ export function NarrativeSection({
 
         <Reveal className={cn(bodyWidth[width], "lg:col-start-auto")}>
           {title ? <h2 className="display-md">{title}</h2> : null}
-          {lead ? (
-            <p className={cn("lede text-foreground", title && "mt-6")}>{lead}</p>
-          ) : null}
+          {lead ? <p className={cn("lede text-foreground", title && "mt-6")}>{lead}</p> : null}
           {children ? <div className={cn(title || lead ? "mt-8" : "")}>{children}</div> : null}
         </Reveal>
 
         {aside ? (
-          <Reveal className={cn(asideWidth[width])} delay={100}>
+          <Reveal
+            className={cn(asideWidth[width], asideSide === "start" && "lg:order-first")}
+            delay={100}
+          >
             {aside}
           </Reveal>
         ) : null}

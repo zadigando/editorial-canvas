@@ -113,70 +113,210 @@ test("Home gates image-placeholder and metrics-preview visibility on the same de
   assert.doesNotMatch(home, /\? shouldShowMetricsPreview\(/);
 });
 
-test("quem-somos gates its repeatable-portrait placeholder composition identically and only when no real people exist", () => {
+test("quem-somos's review-visuals gate includes staging (not just dev/presentation), stays a body-scoped constant, and gates both placeholder families", () => {
   const page = source("src/routes/quem-somos.tsx");
+  // One shared boolean gates BOTH placeholder families on this page: the
+  // five narrative FramedImage placeholders (sections 01-05) and the
+  // three named people placeholders below "Quem está por trás da MM".
+  // VITE_STAGING_MODE is an existing, already-used env convention (see
+  // buildPageMeta's own `staging` call just above in this same file), not
+  // a newly invented variable. Kept inside the component body (not module
+  // scope), same dead-code-elimination reasoning index.tsx's identically
+  // shaped constant documents.
   assert.match(
     page,
-    /const showPresentationPreview =\s*\n\s*import\.meta\.env\.DEV \|\| import\.meta\.env\.VITE_PRESENTATION_MODE === "true";/,
+    /const showReviewVisuals =\s*\n\s*import\.meta\.env\.DEV \|\|\s*\n\s*import\.meta\.env\.VITE_PRESENTATION_MODE === "true" \|\|\s*\n\s*import\.meta\.env\.VITE_STAGING_MODE === "true";/,
   );
-  assert.match(page, /people\.length === 0 && showPresentationPreview/);
-  // Evolved model: repeatable individual-portrait slots (at least two —
-  // "one portrait per person", not one generic institutional image), plus
-  // one secondary editorial-work image. All still gated by the exact same
-  // condition, never a separate one.
-  assert.equal(page.match(/label="Retrato individual"/g)?.length, 2);
-  assert.match(page, /note="Imagem em curadoria"/);
-  // Deliberately not "Bastidores" — that literal string is the always-
-  // rendered, real BackstageReel section label on the Home route, and
-  // reusing it here for a presentation-only placeholder would blur two
-  // unrelated things under one grep-able string.
-  assert.match(page, /label="Dia a dia"/);
-  assert.match(page, /aspect="landscape"/);
-  // No fake headcount claim: the "square" duplicate-generic-tile model
-  // from the prior phase is gone, and nothing here should read as an
-  // exact team size (see the file's own comment on this point).
-  assert.doesNotMatch(page, /aspect="square"/);
+  assert.match(page, /showReviewVisuals \? "aside" : "wide"/);
+  assert.doesNotMatch(page, /showReviewPlaceholders/);
 });
 
-test("quem-somos wraps the presentation portrait composition in one contained orange field, tied to the people/proximity moment", () => {
+test("quem-somos renders exactly three named review-placeholder people, only when there are no real people AND showReviewVisuals is on", () => {
   const page = source("src/routes/quem-somos.tsx");
-  // The orange field wraps the placeholder composition specifically (not
-  // the whole page, not a NarrativeSection-wide change) — reuses the same
-  // bg-brand token MetricsStrip/MetricsPreview already validated for
-  // contrast against --brand-on-accent, never a new hex.
-  assert.match(page, /<div className="bg-brand p-4 md:p-6">/);
-  // A smaller, second orange touch on the same chapter's lead paragraph —
-  // "smaller orange details" alongside the "one larger orange surface",
-  // not orange flooding every chapter on the page.
-  assert.match(page, /Os clientes são acompanhados de perto pelos sócios/);
-  const chapter03 = page.slice(
-    page.indexOf('label="Como trabalhamos"'),
-    page.indexOf('index="04"'),
+  const placeholders = page.slice(page.indexOf("const REVIEW_PEOPLE_PLACEHOLDERS"));
+  // Exactly the three people named by the task, no surnames/titles invented.
+  assert.match(placeholders, /name: "Marta"/);
+  assert.match(placeholders, /name: "Mauro"/);
+  assert.match(placeholders, /name: "Marcel Vincenti"/);
+  assert.equal(placeholders.match(/name: "/g)?.length, 3);
+  // Function/area explicitly pending — never an invented role.
+  assert.match(page, /Área em confirmação/);
+  assert.doesNotMatch(page, /Sócia|Sócio|Diretor|Diretora|CEO|Founder/);
+  // Portrait imagery is explicitly labeled as a review placeholder, reusing
+  // the same FramedImage/EditorialImagePlaceholder device as the narrative
+  // images — never a fabricated photo.
+  assert.match(page, /label="Retrato em curadoria"/);
+  // Inside the people section, real people always win; the placeholder
+  // grid is the only alternative (the outer section-level gate below
+  // already guarantees showReviewVisuals is true whenever this branch is
+  // reached with zero real people — see the next test).
+  assert.match(
+    page,
+    /people\.length > 0 \? \(\s*<div className="mt-12 md:mt-16">\s*<PeopleGrid people=\{people\} \/>\s*<\/div>\s*\) : \(\s*<div className="mt-12 md:mt-16">\s*<PeoplePlaceholderGrid \/>\s*<\/div>\s*\)/,
   );
-  assert.equal((chapter03.match(/bg-brand/g) ?? []).length >= 2, true);
-  // Chapters 01/02/04 stay untouched — one strong orange moment, not every
-  // chapter on the page turned orange.
+});
+
+test("quem-somos omits the entire 'Quem está por trás da MM' people section (heading included) when there are no real people and review visuals are off", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  // The section-level gate is `people.length > 0 || showReviewVisuals` —
+  // reached as `false` only in final production with zero real people,
+  // and in that exact case nothing renders: no heading, no empty
+  // vertical space, not just an empty placeholder grid.
+  assert.match(
+    page,
+    /\{people\.length > 0 \|\| showReviewVisuals \? \(\s*<section aria-labelledby="quem-por-tras-title"/,
+  );
+  const peopleSectionGate = page.slice(
+    page.indexOf("{people.length > 0 || showReviewVisuals ? ("),
+    page.indexOf('<section className="bg-brand py-20'),
+  );
+  // The gated block's own closing must be `) : null}`, not a fallback
+  // that still renders a heading or container.
+  assert.match(peopleSectionGate, /\) : null\}/);
+});
+
+test("quem-somos's real people grid still renders regardless of showReviewVisuals when real people exist", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  // The section-level gate is an OR: real people alone (with review
+  // visuals off) must still satisfy it and render PeopleGrid.
+  assert.match(page, /\{people\.length > 0 \|\| showReviewVisuals \? \(/);
+  assert.doesNotMatch(page, /people\.length > 0 && showReviewVisuals/);
+});
+
+test("quem-somos keeps the narrative documentary-image placeholders (sections 01-05) entirely separate from the people-portrait placeholders", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  // Five distinct narrative image labels, one per chapter, from the task's
+  // own suggested list — never the people placeholder's "Retrato em
+  // curadoria" label, and never a fabricated caption/date/location: the
+  // shared `note` is always the same pending-status text.
+  for (const label of [
+    "Arquivo / origem",
+    "Bastidores editoriais",
+    "Trabalho em equipe",
+    "Repertório / campo",
+    "Trajetória",
+  ]) {
+    assert.match(page, new RegExp(`label="${label.replace(/[/]/g, "\\/")}"`));
+  }
+  assert.equal((page.match(/note="Imagem em curadoria"/g) ?? []).length, 5);
+  assert.doesNotMatch(page, /label="Retrato em curadoria"[\s\S]{0,40}note=/);
+  // Different intended aspect ratios are actually used, not one repeating
+  // tile size for every chapter.
+  assert.match(page, /aspect="portrait"/);
+  assert.match(page, /aspect="landscape"/);
+  assert.match(page, /aspect="square"/);
+});
+
+test('all five narrative chapters fall back to text-only width="wide" with no aside when showReviewVisuals is off, never an empty aside composition', () => {
+  const page = source("src/routes/quem-somos.tsx");
+  // Every chapter's width is the same conditional expression — none of
+  // them hardcode "aside" unconditionally anymore.
+  assert.equal((page.match(/width=\{showReviewVisuals \? "aside" : "wide"\}/g) ?? []).length, 5);
+  assert.doesNotMatch(page, /width="aside"/);
+  // Every chapter's aside is itself conditioned on showReviewVisuals, with
+  // an explicit `undefined` fallback (never a truthy empty composition)
+  // when review visuals are off.
+  assert.equal(
+    (page.match(/showReviewVisuals \? \(\s*\n\s*(?:\/\/[^\n]*\n\s*)*<FramedImage/g) ?? []).length,
+    5,
+  );
+  assert.equal((page.match(/\) : undefined\s*\n\s*\}/g) ?? []).length, 5);
+});
+
+test("quem-somos alternates the documentary image's side per chapter via NarrativeSection's asideSide, never on mobile/tablet", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  // 02 and 04 explicitly invert to image-left; 01/03/05 keep the default
+  // (image-right, no asideSide prop needed since "end" is the default).
+  const chapter02 = page.slice(page.indexOf('label="Como pensamos'), page.indexOf('index="03"'));
+  const chapter04 = page.slice(
+    page.indexOf('label="Repertório que atravessa setores"'),
+    page.indexOf('index="05"'),
+  );
+  assert.match(chapter02, /asideSide="start"/);
+  assert.match(chapter04, /asideSide="start"/);
   const chapter01 = page.slice(
     page.indexOf('label="Origem"'),
     page.indexOf('label="Como pensamos'),
   );
-  const chapter04 = page.slice(
+  const chapter03 = page.slice(
+    page.indexOf('label="Como trabalhamos"'),
     page.indexOf('index="04"'),
-    page.indexOf('<div className="shell mt-16 md:mt-20">'),
   );
-  assert.doesNotMatch(chapter01, /bg-brand/);
-  assert.doesNotMatch(chapter04, /bg-brand/);
+  assert.doesNotMatch(chapter01, /asideSide/);
+  assert.doesNotMatch(chapter03, /asideSide/);
 });
 
-test("quem-somos real PeopleList renders each person's portrait when present and degrades gracefully without one", () => {
+test("NarrativeSection's asideSide reorders the aside from lg upward only, defaults to unchanged behavior, and the marker itself never receives an explicit order", () => {
+  const component = source("src/components/editorial/NarrativeSection.tsx");
+  assert.match(component, /asideSide = "end"/);
+  assert.match(component, /asideSide === "start" && "lg:order-first"/);
+  // Real, confirmed-in-browser behavior (see NarrativeSection's own
+  // asideSide doc comment): below `lg`, DOM order always wins — marker →
+  // body → aside, regardless of asideSide. At `lg` with asideSide="start",
+  // the aside becomes the grid's first visual item (`order-first`, i.e.
+  // a very negative order) while the marker keeps its default `order: 0`
+  // — so the marker is no longer visually first in that case; the visual
+  // order becomes aside → marker → body, not marker-stays-first. The
+  // marker column itself never receives an order/reorder utility (it has
+  // none to lose) — only the *aside*'s order is ever touched by this prop.
+  const markerBlock = component.slice(
+    component.indexOf('<div className="col-span-4 md:col-span-2 lg:col-span-2">'),
+    component.indexOf("<Reveal className={cn(bodyWidth[width]"),
+  );
+  assert.doesNotMatch(markerBlock, /\border\b/);
+});
+
+test("quem-somos's real people grid (after the narrative) renders portrait-first, degrades gracefully without a portrait, and reuses getPeople's data untouched", () => {
   const page = source("src/routes/quem-somos.tsx");
-  const peopleList = page.slice(page.indexOf("function PeopleList"));
-  assert.match(peopleList, /person\.portrait \? \(/);
-  assert.match(peopleList, /src=\{person\.portrait\.src\}/);
-  assert.match(peopleList, /alt=\{person\.portrait\.alt\}/);
-  // Graceful fallback — no image, no broken/placeholder src, just the
-  // existing text-only card, never a fabricated portrait.
-  assert.match(peopleList, /person\.portrait \? \(\s*<img[\s\S]{0,320}?\) : null/);
+  const peopleGrid = page.slice(
+    page.indexOf("function PeopleGrid"),
+    page.indexOf("function PeoplePlaceholderGrid") > -1
+      ? page.indexOf("const REVIEW_PEOPLE_PLACEHOLDERS")
+      : undefined,
+  );
+  assert.match(peopleGrid, /person\.portrait \? \(/);
+  assert.match(peopleGrid, /src=\{person\.portrait\.src\}/);
+  assert.match(peopleGrid, /alt=\{person\.portrait\.alt\}/);
+  // Portrait comes before name/role in this dedicated section — the
+  // reversed order the task asked for (image first, name, then area).
+  assert.match(
+    peopleGrid,
+    /person\.portrait \? \([\s\S]*?<h3[\s\S]*?\{person\.name\}[\s\S]*?\{person\.role\}/,
+  );
+  // Graceful fallback — no image, no broken/placeholder src.
+  assert.match(peopleGrid, /person\.portrait \? \(\s*<img[\s\S]{0,320}?\) : null/);
+  // No second data source: same getPeople()-derived people prop, no new
+  // fetch/import of person data anywhere in this function.
+  assert.doesNotMatch(peopleGrid, /getPeople\(/);
+});
+
+test("quem-somos's final CTA reuses the existing contactCta config (label and destination) rather than hardcoding a new one", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  const cta = page.slice(page.indexOf('<section className="bg-brand py-20'));
+  assert.match(cta, /to=\{contactCta\.to\}/);
+  assert.match(cta, /\{\.\.\.hashLinkProps\(contactCta\.hash\)\}/);
+  assert.match(cta, /\{contactCta\.label\}/);
+  // The suggested headline is real copy (not config-sourced), fine to be
+  // literal — but the label/destination must never be duplicated/hardcoded.
+  assert.match(cta, /Seu próximo desafio de comunicação começa com uma conversa\./);
+  assert.doesNotMatch(cta, /mailto:/);
+  assert.doesNotMatch(cta, /"Fale com a MM"/);
+  // Large solid orange field, not a small inline link — the whole section
+  // is the CTA's visual field, reusing the same bg-brand/on-accent pair
+  // MetricsStrip/CapabilityStrip already validated for contrast.
+  assert.match(cta, /bg-brand py-20 md:py-28/);
+  assert.match(cta, /text-\[color:var\(--brand-on-accent\)\]/);
+});
+
+test("quem-somos's <main> no longer carries obsolete bottom padding now that the orange CTA is the final section", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  // Top padding is preserved; the old pb-24/md:pb-32 bottom padding (which
+  // used to separate the tiny text-link CTA from the footer) is gone —
+  // the full-bleed orange CTA section now closes the page directly
+  // against the footer, with no obsolete white gap.
+  assert.match(page, /<main className="pt-16 md:pt-20">/);
+  assert.doesNotMatch(page, /pb-24/);
+  assert.doesNotMatch(page, /md:pb-32/);
 });
 
 test("Home's proximity statement renders as two separate emphasis lines, not one <br/>-joined paragraph", () => {
