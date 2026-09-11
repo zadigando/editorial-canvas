@@ -138,7 +138,7 @@ export function HomeCaseCurationPanel({ initial }: { initial: HomeCaseCurationVi
       )}
 
       {selected.length < view.max ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-end gap-3">
           <label className="text-sm">
             Adicionar case publicado
             <select
