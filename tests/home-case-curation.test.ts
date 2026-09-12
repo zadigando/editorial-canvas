@@ -448,6 +448,7 @@ test("0006 migration applies cleanly on top of an already-migrated 0001-0005 sch
   const all = loadMigrationsFromDisk(migrationsDir);
   assert.ok(all.some((m) => m.filename === "0006_home_case_curation.sql"));
   const upTo0005 = all.filter((m) => m.filename <= "0005_cases.sql");
+  const upTo0006 = all.filter((m) => m.filename <= "0006_home_case_curation.sql");
   assert.equal(upTo0005.length, 5);
 
   const persistDir = mkdtempSync(path.join(tmpdir(), "mm-editorial-migration-upgrade-"));
@@ -475,9 +476,9 @@ test("0006 migration applies cleanly on top of an already-migrated 0001-0005 sch
       .first();
     assert.equal(hasCurationTable, null);
 
-    // Stage 2: the full set, including 0006 — only 0006 should actually
+    // Stage 2: the historical 0001-0006 set — only 0006 should actually
     // apply; 0001-0005 must be skipped (already applied), never re-run.
-    const second = await applyMigrations(db, all);
+    const second = await applyMigrations(db, upTo0006);
     assert.deepEqual(second.applied, ["0006_home_case_curation.sql"]);
     assert.deepEqual(
       second.skipped,

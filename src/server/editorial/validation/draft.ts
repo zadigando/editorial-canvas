@@ -68,6 +68,8 @@ export const articleDraftRowSchema = z
     document: editorialDocumentSchema,
     createdAt: timestamp,
     updatedAt: timestamp,
+    trashedAt: timestamp.nullable(),
+    trashedBy: z.string().nullable(),
   })
   .strict();
 export type ArticleDraftRow = z.infer<typeof articleDraftRowSchema>;

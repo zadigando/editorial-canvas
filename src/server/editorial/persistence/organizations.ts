@@ -22,6 +22,8 @@ type DraftDbRow = {
   metadata_json: string;
   created_at: string;
   updated_at: string;
+  trashed_at: string | null;
+  trashed_by: string | null;
 };
 
 function parseDraft(row: DraftDbRow): OrganizationDraftRow {
@@ -32,6 +34,8 @@ function parseDraft(row: DraftDbRow): OrganizationDraftRow {
       metadata: JSON.parse(row.metadata_json),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      trashedAt: row.trashed_at,
+      trashedBy: row.trashed_by,
     });
     if (!parsed.success) throw parsed.error;
     return parsed.data;
@@ -74,7 +78,8 @@ export async function createOrganizationDraft(
 export async function getOrganizationDraft(db: D1Database, contentId: string) {
   const row = await db
     .prepare(
-      `SELECT content_id, version, metadata_json, created_at, updated_at
+      `SELECT content_id, version, metadata_json, created_at, updated_at,
+       trashed_at, trashed_by
        FROM organization_drafts WHERE content_id = ?`,
     )
     .bind(contentId)

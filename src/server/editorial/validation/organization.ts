@@ -42,6 +42,8 @@ export const organizationDraftRowSchema = z
     metadata: organizationDraftMetadataSchema,
     createdAt: timestampSchema,
     updatedAt: timestampSchema,
+    trashedAt: timestampSchema.nullable(),
+    trashedBy: z.string().nullable(),
   })
   .strict();
 

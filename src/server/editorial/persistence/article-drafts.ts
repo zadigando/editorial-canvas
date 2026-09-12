@@ -23,6 +23,8 @@ type DraftDbRow = {
   document_json: string;
   created_at: string;
   updated_at: string;
+  trashed_at: string | null;
+  trashed_by: string | null;
 };
 
 function parseRow(row: DraftDbRow): ArticleDraftRow {
@@ -36,6 +38,8 @@ function parseRow(row: DraftDbRow): ArticleDraftRow {
       document: JSON.parse(row.document_json),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      trashedAt: row.trashed_at,
+      trashedBy: row.trashed_by,
     };
   } catch (cause) {
     throw new CorruptPersistedDataError(`article_drafts.${row.content_id}`, cause);
@@ -99,6 +103,8 @@ export async function createArticleDraft(
     document,
     createdAt: input.now,
     updatedAt: input.now,
+    trashedAt: null,
+    trashedBy: null,
   };
 }
 
@@ -108,7 +114,8 @@ export async function getArticleDraft(
 ): Promise<ArticleDraftRow | null> {
   const row = await db
     .prepare(
-      `SELECT content_id, version, kind, metadata_json, document_json, created_at, updated_at
+      `SELECT content_id, version, kind, metadata_json, document_json, created_at, updated_at,
+       trashed_at, trashed_by
        FROM article_drafts WHERE content_id = ?`,
     )
     .bind(contentId)
@@ -120,7 +127,8 @@ export async function getArticleDraft(
 export async function listArticleDrafts(db: D1Database): Promise<ArticleDraftRow[]> {
   const rows = await db
     .prepare(
-      `SELECT content_id, version, kind, metadata_json, document_json, created_at, updated_at
+      `SELECT content_id, version, kind, metadata_json, document_json, created_at, updated_at,
+       trashed_at, trashed_by
      FROM article_drafts ORDER BY updated_at DESC, content_id ASC`,
     )
     .all<DraftDbRow>();
