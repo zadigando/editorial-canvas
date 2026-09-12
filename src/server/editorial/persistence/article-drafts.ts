@@ -180,7 +180,7 @@ export async function saveArticleDraft(
       `UPDATE article_drafts
        SET version = version + 1, metadata_json = ?, document_json = ?, updated_at = ?,
            media_review_generation = NULL
-       WHERE content_id = ? AND version = ? AND ${caseGuard}`,
+       WHERE content_id = ? AND version = ? AND trashed_at IS NULL AND ${caseGuard}`,
     )
     .bind(
       JSON.stringify(metadata),
@@ -228,7 +228,7 @@ export async function saveArticleDraftWithMediaReview(
       `UPDATE article_drafts
        SET version = version + 1, metadata_json = ?, document_json = ?, updated_at = ?,
            media_review_generation = ?
-       WHERE content_id = ? AND version = ? AND ${caseGuard}`,
+       WHERE content_id = ? AND version = ? AND trashed_at IS NULL AND ${caseGuard}`,
     )
     .bind(
       JSON.stringify(metadata),

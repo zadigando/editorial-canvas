@@ -193,7 +193,8 @@ export async function saveOrganizationDraft(
     db
       .prepare(
         `UPDATE organization_drafts SET version = version + 1, metadata_json = ?,
-         updated_at = ?, media_review_generation = ? WHERE content_id = ? AND version = ?`,
+         updated_at = ?, media_review_generation = ?
+         WHERE content_id = ? AND version = ? AND trashed_at IS NULL`,
       )
       .bind(
         JSON.stringify(metadata),
@@ -414,7 +415,8 @@ async function reserveOrganizationPath(
         `INSERT INTO organization_canonical_urls
          (canonical_path, content_id, is_primary, reserved_at)
          SELECT ?, ?, 1, ? WHERE EXISTS
-           (SELECT 1 FROM organization_drafts WHERE content_id = ? AND version = ?)
+           (SELECT 1 FROM organization_drafts
+            WHERE content_id = ? AND version = ? AND trashed_at IS NULL)
          AND NOT EXISTS (
            SELECT 1 FROM organization_canonical_urls WHERE content_id = ? AND is_primary = 1
          ) AND NOT EXISTS (
@@ -451,6 +453,8 @@ export async function publishOrganization(
 ): Promise<OrganizationLifecycleOutcome> {
   const draft = await getOrganizationDraft(db, contentId);
   if (!draft) return { ok: false, reason: "not-found", message: "Organização não encontrada." };
+  if (draft.trashedAt !== null)
+    return { ok: false, reason: "not-found", message: "Organização não encontrada." };
   if (draft.version !== version) return lifecycleConflict();
   const head = await getOrganizationPublicationHead(db, contentId);
   if (head) {
@@ -499,7 +503,8 @@ export async function publishOrganization(
         `INSERT INTO organization_revisions
          (revision_id, content_id, organization_json, content_fingerprint, created_at)
          SELECT ?, ?, ?, ?, ? WHERE EXISTS (
-           SELECT 1 FROM organization_drafts WHERE content_id = ? AND version = ?
+           SELECT 1 FROM organization_drafts
+           WHERE content_id = ? AND version = ? AND trashed_at IS NULL
          ) AND COALESCE((SELECT revision_id FROM organization_publication_head WHERE content_id = ?), '') = ?`,
       )
       .bind(
@@ -546,11 +551,14 @@ export async function withdrawOrganization(
 ): Promise<OrganizationLifecycleOutcome> {
   const draft = await getOrganizationDraft(db, contentId);
   if (!draft) return { ok: false, reason: "not-found", message: "Organização não encontrada." };
+  if (draft.trashedAt !== null)
+    return { ok: false, reason: "not-found", message: "Organização não encontrada." };
   if (draft.version !== version) return lifecycleConflict();
   const head = await getOrganizationPublicationHead(db, contentId);
   if (!head) return { ok: true, changed: false };
   const guard = `content_id = ? AND revision_id = ? AND EXISTS (
-    SELECT 1 FROM organization_drafts WHERE content_id = ? AND version = ?
+    SELECT 1 FROM organization_drafts
+    WHERE content_id = ? AND version = ? AND trashed_at IS NULL
   )`;
   const result = await db.batch([
     db
@@ -704,6 +712,7 @@ export async function listAdminOrganizations(db: D1Database) {
        FROM organization_drafts d
        LEFT JOIN organization_publication_head h ON h.content_id = d.content_id
        LEFT JOIN organization_revisions r ON r.revision_id = h.revision_id
+       WHERE d.trashed_at IS NULL
        ORDER BY MAX(d.updated_at, COALESCE(event_at, '')) DESC, d.content_id ASC LIMIT ?`,
     )
     .bind(ORGANIZATION_LIST_LIMIT)

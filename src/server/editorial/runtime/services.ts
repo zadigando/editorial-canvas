@@ -54,6 +54,7 @@ import {
   createCaseDraft,
   getCaseCanonicalPath,
   getCaseDraft,
+  getActiveCaseOrganizationOption,
   getCaseOrganizationOption,
   getArticleCaseOptions,
   getHomeCuratedCases,
@@ -73,6 +74,19 @@ import {
   withdrawCase,
 } from "../persistence/cases.ts";
 import { getHomeCaseCuration, saveHomeCaseCuration } from "../persistence/home-case-curation.ts";
+import {
+  getCaseTrashDependencySummary,
+  getOrganizationTrashDependencySummary,
+  listTrashedArticles,
+  listTrashedCases,
+  listTrashedOrganizations,
+  restoreArticleDraft,
+  restoreCaseDraft,
+  restoreOrganizationDraft,
+  trashArticleDraft,
+  trashCaseDraft,
+  trashOrganizationDraft,
+} from "../persistence/trash-lifecycle.ts";
 
 /**
  * A cohesive, callable-shaped view over the Phase 1 editorial persistence
@@ -90,6 +104,35 @@ import { getHomeCaseCuration, saveHomeCaseCuration } from "../persistence/home-c
  * request/runtime-context machinery involved at all.
  */
 export type EditorialServices = {
+  trash: {
+    articles: {
+      list: () => ReturnType<typeof listTrashedArticles>;
+      trash: (
+        input: Parameters<typeof trashArticleDraft>[1],
+      ) => ReturnType<typeof trashArticleDraft>;
+      restore: (
+        input: Parameters<typeof restoreArticleDraft>[1],
+      ) => ReturnType<typeof restoreArticleDraft>;
+    };
+    cases: {
+      list: () => ReturnType<typeof listTrashedCases>;
+      trash: (input: Parameters<typeof trashCaseDraft>[1]) => ReturnType<typeof trashCaseDraft>;
+      restore: (
+        input: Parameters<typeof restoreCaseDraft>[1],
+      ) => ReturnType<typeof restoreCaseDraft>;
+      dependencies: (id: string) => ReturnType<typeof getCaseTrashDependencySummary>;
+    };
+    organizations: {
+      list: () => ReturnType<typeof listTrashedOrganizations>;
+      trash: (
+        input: Parameters<typeof trashOrganizationDraft>[1],
+      ) => ReturnType<typeof trashOrganizationDraft>;
+      restore: (
+        input: Parameters<typeof restoreOrganizationDraft>[1],
+      ) => ReturnType<typeof restoreOrganizationDraft>;
+      dependencies: (id: string) => ReturnType<typeof getOrganizationTrashDependencySummary>;
+    };
+  };
   cases: {
     adminList: () => ReturnType<typeof listAdminCases>;
     drafts: {
@@ -119,6 +162,7 @@ export type EditorialServices = {
     organizations: {
       list: () => ReturnType<typeof listCaseOrganizationOptions>;
       get: (id: string) => ReturnType<typeof getCaseOrganizationOption>;
+      getActive: (id: string) => ReturnType<typeof getActiveCaseOrganizationOption>;
     };
     articleRelations: {
       listOptions: () => ReturnType<typeof listArticleCaseOptions>;
@@ -246,6 +290,25 @@ export type EditorialServices = {
 /** Pure composition: given a D1Database, returns editorial operations bound to it. No env, no request, no Cloudflare knowledge. */
 export function createEditorialServices(db: D1Database): EditorialServices {
   return {
+    trash: {
+      articles: {
+        list: () => listTrashedArticles(db),
+        trash: (input) => trashArticleDraft(db, input),
+        restore: (input) => restoreArticleDraft(db, input),
+      },
+      cases: {
+        list: () => listTrashedCases(db),
+        trash: (input) => trashCaseDraft(db, input),
+        restore: (input) => restoreCaseDraft(db, input),
+        dependencies: (id) => getCaseTrashDependencySummary(db, id),
+      },
+      organizations: {
+        list: () => listTrashedOrganizations(db),
+        trash: (input) => trashOrganizationDraft(db, input),
+        restore: (input) => restoreOrganizationDraft(db, input),
+        dependencies: (id) => getOrganizationTrashDependencySummary(db, id),
+      },
+    },
     cases: {
       adminList: () => listAdminCases(db),
       drafts: {
@@ -265,6 +328,7 @@ export function createEditorialServices(db: D1Database): EditorialServices {
       organizations: {
         list: () => listCaseOrganizationOptions(db),
         get: (id) => getCaseOrganizationOption(db, id),
+        getActive: (id) => getActiveCaseOrganizationOption(db, id),
       },
       articleRelations: {
         listOptions: () => listArticleCaseOptions(db),

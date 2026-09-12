@@ -353,14 +353,14 @@ export function createCaseAdminOperations(
       run(async ({ services }) => {
         const { id } = idInput.parse(input);
         const draft = await services.cases.drafts.get(id);
-        if (!draft) throw new CaseNotFoundError();
+        if (!draft || draft.trashedAt !== null) throw new CaseNotFoundError();
         return present(draft, services);
       }),
     preview: (input: unknown) =>
       run(async ({ services }) => {
         const { id, version } = previewInput.parse(input);
         const draft = await services.cases.drafts.get(id);
-        if (!draft) throw new CaseNotFoundError();
+        if (!draft || draft.trashedAt !== null) throw new CaseNotFoundError();
         if (draft.version !== version) throw new CasePreviewExpiredError();
         return present(draft, services);
       }),
@@ -370,7 +370,7 @@ export function createCaseAdminOperations(
       run(async ({ services, actor }) => {
         const values = saveInput.parse(input);
         const current = await services.cases.drafts.get(values.id);
-        if (!current) throw new CaseNotFoundError();
+        if (!current || current.trashedAt !== null) throw new CaseNotFoundError();
         if (current.version !== values.expectedVersion) return { saved: false, conflict: true };
         const reserved = await services.cases.urls.get(values.id);
         const metadata = caseDraftMetadataSchema.parse({
@@ -383,11 +383,17 @@ export function createCaseAdminOperations(
             : [],
           ...(values.cover ? { cover: values.cover } : {}),
         });
-        if (
-          metadata.organizationRefs.length &&
-          !(await services.cases.organizations.get(metadata.organizationRefs[0]!.organizationId))
-        )
-          throw new z.ZodError([]);
+        if (metadata.organizationRefs.length) {
+          const nextOrganizationId = metadata.organizationRefs[0]!.organizationId;
+          const currentOrganizationId = current.metadata.organizationRefs.find(
+            (item) => item.role === "operation-client",
+          )?.organizationId;
+          const option =
+            nextOrganizationId === currentOrganizationId
+              ? await services.cases.organizations.get(nextOrganizationId)
+              : await services.cases.organizations.getActive(nextOrganizationId);
+          if (!option) throw new z.ZodError([]);
+        }
         await preserveMediaReferences(
           current.document,
           values.document,

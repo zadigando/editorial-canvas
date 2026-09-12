@@ -89,7 +89,8 @@ export async function reserveDraftCanonicalPath(
       .prepare(
         `INSERT INTO canonical_urls (canonical_path, content_id, is_primary, reserved_at)
       SELECT ?, ?, 1, ? WHERE EXISTS
-        (SELECT 1 FROM article_drafts WHERE content_id = ? AND version = ?)
+        (SELECT 1 FROM article_drafts
+         WHERE content_id = ? AND version = ? AND trashed_at IS NULL)
       AND NOT EXISTS (SELECT 1 FROM canonical_urls WHERE content_id = ? AND is_primary = 1)
       AND NOT EXISTS (SELECT 1 FROM canonical_urls WHERE canonical_path = ? AND content_id <> ?)`,
       )

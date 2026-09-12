@@ -224,7 +224,8 @@ export async function saveCaseDraft(
     db
       .prepare(
         `UPDATE case_drafts SET version = version + 1, metadata_json = ?, document_json = ?,
-         updated_at = ?, media_review_generation = ? WHERE content_id = ? AND version = ?`,
+         updated_at = ?, media_review_generation = ?
+         WHERE content_id = ? AND version = ? AND trashed_at IS NULL`,
       )
       .bind(
         JSON.stringify(metadata),
@@ -352,7 +353,7 @@ export async function resolveCaseOrganizationSnapshots(
          ON r.revision_id = h.revision_id AND r.content_id = h.content_id
        LEFT JOIN organization_canonical_urls u
          ON u.content_id = h.content_id AND u.is_primary = 1
-       WHERE d.content_id IN (${placeholders})`,
+       WHERE d.content_id IN (${placeholders}) AND d.trashed_at IS NULL`,
     )
     .bind(...ids)
     .all<OrganizationSnapshotRow>();
@@ -399,6 +400,7 @@ export async function listCaseOrganizationOptions(db: D1Database) {
   const rows = await db
     .prepare(
       `SELECT content_id, metadata_json FROM organization_drafts
+       WHERE trashed_at IS NULL
        ORDER BY json_extract(metadata_json, '$.name') COLLATE NOCASE ASC, content_id ASC LIMIT 100`,
     )
     .all<{ content_id: string; metadata_json: string }>();
@@ -432,6 +434,30 @@ export async function getCaseOrganizationOption(db: D1Database, contentId: strin
     } satisfies CaseOrganizationOption;
   } catch (cause) {
     throw new CorruptPersistedDataError(`organization option ${contentId}`, cause);
+  }
+}
+
+/** New Case relationships may target active Organization drafts only. The
+ * unfiltered getter above remains available solely to explain a relationship
+ * already stored on a Case after its Organization is trashed. */
+export async function getActiveCaseOrganizationOption(db: D1Database, contentId: string) {
+  const row = await db
+    .prepare(
+      `SELECT content_id, metadata_json FROM organization_drafts
+       WHERE content_id = ? AND trashed_at IS NULL`,
+    )
+    .bind(contentId)
+    .first<{ content_id: string; metadata_json: string }>();
+  if (!row) return null;
+  try {
+    const value = organizationDraftMetadataSchema.parse(JSON.parse(row.metadata_json));
+    return {
+      id: row.content_id,
+      name: value.name,
+      relationshipStatus: value.mmRelationship.status,
+    } satisfies CaseOrganizationOption;
+  } catch (cause) {
+    throw new CorruptPersistedDataError(`active organization option ${contentId}`, cause);
   }
 }
 
@@ -627,7 +653,8 @@ async function reserveCasePath(
       .prepare(
         `INSERT INTO case_canonical_urls (canonical_path, content_id, is_primary, reserved_at)
          SELECT ?, ?, 1, ? WHERE EXISTS (
-           SELECT 1 FROM case_drafts WHERE content_id = ? AND version = ?
+           SELECT 1 FROM case_drafts
+           WHERE content_id = ? AND version = ? AND trashed_at IS NULL
          ) AND NOT EXISTS (
            SELECT 1 FROM case_canonical_urls WHERE content_id = ? AND is_primary = 1
          ) AND NOT EXISTS (
@@ -701,6 +728,8 @@ export async function publishCase(
 ): Promise<CaseLifecycleOutcome> {
   const draft = await getCaseDraft(db, contentId);
   if (!draft) return { ok: false, reason: "not-found", message: "Case não encontrado." };
+  if (draft.trashedAt !== null)
+    return { ok: false, reason: "not-found", message: "Case não encontrado." };
   if (draft.version !== version) return lifecycleConflict();
   const head = await getCasePublicationHead(db, contentId);
   const fingerprint = await contentFingerprint({
@@ -746,6 +775,20 @@ export async function publishCase(
     };
   const revisionId = crypto.randomUUID();
   const revision = await buildCaseRevision(draft, revisionId, path, organizations, now);
+  const organizationIds = [
+    ...new Set(revision.organizations.map((organization) => organization.organizationId)),
+  ];
+  const activeOrganizationGuard = organizationIds.length
+    ? organizationIds
+        .map(
+          () => `EXISTS (
+           SELECT 1 FROM organization_drafts organization_draft
+           WHERE organization_draft.content_id = ?
+             AND organization_draft.trashed_at IS NULL
+         )`,
+        )
+        .join(" AND ")
+    : "1 = 1";
   const result = await db.batch([
     db
       .prepare(
@@ -753,8 +796,10 @@ export async function publishCase(
          (revision_id, content_id, case_json, document_json, organization_snapshots_json,
           content_fingerprint, created_at)
          SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (
-           SELECT 1 FROM case_drafts WHERE content_id = ? AND version = ?
-         ) AND COALESCE((SELECT revision_id FROM case_publication_head WHERE content_id = ?), '') = ?`,
+           SELECT 1 FROM case_drafts
+           WHERE content_id = ? AND version = ? AND trashed_at IS NULL
+         ) AND COALESCE((SELECT revision_id FROM case_publication_head WHERE content_id = ?), '') = ?
+         AND ${activeOrganizationGuard}`,
       )
       .bind(
         revisionId,
@@ -768,6 +813,7 @@ export async function publishCase(
         version,
         contentId,
         head?.revisionId ?? "",
+        ...organizationIds,
       ),
     db
       .prepare(
@@ -802,11 +848,14 @@ export async function withdrawCase(
 ): Promise<CaseLifecycleOutcome> {
   const draft = await getCaseDraft(db, contentId);
   if (!draft) return { ok: false, reason: "not-found", message: "Case não encontrado." };
+  if (draft.trashedAt !== null)
+    return { ok: false, reason: "not-found", message: "Case não encontrado." };
   if (draft.version !== version) return lifecycleConflict();
   const head = await getCasePublicationHead(db, contentId);
   if (!head) return { ok: true, changed: false };
   const guard = `content_id = ? AND revision_id = ? AND EXISTS (
-    SELECT 1 FROM case_drafts WHERE content_id = ? AND version = ?
+    SELECT 1 FROM case_drafts
+    WHERE content_id = ? AND version = ? AND trashed_at IS NULL
   )`;
   const result = await db.batch([
     db
@@ -1255,6 +1304,7 @@ export async function listAdminCases(db: D1Database) {
        LEFT JOIN case_publication_head h ON h.content_id = d.content_id
        LEFT JOIN case_revisions r
          ON r.revision_id = h.revision_id AND r.content_id = h.content_id
+       WHERE d.trashed_at IS NULL
        ORDER BY MAX(d.updated_at, COALESCE(event_at, '')) DESC, d.content_id ASC LIMIT ?`,
     )
     .bind(CASE_ADMIN_LIST_LIMIT)

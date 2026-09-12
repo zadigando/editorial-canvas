@@ -77,6 +77,8 @@ export async function publishSavedDraft(
 ): Promise<LifecycleOutcome> {
   const draft = await getArticleDraft(db, id);
   if (!draft) return { ok: false, reason: "not-found", message: "Conteúdo não encontrado." };
+  if (draft.trashedAt !== null)
+    return { ok: false, reason: "not-found", message: "Conteúdo não encontrado." };
   if (draft.version !== version) return conflict();
   const head = await getPublishedArticle(db, id);
   if (head) {
@@ -196,7 +198,10 @@ export async function publishSavedDraft(
       (revision_id, content_id, article_json, document_json, trace_json, binding_json,
        normalization_status, metadata_fingerprint, body_fingerprint, created_at)
       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-      WHERE EXISTS (SELECT 1 FROM article_drafts WHERE content_id = ? AND version = ?)
+      WHERE EXISTS (
+        SELECT 1 FROM article_drafts
+        WHERE content_id = ? AND version = ? AND trashed_at IS NULL
+      )
       AND COALESCE((SELECT revision_id FROM article_publication_head WHERE content_id = ?), '') = ?
       AND ${relatedCaseGuard}`,
       )
@@ -244,11 +249,14 @@ export async function withdrawSavedDraft(
 ): Promise<LifecycleOutcome> {
   const draft = await getArticleDraft(db, id);
   if (!draft) return { ok: false, reason: "not-found", message: "Conteúdo não encontrado." };
+  if (draft.trashedAt !== null)
+    return { ok: false, reason: "not-found", message: "Conteúdo não encontrado." };
   if (draft.version !== version) return conflict();
   const head = await getPublishedArticle(db, id);
   if (!head) return { ok: true, changed: false };
   const guard = `content_id = ? AND revision_id = ? AND EXISTS
-    (SELECT 1 FROM article_drafts WHERE content_id = ? AND version = ?)`;
+    (SELECT 1 FROM article_drafts
+     WHERE content_id = ? AND version = ? AND trashed_at IS NULL)`;
   const result = await db.batch([
     db
       .prepare(

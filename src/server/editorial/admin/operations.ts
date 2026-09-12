@@ -406,7 +406,7 @@ export function createAdminOperations(
       run(async ({ services }) => {
         const { id } = openInput.parse(input);
         const draft = await services.drafts.get(id);
-        if (!draft) throw new DraftNotFoundError();
+        if (!draft || draft.trashedAt !== null) throw new DraftNotFoundError();
         return presentDraft(draft, services);
       }),
     // Read-only, explicitly versioned saved draft. A stale URL fails instead of
@@ -415,7 +415,7 @@ export function createAdminOperations(
       run(async ({ services }) => {
         const { id, version } = previewInput.parse(input);
         const draft = await services.drafts.get(id);
-        if (!draft) throw new DraftNotFoundError();
+        if (!draft || draft.trashedAt !== null) throw new DraftNotFoundError();
         if (draft.version !== version) throw new PreviewExpiredError();
         return presentDraft(draft, services);
       }),
@@ -441,7 +441,7 @@ export function createAdminOperations(
       run(async ({ services, actor }) => {
         const values = saveInput.parse(input);
         const current = await services.drafts.get(values.id);
-        if (!current) throw new DraftNotFoundError();
+        if (!current || current.trashedAt !== null) throw new DraftNotFoundError();
         if (current.version !== values.expectedVersion) return { saved: false, conflict: true };
         // A single full-draft optimistic write; metadata outside this editor is
         // always preserved from the current server row. No kind/actor input.

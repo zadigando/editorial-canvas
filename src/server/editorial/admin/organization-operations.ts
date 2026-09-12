@@ -257,14 +257,14 @@ export function createOrganizationAdminOperations(
       run(async ({ services }) => {
         const { id } = idInput.parse(input);
         const draft = await services.organizations.drafts.get(id);
-        if (!draft) throw new OrganizationNotFoundError();
+        if (!draft || draft.trashedAt !== null) throw new OrganizationNotFoundError();
         return present(draft, services);
       }),
     preview: (input: unknown) =>
       run(async ({ services }) => {
         const { id, expectedVersion } = previewInput.parse(input);
         const draft = await services.organizations.drafts.get(id);
-        if (!draft) throw new OrganizationNotFoundError();
+        if (!draft || draft.trashedAt !== null) throw new OrganizationNotFoundError();
         if (draft.version !== expectedVersion) throw new OrganizationPreviewExpiredError();
         return present(draft, services);
       }),
@@ -274,7 +274,7 @@ export function createOrganizationAdminOperations(
       run(async ({ services, actor }) => {
         const values = saveInput.parse(input);
         const current = await services.organizations.drafts.get(values.id);
-        if (!current) throw new OrganizationNotFoundError();
+        if (!current || current.trashedAt !== null) throw new OrganizationNotFoundError();
         if (current.version !== values.expectedVersion) return { saved: false, conflict: true };
         const reserved = await services.organizations.urls.get(values.id);
         const metadata = organizationDraftMetadataSchema.parse({

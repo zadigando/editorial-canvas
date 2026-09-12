@@ -19,6 +19,7 @@ export async function listAdminArticles(db: D1Database) {
     COUNT(*) OVER() AS total
     FROM article_drafts d LEFT JOIN article_publication_head h ON h.content_id = d.content_id
     LEFT JOIN article_revisions r ON r.revision_id = h.revision_id
+    WHERE d.trashed_at IS NULL
     ORDER BY activity DESC, d.content_id ASC LIMIT ?`,
     )
     .bind(ADMIN_LIST_LIMIT)
