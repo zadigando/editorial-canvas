@@ -46,7 +46,7 @@ test("all active lists expose the shared accessible Trash row action", () => {
   assert.match(action, />\s*Excluir…\s*</);
 });
 
-test("live publication situations enforce the withdraw-first boundary", () => {
+test("live publication situations preserve row blocking and use editor guidance dialog", () => {
   assert.equal(isLiveSituation("published"), true);
   assert.equal(isLiveSituation("changes"), true);
   assert.equal(isLiveSituation("draft"), false);
@@ -54,9 +54,39 @@ test("live publication situations enforce the withdraw-first boundary", () => {
   assert.equal(withdrawFirstMessage, "Retire da publicação antes de excluir.");
 
   const action = source("src/components/admin/TrashAction.tsx");
-  assert.match(action, /if \(publicationBlocked \|\| disabled\) return/);
-  assert.match(action, /const controlDisabled = publicationBlocked \|\| disabled \|\| busy/);
+  assert.match(action, /if \(disabled \|\| busy\) return/);
+  assert.match(
+    action,
+    /if \(placement === "editor" && publicationBlocked\) \{\s*setPublicationInfoOpen\(true\);\s*return;/,
+  );
+  assert.match(action, /if \(publicationBlocked\) return;\s*setOpen\(true\);\s*void prepare\(\);/);
+  assert.match(
+    action,
+    /const controlDisabled = disabled \|\| busy \|\| \(placement === "row" && publicationBlocked\)/,
+  );
+  assert.match(action, /const rowGuidance = publicationBlocked \? withdrawFirstMessage/);
+  assert.match(action, /const editorGuidance = disabledMessage/);
+  assert.doesNotMatch(
+    action,
+    /placement === "editor"[\s\S]*?\{withdrawFirstMessage\}[\s\S]*?<\/div>/,
+  );
+  assert.match(action, /<AlertDialogTitle>Este conteúdo está publicado<\/AlertDialogTitle>/);
+  assert.match(action, /Para enviá-lo à Lixeira, retire-o da publicação primeiro\./);
+  assert.match(action, />Entendi<\/AdminButton>/);
   assert.doesNotMatch(action, /withdrawAdmin|withdrawSavedDraft|withdrawCase|withdrawOrganization/);
+});
+
+test("editor publication guidance performs no dependency lookup or Trash mutation", () => {
+  const action = source("src/components/admin/TrashAction.tsx");
+  const requestTrash = action.match(/function requestTrash\(\) \{([\s\S]*?)\n {2}\}/)?.[1] ?? "";
+
+  assert.match(requestTrash, /setPublicationInfoOpen\(true\);\s*return;/);
+  assert.ok(
+    requestTrash.indexOf("setPublicationInfoOpen(true)") < requestTrash.indexOf("prepare()"),
+  );
+  assert.doesNotMatch(requestTrash, /dependencies\(|moveToTrash\(|trashAdmin/);
+  assert.match(action, /disabled=\{controlDisabled\}/);
+  assert.match(action, /const controlDisabled = disabled \|\| busy/);
 });
 
 test("Trash confirmation is recoverable, relationship-safe, and prevents duplicate submission", () => {

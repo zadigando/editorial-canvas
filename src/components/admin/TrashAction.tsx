@@ -92,6 +92,7 @@ export function TrashAction({
   onReconcile,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [publicationInfoOpen, setPublicationInfoOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preparedVersion, setPreparedVersion] = useState<number | null>(null);
@@ -121,7 +122,12 @@ export function TrashAction({
   }
 
   function requestTrash() {
-    if (publicationBlocked || disabled) return;
+    if (disabled || busy) return;
+    if (placement === "editor" && publicationBlocked) {
+      setPublicationInfoOpen(true);
+      return;
+    }
+    if (publicationBlocked) return;
     setOpen(true);
     void prepare();
   }
@@ -164,8 +170,9 @@ export function TrashAction({
       : impact?.entityType === "organization"
         ? organizationDependencyMessages(impact)
         : [];
-  const controlDisabled = publicationBlocked || disabled || busy;
-  const guidance = publicationBlocked ? withdrawFirstMessage : disabledMessage;
+  const controlDisabled = disabled || busy || (placement === "row" && publicationBlocked);
+  const rowGuidance = publicationBlocked ? withdrawFirstMessage : disabledMessage;
+  const editorGuidance = disabledMessage;
 
   return (
     <>
@@ -184,9 +191,9 @@ export function TrashAction({
             >
               Excluir…
             </DropdownMenuItem>
-            {guidance ? (
+            {rowGuidance ? (
               <DropdownMenuLabel className="max-w-60 whitespace-normal text-xs font-normal text-muted-foreground">
-                {guidance}
+                {rowGuidance}
               </DropdownMenuLabel>
             ) : null}
           </DropdownMenuContent>
@@ -195,21 +202,35 @@ export function TrashAction({
         <div className="flex max-w-56 flex-col items-start gap-1">
           <AdminButton
             disabled={controlDisabled}
-            aria-describedby={guidance ? `trash-guidance-${id}` : undefined}
+            aria-describedby={editorGuidance ? `trash-guidance-${id}` : undefined}
             onClick={requestTrash}
           >
             Excluir…
           </AdminButton>
-          {guidance ? (
+          {editorGuidance ? (
             <span
               id={`trash-guidance-${id}`}
               className="text-xs leading-snug text-muted-foreground"
             >
-              {guidance}
+              {editorGuidance}
             </span>
           ) : null}
         </div>
       )}
+
+      <AlertDialog open={publicationInfoOpen} onOpenChange={setPublicationInfoOpen}>
+        <AlertDialogContent className="max-w-[min(560px,calc(100vw-32px))] rounded-none sm:rounded-none">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Este conteúdo está publicado</AlertDialogTitle>
+            <AlertDialogDescription>
+              Para enviá-lo à Lixeira, retire-o da publicação primeiro.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex justify-end">
+            <AdminButton onClick={() => setPublicationInfoOpen(false)}>Entendi</AdminButton>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
         <AlertDialogContent className="max-w-[min(560px,calc(100vw-32px))] rounded-none sm:rounded-none">
