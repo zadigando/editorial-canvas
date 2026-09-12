@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useBlocker } from "@tanstack/react-router";
+import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Textarea } from "../ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
@@ -24,12 +24,14 @@ import { CoverEditor } from "./CoverEditor";
 import { documentText } from "../../admin/body/document";
 import { previewAddress } from "../../admin/preview";
 import { reconcileMediaReview, type MediaReviewChoice } from "../../admin/media";
+import { TrashAction } from "./TrashAction";
 
 const conflictMessage =
   "Este conteúdo foi alterado em outro lugar desde que você o abriu. Suas alterações estão preservadas nesta tela.";
 const saveFailure = "Não foi possível salvar. Suas alterações continuam nesta tela.";
 
 export function DraftEditor({ initial, filters }: { initial: DraftView; filters: ContentFilters }) {
+  const navigate = useNavigate();
   const [saved, setSaved] = useState(initial);
   const [title, setTitle] = useState(initial.title);
   const [summary, setSummary] = useState(initial.summary);
@@ -309,6 +311,18 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
               Retirar do ar
             </AdminButton>
           )}
+          <TrashAction
+            placement="editor"
+            entityType="article"
+            id={saved.id}
+            label={saved.title}
+            situation={saved.situation}
+            version={saved.version}
+            disabled={dirty || busy || conflict}
+            disabledMessage={dirty ? "Salve as alterações antes de excluir." : undefined}
+            onChanged={() => navigate({ to: "/admin", search: filters, replace: true })}
+            onReconcile={reload}
+          />
         </div>
       </div>
       {dirty && (

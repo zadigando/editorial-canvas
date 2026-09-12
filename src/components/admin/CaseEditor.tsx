@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useBlocker } from "@tanstack/react-router";
+import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -20,9 +20,11 @@ import {
 } from "../../admin/case-functions";
 import { dateLabel } from "../../admin/format";
 import { defaultFilters } from "../../admin/contracts";
+import { TrashAction } from "./TrashAction";
 import { reconcileMediaReview, type MediaReviewChoice } from "../../admin/media";
 
 export function CaseEditor({ initial }: { initial: CaseDraftView }) {
+  const navigate = useNavigate();
   const [saved, setSaved] = useState(initial);
   const [title, setTitle] = useState(initial.title);
   const [summary, setSummary] = useState(initial.summary);
@@ -245,6 +247,20 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
               Retirar do ar
             </AdminButton>
           ) : null}
+          <TrashAction
+            placement="editor"
+            entityType="case"
+            id={saved.id}
+            label={saved.title}
+            situation={saved.situation}
+            version={saved.version}
+            disabled={dirty || busy || conflict}
+            disabledMessage={dirty ? "Salve as alterações antes de excluir." : undefined}
+            onChanged={() =>
+              navigate({ to: "/admin/cases", search: defaultFilters, replace: true })
+            }
+            onReconcile={reload}
+          />
         </div>
       </div>
       {feedback ? (

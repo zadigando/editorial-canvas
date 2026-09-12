@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Plus, Search } from "lucide-react";
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
@@ -14,6 +14,7 @@ import {
 import { AdminButton, Situation } from "./common";
 import { dateLabel } from "../../admin/format";
 import { NewContentDialog } from "./NewContentDialog";
+import { TrashAction } from "./TrashAction";
 
 export function ContentList({
   data,
@@ -23,6 +24,7 @@ export function ContentList({
   filters: ContentFilters;
 }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const loading = useRouterState({ select: (state) => state.isLoading });
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState(filters.q);
@@ -99,17 +101,20 @@ export function ContentList({
           <Table className="table-fixed text-sm">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[52%] pl-0 font-medium text-foreground md:w-[44%]">
+                <TableHead className="w-[44%] pl-0 font-medium text-foreground md:w-[40%]">
                   Título
                 </TableHead>
                 <TableHead className="hidden w-[10%] font-medium text-foreground md:table-cell">
                   Tipo
                 </TableHead>
-                <TableHead className="w-[48%] font-medium text-foreground md:w-[28%]">
+                <TableHead className="w-[42%] font-medium text-foreground md:w-[24%]">
                   Situação
                 </TableHead>
                 <TableHead className="hidden w-[18%] pr-0 font-medium text-foreground md:table-cell">
                   Última atividade
+                </TableHead>
+                <TableHead className="w-[14%] pr-0 text-right md:w-[8%]">
+                  <span className="sr-only">Ações</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -138,6 +143,16 @@ export function ContentList({
                   </TableCell>
                   <TableCell className="hidden align-top pt-5 pr-0 text-muted-foreground md:table-cell">
                     <time dateTime={item.lastActivity}>{dateLabel(item.lastActivity)}</time>
+                  </TableCell>
+                  <TableCell className="align-top pt-4 pr-0 text-right">
+                    <TrashAction
+                      entityType="article"
+                      id={item.id}
+                      label={item.title}
+                      situation={item.situation}
+                      onChanged={() => router.invalidate()}
+                      onReconcile={() => router.invalidate()}
+                    />
                   </TableCell>
                 </TableRow>
               ))}

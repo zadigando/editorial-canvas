@@ -1,14 +1,16 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
 import { AdminButton, Situation } from "./common";
 import { createAdminCase } from "../../admin/case-functions";
 import type { CaseListPage } from "../../admin/case-contracts";
 import { dateLabel } from "../../admin/format";
 import { defaultFilters } from "../../admin/contracts";
+import { TrashAction } from "./TrashAction";
 
 export function CaseList({ data }: { data: CaseListPage }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -50,14 +52,14 @@ export function CaseList({ data }: { data: CaseListPage }) {
           {data.items.map((item) => (
             <article
               key={item.id}
-              className="grid gap-3 border-b border-rule py-5 md:grid-cols-[1fr_220px_190px_170px]"
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-rule py-5 lg:grid-cols-[minmax(0,1fr)_220px_190px_170px_48px]"
             >
-              <div>
+              <div className="min-w-0">
                 <Link
                   to="/admin/cases/$contentId"
                   params={{ contentId: item.id }}
                   search={defaultFilters}
-                  className="text-lg font-semibold hover:text-brand-accent"
+                  className="break-words text-lg font-semibold hover:text-brand-accent"
                 >
                   {item.title}
                 </Link>
@@ -65,11 +67,28 @@ export function CaseList({ data }: { data: CaseListPage }) {
                   <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{item.summary}</p>
                 ) : null}
               </div>
-              <span className="text-sm">{item.primaryOrganizationName ?? "Sem organização"}</span>
-              <Situation value={item.situation} />
-              <time dateTime={item.lastActivity} className="text-sm text-muted-foreground">
+              <span className="col-span-2 text-sm lg:col-span-1">
+                {item.primaryOrganizationName ?? "Sem organização"}
+              </span>
+              <span className="col-span-2 lg:col-span-1">
+                <Situation value={item.situation} />
+              </span>
+              <time
+                dateTime={item.lastActivity}
+                className="col-span-2 text-sm text-muted-foreground lg:col-span-1"
+              >
                 {dateLabel(item.lastActivity)}
               </time>
+              <div className="row-start-1 justify-self-end lg:col-start-5">
+                <TrashAction
+                  entityType="case"
+                  id={item.id}
+                  label={item.title}
+                  situation={item.situation}
+                  onChanged={() => router.invalidate()}
+                  onReconcile={() => router.invalidate()}
+                />
+              </div>
             </article>
           ))}
         </div>

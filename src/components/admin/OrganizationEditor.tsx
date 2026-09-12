@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useBlocker } from "@tanstack/react-router";
+import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -19,8 +19,10 @@ import {
 } from "../../admin/organization-functions";
 import { dateLabel } from "../../admin/format";
 import { defaultFilters } from "../../admin/contracts";
+import { TrashAction } from "./TrashAction";
 
 export function OrganizationEditor({ initial }: { initial: OrganizationDraftView }) {
+  const navigate = useNavigate();
   const [saved, setSaved] = useState(initial);
   const [name, setName] = useState(initial.name);
   const [summary, setSummary] = useState(initial.summary);
@@ -145,6 +147,19 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     setConflict(false);
   }
 
+  async function reload() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await openAdminOrganization({ data: { id: saved.id } });
+      if (result.ok) applyServer(result.data);
+      else setError(result.error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function preview() {
     const tab = window.open("about:blank", "_blank");
     const draft = await save();
@@ -249,6 +264,20 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
               Retirar do ar
             </AdminButton>
           ) : null}
+          <TrashAction
+            placement="editor"
+            entityType="organization"
+            id={saved.id}
+            label={saved.name}
+            situation={saved.situation}
+            version={saved.version}
+            disabled={dirty || busy || conflict}
+            disabledMessage={dirty ? "Salve as alterações antes de excluir." : undefined}
+            onChanged={() =>
+              navigate({ to: "/admin/clientes", search: defaultFilters, replace: true })
+            }
+            onReconcile={reload}
+          />
         </div>
       </div>
       {feedback ? (
@@ -270,14 +299,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
           <p className="mt-2 text-sm">
             Suas alterações continuam nesta tela. Recarregue para editar a versão atual.
           </p>
-          <AdminButton
-            className="mt-4"
-            disabled={busy}
-            onClick={async () => {
-              const result = await openAdminOrganization({ data: { id: saved.id } });
-              if (result.ok) applyServer(result.data);
-            }}
-          >
+          <AdminButton className="mt-4" disabled={busy} onClick={() => void reload()}>
             Recarregar versão mais recente
           </AdminButton>
         </section>

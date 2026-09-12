@@ -20,6 +20,7 @@ import { Route as ReleasesRouteImport } from './routes/releases'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCasesRouteImport } from './routes/admin.cases'
 import { Route as AdminClientesRouteImport } from './routes/admin.clientes'
+import { Route as AdminLixeiraRouteImport } from './routes/admin.lixeira'
 import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
 import { Route as CasesSlugRouteImport } from './routes/cases_.$slug'
 import { Route as ClientesSlugRouteImport } from './routes/clientes_.$slug'
@@ -86,6 +87,11 @@ const AdminClientesRoute = AdminClientesRouteImport.update({
   path: '/clientes',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminLixeiraRoute = AdminLixeiraRouteImport.update({
+  id: '/lixeira',
+  path: '/lixeira',
+  getParentRoute: () => AdminRoute,
+} as any)
 const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/blog_/$slug',
   path: '/blog/$slug',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/releases': typeof ReleasesRoute
   '/admin/cases': typeof AdminCasesRoute
   '/admin/clientes': typeof AdminClientesRoute
+  '/admin/lixeira': typeof AdminLixeiraRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/cases/$slug': typeof CasesSlugRoute
   '/clientes/$slug': typeof ClientesSlugRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/releases': typeof ReleasesRoute
   '/admin/cases': typeof AdminCasesRoute
   '/admin/clientes': typeof AdminClientesRoute
+  '/admin/lixeira': typeof AdminLixeiraRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/cases/$slug': typeof CasesSlugRoute
   '/clientes/$slug': typeof ClientesSlugRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/releases': typeof ReleasesRoute
   '/admin/cases': typeof AdminCasesRoute
   '/admin/clientes': typeof AdminClientesRoute
+  '/admin/lixeira': typeof AdminLixeiraRoute
   '/blog_/$slug': typeof BlogSlugRoute
   '/cases_/$slug': typeof CasesSlugRoute
   '/clientes_/$slug': typeof ClientesSlugRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/releases'
     | '/admin/cases'
     | '/admin/clientes'
+    | '/admin/lixeira'
     | '/blog/$slug'
     | '/cases/$slug'
     | '/clientes/$slug'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/releases'
     | '/admin/cases'
     | '/admin/clientes'
+    | '/admin/lixeira'
     | '/blog/$slug'
     | '/cases/$slug'
     | '/clientes/$slug'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/releases'
     | '/admin/cases'
     | '/admin/clientes'
+    | '/admin/lixeira'
     | '/blog_/$slug'
     | '/cases_/$slug'
     | '/clientes_/$slug'
@@ -373,6 +385,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminClientesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/lixeira': {
+      id: '/admin/lixeira'
+      path: '/lixeira'
+      fullPath: '/admin/lixeira'
+      preLoaderRoute: typeof AdminLixeiraRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/blog_/$slug': {
       id: '/blog_/$slug'
       path: '/blog/$slug'
@@ -449,6 +468,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminCasesRoute: typeof AdminCasesRoute
   AdminClientesRoute: typeof AdminClientesRoute
+  AdminLixeiraRoute: typeof AdminLixeiraRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCasesContentIdRoute: typeof AdminCasesContentIdRoute
   AdminClientesContentIdRoute: typeof AdminClientesContentIdRoute
@@ -461,6 +481,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminCasesRoute: AdminCasesRoute,
   AdminClientesRoute: AdminClientesRoute,
+  AdminLixeiraRoute: AdminLixeiraRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCasesContentIdRoute: AdminCasesContentIdRoute,
   AdminClientesContentIdRoute: AdminClientesContentIdRoute,

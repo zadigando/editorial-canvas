@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
 import { AdminButton, Situation } from "./common";
 import { createAdminOrganization } from "../../admin/organization-functions";
 import type { OrganizationListPage } from "../../admin/organization-contracts";
 import { dateLabel } from "../../admin/format";
 import { defaultFilters } from "../../admin/contracts";
+import { TrashAction } from "./TrashAction";
 
 export function OrganizationList({ data }: { data: OrganizationListPage }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,9 +44,9 @@ export function OrganizationList({ data }: { data: OrganizationListPage }) {
           {data.items.map((item) => (
             <article
               key={item.id}
-              className="grid gap-3 border-b border-rule py-5 md:grid-cols-[1fr_240px_180px] md:items-start"
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-rule py-5 md:grid-cols-[minmax(0,1fr)_240px_180px_48px] md:items-start"
             >
-              <div>
+              <div className="min-w-0">
                 <Link
                   to="/admin/clientes/$contentId"
                   params={{ contentId: item.id }}
@@ -57,10 +59,25 @@ export function OrganizationList({ data }: { data: OrganizationListPage }) {
                   <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{item.summary}</p>
                 ) : null}
               </div>
-              <Situation value={item.situation} />
-              <time dateTime={item.lastActivity} className="text-sm text-muted-foreground">
+              <span className="col-span-2 md:col-span-1">
+                <Situation value={item.situation} />
+              </span>
+              <time
+                dateTime={item.lastActivity}
+                className="col-span-2 text-sm text-muted-foreground md:col-span-1"
+              >
                 {dateLabel(item.lastActivity)}
               </time>
+              <div className="row-start-1 justify-self-end md:col-start-4">
+                <TrashAction
+                  entityType="organization"
+                  id={item.id}
+                  label={item.name}
+                  situation={item.situation}
+                  onChanged={() => router.invalidate()}
+                  onReconcile={() => router.invalidate()}
+                />
+              </div>
             </article>
           ))}
         </div>
