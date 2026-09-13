@@ -97,7 +97,9 @@ function Home() {
   // from a real production build — verified by grepping .output/public
   // for "Imagem da equipe"/"Dado em validação" after `npm run build`.
   const showPresentationPreview =
-    import.meta.env.DEV || import.meta.env.VITE_PRESENTATION_MODE === "true";
+    import.meta.env.DEV ||
+    import.meta.env.VITE_PRESENTATION_MODE === "true" ||
+    import.meta.env.VITE_STAGING_MODE === "true";
 
   return (
     <main>

@@ -92,11 +92,11 @@ test("historical/trajectory marquee label never reads as a current-client showca
 // from the final-production branch.
 // ---------------------------------------------------------------------------
 
-test("Home gates image-placeholder and metrics-preview visibility on the same dev/presentation criterion", () => {
+test("Home gates image-placeholder and metrics-preview visibility on the same dev/presentation/staging criterion", () => {
   const home = source("src/routes/index.tsx");
   assert.match(
     home,
-    /const showPresentationPreview =\s*\n\s*import\.meta\.env\.DEV \|\| import\.meta\.env\.VITE_PRESENTATION_MODE === "true";/,
+    /const showPresentationPreview =\s*\n\s*import\.meta\.env\.DEV \|\|\s*\n\s*import\.meta\.env\.VITE_PRESENTATION_MODE === "true" \|\|\s*\n\s*import\.meta\.env\.VITE_STAGING_MODE === "true";/,
   );
   // Team-image placeholder is wired through PeopleHistoryMovement's own
   // placeholder prop, gated by showPresentationPreview, never unconditional.
