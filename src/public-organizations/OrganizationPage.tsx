@@ -1,4 +1,5 @@
 import { ThreadRule } from "../components/editorial/EditorialThread";
+import { formatPartialDate } from "../lib/format";
 import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
 import type { PublicOrganization } from "./contracts";
 
@@ -20,13 +21,24 @@ function relationshipLabel(item: PublicOrganization) {
   return null;
 }
 
+/**
+ * `period.start`/`period.end` are partial-precision strings ("YYYY",
+ * "YYYY-MM" or "YYYY-MM-DD" — see OrganizationEditor.tsx's authoring field
+ * and content/validation/archive.ts's `partialDate` schema), never a
+ * finished public-facing string. formatPartialDate() preserves exactly the
+ * precision actually known and returns undefined for anything it cannot
+ * safely render — same posture as ArticlePage.tsx's PublicationDate: omit
+ * that value rather than show a raw ISO string or invent a fallback.
+ */
 function periodLabel(item: PublicOrganization) {
   const period =
     item.mmRelationship?.status !== "unclassified" ? item.mmRelationship?.period : null;
   if (!period) return null;
-  if (period.start && period.end) return `${period.start} — ${period.end}`;
-  if (period.start) return `Desde ${period.start}`;
-  return period.end ? `Até ${period.end}` : null;
+  const start = period.start ? formatPartialDate(period.start) : undefined;
+  const end = period.end ? formatPartialDate(period.end) : undefined;
+  if (start && end) return `${start} — ${end}`;
+  if (start) return `Desde ${start}`;
+  return end ? `Até ${end}` : null;
 }
 
 function OrganizationCard({ item }: { item: PublicOrganization }) {

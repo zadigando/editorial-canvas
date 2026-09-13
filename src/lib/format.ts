@@ -12,6 +12,12 @@ const shortFormatter = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "UTC",
 });
 
+const monthYearFormatter = new Intl.DateTimeFormat("pt-BR", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 export function formatDate(iso?: string) {
   if (!iso) return undefined;
   const date = new Date(iso);
@@ -31,6 +37,45 @@ export function formatDateRange(start?: string, end?: string) {
   const b = formatDate(end);
   if (a && b && a !== b) return `${a} – ${b}`;
   return a ?? b;
+}
+
+/**
+ * Formats a partial-precision date — exactly the "YYYY", "YYYY-MM" or
+ * "YYYY-MM-DD" shapes the content model's `partialDate` schema allows
+ * (src/content/validation/archive.ts; documented to editors in
+ * OrganizationEditor.tsx as "AAAA, AAAA-MM ou AAAA-MM-DD") — into pt-BR
+ * public editorial copy, preserving exactly the precision actually known.
+ * A year-only value never gains a fabricated day/month ("2018" never
+ * becomes "01 de janeiro de 2018"); a year-month value never gains a
+ * fabricated day.
+ *
+ * Builds the Date via Date.UTC() directly rather than parsing a date-only
+ * string — the YYYY-MM shape's timezone interpretation has historically
+ * differed across JS engines — and formats with timeZone: "UTC", so the
+ * calendar day/month/year rendered is always exactly the one stored; no
+ * local timezone can shift it forward or back a day.
+ *
+ * Returns undefined for anything outside those three exact shapes or an
+ * impossible calendar date (e.g. "2018-02-30") — callers must not invent a
+ * fallback date for invalid input, the same integrity posture formatDate()
+ * already takes on a malformed ISO string.
+ */
+export function formatPartialDate(value?: string): string | undefined {
+  if (!value) return undefined;
+  const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value);
+  if (!match) return undefined;
+  const [, yearText, monthText, dayText] = match;
+  if (!monthText) return yearText;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = dayText ? Number(dayText) : 1;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const isRealCalendarDate =
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    (!dayText || date.getUTCDate() === day);
+  if (!isRealCalendarDate) return undefined;
+  return dayText ? dateFormatter.format(date) : monthYearFormatter.format(date);
 }
 
 export function isUpcoming(iso?: string) {
