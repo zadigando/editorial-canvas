@@ -22,6 +22,14 @@ export const restoreAdminArticle = createServerFn({ method: "POST" })
     return respond(trashAdminOperations.restoreArticle(data));
   });
 
+export const permanentDeleteAdminArticle = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond } = await import("../server/editorial/admin/http.ts");
+    const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
+    return respond(trashAdminOperations.permanentDeleteArticle(data));
+  });
+
 export const trashAdminCase = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => input)
   .handler(async ({ data }) => {
@@ -36,6 +44,14 @@ export const restoreAdminCase = createServerFn({ method: "POST" })
     const { respond } = await import("../server/editorial/admin/http.ts");
     const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
     return respond(trashAdminOperations.restoreCase(data));
+  });
+
+export const permanentDeleteAdminCase = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond } = await import("../server/editorial/admin/http.ts");
+    const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
+    return respond(trashAdminOperations.permanentDeleteCase(data));
   });
 
 export const trashAdminOrganization = createServerFn({ method: "POST" })
@@ -54,6 +70,14 @@ export const restoreAdminOrganization = createServerFn({ method: "POST" })
     return respond(trashAdminOperations.restoreOrganization(data));
   });
 
+export const permanentDeleteAdminOrganization = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond } = await import("../server/editorial/admin/http.ts");
+    const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
+    return respond(trashAdminOperations.permanentDeleteOrganization(data));
+  });
+
 export const getAdminCaseTrashDependencies = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => input)
   .handler(async ({ data }) => {
@@ -68,4 +92,20 @@ export const getAdminOrganizationTrashDependencies = createServerFn({ method: "G
     const { respond } = await import("../server/editorial/admin/http.ts");
     const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
     return respond(trashAdminOperations.organizationDependencies(data));
+  });
+
+export const getAdminCasePermanentDeleteDependencies = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond } = await import("../server/editorial/admin/http.ts");
+    const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
+    return respond(trashAdminOperations.casePermanentDeleteDependencies(data));
+  });
+
+export const getAdminOrganizationPermanentDeleteDependencies = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond } = await import("../server/editorial/admin/http.ts");
+    const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
+    return respond(trashAdminOperations.organizationPermanentDeleteDependencies(data));
   });

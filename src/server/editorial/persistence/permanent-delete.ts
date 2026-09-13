@@ -25,6 +25,14 @@ export type OrganizationPermanentDeleteBlockers = {
   referencedByArticleCount: number;
 };
 
+export type CasePermanentDeleteDependencySummary = CasePermanentDeleteBlockers & {
+  deletable: boolean;
+};
+
+export type OrganizationPermanentDeleteDependencySummary = OrganizationPermanentDeleteBlockers & {
+  deletable: boolean;
+};
+
 export type PermanentDeleteOutcome<Blockers> =
   | { ok: true; deleted: true }
   | { ok: false; reason: "not-found" | "conflict" | "not-trashed" }
@@ -326,6 +334,84 @@ export function permanentlyDeleteOrganization(
   input: PermanentDeleteInput,
 ): Promise<PermanentDeleteOutcome<OrganizationPermanentDeleteBlockers>> {
   return permanentlyDelete(db, ORGANIZATION, input, organizationDiagnosis);
+}
+
+/** Informational pre-confirmation preview only. Permanent Delete admission
+ * re-evaluates every blocker atomically and never trusts this result. */
+export async function getCasePermanentDeleteDependencySummary(
+  db: D1Database,
+  contentId: string,
+): Promise<CasePermanentDeleteDependencySummary> {
+  const row = await db
+    .prepare(
+      `SELECT
+       EXISTS(SELECT 1 FROM case_publication_head WHERE content_id = ?) AS publication_head,
+       (SELECT position FROM home_case_curation WHERE content_id = ?) AS home_position,
+       (SELECT COUNT(DISTINCT article_draft.content_id)
+        FROM article_drafts article_draft,
+          json_each(article_draft.metadata_json, '$.caseIds') reference
+        WHERE reference.value = ?) AS article_count`,
+    )
+    .bind(contentId, contentId, contentId)
+    .first<{
+      publication_head: number;
+      home_position: number | null;
+      article_count: number;
+    }>();
+  if (!row) throw new Error("Unable to preview Case Permanent Delete dependencies");
+  const summary = {
+    publicationHead: Boolean(row.publication_head),
+    homeCurationPosition: row.home_position ?? null,
+    relatedArticleDraftCount: Number(row.article_count),
+  };
+  return {
+    ...summary,
+    deletable:
+      !summary.publicationHead &&
+      summary.homeCurationPosition === null &&
+      summary.relatedArticleDraftCount === 0,
+  };
+}
+
+/** Informational pre-confirmation preview only. Permanent Delete admission
+ * re-evaluates every blocker atomically and never trusts this result. */
+export async function getOrganizationPermanentDeleteDependencySummary(
+  db: D1Database,
+  contentId: string,
+): Promise<OrganizationPermanentDeleteDependencySummary> {
+  const row = await db
+    .prepare(
+      `SELECT
+       EXISTS(SELECT 1 FROM organization_publication_head WHERE content_id = ?)
+         AS publication_head,
+       (SELECT COUNT(DISTINCT case_draft.content_id)
+        FROM case_drafts case_draft,
+          json_each(case_draft.metadata_json, '$.organizationRefs') reference
+        WHERE json_extract(reference.value, '$.organizationId') = ?) AS case_count,
+       (SELECT COUNT(DISTINCT article_draft.content_id)
+        FROM article_drafts article_draft,
+          json_each(article_draft.metadata_json, '$.organizationRefs') reference
+        WHERE json_extract(reference.value, '$.organizationId') = ?) AS article_count`,
+    )
+    .bind(contentId, contentId, contentId)
+    .first<{
+      publication_head: number;
+      case_count: number;
+      article_count: number;
+    }>();
+  if (!row) throw new Error("Unable to preview Organization Permanent Delete dependencies");
+  const summary = {
+    publicationHead: Boolean(row.publication_head),
+    referencedByCaseCount: Number(row.case_count),
+    referencedByArticleCount: Number(row.article_count),
+  };
+  return {
+    ...summary,
+    deletable:
+      !summary.publicationHead &&
+      summary.referencedByCaseCount === 0 &&
+      summary.referencedByArticleCount === 0,
+  };
 }
 
 export type DanglingDraftRelationship = {

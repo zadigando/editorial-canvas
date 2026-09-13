@@ -87,6 +87,13 @@ import {
   trashCaseDraft,
   trashOrganizationDraft,
 } from "../persistence/trash-lifecycle.ts";
+import {
+  getCasePermanentDeleteDependencySummary,
+  getOrganizationPermanentDeleteDependencySummary,
+  permanentlyDeleteArticle,
+  permanentlyDeleteCase,
+  permanentlyDeleteOrganization,
+} from "../persistence/permanent-delete.ts";
 
 /**
  * A cohesive, callable-shaped view over the Phase 1 editorial persistence
@@ -113,6 +120,9 @@ export type EditorialServices = {
       restore: (
         input: Parameters<typeof restoreArticleDraft>[1],
       ) => ReturnType<typeof restoreArticleDraft>;
+      permanentDelete: (
+        input: Parameters<typeof permanentlyDeleteArticle>[1],
+      ) => ReturnType<typeof permanentlyDeleteArticle>;
     };
     cases: {
       list: () => ReturnType<typeof listTrashedCases>;
@@ -121,6 +131,12 @@ export type EditorialServices = {
         input: Parameters<typeof restoreCaseDraft>[1],
       ) => ReturnType<typeof restoreCaseDraft>;
       dependencies: (id: string) => ReturnType<typeof getCaseTrashDependencySummary>;
+      permanentDelete: (
+        input: Parameters<typeof permanentlyDeleteCase>[1],
+      ) => ReturnType<typeof permanentlyDeleteCase>;
+      permanentDeleteDependencies: (
+        id: string,
+      ) => ReturnType<typeof getCasePermanentDeleteDependencySummary>;
     };
     organizations: {
       list: () => ReturnType<typeof listTrashedOrganizations>;
@@ -131,6 +147,12 @@ export type EditorialServices = {
         input: Parameters<typeof restoreOrganizationDraft>[1],
       ) => ReturnType<typeof restoreOrganizationDraft>;
       dependencies: (id: string) => ReturnType<typeof getOrganizationTrashDependencySummary>;
+      permanentDelete: (
+        input: Parameters<typeof permanentlyDeleteOrganization>[1],
+      ) => ReturnType<typeof permanentlyDeleteOrganization>;
+      permanentDeleteDependencies: (
+        id: string,
+      ) => ReturnType<typeof getOrganizationPermanentDeleteDependencySummary>;
     };
   };
   cases: {
@@ -295,18 +317,24 @@ export function createEditorialServices(db: D1Database): EditorialServices {
         list: () => listTrashedArticles(db),
         trash: (input) => trashArticleDraft(db, input),
         restore: (input) => restoreArticleDraft(db, input),
+        permanentDelete: (input) => permanentlyDeleteArticle(db, input),
       },
       cases: {
         list: () => listTrashedCases(db),
         trash: (input) => trashCaseDraft(db, input),
         restore: (input) => restoreCaseDraft(db, input),
         dependencies: (id) => getCaseTrashDependencySummary(db, id),
+        permanentDelete: (input) => permanentlyDeleteCase(db, input),
+        permanentDeleteDependencies: (id) => getCasePermanentDeleteDependencySummary(db, id),
       },
       organizations: {
         list: () => listTrashedOrganizations(db),
         trash: (input) => trashOrganizationDraft(db, input),
         restore: (input) => restoreOrganizationDraft(db, input),
         dependencies: (id) => getOrganizationTrashDependencySummary(db, id),
+        permanentDelete: (input) => permanentlyDeleteOrganization(db, input),
+        permanentDeleteDependencies: (id) =>
+          getOrganizationPermanentDeleteDependencySummary(db, id),
       },
     },
     cases: {

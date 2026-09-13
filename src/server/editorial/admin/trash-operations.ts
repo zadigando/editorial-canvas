@@ -60,6 +60,17 @@ export function createTrashAdminOperations(
     });
   };
 
+  const trustedPermanentDeleteInput = (input: unknown) => {
+    const parsed = lifecycleInput.parse(input);
+    return (actor: string) => ({
+      contentId: parsed.id,
+      expectedVersion: parsed.expectedVersion,
+      actor,
+      now: new Date().toISOString(),
+      attemptId: crypto.randomUUID(),
+    });
+  };
+
   return {
     list: () =>
       run(async ({ services }) => {
@@ -79,6 +90,16 @@ export function createTrashAdminOperations(
       run(async ({ services }) => {
         const { id } = idInput.parse(input);
         return services.trash.organizations.dependencies(id);
+      }),
+    casePermanentDeleteDependencies: (input: unknown) =>
+      run(async ({ services }) => {
+        const { id } = idInput.parse(input);
+        return services.trash.cases.permanentDeleteDependencies(id);
+      }),
+    organizationPermanentDeleteDependencies: (input: unknown) =>
+      run(async ({ services }) => {
+        const { id } = idInput.parse(input);
+        return services.trash.organizations.permanentDeleteDependencies(id);
       }),
     trashArticle: (input: unknown) =>
       run(async ({ services, actor }) =>
@@ -101,6 +122,18 @@ export function createTrashAdminOperations(
     restoreOrganization: (input: unknown) =>
       run(async ({ services, actor }) =>
         services.trash.organizations.restore(trustedInput(input)(actor.id)),
+      ),
+    permanentDeleteArticle: (input: unknown) =>
+      run(async ({ services, actor }) =>
+        services.trash.articles.permanentDelete(trustedPermanentDeleteInput(input)(actor.id)),
+      ),
+    permanentDeleteCase: (input: unknown) =>
+      run(async ({ services, actor }) =>
+        services.trash.cases.permanentDelete(trustedPermanentDeleteInput(input)(actor.id)),
+      ),
+    permanentDeleteOrganization: (input: unknown) =>
+      run(async ({ services, actor }) =>
+        services.trash.organizations.permanentDelete(trustedPermanentDeleteInput(input)(actor.id)),
       ),
   };
 }

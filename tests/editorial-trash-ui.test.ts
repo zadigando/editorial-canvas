@@ -230,10 +230,10 @@ test("Trash server-function wrappers keep server imports inside explicit handler
   assert.doesNotMatch(functions, /function inputOperation\(/);
   assert.equal(
     functions.match(/await import\("\.\.\/server\/editorial\/admin\/http\.ts"\)/g)?.length,
-    9,
+    14,
   );
   assert.equal(
     functions.match(/"\.\.\/server\/editorial\/admin\/trash-operations\.ts"/g)?.length,
-    9,
+    14,
   );
 });
