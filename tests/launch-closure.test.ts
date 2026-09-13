@@ -88,16 +88,24 @@ test("quem-somos staging remains noindex/nofollow without final-public identity"
   assert.equal(hasJsonLd(records), false);
 });
 
-test("Eventos is absent from desktop, drawer and footer navigation sources", () => {
+test("Eventos is present in desktop, drawer and footer navigation sources (client-required launch area)", () => {
   assert.deepEqual(
     primaryNavigation.map((item) => item.label),
-    ["Quem somos", "Clientes", "Cases", "Releases", "Blog"],
+    ["Quem somos", "Clientes", "Cases", "Eventos", "Releases", "Blog"],
   );
   assert.deepEqual(
     navigation.map((item) => item.label),
-    ["Quem somos", "O que fazemos", "Clientes", "Cases", "Releases", "Blog"],
+    ["Quem somos", "O que fazemos", "Clientes", "Cases", "Eventos", "Releases", "Blog"],
   );
-  assert.doesNotMatch(JSON.stringify([primaryNavigation, navigation]), /eventos/i);
+  const eventos = { label: "Eventos", to: "/eventos", hash: undefined };
+  assert.deepEqual(
+    primaryNavigation.find((item) => item.label === "Eventos"),
+    eventos,
+  );
+  assert.deepEqual(
+    navigation.find((item) => item.label === "Eventos"),
+    eventos,
+  );
 
   const header = source("src/components/layout/Header.tsx");
   const footer = source("src/components/layout/Footer.tsx");

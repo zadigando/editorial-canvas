@@ -55,7 +55,7 @@ No completion percentage is given — the remaining work is heterogeneous (conte
 | Public routes | `CLOSED` | Home, `/quem-somos`, `/clientes` (+detail), `/cases` (+detail), `/releases` (+detail), `/blog` (+detail) are real, finished routes — not a prototype. |
 | Dynamic `/sitemap.xml` | `CLOSED` | Runtime-generated; stable routes + every currently-published Organization/Case/Release/Blog URL; no 50/100-item cap; no stale static file shadowing the Worker route. |
 | Presentation/staging SEO isolation | `CLOSED` | `VITE_PRESENTATION_MODE` / `VITE_STAGING_MODE` builds are `noindex, nofollow, noarchive` with no canonical/OG/JSON-LD leak; final production build is unaffected. |
-| Eventos navigation | `CLOSED` | Removed from desktop, mobile/drawer and footer navigation. `/eventos` remains directly reachable and `PUBLIC_NOINDEX`, not in the sitemap. |
+| Eventos navigation | `CLOSED` | Client-clarified requirement: Eventos must be a visible public site area. Restored to desktop, mobile/drawer and footer navigation (`navigation`/`primaryNavigation`, `src/config/site.ts`). `/eventos` itself remains `PUBLIC_NOINDEX` and out of the sitemap — see §3.1/§5 for the still-open content requirement. |
 | Public Organization date formatting | `CLOSED` | `formatPartialDate()` (`src/lib/format.ts`) renders `YYYY` / `YYYY-MM` / `YYYY-MM-DD` deterministically in pt-BR; raw ISO strings no longer reach public rendering. |
 | Portuguese 404/error states | `CLOSED` | `__root.tsx`'s 404 and generic-error UI, and the catastrophic-SSR-failure fallback page, are localized; retry/home behavior and 404/noindex/status semantics unchanged. |
 
@@ -74,6 +74,7 @@ Only items that can genuinely block replacing WordPress. Grouped by kind, becaus
 | ZF Case | `PENDING CONTENT` | Client explicitly requested ZF as a published Case. Clearest missing commercial content; needs real copy/assets — do not invent results. |
 | Tourism positioning | `PENDING CONTENT` | Important commercial front (especially via Marcel's background) with no material public representation yet. Factual copy only; **no generic "Novos Mercados" tab** (explicit client direction). |
 | Initial real Release/Blog inventory | `READY — CONTENT SPARSE` | Routes work; not enough real published entries yet for Home/archives to feel like finished editorial output rather than a QA shell. |
+| Eventos — substantive public experience | `PENDING CONTENT` / `PENDING DECISION` | Client explicitly requires Eventos to exist as a real public area (not just a navigation entry). Navigation is restored and `CLOSED` (§2); `/eventos` itself is still `ChapterInProgress`, `PUBLIC_NOINDEX` and out of the sitemap until it carries real content. Implementation approach is intentionally undecided — see §7, option A (curated/static page with approved real content) vs. option B (a persistent Events publishing system, only if MM genuinely needs recurring self-service event publishing). Do not invent event content, dates or client names merely to fill the page. |
 
 ### 3.2 Approvals / business / legal
 
@@ -115,7 +116,7 @@ Meaningfully improves launch quality; each is independently scoped and individua
 | `/cases` (+ detail) | `READY` | FOTON Case is real and published. | ZF Case (§3.1, P0); optional additional Cases + visual enrichment (§4). |
 | `/releases` (+ detail) | `READY — CONTENT SPARSE` | Route and publication flow are real; initial inventory is thin. | Select/migrate a credible initial real Release set from WordPress (§6) — do not blindly copy everything. |
 | `/blog` (+ detail) | `READY — CONTENT SPARSE` | Same infrastructure as Releases (`kind = editorial`); no published entries yet. | Decide initial editorial set and ongoing ownership (§3.2), or keep out of primary navigation if launching empty. |
-| `/eventos` | `DEFERRED — NON-BLOCKING` | Route exists, unfinished, `PUBLIC_NOINDEX`, already hidden from every navigation surface, not in the sitemap. No persistent Event CMS exists. | None required for launch. Revisit only if MM needs a real public Events experience (see §7 for options). **This is not a launch blocker.** |
+| `/eventos` | `READY` (navigation) / `PENDING CONTENT` (page) | Navigation visibility is restored and closed (§2). The route itself is still `ChapterInProgress`, correctly `PUBLIC_NOINDEX`, and correctly out of the sitemap — no persistent Event CMS exists. | Client requires a real public Eventos experience before final launch (§3.1) — **this is now a launch requirement, not deferred.** Decide implementation approach (§7: curated/static page vs. persistent publishing system); do not invent content to fill it in the meantime. |
 
 ## 6. Final cutover checklist
 
@@ -136,10 +137,17 @@ None of the above has been performed yet.
 
 Not required for initial launch; each needs a real client need to justify building.
 
+**Eventos implementation approach (§3.1) — intentionally undecided, not deferred:**
+the requirement that Eventos exist is a launch requirement; *how* to build it is open:
+
+- **A. Curated/static Events page** — a simpler page using approved real event content (past/upcoming events MM already has evidence for), with no new persistence layer. Likely the smaller lift.
+- **B. Persistent Events publishing system** — a full D1-backed draft/publish lifecycle matching Articles/Organizations/Cases, only if MM genuinely needs recurring self-service event publishing.
+
+Do not assume B by default; do not build either without real content/evidence to populate it.
+
 | Item | Status |
 | --- | --- |
-| Full Event CMS (persistent D1 Events, self-service publishing) | `DEFERRED` — build only if MM needs recurring self-service event publishing; see `/eventos` options below. |
-| `/eventos` — three future options | `DEFERRED`: (A) leave hidden/noindex until needed; (B) build a real public Events experience later; (C) remove the route entirely if confirmed unnecessary. |
+| Full Event CMS (persistent D1 Events, self-service publishing — option B above) | `DEFERRED` — "Eventos must exist" (§3.1) does not imply this specific implementation is required. Build only if MM genuinely needs recurring self-service event publishing. |
 | CRM / contact form / WhatsApp / Calendly | `DEFERRED` — direct mailto CTA is the current and sufficient conversion channel; add another only on explicit client request. |
 | Advanced RBAC (beyond current Access allowlist) | `DEFERRED`. |
 | Media cropper / image transformation pipeline | `DEFERRED` — current upload/review flow is sufficient. |
@@ -161,7 +169,7 @@ Locked platform/product decisions. Treat as closed unless a real bug or a new, e
 - Home Case curation.
 - Presentation/staging SEO isolation.
 - Public dynamic sitemap.
-- Eventos navigation hiding (the route itself may still evolve per §7; the decision to keep it out of navigation until then is locked).
+- Eventos navigation restoration (§2) — Eventos is visible in desktop, mobile/drawer and footer navigation; do not hide it again absent a new explicit client reversal. This does not lock the `/eventos` page's own content or indexability, which remain open per §3.1/§5.
 - Organization public date formatting.
 - Portuguese 404/error states.
 - Hero visual redesign (current direction is approved; do not redesign).

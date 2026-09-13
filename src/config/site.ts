@@ -62,22 +62,32 @@ export const navigation = [
   { label: "O que fazemos", to: "/", hash: "o-que-fazemos" },
   { label: "Clientes", to: "/clientes", hash: undefined },
   { label: "Cases", to: "/cases", hash: undefined },
+  { label: "Eventos", to: "/eventos", hash: undefined },
   { label: "Releases", to: "/releases", hash: undefined },
   { label: "Blog", to: "/blog", hash: undefined },
 ] as const;
 
 /**
- * IA do cabeçalho DESKTOP. "O que fazemos" e "Em circulação" ficam de
- * fora do topo — a CapabilityStrip mantém sua própria âncora
- * `#o-que-fazemos` internamente. A rota direta `/eventos` continua
- * disponível como PUBLIC_NOINDEX, mas não é anunciada em nenhuma coleção
- * de navegação enquanto ainda for um capítulo sem conteúdo substantivo.
- * `navigation` acima alimenta o rodapé e o drawer móvel.
+ * IA do cabeçalho DESKTOP — evolução da IA original (MM / Clientes /
+ * Cases / Eventos / Releases / Blog), não substituição dela: os mesmos
+ * seis destinos permanecem, só com "Quem somos" adicionado como novo
+ * item (a âncora que a evolução introduziu). "O que fazemos" e "Em
+ * circulação" ficaram de fora do topo — a CapabilityStrip mantém sua
+ * própria âncora `#o-que-fazemos` internamente, ela só não precisa ser
+ * um item de navegação de primeiro nível. `navigation` acima continua
+ * completa e é quem alimenta o rodapé e o drawer móvel.
+ *
+ * Eventos é requisito confirmado do cliente: a rota `/eventos` precisa
+ * ser uma área pública visível, mesmo enquanto seu conteúdo ainda for
+ * `ChapterInProgress`. A rota continua `PUBLIC_NOINDEX` e fora do sitemap
+ * até ter conteúdo substantivo — ver PENDING_CONTENT.md — mas o item de
+ * navegação propriamente dito não fica condicionado a isso.
  */
 export const primaryNavigation = [
   { label: "Quem somos", to: "/quem-somos", hash: undefined },
   { label: "Clientes", to: "/clientes", hash: undefined },
   { label: "Cases", to: "/cases", hash: undefined },
+  { label: "Eventos", to: "/eventos", hash: undefined },
   { label: "Releases", to: "/releases", hash: undefined },
   { label: "Blog", to: "/blog", hash: undefined },
 ] as const;
