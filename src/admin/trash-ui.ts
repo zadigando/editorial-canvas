@@ -12,6 +12,33 @@ export type OrganizationTrashDependencies = {
   referencedByArticleCount: number;
 };
 
+export type ArticlePermanentDeleteDependencies = {
+  entityType: "article";
+  publicationHead: boolean;
+  deletable: boolean;
+};
+
+export type CasePermanentDeleteDependencies = {
+  entityType: "case";
+  publicationHead: boolean;
+  homeCurationPosition: number | null;
+  relatedArticleDraftCount: number;
+  deletable: boolean;
+};
+
+export type OrganizationPermanentDeleteDependencies = {
+  entityType: "organization";
+  publicationHead: boolean;
+  referencedByCaseCount: number;
+  referencedByArticleCount: number;
+  deletable: boolean;
+};
+
+export type PermanentDeleteDependencies =
+  | ArticlePermanentDeleteDependencies
+  | CasePermanentDeleteDependencies
+  | OrganizationPermanentDeleteDependencies;
+
 export type TrashDependencies =
   | { entityType: "article" }
   | ({ entityType: "case" } & CaseTrashDependencies)
@@ -101,4 +128,90 @@ export function restoreFailureMessage(reason: string) {
   if (reason === "not-trashed" || reason === "not-found")
     return "Este item não está mais na lixeira. Atualizando os dados…";
   return "Não foi possível restaurar este item. Atualize a página e tente novamente.";
+}
+
+export function articlePermanentDeleteBlockerMessages(
+  dependencies: ArticlePermanentDeleteDependencies,
+) {
+  return dependencies.publicationHead
+    ? [
+        "Este conteúdo ainda possui uma publicação ativa e não pode ser excluído permanentemente. Retire-o da publicação primeiro.",
+      ]
+    : [];
+}
+
+export function casePermanentDeleteBlockerMessages(
+  dependencies: Omit<CasePermanentDeleteDependencies, "entityType" | "deletable">,
+) {
+  const messages: string[] = [];
+  if (dependencies.publicationHead)
+    messages.push(
+      "Este case ainda possui uma publicação ativa. Retire-o da publicação antes de excluí-lo permanentemente.",
+    );
+  if (dependencies.homeCurationPosition !== null)
+    messages.push(
+      `Este case ainda está selecionado na curadoria da Home, na posição ${dependencies.homeCurationPosition}. Remova-o da curadoria antes de excluí-lo permanentemente.`,
+    );
+  if (dependencies.relatedArticleDraftCount > 0) {
+    const count = dependencies.relatedArticleDraftCount;
+    messages.push(
+      count === 1
+        ? "1 rascunho de conteúdo ainda referencia este case. Remova essa relação antes de excluí-lo permanentemente."
+        : `${count} rascunhos de conteúdo ainda referenciam este case. Remova essas relações antes de excluí-lo permanentemente.`,
+    );
+  }
+  return messages;
+}
+
+export function organizationPermanentDeleteBlockerMessages(
+  dependencies: Omit<OrganizationPermanentDeleteDependencies, "entityType" | "deletable">,
+) {
+  const messages: string[] = [];
+  if (dependencies.publicationHead)
+    messages.push(
+      "Esta organização ainda possui uma publicação ativa. Retire-a da publicação antes de excluí-la permanentemente.",
+    );
+  if (dependencies.referencedByCaseCount > 0) {
+    const count = dependencies.referencedByCaseCount;
+    messages.push(
+      count === 1
+        ? "1 rascunho de case ainda mantém relação com esta organização. Remova essa relação antes de excluí-la permanentemente."
+        : `${count} rascunhos de cases ainda mantêm relação com esta organização. Remova essas relações antes de excluí-la permanentemente.`,
+    );
+  }
+  if (dependencies.referencedByArticleCount > 0) {
+    const count = dependencies.referencedByArticleCount;
+    messages.push(
+      count === 1
+        ? "1 rascunho de conteúdo ainda mantém relação com esta organização. Remova essa relação antes de excluí-la permanentemente."
+        : `${count} rascunhos de conteúdo ainda mantêm relação com esta organização. Remova essas relações antes de excluí-la permanentemente.`,
+    );
+  }
+  return messages;
+}
+
+export function permanentDeleteBlockerMessages(dependencies: PermanentDeleteDependencies) {
+  if (dependencies.entityType === "article")
+    return articlePermanentDeleteBlockerMessages(dependencies);
+  if (dependencies.entityType === "case") return casePermanentDeleteBlockerMessages(dependencies);
+  return organizationPermanentDeleteBlockerMessages(dependencies);
+}
+
+export function permanentDeleteFailureMessage(reason: string) {
+  if (reason === "not-found")
+    return "Este item já foi excluído permanentemente ou não está mais disponível. Atualizando a lixeira…";
+  if (reason === "not-trashed")
+    return "Este item não está mais na lixeira e não pode ser excluído permanentemente daqui. Atualizando os dados…";
+  if (reason === "conflict")
+    return "Este item mudou em outra sessão. A lixeira será atualizada com a versão mais recente.";
+  if (reason === "blocked")
+    return "Novas dependências impedem a exclusão permanente. Verifique os bloqueios antes de tentar novamente.";
+  return "Não foi possível excluir permanentemente este item. Tente novamente.";
+}
+
+export function permanentDeleteFailureDisposition(reason: string) {
+  if (reason === "not-found" || reason === "not-trashed") return "removed" as const;
+  if (reason === "conflict") return "reconcile" as const;
+  if (reason === "blocked") return "blocked" as const;
+  return "stay" as const;
 }

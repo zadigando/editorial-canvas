@@ -9,6 +9,7 @@ import { restoreFailureMessage, type AdminTrashData, type TrashedItem } from "..
 import { kindLabels } from "../../admin/contracts";
 import { dateLabel } from "../../admin/format";
 import { AdminButton, Situation } from "./common";
+import { PermanentDeleteAction } from "./PermanentDeleteAction";
 
 async function restore(item: TrashedItem) {
   const data = { id: item.id, expectedVersion: item.version };
@@ -20,6 +21,7 @@ async function restore(item: TrashedItem) {
 export function TrashPage({ data }: { data: AdminTrashData }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<"restore" | "permanent-delete" | null>(null);
   const [error, setError] = useState("");
   const inFlight = useRef(false);
   const total = data.articles.total + data.cases.total + data.organizations.total;
@@ -28,6 +30,7 @@ export function TrashPage({ data }: { data: AdminTrashData }) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusyId(`${item.entityType}:${item.id}`);
+    setBusyAction("restore");
     setError("");
     try {
       const result = await restore(item);
@@ -42,7 +45,23 @@ export function TrashPage({ data }: { data: AdminTrashData }) {
     } finally {
       inFlight.current = false;
       setBusyId(null);
+      setBusyAction(null);
     }
+  }
+
+  function beginPermanentDelete(key: string) {
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    setBusyId(key);
+    setBusyAction("permanent-delete");
+    setError("");
+    return true;
+  }
+
+  function endPermanentDelete() {
+    inFlight.current = false;
+    setBusyId(null);
+    setBusyAction(null);
   }
 
   return (
@@ -80,7 +99,12 @@ export function TrashPage({ data }: { data: AdminTrashData }) {
             total={data.articles.total}
             limit={data.articles.limit}
             busyId={busyId}
+            busyAction={busyAction}
             onRestore={restoreItem}
+            onPermanentDeleteStart={beginPermanentDelete}
+            onPermanentDeleteEnd={endPermanentDelete}
+            onChanged={() => router.invalidate()}
+            onFeedback={setError}
           />
           <TrashGroup
             title="Cases"
@@ -88,7 +112,12 @@ export function TrashPage({ data }: { data: AdminTrashData }) {
             total={data.cases.total}
             limit={data.cases.limit}
             busyId={busyId}
+            busyAction={busyAction}
             onRestore={restoreItem}
+            onPermanentDeleteStart={beginPermanentDelete}
+            onPermanentDeleteEnd={endPermanentDelete}
+            onChanged={() => router.invalidate()}
+            onFeedback={setError}
           />
           <TrashGroup
             title="Clientes"
@@ -96,7 +125,12 @@ export function TrashPage({ data }: { data: AdminTrashData }) {
             total={data.organizations.total}
             limit={data.organizations.limit}
             busyId={busyId}
+            busyAction={busyAction}
             onRestore={restoreItem}
+            onPermanentDeleteStart={beginPermanentDelete}
+            onPermanentDeleteEnd={endPermanentDelete}
+            onChanged={() => router.invalidate()}
+            onFeedback={setError}
           />
         </div>
       )}
@@ -110,14 +144,24 @@ function TrashGroup({
   total,
   limit,
   busyId,
+  busyAction,
   onRestore,
+  onPermanentDeleteStart,
+  onPermanentDeleteEnd,
+  onChanged,
+  onFeedback,
 }: {
   title: string;
   items: TrashedItem[];
   total: number;
   limit: number;
   busyId: string | null;
+  busyAction: "restore" | "permanent-delete" | null;
   onRestore: (item: TrashedItem) => Promise<void>;
+  onPermanentDeleteStart: (key: string) => boolean;
+  onPermanentDeleteEnd: () => void;
+  onChanged: () => void | Promise<void>;
+  onFeedback: (message: string) => void;
 }) {
   if (!items.length) return null;
   return (
@@ -149,13 +193,25 @@ function TrashGroup({
                   Movido por {item.trashedBy}
                 </p>
               </div>
-              <AdminButton
-                disabled={busyId !== null}
-                aria-label={`Restaurar ${label}`}
-                onClick={() => void onRestore(item)}
-              >
-                {busyId === key ? "Restaurando…" : "Restaurar"}
-              </AdminButton>
+              <div className="flex flex-wrap items-center justify-start gap-2 sm:max-w-md sm:justify-end">
+                <AdminButton
+                  disabled={busyId !== null}
+                  aria-label={`Restaurar ${label}`}
+                  onClick={() => void onRestore(item)}
+                >
+                  {busyId === key && busyAction === "restore" ? "Restaurando…" : "Restaurar"}
+                </AdminButton>
+                <PermanentDeleteAction
+                  item={item}
+                  label={label}
+                  disabled={busyId !== null}
+                  onMutationStart={onPermanentDeleteStart}
+                  onMutationEnd={onPermanentDeleteEnd}
+                  onChanged={onChanged}
+                  onReconcile={onChanged}
+                  onFeedback={onFeedback}
+                />
+              </div>
             </article>
           );
         })}

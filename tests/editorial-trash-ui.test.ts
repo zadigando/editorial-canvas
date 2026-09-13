@@ -213,15 +213,23 @@ test("Trash page groups every entity and restores without opening or publishing 
   );
 });
 
-test("Slice C exposes no permanent-delete control", () => {
-  const paths = [
-    "src/admin/trash-ui.ts",
+test("Permanent Delete is exposed only by the Trash page", () => {
+  const page = source("src/components/admin/TrashPage.tsx");
+  const action = source("src/components/admin/PermanentDeleteAction.tsx");
+  assert.match(page, /<PermanentDeleteAction/);
+  assert.match(action, />\s*Excluir permanentemente…\s*</);
+  assert.doesNotMatch(`${page}\n${action}`, /Esvaziar lixeira/i);
+
+  for (const path of [
     "src/components/admin/TrashAction.tsx",
-    "src/components/admin/TrashPage.tsx",
-    "src/routes/admin.lixeira.tsx",
-  ];
-  const code = paths.map(source).join("\n");
-  assert.doesNotMatch(code, /Excluir permanentemente|Esvaziar lixeira|delete forever|purge/i);
+    "src/components/admin/ContentList.tsx",
+    "src/components/admin/CaseList.tsx",
+    "src/components/admin/OrganizationList.tsx",
+    "src/components/admin/DraftEditor.tsx",
+    "src/components/admin/CaseEditor.tsx",
+    "src/components/admin/OrganizationEditor.tsx",
+  ])
+    assert.doesNotMatch(source(path), /PermanentDeleteAction|Excluir permanentemente/);
 });
 
 test("Trash server-function wrappers keep server imports inside explicit handlers", () => {
