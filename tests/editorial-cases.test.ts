@@ -218,32 +218,35 @@ test("Case lifecycle publishes immutable Organization snapshots, updates, withdr
   }
 });
 
-test("Case publication rejects a nonexistent Organization without creating public state", async () => {
+test("Case persistence rejects a nonexistent Organization without creating entity or public state", async () => {
   const f = await fixture();
   try {
     const contentId = crypto.randomUUID();
     const nonexistentOrganizationId = crypto.randomUUID();
-    const draft = await f.services.cases.drafts.create({
-      contentId,
-      metadata: {
-        title: "Case com organização inexistente",
-        summary: "Draft válido que referencia uma identidade inexistente.",
-        slug: "case-com-organizacao-inexistente",
-        year: "2026",
-        organizationRefs: [{ organizationId: nonexistentOrganizationId, role: "operation-client" }],
-      },
-      document: narrative(),
-      now: "2026-09-10T10:00:00Z",
-    });
-
-    assert.deepEqual(
-      value(await f.run(() => admin.publish({ id: contentId, expectedVersion: draft.version }))),
-      {
-        ok: false,
-        reason: "blocked",
-        message: "Uma organização relacionada não está mais disponível. Revise o case.",
-      },
+    await assert.rejects(
+      () =>
+        f.services.cases.drafts.create({
+          contentId,
+          metadata: {
+            title: "Case com organização inexistente",
+            summary: "Draft inválido que referencia uma identidade inexistente.",
+            slug: "case-com-organizacao-inexistente",
+            year: "2026",
+            organizationRefs: [
+              { organizationId: nonexistentOrganizationId, role: "operation-client" },
+            ],
+          },
+          document: narrative(),
+          now: "2026-09-10T10:00:00Z",
+        }),
+      /Case Organization root does not exist/,
     );
+    assert.equal(await f.services.cases.drafts.get(contentId), null);
+    const rootCount = await f.local.db
+      .prepare("SELECT COUNT(*) AS count FROM cases WHERE content_id = ?")
+      .bind(contentId)
+      .first<{ count: number }>();
+    assert.equal(rootCount?.count, 0);
     const revisionCount = await f.local.db
       .prepare("SELECT COUNT(*) AS count FROM case_revisions WHERE content_id = ?")
       .bind(contentId)

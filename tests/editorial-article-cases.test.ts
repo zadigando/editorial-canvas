@@ -302,14 +302,30 @@ test("Article publication assembles real Case and Organization revisions and fre
   }
 });
 
-test("missing, draft-only, withdrawn and inconsistent Cases block Article publication without partial state", async () => {
+test("missing Cases are rejected on write; draft-only, withdrawn and inconsistent Cases block publication without partial state", async () => {
   const scenarios = ["missing", "draft", "withdrawn", "inconsistent"] as const;
   for (const scenario of scenarios) {
     const f = await fixture();
     try {
       await publishedOrganization(f, `org-${scenario}`, `Organização ${scenario}`);
       const caseId = `case-${scenario}`;
-      if (scenario !== "missing") {
+      if (scenario === "missing") {
+        const contentId = `article-${scenario}`;
+        await assert.rejects(
+          () => article(f, contentId, [caseId]),
+          /Article relationship root does not exist/,
+        );
+        assert.equal(await f.services.drafts.get(contentId), null);
+        const root = await f.local.db
+          .prepare("SELECT content_id FROM articles WHERE content_id = ?")
+          .bind(contentId)
+          .first();
+        assert.equal(root, null);
+        assert.deepEqual(await f.services.revisions.list(contentId), []);
+        assert.equal(await f.services.publication.getPublished(contentId), null);
+        assert.deepEqual(await f.services.publication.listEvents(contentId), []);
+        continue;
+      } else {
         const caseDraft = await f.services.cases.drafts.create({
           contentId: caseId,
           metadata: {

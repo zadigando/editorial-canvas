@@ -40,6 +40,14 @@ function value<T>(result: AdminResult<T>): T {
 }
 async function fixture() {
   const local = await withEphemeralLocalD1();
+  await local.db.batch([
+    local.db
+      .prepare("INSERT INTO organizations (content_id, created_at) VALUES (?, ?)")
+      .bind("org-existing", now),
+    local.db
+      .prepare("INSERT INTO cases (content_id, created_at) VALUES (?, ?)")
+      .bind("case-existing", now),
+  ]);
   const services = createEditorialServices(local.db);
   const token = await signAccess();
   return {

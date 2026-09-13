@@ -76,25 +76,25 @@ export async function createArticleDraft(
     .bind(input.contentId)
     .first();
   if (existing) throw new Error(`Article ${input.contentId} already exists`);
-  await db
-    .prepare("INSERT INTO articles (content_id, kind, created_at) VALUES (?, ?, ?)")
-    .bind(input.contentId, input.kind, input.now)
-    .run();
-  await db
-    .prepare(
-      `INSERT INTO article_drafts
-         (content_id, version, kind, metadata_json, document_json, created_at, updated_at)
-       VALUES (?, 1, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      input.contentId,
-      input.kind,
-      JSON.stringify(metadata),
-      JSON.stringify(document),
-      input.now,
-      input.now,
-    )
-    .run();
+  await db.batch([
+    db
+      .prepare("INSERT INTO articles (content_id, kind, created_at) VALUES (?, ?, ?)")
+      .bind(input.contentId, input.kind, input.now),
+    db
+      .prepare(
+        `INSERT INTO article_drafts
+           (content_id, version, kind, metadata_json, document_json, created_at, updated_at)
+         VALUES (?, 1, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        input.contentId,
+        input.kind,
+        JSON.stringify(metadata),
+        JSON.stringify(document),
+        input.now,
+        input.now,
+      ),
+  ]);
   return {
     contentId: input.contentId,
     version: 1,

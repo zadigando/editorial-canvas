@@ -81,14 +81,14 @@ async function createOrganization(db: D1Database, id: string) {
   });
 }
 
-async function createCase(db: D1Database, id: string, organizationId: string) {
+async function createCase(db: D1Database, id: string, organizationId?: string) {
   return createEditorialServices(db).cases.drafts.create({
     contentId: id,
     metadata: {
       title: `Case ${id}`,
       summary: "Resumo do case.",
       slug: id,
-      organizationRefs: [{ organizationId, role: "operation-client" }],
+      organizationRefs: organizationId ? [{ organizationId, role: "operation-client" }] : [],
     },
     document: narrative,
     now: createdAt,
@@ -473,18 +473,7 @@ test("Case keeps an existing trashed Organization reference but rejects it as a 
   try {
     const organization = await createOrganization(f.local.db, "relation-org");
     const existing = await createCase(f.local.db, "existing-relation", organization.contentId);
-    const newCase = await createCase(f.local.db, "new-relation", "relation-org-placeholder");
-    await f.local.db
-      .prepare("UPDATE case_drafts SET metadata_json = ? WHERE content_id = 'new-relation'")
-      .bind(
-        JSON.stringify({
-          title: "Case new-relation",
-          summary: "Resumo do case.",
-          slug: "new-relation",
-          organizationRefs: [],
-        }),
-      )
-      .run();
+    const newCase = await createCase(f.local.db, "new-relation");
     await f.services.trash.organizations.trash({
       contentId: organization.contentId,
       expectedVersion: organization.version,

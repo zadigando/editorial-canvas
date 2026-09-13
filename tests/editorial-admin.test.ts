@@ -183,6 +183,14 @@ test("authorized Release and Blog creation requires title, creates only a draft,
 test("title/summary survive reopening and every unexposed metadata/body field survives save", async () => {
   const f = await fixture();
   try {
+    await f.local.db.batch([
+      f.local.db
+        .prepare("INSERT INTO organizations (content_id, created_at) VALUES (?, ?)")
+        .bind("organization-test", now),
+      f.local.db
+        .prepare("INSERT INTO cases (content_id, created_at) VALUES (?, ?)")
+        .bind("case-test", now),
+    ]);
     const originalMetadata = metadata("Antes", {
       organizationRefs: [{ organizationId: "organization-test", role: "mentioned" }],
       caseIds: ["case-test"],

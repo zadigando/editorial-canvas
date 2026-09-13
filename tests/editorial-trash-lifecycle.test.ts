@@ -166,7 +166,7 @@ async function installPublicationHead(
 test("real 0007 migration applies fresh and upgrades pre-0007 draft rows to active NULL trash state", async () => {
   const migrationsDir = new URL("../src/server/editorial/db/migrations", import.meta.url).pathname;
   const all = loadMigrationsFromDisk(migrationsDir);
-  assert.equal(all.at(-1)?.filename, "0007_trash_lifecycle.sql");
+  assert.ok(all.some((migration) => migration.filename === "0007_trash_lifecycle.sql"));
 
   const fresh = await withEphemeralLocalD1();
   try {
@@ -199,6 +199,7 @@ test("real 0007 migration applies fresh and upgrades pre-0007 draft rows to acti
     const through0006 = all.filter(
       (migration) => migration.filename <= "0006_home_case_curation.sql",
     );
+    const through0007 = all.filter((migration) => migration.filename <= "0007_trash_lifecycle.sql");
     await applyMigrations(db, through0006);
     await db.batch([
       db
@@ -246,7 +247,7 @@ test("real 0007 migration applies fresh and upgrades pre-0007 draft rows to acti
           createdAt,
         ),
     ]);
-    const upgrade = await applyMigrations(db, all);
+    const upgrade = await applyMigrations(db, through0007);
     assert.deepEqual(upgrade.applied, ["0007_trash_lifecycle.sql"]);
     assert.deepEqual(
       upgrade.skipped,
