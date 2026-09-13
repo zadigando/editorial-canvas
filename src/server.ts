@@ -76,6 +76,11 @@ export default {
           // it sets its own long-lived immutable Cache-Control itself.
           const mediaUploadEndpoint = pathname === "/api/admin-media-upload";
           const mediaDeliveryEndpoint = pathname.startsWith("/media/");
+          // No checked-in public/sitemap.xml exists anymore — see
+          // server/editorial/sitemap.ts's own doc comment for why a static
+          // file at this exact path would otherwise shadow this route
+          // entirely under Cloudflare's Assets binding.
+          const sitemapEndpoint = pathname === "/sitemap.xml";
           const result = publicEndpoint
             ? await (await import("./server/editorial/public.ts")).publicArticleResponse(request)
             : publicOrganizationsEndpoint
@@ -98,7 +103,11 @@ export default {
                       ? await (
                           await import("./server/editorial/media-delivery.ts")
                         ).mediaDeliveryResponse(request)
-                      : await handler.fetch(request, env, ctx);
+                      : sitemapEndpoint
+                        ? await (
+                            await import("./server/editorial/sitemap.ts")
+                          ).sitemapResponse(request)
+                        : await handler.fetch(request, env, ctx);
           const editorialPage = /^\/(releases|blog|clientes|cases)(?:\/[^/]+)?\/?$/.test(pathname);
           // Staging builds (VITE_STAGING_MODE=true) must never be indexed,
           // on top of and independent from the admin-only Cache-Control

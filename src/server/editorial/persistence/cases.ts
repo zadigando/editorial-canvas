@@ -1003,6 +1003,23 @@ export async function listPublicCases(db: D1Database) {
   return rows.results.map((row) => parsePublicCase(row, false) as PublicCaseItem);
 }
 
+/** Sitemap-only projection: every currently public Case canonical path, with
+ * NO archive/UI page-size limit (unlike listPublicCases's PUBLIC_CASE_LIST_LIMIT
+ * above, which exists for the browsable /cases archive, not for search-engine
+ * completeness). Reuses the exact same publicSelection/invalidSelection
+ * relational-integrity guard as every other public Case read, so a URL can
+ * appear here only under the identical eligibility rule the public site
+ * already enforces. Selects only the path; no case/document/organization JSON
+ * is ever fetched or parsed. */
+export async function listAllPublicCasePaths(db: D1Database): Promise<string[]> {
+  await verifyActiveCaseSelections(db);
+  const rows = await db
+    .prepare(`${publicSelection} SELECT canonical_path FROM checked ORDER BY canonical_path ASC`)
+    .all<{ canonical_path: string }>();
+  if (!rows.success) throw new Error("Public Case sitemap projection unavailable");
+  return rows.results.map((row) => row.canonical_path);
+}
+
 export async function readPublicCase(db: D1Database, path: string) {
   if (!/^\/cases\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(path)) return null;
   await verifyActiveCaseSelections(db);

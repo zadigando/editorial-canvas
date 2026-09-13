@@ -665,6 +665,23 @@ export async function listPublicOrganizations(db: D1Database) {
   return rows.results.map(parsePublic);
 }
 
+/** Sitemap-only projection: every currently public Organization canonical
+ * path, with NO archive/UI page-size limit (unlike listPublicOrganizations's
+ * PUBLIC_ORGANIZATION_LIST_LIMIT above, which exists for the browsable
+ * /clientes archive, not for search-engine completeness). Wraps the exact
+ * same `publicSelection`/`assertPublicOrganizationIntegrity` query every
+ * other public Organization read already uses — never a hand-duplicated
+ * copy of its JOIN/WHERE — and re-projects only the path column it already
+ * selects first; no organization JSON is parsed here. */
+export async function listAllPublicOrganizationPaths(db: D1Database): Promise<string[]> {
+  await assertPublicOrganizationIntegrity(db);
+  const rows = await db
+    .prepare(`SELECT canonical_path FROM (${publicSelection}) ORDER BY canonical_path ASC`)
+    .all<{ canonical_path: string }>();
+  if (!rows.success) throw new Error("Public Organization sitemap projection unavailable");
+  return rows.results.map((row) => row.canonical_path);
+}
+
 export async function readPublicOrganization(db: D1Database, path: string) {
   if (!/^\/clientes\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(path)) return null;
   await assertPublicOrganizationIntegrity(db);

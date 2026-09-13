@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { buildSitemapXml, sitemapUrls, SITE_ROUTES } from "../src/seo/sitemap.ts";
-
-const checkedInSitemap = () =>
-  readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
 
 test("Homepage, institutional page and finished editorial archives are sitemap-eligible", () => {
   assert.deepEqual(sitemapUrls(), [
@@ -50,6 +46,11 @@ test("sitemap never emits a lastmod value (no fabricated freshness dates)", () =
   assert.doesNotMatch(buildSitemapXml(), /<lastmod>/);
 });
 
-test("checked-in public/sitemap.xml exactly matches the module output (no drift)", () => {
-  assert.equal(checkedInSitemap(), buildSitemapXml());
+test("buildSitemapXml accepts an explicit URL list, for combining stable and dynamic entries", () => {
+  const xml = buildSitemapXml([
+    "https://mmeditorial.com.br/",
+    "https://mmeditorial.com.br/clientes/acme",
+  ]);
+  assert.equal((xml.match(/<loc>/g) ?? []).length, 2);
+  assert.match(xml, /<loc>https:\/\/mmeditorial\.com\.br\/clientes\/acme<\/loc>/);
 });

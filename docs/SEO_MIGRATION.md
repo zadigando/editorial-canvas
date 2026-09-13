@@ -77,9 +77,10 @@ equity than staying unresolved a bit longer.
 
 - The final canonical for each migrated page must match its assigned destination URL from the
   mapping in step 2 above — no ambiguity between "the redirect target" and "the canonical."
-- `public/sitemap.xml` and internal links must agree with the final canonical set — regenerate
-  `SITE_ROUTES` (`src/seo/sitemap.ts`) from the same approved-content source the CMS gate already
-  uses (`publicationApproved`), not by hand.
+- `/sitemap.xml` and internal links must agree with the final canonical set. Stable routes come
+  from `SITE_ROUTES` (`src/seo/sitemap.ts`); CMS-backed detail URLs (Organizations/Cases/Releases/
+  Blog) are already derived live, at request time, from the same publication-head state the public
+  site itself reads (`src/server/editorial/sitemap.ts`) — never hand-maintained.
 - Legacy and new URLs must not both remain live/indexable after cutover — the legacy URL redirects,
   it does not coexist as a second copy of the content.
 
@@ -87,8 +88,9 @@ equity than staying unresolved a bit longer.
 
 - The post-cutover sitemap should contain only final, canonical, `publicationApproved` URLs — no
   review/unapproved content, matching the existing indexability policy (`docs/SEO.md`).
-- Regenerate via `npm run seo:sitemap` after updating `src/seo/sitemap.ts`'s `SITE_ROUTES` (or its
-  successor, once sitemap entries are CMS-driven) — do not hand-edit `public/sitemap.xml` directly.
+- CMS-backed detail URLs are already generated dynamically at request time from live publication
+  state — nothing to regenerate by hand. Only stable-route additions/removals need a `SITE_ROUTES`
+  edit in `src/seo/sitemap.ts`.
 
 ## Validation checklist (for whoever executes the cutover)
 

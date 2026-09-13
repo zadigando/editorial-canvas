@@ -13,8 +13,10 @@ src/seo/
   meta.ts             buildPageMeta() — title/description/robots/OG/canonical for a route
   structured-data.ts  websiteJsonLd(), organizationJsonLd() (Homepage-only)
   article-seo.ts      FUTURE contract for a real public article page — not wired to any route yet
-  sitemap.ts          SITE_ROUTES + buildSitemapXml() — single source of truth for public/sitemap.xml
-tools/seo/generate-sitemap.ts   writes public/sitemap.xml from src/seo/sitemap.ts (npm run seo:sitemap)
+  sitemap.ts          SITE_ROUTES + buildSitemapXml(urls?) — shared stable-route list + XML builder
+src/server/editorial/sitemap.ts   GET /sitemap.xml — combines SITE_ROUTES with every currently
+                      public CMS-backed detail URL (Organizations/Cases/Releases/Blog), built at
+                      request time. Dispatched raw from src/server.ts ahead of the SSR handler.
 src/vite-env.d.ts     ImportMetaEnv augmentation — see "Resolved: DEV/presentation fixtures..." below
 tests/helpers/production-artifacts.ts   walks a real .output/public build for bundle-leak regression tests
 ```
@@ -220,28 +222,31 @@ Both assets were verified present in `public/` and wired:
 
 ## Sitemap
 
-`public/sitemap.xml` is a **static, deterministic file**, generated from `src/seo/sitemap.ts`
-(`SITE_ROUTES`) by `npm run seo:sitemap` (`tools/seo/generate-sitemap.ts`). It is not built at
-request time — this pinned TanStack Start/Nitro version's server-route API wasn't something this
-pass wanted to gamble the build on for a sitemap this small; a static file plus a drift test
-(`tests/seo-sitemap.test.ts`: "checked-in public/sitemap.xml exactly matches the module output")
-is the simplest reliable option and needs no new dependency.
+`GET /sitemap.xml` is a **dynamic runtime route**, dispatched raw from `src/server.ts` ahead of the
+SSR handler — the same precedent as `/api/public-articles`, `/api/public-organizations`, etc.
+There is deliberately no checked-in `public/sitemap.xml`: under this build's generated
+`wrangler.json` (`assets: {binding: "ASSETS", directory: "../public"}`, no `run_worker_first`),
+Cloudflare's Assets binding serves a matching static file directly and would never let a request
+reach the Worker at all — so a static file at this exact path would silently shadow the dynamic
+route forever. (Verified against a real build's generated config, not assumed.)
 
-Current content — deliberately just one URL, because only the Homepage is `PUBLIC_INDEXABLE` today:
+`src/server/editorial/sitemap.ts`'s `sitemapResponse()` combines:
+- the stable routes (`sitemapUrls()` from `src/seo/sitemap.ts`'s `SITE_ROUTES` — unchanged), and
+- every currently publicly-deliverable CMS-backed detail URL: Organizations (`/clientes/:slug`),
+  Cases (`/cases/:slug`), release Articles (`/releases/:slug`), editorial Articles (`/blog/:slug`),
+  via dedicated, unbounded `listAllPublicXPaths()` persistence projections (never the capped
+  `PUBLIC_LIST_LIMIT`/`PUBLIC_CASE_LIST_LIMIT`/`PUBLIC_ORGANIZATION_LIST_LIMIT` archive queries) —
+  each reusing the exact same relational-integrity-guarded SQL every other public read already
+  uses, so eligibility here can never drift from the real public site's.
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://mmeditorial.com.br/</loc>
-  </url>
-</urlset>
-```
-
-No `lastmod` — no verified freshness date exists for any entry; a fabricated one would be worse
-than none. When the first real CMS-backed public content route ships (an approved release/case/
-post), extend `SITE_ROUTES` from the same `publicationApproved` data the CMS gate already uses,
-rather than hand-appending URLs forever.
+`buildSitemapXml()` still takes an optional `urls` array (default: `sitemapUrls()` alone), so the
+pure XML-building logic stays unit-testable without a database. No `lastmod`/`changefreq`/
+`priority` anywhere — no verified freshness data exists for any entry, and a fabricated one would
+be worse than none. `Cache-Control: no-store` on the response, matching this codebase's existing
+policy for anything reflecting live publication state. On a real database/runtime failure, the
+route returns `503` rather than a misleadingly "successful" partial sitemap (see the function's own
+doc comment). An absent `EDITORIAL_DB` binding (e.g. local dev with no D1 configured) is not an
+error — the route still serves a valid sitemap containing just the stable routes.
 
 ## robots.txt
 
@@ -364,7 +369,6 @@ npm run typecheck        # tsc --noEmit + tsconfig.tests.json
 npm run lint              # eslint . (only files this pass touched were linted/fixed; see below)
 npm run build             # vite build — includes the Cloudflare Worker (Nitro) build
 npm run content:probe     # bounded 8-post WordPress read probe — scope unchanged
-npm run seo:sitemap       # regenerate public/sitemap.xml from src/seo/sitemap.ts
 ```
 
 `npx wrangler dev --config .output/server/wrangler.json` (from the repo root, after `npm run build`)

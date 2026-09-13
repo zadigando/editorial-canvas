@@ -4,6 +4,7 @@ import {
   readPublicArticle,
   listPublicArticles,
   listRecentPublicArticles,
+  listAllPublicArticlePaths,
 } from "../persistence/public-read.ts";
 import type { ArticleProductionResult } from "../../../application/article-production.ts";
 import type { D1Database } from "../db/d1-types.ts";
@@ -45,6 +46,7 @@ import {
   listOrganizationEvents,
   listOrganizationReviewConfirmations,
   listPublicOrganizations,
+  listAllPublicOrganizationPaths,
   publishOrganization,
   readPublicOrganization,
   saveOrganizationDraft,
@@ -68,6 +70,7 @@ import {
   listArticleCaseOptions,
   listCaseReviewConfirmations,
   listPublicCases,
+  listAllPublicCasePaths,
   publishCase,
   readPublicCase,
   saveCaseDraft,
@@ -199,6 +202,7 @@ export type EditorialServices = {
       list: () => ReturnType<typeof listPublicCases>;
       get: (path: string) => ReturnType<typeof readPublicCase>;
       homeCurated: () => ReturnType<typeof getHomeCuratedCases>;
+      listAllPaths: () => ReturnType<typeof listAllPublicCasePaths>;
     };
     homeCuration: {
       get: () => ReturnType<typeof getHomeCaseCuration>;
@@ -240,6 +244,7 @@ export type EditorialServices = {
     public: {
       list: () => ReturnType<typeof listPublicOrganizations>;
       get: (path: string) => ReturnType<typeof readPublicOrganization>;
+      listAllPaths: () => ReturnType<typeof listAllPublicOrganizationPaths>;
     };
   };
   adminList: () => ReturnType<typeof listAdminArticles>;
@@ -261,6 +266,7 @@ export type EditorialServices = {
     get: (path: string) => ReturnType<typeof readPublicArticle>;
     list: (kind: "release" | "editorial") => ReturnType<typeof listPublicArticles>;
     listRecent: (limit: number) => ReturnType<typeof listRecentPublicArticles>;
+    listAllPaths: (kind: "release" | "editorial") => ReturnType<typeof listAllPublicArticlePaths>;
   };
   drafts: {
     list: () => ReturnType<typeof listArticleDrafts>;
@@ -368,6 +374,7 @@ export function createEditorialServices(db: D1Database): EditorialServices {
         list: () => listPublicCases(db),
         get: (path) => readPublicCase(db, path),
         homeCurated: async () => getHomeCuratedCases(db, (await getHomeCaseCuration(db)).items),
+        listAllPaths: () => listAllPublicCasePaths(db),
       },
       homeCuration: {
         get: () => getHomeCaseCuration(db),
@@ -393,6 +400,7 @@ export function createEditorialServices(db: D1Database): EditorialServices {
       public: {
         list: () => listPublicOrganizations(db),
         get: (path) => readPublicOrganization(db, path),
+        listAllPaths: () => listAllPublicOrganizationPaths(db),
       },
     },
     adminList: () => listAdminArticles(db),
@@ -404,6 +412,7 @@ export function createEditorialServices(db: D1Database): EditorialServices {
       get: (path) => readPublicArticle(db, path),
       list: (kind) => listPublicArticles(db, kind),
       listRecent: (limit) => listRecentPublicArticles(db, limit),
+      listAllPaths: (kind) => listAllPublicArticlePaths(db, kind),
     },
     drafts: {
       list: () => listArticleDrafts(db),

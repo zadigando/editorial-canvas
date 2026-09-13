@@ -31,7 +31,7 @@ Presentation Home uses the existing `REVIEW_NOINDEX` policy. It emits no canonic
 
 Canonical/public identity continues to come only from `SITE_ORIGIN` (`https://mmeditorial.com.br`). `VITE_PRESENTATION_ORIGIN` changes only the absolute delivery URL for the committed `/og-image.png` asset in an explicit presentation build. It is validated as an HTTPS origin with no credentials, path, query or fragment. It cannot affect canonical URLs, sitemap, structured data or Article URL decisions.
 
-The existing `/favicon.ico` and `/og-image.png` are copied unchanged to the build output. `public/robots.txt` and `public/sitemap.xml` remain public-origin artifacts and are not rewritten for a preview host.
+The existing `/favicon.ico` and `/og-image.png` are copied unchanged to the build output. `public/robots.txt` remains a public-origin artifact and is not rewritten for a preview host. `/sitemap.xml` is generated at request time (`src/server/editorial/sitemap.ts`) but still emits only `SITE_ORIGIN`-rooted URLs via `absoluteUrl()` — a preview host never changes sitemap URL identity either.
 
 ## Future Cloudflare configuration
 

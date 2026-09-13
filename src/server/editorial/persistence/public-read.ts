@@ -149,6 +149,30 @@ export async function listPublicArticles(
   );
 }
 
+/** Sitemap-only projection: every currently public canonical path for one
+ * Article kind, with NO archive/UI page-size limit (unlike listPublicArticles's
+ * PUBLIC_LIST_LIMIT above, which exists for the browsable archive list, not
+ * for search-engine completeness). Reuses the exact same `selection`/`checked`
+ * relational-integrity guard as every other public Article read, so a URL can
+ * appear here only under the identical eligibility rule the public site itself
+ * already enforces — never a second, independently-invented publication policy.
+ * Selects only the two columns the sitemap needs; no document/body/revision is
+ * ever fetched or parsed. */
+export async function listAllPublicArticlePaths(
+  db: D1Database,
+  kind: "release" | "editorial",
+): Promise<string[]> {
+  await verifyActiveSelections(db);
+  const rows = await db
+    .prepare(
+      `${selection} SELECT canonical_path FROM checked WHERE registered_kind = ? ORDER BY canonical_path ASC`,
+    )
+    .bind(kind)
+    .all<{ canonical_path: string }>();
+  if (!rows.success) throw new Error("Public sitemap projection unavailable");
+  return rows.results.map((row) => row.canonical_path);
+}
+
 /** Combined Home projection: causal order spans Release and Blog because both
  * kinds share publication_events. The caller chooses a small server-owned
  * limit; browser input never reaches this persistence operation. */
