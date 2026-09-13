@@ -20,6 +20,7 @@ export type SitemapRoute = { path: string; indexability: Indexability };
 
 export const SITE_ROUTES: readonly SitemapRoute[] = [
   { path: "/", indexability: "PUBLIC_INDEXABLE" },
+  { path: "/quem-somos", indexability: "PUBLIC_INDEXABLE" },
   { path: "/clientes", indexability: "PUBLIC_INDEXABLE" },
   { path: "/cases", indexability: "PUBLIC_INDEXABLE" },
   { path: "/eventos", indexability: "PUBLIC_NOINDEX" },

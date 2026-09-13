@@ -6,9 +6,10 @@ import { buildSitemapXml, sitemapUrls, SITE_ROUTES } from "../src/seo/sitemap.ts
 const checkedInSitemap = () =>
   readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
 
-test("Homepage and finished editorial archives are sitemap-eligible", () => {
+test("Homepage, institutional page and finished editorial archives are sitemap-eligible", () => {
   assert.deepEqual(sitemapUrls(), [
     "https://mmeditorial.com.br/",
+    "https://mmeditorial.com.br/quem-somos",
     "https://mmeditorial.com.br/clientes",
     "https://mmeditorial.com.br/cases",
     "https://mmeditorial.com.br/releases",

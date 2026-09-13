@@ -5,36 +5,25 @@ import { Reveal } from "@/components/editorial/Reveal";
 import { SampleTag } from "@/components/editorial/SampleNotice";
 import { EditorialImagePlaceholder } from "@/components/editorial/EditorialImagePlaceholder";
 import { contactCta, hashLinkProps } from "@/config/site";
+import { buildAboutSeo } from "@/seo/about";
 import { buildPageMeta } from "@/seo/meta";
-import { organizationJsonLd } from "@/seo/structured-data";
 import { cn } from "@/lib/utils";
-
-const TITLE = "Quem somos — MM Editorial";
-const DESCRIPTION =
-  "MM Editorial: jornalismo aplicado à comunicação corporativa. Estratégia, imprensa e marca, com os sócios acompanhando cada projeto de perto.";
 
 type PageMeta = ReturnType<typeof buildPageMeta>["meta"];
 
 export const Route = createFileRoute("/quem-somos")({
   loader: async () => ({ people: await getPeople() }),
   head: () => {
-    const page = buildPageMeta({
-      title: TITLE,
-      description: DESCRIPTION,
-      indexability: "PUBLIC_INDEXABLE",
-      canonicalPath: "/quem-somos",
+    const page = buildAboutSeo({
+      development: import.meta.env.DEV,
+      presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
       staging: import.meta.env.VITE_STAGING_MODE === "true",
     });
     return {
       // See src/routes/index.tsx's identical cast: "script:ld+json" is a
       // real, documented TanStack Router head() feature this pinned
       // version's own meta typing doesn't model.
-      meta: [
-        ...page.meta,
-        { name: "twitter:title", content: TITLE },
-        { name: "twitter:description", content: DESCRIPTION },
-        { "script:ld+json": organizationJsonLd() },
-      ] as unknown as PageMeta,
+      meta: page.meta as unknown as PageMeta,
       links: page.links,
     };
   },
