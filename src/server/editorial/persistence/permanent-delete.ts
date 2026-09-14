@@ -23,6 +23,13 @@ export type OrganizationPermanentDeleteBlockers = {
   publicationHead: boolean;
   referencedByCaseCount: number;
   referencedByArticleCount: number;
+  referencedByEventCount: number;
+};
+
+export type EventPermanentDeleteBlockers = {
+  publicationHead: boolean;
+  relatedCaseDraftCount: number;
+  relatedArticleDraftCount: number;
 };
 
 export type CasePermanentDeleteDependencySummary = CasePermanentDeleteBlockers & {
@@ -33,19 +40,26 @@ export type OrganizationPermanentDeleteDependencySummary = OrganizationPermanent
   deletable: boolean;
 };
 
+export type EventPermanentDeleteDependencySummary = EventPermanentDeleteBlockers & {
+  deletable: boolean;
+};
+
 export type PermanentDeleteOutcome<Blockers> =
   | { ok: true; deleted: true }
   | { ok: false; reason: "not-found" | "conflict" | "not-trashed" }
   | { ok: false; reason: "blocked"; blockers: Blockers };
 
-type EntityType = "article" | "case" | "organization";
+type EntityType = "article" | "case" | "organization" | "event";
 
 type EntityConfig = {
   entityType: EntityType;
-  rootTable: "articles" | "cases" | "organizations";
-  draftTable: "article_drafts" | "case_drafts" | "organization_drafts";
+  rootTable: "articles" | "cases" | "organizations" | "events";
+  draftTable: "article_drafts" | "case_drafts" | "organization_drafts" | "event_drafts";
   publicationHead:
-    "article_publication_head" | "case_publication_head" | "organization_publication_head";
+    | "article_publication_head"
+    | "case_publication_head"
+    | "organization_publication_head"
+    | "event_publication_head";
   labelPath: "$.title" | "$.name";
   ownedTables: readonly string[];
   admissionDependencyGuard: string;
@@ -99,6 +113,11 @@ const ORGANIZATION: EntityConfig = {
     "organization_revisions",
     "organization_drafts",
   ],
+  // Extended for Events: an Organization referenced by ANY Event draft's
+  // organizationRefs (Event↔Organization is the strict/blocking snapshot
+  // relationship — see events.ts's resolveEventOrganizationSnapshots) must
+  // block Organization Permanent Delete exactly like a Case/Article
+  // reference already does. Never silently ignored.
   admissionDependencyGuard: `NOT EXISTS (
       SELECT 1 FROM case_drafts case_draft,
         json_each(case_draft.metadata_json, '$.organizationRefs') reference
@@ -107,6 +126,35 @@ const ORGANIZATION: EntityConfig = {
       SELECT 1 FROM article_drafts article_draft,
         json_each(article_draft.metadata_json, '$.organizationRefs') reference
       WHERE json_extract(reference.value, '$.organizationId') = d.content_id
+    ) AND NOT EXISTS (
+      SELECT 1 FROM event_drafts event_draft,
+        json_each(event_draft.metadata_json, '$.organizationRefs') reference
+      WHERE json_extract(reference.value, '$.organizationId') = d.content_id
+    )`,
+};
+
+const EVENT: EntityConfig = {
+  entityType: "event",
+  rootTable: "events",
+  draftTable: "event_drafts",
+  publicationHead: "event_publication_head",
+  labelPath: "$.title",
+  ownedTables: [
+    "event_media_review_confirmations",
+    "event_publication_events",
+    "event_revisions",
+    "event_drafts",
+  ],
+  // Dependency guards operate against CURRENT drafts only, same as every
+  // other entity's Permanent Delete model (no historical-revision blockers).
+  admissionDependencyGuard: `NOT EXISTS (
+      SELECT 1 FROM case_drafts case_draft,
+        json_each(case_draft.metadata_json, '$.eventIds') reference
+      WHERE reference.value = d.content_id
+    ) AND NOT EXISTS (
+      SELECT 1 FROM article_drafts article_draft,
+        json_each(article_draft.metadata_json, '$.eventIds') reference
+      WHERE reference.value = d.content_id
     )`,
 };
 
@@ -247,6 +295,7 @@ async function caseDiagnosis(
 type OrganizationDraftState = DraftState & {
   case_count: number;
   article_count: number;
+  event_count: number;
 };
 
 async function organizationDiagnosis(
@@ -267,7 +316,11 @@ async function organizationDiagnosis(
        (SELECT COUNT(DISTINCT article_draft.content_id)
         FROM article_drafts article_draft,
           json_each(article_draft.metadata_json, '$.organizationRefs') reference
-        WHERE json_extract(reference.value, '$.organizationId') = d.content_id) AS article_count
+        WHERE json_extract(reference.value, '$.organizationId') = d.content_id) AS article_count,
+       (SELECT COUNT(DISTINCT event_draft.content_id)
+        FROM event_drafts event_draft,
+          json_each(event_draft.metadata_json, '$.organizationRefs') reference
+        WHERE json_extract(reference.value, '$.organizationId') = d.content_id) AS event_count
        FROM organization_drafts d
        INNER JOIN organizations root ON root.content_id = d.content_id
        WHERE d.content_id = ?`,
@@ -281,14 +334,63 @@ async function organizationDiagnosis(
     publicationHead: Boolean(row.publication_head),
     referencedByCaseCount: Number(row.case_count),
     referencedByArticleCount: Number(row.article_count),
+    referencedByEventCount: Number(row.event_count),
   };
   if (
     blockers.publicationHead ||
     blockers.referencedByCaseCount > 0 ||
-    blockers.referencedByArticleCount > 0
+    blockers.referencedByArticleCount > 0 ||
+    blockers.referencedByEventCount > 0
   )
     return { ok: false, reason: "blocked", blockers };
   assertDeletableLabel(ORGANIZATION, row);
+  return { ok: false, reason: "conflict" };
+}
+
+type EventDraftState = DraftState & {
+  case_count: number;
+  article_count: number;
+};
+
+async function eventDiagnosis(
+  db: D1Database,
+  input: PermanentDeleteInput,
+): Promise<PermanentDeleteOutcome<EventPermanentDeleteBlockers>> {
+  const row = await db
+    .prepare(
+      `SELECT d.version, d.trashed_at,
+       json_type(d.metadata_json, '$.title') AS label_type,
+       json_extract(d.metadata_json, '$.title') AS entity_label,
+       EXISTS(SELECT 1 FROM event_publication_head WHERE content_id = d.content_id)
+         AS publication_head,
+       (SELECT COUNT(DISTINCT case_draft.content_id)
+        FROM case_drafts case_draft,
+          json_each(case_draft.metadata_json, '$.eventIds') reference
+        WHERE reference.value = d.content_id) AS case_count,
+       (SELECT COUNT(DISTINCT article_draft.content_id)
+        FROM article_drafts article_draft,
+          json_each(article_draft.metadata_json, '$.eventIds') reference
+        WHERE reference.value = d.content_id) AS article_count
+       FROM event_drafts d INNER JOIN events root ON root.content_id = d.content_id
+       WHERE d.content_id = ?`,
+    )
+    .bind(input.contentId)
+    .first<EventDraftState>();
+  if (!row) return { ok: false, reason: "not-found" };
+  if (row.version !== input.expectedVersion) return { ok: false, reason: "conflict" };
+  if (row.trashed_at === null) return { ok: false, reason: "not-trashed" };
+  const blockers: EventPermanentDeleteBlockers = {
+    publicationHead: Boolean(row.publication_head),
+    relatedCaseDraftCount: Number(row.case_count),
+    relatedArticleDraftCount: Number(row.article_count),
+  };
+  if (
+    blockers.publicationHead ||
+    blockers.relatedCaseDraftCount > 0 ||
+    blockers.relatedArticleDraftCount > 0
+  )
+    return { ok: false, reason: "blocked", blockers };
+  assertDeletableLabel(EVENT, row);
   return { ok: false, reason: "conflict" };
 }
 
@@ -334,6 +436,13 @@ export function permanentlyDeleteOrganization(
   input: PermanentDeleteInput,
 ): Promise<PermanentDeleteOutcome<OrganizationPermanentDeleteBlockers>> {
   return permanentlyDelete(db, ORGANIZATION, input, organizationDiagnosis);
+}
+
+export function permanentlyDeleteEvent(
+  db: D1Database,
+  input: PermanentDeleteInput,
+): Promise<PermanentDeleteOutcome<EventPermanentDeleteBlockers>> {
+  return permanentlyDelete(db, EVENT, input, eventDiagnosis);
 }
 
 /** Informational pre-confirmation preview only. Permanent Delete admission
@@ -391,7 +500,54 @@ export async function getOrganizationPermanentDeleteDependencySummary(
        (SELECT COUNT(DISTINCT article_draft.content_id)
         FROM article_drafts article_draft,
           json_each(article_draft.metadata_json, '$.organizationRefs') reference
-        WHERE json_extract(reference.value, '$.organizationId') = ?) AS article_count`,
+        WHERE json_extract(reference.value, '$.organizationId') = ?) AS article_count,
+       (SELECT COUNT(DISTINCT event_draft.content_id)
+        FROM event_drafts event_draft,
+          json_each(event_draft.metadata_json, '$.organizationRefs') reference
+        WHERE json_extract(reference.value, '$.organizationId') = ?) AS event_count`,
+    )
+    .bind(contentId, contentId, contentId, contentId)
+    .first<{
+      publication_head: number;
+      case_count: number;
+      article_count: number;
+      event_count: number;
+    }>();
+  if (!row) throw new Error("Unable to preview Organization Permanent Delete dependencies");
+  const summary = {
+    publicationHead: Boolean(row.publication_head),
+    referencedByCaseCount: Number(row.case_count),
+    referencedByArticleCount: Number(row.article_count),
+    referencedByEventCount: Number(row.event_count),
+  };
+  return {
+    ...summary,
+    deletable:
+      !summary.publicationHead &&
+      summary.referencedByCaseCount === 0 &&
+      summary.referencedByArticleCount === 0 &&
+      summary.referencedByEventCount === 0,
+  };
+}
+
+/** Informational pre-confirmation preview only. Permanent Delete admission
+ * re-evaluates every blocker atomically and never trusts this result. */
+export async function getEventPermanentDeleteDependencySummary(
+  db: D1Database,
+  contentId: string,
+): Promise<EventPermanentDeleteDependencySummary> {
+  const row = await db
+    .prepare(
+      `SELECT
+       EXISTS(SELECT 1 FROM event_publication_head WHERE content_id = ?) AS publication_head,
+       (SELECT COUNT(DISTINCT case_draft.content_id)
+        FROM case_drafts case_draft,
+          json_each(case_draft.metadata_json, '$.eventIds') reference
+        WHERE reference.value = ?) AS case_count,
+       (SELECT COUNT(DISTINCT article_draft.content_id)
+        FROM article_drafts article_draft,
+          json_each(article_draft.metadata_json, '$.eventIds') reference
+        WHERE reference.value = ?) AS article_count`,
     )
     .bind(contentId, contentId, contentId)
     .first<{
@@ -399,18 +555,18 @@ export async function getOrganizationPermanentDeleteDependencySummary(
       case_count: number;
       article_count: number;
     }>();
-  if (!row) throw new Error("Unable to preview Organization Permanent Delete dependencies");
+  if (!row) throw new Error("Unable to preview Event Permanent Delete dependencies");
   const summary = {
     publicationHead: Boolean(row.publication_head),
-    referencedByCaseCount: Number(row.case_count),
-    referencedByArticleCount: Number(row.article_count),
+    relatedCaseDraftCount: Number(row.case_count),
+    relatedArticleDraftCount: Number(row.article_count),
   };
   return {
     ...summary,
     deletable:
       !summary.publicationHead &&
-      summary.referencedByCaseCount === 0 &&
-      summary.referencedByArticleCount === 0,
+      summary.relatedCaseDraftCount === 0 &&
+      summary.relatedArticleDraftCount === 0,
   };
 }
 

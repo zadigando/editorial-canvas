@@ -7,12 +7,7 @@ import type {
   PublicUrl,
   TaxonomyTerm,
 } from "../domain/archive.ts";
-import {
-  opaqueIdSchema,
-  provenanceSchema,
-  revisionCandidateSchema,
-  timestampSchema,
-} from "./revision.ts";
+import { opaqueIdSchema, provenanceSchema, revisionCandidateSchema } from "./revision.ts";
 
 const text = z.string().trim().min(1);
 const day = z.string().date();
@@ -189,41 +184,69 @@ export const caseSchema = z
   })
   .strict() satisfies z.ZodType<Case>;
 
-const timezone = text.refine((value) => {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-}, "Expected a recognized timezone");
-const occurrence = z
+/** Year/month-precision partial dates, validated by the exact same
+ * padding-to-a-real-calendar-day discipline `partialDate` above already
+ * uses (never `Date.parse`, deterministic, timezone-safe) — reusing the
+ * shared `day` validator rather than a second calendar-math implementation.
+ * `day` itself (full YYYY-MM-DD) is reused unchanged for the day-precision
+ * branch below. */
+const eventYear = text.refine(
+  (value) => /^\d{4}$/.test(value) && day.safeParse(`${value}-01-01`).success,
+  "Expected a valid year",
+);
+const eventMonth = text.refine(
+  (value) => /^\d{4}-\d{2}$/.test(value) && day.safeParse(`${value}-01`).success,
+  "Expected a valid year-month",
+);
+/**
+ * v1 precision is year, month or day — never exact time-of-day. A prior
+ * "instant" + mandatory timezone variant existed in this file but had no
+ * product justification for MM's portfolio/archive use case (no scheduling,
+ * no registration) and risked manufacturing false precision on historical
+ * events whose exact date is not actually known; removed rather than kept
+ * dormant. `start`/`end` are always validated at the SAME precision within
+ * one branch, so a plain string `>` comparison below is a correct
+ * chronological comparison (ISO8601 partial dates of equal width sort
+ * lexicographically exactly as they sort chronologically) — no Date.parse.
+ */
+export const eventOccurrenceSchema = z
   .discriminatedUnion("precision", [
-    z.object({ precision: z.literal("day"), start: day, end: day.optional() }).strict(),
     z
-      .object({
-        precision: z.literal("instant"),
-        start: timestampSchema,
-        end: timestampSchema.optional(),
-        timezone,
-      })
+      .object({ precision: z.literal("year"), start: eventYear, end: eventYear.optional() })
       .strict(),
+    z
+      .object({ precision: z.literal("month"), start: eventMonth, end: eventMonth.optional() })
+      .strict(),
+    z.object({ precision: z.literal("day"), start: day, end: day.optional() }).strict(),
   ])
   .superRefine((value, ctx) => {
-    if (value.end && Date.parse(value.start) > Date.parse(value.end))
+    if (value.end && value.start > value.end)
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["end"],
         message: "Event end precedes start",
       });
   });
+const eventCoverSchema = z
+  .object({
+    mediaId: z.string().regex(/^native-image:[a-f0-9]{64}$/),
+    alt: text,
+    sourceDimensions: z
+      .object({
+        width: z.number().int().positive().safe(),
+        height: z.number().int().positive().safe(),
+      })
+      .strict(),
+  })
+  .strict();
 export const eventSchema = z
   .object({
     ...common,
     type: z.literal("event"),
     title: text,
-    occurrence,
+    occurrence: eventOccurrenceSchema,
     location: text.optional(),
+    cover: eventCoverSchema.optional(),
     organizationRefs: z.array(organizationReferenceSchema),
   })
   .strict() satisfies z.ZodType<Event>;

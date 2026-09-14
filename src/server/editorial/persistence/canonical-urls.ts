@@ -74,7 +74,14 @@ export async function resolvePath(db: D1Database, path: string): Promise<string 
 
 /** Admission reservation for a saved draft: a single conditional statement
  * prevents competing first publications from reserving two primary paths for
- * the same identity. Existing generic reservations/aliases remain unchanged. */
+ * the same identity. Existing generic reservations/aliases remain unchanged.
+ *
+ * Checks event_canonical_urls in addition to its own table — Events are a
+ * fourth canonical reservation domain now, and an Article must never be able
+ * to claim a path an Event already reserved (and, per the matching edit in
+ * events.ts's reserveEventPath, an Event can never claim a path an Article
+ * already reserved either — the collision check is symmetric, not just
+ * added on the Event side). */
 export async function reserveDraftCanonicalPath(
   db: D1Database,
   contentId: string,
@@ -84,6 +91,11 @@ export async function reserveDraftCanonicalPath(
 ): Promise<{ ok: true; canonicalPath: string } | { ok: false; reason: "conflict" | "stale" }> {
   const canonicalPath = canonicalPathSchema.parse(path);
   const alternate = canonicalPath.endsWith("/") ? canonicalPath.slice(0, -1) : `${canonicalPath}/`;
+  const eventCollision = await db
+    .prepare("SELECT content_id FROM event_canonical_urls WHERE canonical_path IN (?, ?)")
+    .bind(canonicalPath, alternate)
+    .first();
+  if (eventCollision) return { ok: false, reason: "conflict" };
   try {
     await db
       .prepare(

@@ -41,6 +41,11 @@ export type OrganizationLogoImage = {
   alt: string;
   sourceDimensions: { width: number; height: number };
 };
+export type EventCoverImage = {
+  mediaId: string;
+  alt: string;
+  sourceDimensions: { width: number; height: number };
+};
 
 type ArchiveRecord = {
   revision: RevisionCandidate;
@@ -77,14 +82,21 @@ export type Case = ArchiveRecord & {
   eventIds: string[];
   evidenceIds?: string[] | undefined;
 };
+/** Never a finer precision than what is actually known — see
+ * content/validation/archive.ts's eventOccurrenceSchema for the matching
+ * validation (same partial-date discipline already used by
+ * RelationshipPeriod, deterministic/timezone-safe, never Date.parse).
+ * Exact time-of-day is deliberately unsupported (v1 scope guard). */
 export type EventOccurrence =
-  | { precision: "day"; start: string; end?: string | undefined }
-  | { precision: "instant"; start: string; end?: string | undefined; timezone: string };
+  | { precision: "year"; start: string; end?: string | undefined }
+  | { precision: "month"; start: string; end?: string | undefined }
+  | { precision: "day"; start: string; end?: string | undefined };
 export type Event = ArchiveRecord & {
   type: "event";
   title: string;
   occurrence: EventOccurrence;
   location?: string | undefined;
+  cover?: EventCoverImage | undefined;
   organizationRefs: OrganizationReference[];
 };
 export type ArchiveEntity = Organization | Article | Case | Event;

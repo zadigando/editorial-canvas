@@ -420,6 +420,7 @@ test("Organization preview reports heads and active or trashed Case/Article draf
         publicationHead: true,
         referencedByCaseCount: 2,
         referencedByArticleCount: 2,
+        referencedByEventCount: 0,
         deletable: false,
       },
     );
@@ -431,6 +432,7 @@ test("Organization preview reports heads and active or trashed Case/Article draf
         publicationHead: false,
         referencedByCaseCount: 0,
         referencedByArticleCount: 0,
+        referencedByEventCount: 0,
         deletable: true,
       },
     );

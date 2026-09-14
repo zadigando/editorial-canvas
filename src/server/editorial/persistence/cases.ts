@@ -631,23 +631,35 @@ async function reserveCasePath(
   now: string,
 ) {
   if (!/^\/cases\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) return "invalid" as const;
-  const [articleCollision, organizationCollision, caseCollision] = await Promise.all([
-    db
-      .prepare("SELECT content_id FROM canonical_urls WHERE canonical_path IN (?, ?)")
-      .bind(path, `${path}/`)
-      .first(),
-    db
-      .prepare("SELECT content_id FROM organization_canonical_urls WHERE canonical_path IN (?, ?)")
-      .bind(path, `${path}/`)
-      .first(),
-    db
-      .prepare(
-        "SELECT content_id FROM case_canonical_urls WHERE canonical_path IN (?, ?) AND content_id <> ?",
-      )
-      .bind(path, `${path}/`, contentId)
-      .first(),
-  ]);
-  if (articleCollision || organizationCollision || caseCollision) return "conflict" as const;
+  const [articleCollision, organizationCollision, caseCollision, eventCollision] =
+    await Promise.all([
+      db
+        .prepare("SELECT content_id FROM canonical_urls WHERE canonical_path IN (?, ?)")
+        .bind(path, `${path}/`)
+        .first(),
+      db
+        .prepare(
+          "SELECT content_id FROM organization_canonical_urls WHERE canonical_path IN (?, ?)",
+        )
+        .bind(path, `${path}/`)
+        .first(),
+      db
+        .prepare(
+          "SELECT content_id FROM case_canonical_urls WHERE canonical_path IN (?, ?) AND content_id <> ?",
+        )
+        .bind(path, `${path}/`, contentId)
+        .first(),
+      // Events are a fourth canonical reservation domain — a Case must never
+      // be able to claim a path an Event already reserved, symmetric with
+      // the Event-side check against case_canonical_urls in events.ts's
+      // reserveEventPath.
+      db
+        .prepare("SELECT content_id FROM event_canonical_urls WHERE canonical_path IN (?, ?)")
+        .bind(path, `${path}/`)
+        .first(),
+    ]);
+  if (articleCollision || organizationCollision || caseCollision || eventCollision)
+    return "conflict" as const;
   try {
     await db
       .prepare(

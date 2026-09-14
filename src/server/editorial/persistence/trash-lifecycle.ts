@@ -7,7 +7,7 @@ import { caseDraftMetadataSchema } from "../validation/case.ts";
 import { organizationDraftMetadataSchema } from "../validation/organization.ts";
 import { matchesDraftMetadata } from "./lifecycle.ts";
 
-export type TrashEntityType = "article" | "case" | "organization";
+export type TrashEntityType = "article" | "case" | "organization" | "event";
 
 export type TrashLifecycleOutcome =
   | { ok: true; changed: true }
@@ -18,9 +18,12 @@ export type TrashLifecycleOutcome =
 
 type EntityPersistence = {
   entityType: TrashEntityType;
-  draftTable: "article_drafts" | "case_drafts" | "organization_drafts";
+  draftTable: "article_drafts" | "case_drafts" | "organization_drafts" | "event_drafts";
   publicationHead:
-    "article_publication_head" | "case_publication_head" | "organization_publication_head";
+    | "article_publication_head"
+    | "case_publication_head"
+    | "organization_publication_head"
+    | "event_publication_head";
 };
 
 const ARTICLE: EntityPersistence = {
@@ -37,6 +40,11 @@ const ORGANIZATION: EntityPersistence = {
   entityType: "organization",
   draftTable: "organization_drafts",
   publicationHead: "organization_publication_head",
+};
+const EVENT: EntityPersistence = {
+  entityType: "event",
+  draftTable: "event_drafts",
+  publicationHead: "event_publication_head",
 };
 
 type LifecycleInput = {
@@ -172,6 +180,10 @@ export const trashOrganizationDraft = (db: D1Database, input: LifecycleInput) =>
   trashDraft(db, ORGANIZATION, input);
 export const restoreOrganizationDraft = (db: D1Database, input: LifecycleInput) =>
   restoreDraft(db, ORGANIZATION, input);
+export const trashEventDraft = (db: D1Database, input: LifecycleInput) =>
+  trashDraft(db, EVENT, input);
+export const restoreEventDraft = (db: D1Database, input: LifecycleInput) =>
+  restoreDraft(db, EVENT, input);
 
 export type TrashedEditorialSituation = "draft" | "published" | "changes" | "withdrawn";
 

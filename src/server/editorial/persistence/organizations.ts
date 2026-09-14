@@ -404,11 +404,21 @@ async function reserveOrganizationPath(
   now: string,
 ) {
   if (!/^\/clientes\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) return "invalid" as const;
-  const articleCollision = await db
-    .prepare("SELECT content_id FROM canonical_urls WHERE canonical_path IN (?, ?)")
-    .bind(path, `${path}/`)
-    .first();
-  if (articleCollision) return "conflict" as const;
+  const [articleCollision, eventCollision] = await Promise.all([
+    db
+      .prepare("SELECT content_id FROM canonical_urls WHERE canonical_path IN (?, ?)")
+      .bind(path, `${path}/`)
+      .first(),
+    // Events are a fourth canonical reservation domain — an Organization must
+    // never be able to claim a path an Event already reserved, symmetric
+    // with the Event-side check against organization_canonical_urls in
+    // events.ts's reserveEventPath.
+    db
+      .prepare("SELECT content_id FROM event_canonical_urls WHERE canonical_path IN (?, ?)")
+      .bind(path, `${path}/`)
+      .first(),
+  ]);
+  if (articleCollision || eventCollision) return "conflict" as const;
   try {
     await db
       .prepare(

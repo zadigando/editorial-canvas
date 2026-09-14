@@ -755,6 +755,7 @@ test("Organization deletion is blocked by Case and Article drafts, including tra
           publicationHead: false,
           referencedByCaseCount: 1,
           referencedByArticleCount: 1,
+          referencedByEventCount: 0,
         },
       },
     );

@@ -133,7 +133,7 @@ test("Event requires an actual occurrence, not a category label", () => {
   assert.equal(eventSchema.safeParse(incomplete).success, false);
   assert.equal(eventSchema.safeParse({ ...incomplete, category: "Eventos" }).success, false);
 });
-test("Event day and instant ranges are valid independently of publication time", () => {
+test("Event year, month and day precision are each valid independently of publication time", () => {
   const item = event();
   item.revision.authorization = {
     ...item.revision.identity,
@@ -144,22 +144,30 @@ test("Event day and instant ranges are valid independently of publication time",
   assert.equal(
     eventSchema.safeParse({
       ...item,
-      occurrence: {
-        precision: "instant",
-        start: "2020-05-01T09:00:00-03:00",
-        end: "2020-05-01T13:00:00Z",
-        timezone: "America/Sao_Paulo",
-      },
+      occurrence: { precision: "year", start: "2020", end: "2021" },
     }).success,
     true,
   );
+  assert.equal(
+    eventSchema.safeParse({ ...item, occurrence: { precision: "month", start: "2020-05" } })
+      .success,
+    true,
+  );
 });
-test("Event rejects malformed/reversed dates, missing timezone and unsupported timezone", () => {
+// A prior "instant" + mandatory timezone EventOccurrence variant existed in
+// this domain but had no product justification for MM's portfolio/archive
+// use case (no scheduling, no registration) and risked manufacturing false
+// precision on historical events whose exact date is not actually known —
+// removed rather than kept dormant (see content/validation/archive.ts).
+// v1 precision is year, month or day only; no exact time-of-day/timezone.
+test("Event rejects malformed/reversed dates, mismatched precision widths, and the removed instant variant", () => {
   for (const occurrence of [
     { precision: "day", start: "2020-02-30" },
     { precision: "day", start: "2020-05-02", end: "2020-05-01" },
+    { precision: "year", start: "2020", end: "2019" },
+    { precision: "month", start: "2020-13" },
+    { precision: "year", start: "2020-05" },
     { precision: "instant", start: "2020-05-01T12:00:00Z" },
-    { precision: "instant", start: "2020-05-01T12:00:00Z", timezone: "invalid/zone" },
     {
       precision: "instant",
       start: "2020-05-01T09:00:00-03:00",

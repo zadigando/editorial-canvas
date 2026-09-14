@@ -136,7 +136,13 @@ test("0001-0007 remain byte-identical and a fresh database applies migration 000
   }
   const local = await withEphemeralLocalD1();
   try {
-    assert.equal(local.migrations.applied.at(-1), "0008_permanent_delete.sql");
+    // 0009_events.sql now exists on top of this migration (see
+    // tests/editorial-events-migration.test.ts for its own dedicated
+    // byte-identity/upgrade coverage) — a fresh database applies it too, so
+    // it is now the LAST applied migration; 0008 itself is still genuinely
+    // applied along the way.
+    assert.ok(local.migrations.applied.includes("0008_permanent_delete.sql"));
+    assert.equal(local.migrations.applied.at(-1), "0009_events.sql");
     const foreignKeyErrors = await local.db.prepare("PRAGMA foreign_key_check").all();
     assert.deepEqual(foreignKeyErrors.results, []);
   } finally {
@@ -206,7 +212,9 @@ test("populated 0007 upgrade preserves audit identity, canonical reservations, i
       .all();
 
     const upgrade = await applyMigrations(db, all);
-    assert.deepEqual(upgrade.applied, ["0008_permanent_delete.sql"]);
+    // 0009_events.sql now exists on top of 0008 — this upgrade from 0007
+    // applies both in order.
+    assert.deepEqual(upgrade.applied, ["0008_permanent_delete.sql", "0009_events.sql"]);
 
     const oldEvents = await db
       .prepare(

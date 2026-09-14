@@ -190,6 +190,9 @@ test("title/summary survive reopening and every unexposed metadata/body field su
       f.local.db
         .prepare("INSERT INTO cases (content_id, created_at) VALUES (?, ?)")
         .bind("case-test", now),
+      f.local.db
+        .prepare("INSERT INTO events (content_id, created_at) VALUES (?, ?)")
+        .bind("event-test", now),
     ]);
     const originalMetadata = metadata("Antes", {
       organizationRefs: [{ organizationId: "organization-test", role: "mentioned" }],
