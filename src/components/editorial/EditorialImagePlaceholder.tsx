@@ -17,7 +17,8 @@ type EditorialImagePlaceholderProps = {
    * comportamento anterior) ou `"terracotta"` (rodada de feedback ABAV:
    * tom de apoio pedido por Marta, usado deliberadamente nos placeholders
    * da Home para que a combinação seja avaliável — ver styles.css). Nunca
-   * muda o rótulo/nota, só o acento decorativo.
+   * muda o rótulo/nota, só o acento decorativo — ver nota de contraste
+   * logo abaixo, no `<p>` do rótulo.
    */
   tone?: "brand" | "terracotta";
   className?: string;
@@ -83,9 +84,16 @@ export function EditorialImagePlaceholder({
         className={cn("absolute bottom-3 right-3 h-4 w-4 border-b-2 border-r-2", accent.corner)}
       />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
-        <p className={cn("meta", tone === "terracotta" ? "text-terracotta" : "text-brand-accent")}>
-          {label}
-        </p>
+        {/* Rótulo real (não decorativo) sempre usa --brand-accent, nunca
+            --brand-terracotta: a nota de PALETA OFICIAL em styles.css
+            documenta que o terracota tem só ~3.6:1 de contraste como texto
+            pequeno sobre fundo claro (abaixo de AA) — exatamente o caso
+            deste `<p>` sobre bg-muted. O terracota do tom "terracotta"
+            continua visível na régua/cantos decorativos acima (aria-hidden,
+            sem exigência de contraste de texto); o rótulo em si reutiliza o
+            mesmo laranja escurecido com AA garantido já usado pelo tom
+            "brand" — evita criar um segundo tom de terracota só para texto. */}
+        <p className="meta text-brand-accent">{label}</p>
         {note ? <p className="meta">{note}</p> : null}
       </div>
     </div>

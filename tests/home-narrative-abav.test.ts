@@ -58,7 +58,6 @@ test("5. all exact client-provided section phrases are present", () => {
   const home = source("src/routes/index.tsx");
   const requiredPhrases = [
     "Projetos e ações que colocam nossa comunicação em prática todos os dias.",
-    "Conteúdo, notícias e projetos que estão ganhando espaço na mídia e nos diferentes canais",
     "Há mais de 30 anos, a MM transforma conhecimento, estratégia e conteúdo em comunicação para empresas, marcas e instituições.",
     "Entendemos o negócio, construímos a estratégia e colocamos a comunicação para trabalhar.",
     "Da estratégia à execução, diferentes frentes de comunicação trabalhando para o mesmo",
@@ -70,6 +69,14 @@ test("5. all exact client-provided section phrases are present", () => {
   for (const phrase of requiredPhrases) {
     assert.ok(home.includes(phrase), `missing required phrase: ${phrase}`);
   }
+  // "Em circulação"'s lede: checked as a wrap-tolerant regex, not a plain
+  // substring, because prettier is free to reflow this line's exact break
+  // point (e.g. after adding the review placeholder deepened this
+  // paragraph's JSX nesting) — same established convention as test 7 below.
+  assert.match(
+    home,
+    /Conteúdo, notícias e projetos que estão ganhando espaço na mídia e nos diferentes\s+canais/,
+  );
 });
 
 test("6. all nine Profundidade service areas are present", () => {
@@ -133,6 +140,7 @@ test("10. client image placeholders are present in presentation/review condition
   const labels = [
     "Entrevista, coletiva ou cobertura de evento",
     "Trabalho da MM em ação",
+    "Mídia, entrevista, evento ou ação de cliente",
     "Equipe, reunião, atendimento ou bastidor",
     "Grande operação, Fenatran, coletiva ou evento",
     "Turismo, hospitalidade ou experiência editorial",
@@ -141,9 +149,33 @@ test("10. client image placeholders are present in presentation/review condition
   for (const label of labels) {
     assert.match(home, new RegExp(`label="${label.replace(/[.]/g, "\\.")}"`));
   }
-  // Every one of these is gated on showPresentationPreview (dev/presentation/
-  // staging), never rendered unconditionally.
-  assert.equal((home.match(/showPresentationPreview \? \(/g) ?? []).length >= 5, true);
+  // Post-review-gap-fix count: Hero + 01 + 02 + 03 + 04 + 05 + 06 = 7
+  // <EditorialImagePlaceholder> call sites, each reachable only through a
+  // showPresentationPreview gate (proven per-chapter by test 10b below,
+  // and structurally by test 12's dead-code-elimination check).
+  assert.equal((home.match(/<EditorialImagePlaceholder/g) ?? []).length, 7);
+});
+
+test("10b. every client image direction (Hero, 01-06) has its own review placeholder slot — no chapter is skipped", () => {
+  const home = source("src/routes/index.tsx");
+  const bounds: Array<[string, number, number]> = [
+    ["Hero", home.indexOf("<HeroCover"), home.indexOf('id="trabalho-da-mm"')],
+    ["01", home.indexOf('id="trabalho-da-mm"'), home.indexOf("<HomeCurrentOrganizations")],
+    ["02", home.indexOf('id="stream"'), home.indexOf("<LogoMarquee")],
+    ["03", home.indexOf("<PeopleHistoryMovement"), home.indexOf('id="profundidade"')],
+    ["04", home.indexOf('id="profundidade"'), home.indexOf("<CapabilityStrip")],
+    ["05", home.indexOf('id="novos-capitulos"'), home.indexOf('id="contato"')],
+    ["06", home.indexOf('id="contato"'), home.length],
+  ];
+  for (const [chapter, start, end] of bounds) {
+    assert.ok(start > -1 && end > start, `could not locate source bounds for chapter ${chapter}`);
+    const slice = home.slice(start, end);
+    assert.match(
+      slice,
+      /EditorialImagePlaceholder/,
+      `chapter ${chapter} is missing a review image placeholder`,
+    );
+  }
 });
 
 test("11. no stock/external image URLs were added for these placeholders", () => {

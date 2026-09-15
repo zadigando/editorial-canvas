@@ -165,13 +165,37 @@ function Home() {
       <HomeCurrentOrganizations items={currentOrganizations} />
       <HomeCases items={cases} />
 
-      {/* 02 — EM CIRCULAÇÃO */}
+      {/* 02 — EM CIRCULAÇÃO. Placeholder de revisão adicionado na correção
+          pós-ABAV: Marcel pediu explicitamente "fotos de matérias,
+          entrevistas, eventos ou ações de clientes... vale mostrar
+          variedade de formatos" para este capítulo — a primeira
+          implementação cobriu Abertura/01/03/04/05/06 e deixou 02 de fora.
+          Mesma composição de 01/04 (legenda + placeholder lado a lado no
+          editorial-grid, acima do stream): o slot integra à introdução do
+          capítulo, não ao próprio EditorialStream — a semântica de stream
+          persistido (items={stream}) segue inalterada. */}
       <section id="stream" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
         <ThreadRule index="02" label="Em circulação" />
-        <p className="lede mt-8 max-w-xl">
-          Conteúdo, notícias e projetos que estão ganhando espaço na mídia e nos diferentes canais
-          de comunicação.
-        </p>
+        <div className="mt-8 editorial-grid md:mt-10">
+          <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
+            <p className="lede max-w-xl">
+              Conteúdo, notícias e projetos que estão ganhando espaço na mídia e nos diferentes
+              canais de comunicação.
+            </p>
+          </Reveal>
+          {showPresentationPreview ? (
+            <Reveal
+              delay={80}
+              className="col-span-4 mt-8 md:col-span-6 md:mt-0 lg:col-span-5 lg:col-start-8"
+            >
+              <EditorialImagePlaceholder
+                aspect="landscape"
+                tone="terracotta"
+                label="Mídia, entrevista, evento ou ação de cliente"
+              />
+            </Reveal>
+          ) : null}
+        </div>
         <div className="mt-12">
           <EditorialStream items={stream} />
         </div>

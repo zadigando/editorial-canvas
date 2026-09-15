@@ -395,14 +395,14 @@ test("EditorialImagePlaceholder never ships a crude wireframe label and keeps de
   // Matches the JSX attribute on a <span>, not this file's own prose
   // explaining the choice (which also says "aria-hidden" in passing).
   assert.equal(component.match(/<span\s[^>]*aria-hidden/g)?.length, 5);
-  // ABAV round: the label's accent color is now tone-aware (brand/orange
-  // by default, terracotta when explicitly requested — see the
-  // component's own `tone` prop) rather than a single hardcoded class;
-  // the default ("brand") behavior is unchanged.
-  assert.match(
-    component,
-    /<p className=\{cn\("meta", tone === "terracotta" \? "text-terracotta" : "text-brand-accent"\)\}>/,
-  );
+  // Post-ABAV review microfix: the label's accent color is tone-aware for
+  // the decorative rule/corners only (brand/orange vs. terracotta — see the
+  // component's own `tone` prop); the real, readable label text always
+  // uses the AA-safe --brand-accent, on both tones, because terracotta text
+  // on bg-muted falls below AA contrast (documented in styles.css). This
+  // must never regress back to `text-terracotta` on the label itself.
+  assert.match(component, /<p className="meta text-brand-accent">\{label\}<\/p>/);
+  assert.doesNotMatch(component, /text-terracotta/);
   assert.match(component, /tone = "brand"/);
 });
 

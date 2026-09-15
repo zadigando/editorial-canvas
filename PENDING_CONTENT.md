@@ -76,7 +76,7 @@ Only items that can genuinely block replacing WordPress. Grouped by kind, becaus
 | ZF Case | `PENDING CONTENT` | Client explicitly requested ZF as a published Case. Clearest missing commercial content; needs real copy/assets — do not invent results. |
 | Tourism positioning | `READY — CONTENT SPARSE` | ABAV feedback round added a real "Novos capítulos" Home chapter naming tourism/hospitality/gastronomia as new markets, with a careful, non-invented reference to Marcel Vincenti's tourism/travel journalism background (client-confirmed fact, no fabricated employers/projects/years). Still needs: a real event/project once one exists; the placeholder image stays until real photography is supplied. **No generic "Novos Mercados" tab** (explicit client direction) — still respected, this is a narrative chapter, not a tab. |
 | Initial real Release/Blog inventory | `READY — CONTENT SPARSE` | Routes work; not enough real published entries yet for Home/archives to feel like finished editorial output rather than a QA shell. |
-| Eventos — substantive public experience | `PENDING CONTENT` / `PENDING DECISION` | Client explicitly requires Eventos to exist as a real public area (not just a navigation entry). Navigation is restored and `CLOSED` (§2); `/eventos` itself is still `ChapterInProgress`, `PUBLIC_NOINDEX` and out of the sitemap until it carries real content. Implementation approach is intentionally undecided — see §7, option A (curated/static page with approved real content) vs. option B (a persistent Events publishing system, only if MM genuinely needs recurring self-service event publishing). Do not invent event content, dates or client names merely to fill the page. |
+| Eventos — substantive public experience | `PENDING CONTENT` | Client explicitly requires Eventos to exist as a real public area (not just a navigation entry). The product owner has **chosen a persistent Event CMS** as the implementation approach (see §7) — Slice A (the persistent D1/lifecycle foundation) is implemented and locked at `731b5392e9182d91f08bb0734368e51a77256e5f`; Slice B has not started. Navigation is restored and `CLOSED` (§2); `/eventos` itself is still `ChapterInProgress`, `PUBLIC_NOINDEX` and out of the sitemap until Slice B, Admin authoring, a public archive/detail and real approved content all exist. Do not invent event content, dates or client names merely to fill the page. |
 
 ### 3.2 Approvals / business / legal
 
@@ -118,7 +118,7 @@ Meaningfully improves launch quality; each is independently scoped and individua
 | `/cases` (+ detail) | `READY` | FOTON Case is real and published. | ZF Case (§3.1, P0); optional additional Cases + visual enrichment (§4). |
 | `/releases` (+ detail) | `READY — CONTENT SPARSE` | Route and publication flow are real; initial inventory is thin. | Select/migrate a credible initial real Release set from WordPress (§6) — do not blindly copy everything. |
 | `/blog` (+ detail) | `READY — CONTENT SPARSE` | Same infrastructure as Releases (`kind = editorial`); no published entries yet. | Decide initial editorial set and ongoing ownership (§3.2), or keep out of primary navigation if launching empty. |
-| `/eventos` | `READY` (navigation) / `PENDING CONTENT` (page) | Navigation visibility is restored and closed (§2). The route itself is still `ChapterInProgress`, correctly `PUBLIC_NOINDEX`, and correctly out of the sitemap — no persistent Event CMS exists. | Client requires a real public Eventos experience before final launch (§3.1) — **this is now a launch requirement, not deferred.** Decide implementation approach (§7: curated/static page vs. persistent publishing system); do not invent content to fill it in the meantime. |
+| `/eventos` | `READY` (navigation) / `PENDING CONTENT` (page) | Navigation visibility is restored and closed (§2). The route itself is still `ChapterInProgress`, correctly `PUBLIC_NOINDEX`, and correctly out of the sitemap — persistent Event CMS Slice A (the D1/lifecycle foundation) is implemented and locked, but Slice B, Admin authoring and the public archive/detail routes have not started, so no public Event content or routes exist yet. | Client requires a real public Eventos experience before final launch (§3.1) — **this is now a launch requirement, not deferred.** Implementation approach is chosen (§7: persistent Event CMS) — continue with Slice B, then Admin authoring, then public archive/detail, then SEO/sitemap activation once real approved content exists; do not invent content to fill it in the meantime. |
 
 ## 6. Final cutover checklist
 
@@ -139,17 +139,27 @@ None of the above has been performed yet.
 
 Not required for initial launch; each needs a real client need to justify building.
 
-**Eventos implementation approach (§3.1) — intentionally undecided, not deferred:**
-the requirement that Eventos exist is a launch requirement; *how* to build it is open:
+**Eventos implementation approach (§3.1) — CHOSEN: persistent Event CMS, in progress, not deferred:**
+the requirement that Eventos exist is a launch requirement, and the product owner has explicitly
+chosen a persistent Event CMS — a full D1-backed draft/publish lifecycle matching
+Articles/Organizations/Cases — over a curated/static alternative. **Eventos CMS Slice A is
+implemented and locked** at `731b5392e9182d91f08bb0734368e51a77256e5f`: it provides the persistent
+Event D1/lifecycle foundation (`migration 0009_events.sql` exists in code, and has been applied and
+validated on staging D1 externally — **not yet** applied to presentation/production D1). **Slice B
+has not started.** No Admin Event authoring and no public Event archive/detail routes exist yet —
+`/eventos` correctly remains `ChapterInProgress` / `PUBLIC_NOINDEX` / out of the sitemap, and no real
+Event content has been populated.
 
-- **A. Curated/static Events page** — a simpler page using approved real event content (past/upcoming events MM already has evidence for), with no new persistence layer. Likely the smaller lift.
-- **B. Persistent Events publishing system** — a full D1-backed draft/publish lifecycle matching Articles/Organizations/Cases, only if MM genuinely needs recurring self-service event publishing.
+Recommended remaining sequence (none of these are complete yet):
 
-Do not assume B by default; do not build either without real content/evidence to populate it.
+1. Slice B — relationships/runtime/admin boundary, as subsequently specified.
+2. Event Admin authoring.
+3. Public Event archive/detail routes.
+4. SEO/sitemap activation — only once real, approved public Event content exists.
+5. Content population/migration.
 
 | Item | Status |
 | --- | --- |
-| Full Event CMS (persistent D1 Events, self-service publishing — option B above) | `DEFERRED` — "Eventos must exist" (§3.1) does not imply this specific implementation is required. Build only if MM genuinely needs recurring self-service event publishing. |
 | CRM / contact form / WhatsApp / Calendly | `DEFERRED` — direct mailto CTA is the current and sufficient conversion channel; add another only on explicit client request. |
 | Advanced RBAC (beyond current Access allowlist) | `DEFERRED`. |
 | Media cropper / image transformation pipeline | `DEFERRED` — current upload/review flow is sufficient. |
