@@ -39,9 +39,10 @@ This document answers one question: **what still needs to happen before the new 
 
 ## 1. Executive status
 
-- **Platform engineering is mature and launch-capable.** Every content type the site needs (Articles/Releases/Blog, Organizations, Cases) has a persistent D1-backed draft → revision → publish → withdraw → Trash → Restore → Permanent Delete lifecycle, a protected Admin CMS, and real public routes.
+- **Platform engineering is mature and launch-capable for Articles/Releases/Blog, Organizations and Cases.** Each of these content types has a persistent D1-backed draft → revision → publish → withdraw → Trash → Restore → Permanent Delete lifecycle, a protected Admin CMS, and real public routes.
 - **All three "Launch Closure" engineering slices are complete** (navigation/SEO gaps, dynamic sitemap, public date formatting + Portuguese error states — see §8).
-- **The remaining work is predominantly real content, client approvals, the WordPress → new-site migration, and the final production cutover** — not missing CMS functionality. Treat any item below framed as a content/approval/decision/cutover item accordingly; it is not an engineering backlog.
+- **Eventos is a required launch content type with its persistence foundation done but its application layer unfinished.** Slice A (the persistent Event D1/lifecycle foundation, locked at `731b5392e9182d91f08bb0734368e51a77256e5f`) is complete; Slice B, Event Admin authoring, and the public Event archive/detail routes have not started. This remaining Eventos work is real engineering backlog, not content filling — see §3.1/§7.
+- **For everything else, the remaining work is predominantly real content, client approvals, the WordPress → new-site migration, and the final production cutover** — not missing CMS functionality. Treat any item below framed as a content/approval/decision/cutover item accordingly, except Eventos (§3.1), which also carries genuine engineering scope.
 
 No completion percentage is given — the remaining work is heterogeneous (content, approvals, a migration operation) and a single number would misrepresent it.
 
@@ -185,7 +186,7 @@ Locked platform/product decisions. Treat as closed unless a real bug or a new, e
 - Organization public date formatting.
 - Portuguese 404/error states.
 - ~~Hero visual redesign (current direction is approved; do not redesign)~~ — **superseded** by the ABAV client-feedback round: Marcel and Marta explicitly requested a new Home narrative/Hero direction (new opening headline, new section structure, typography, terracotta accent), implemented as a preliminary ABAV version with an explicit post-ABAV refinement round to follow. Do not revert to the prior "Redação antes de Agência" Hero without a new explicit client reversal.
-- A full Event CMS for initial launch (see §7 — deferred, not rejected).
+- The persistent Event CMS as Eventos's chosen implementation approach (§3.1/§7) — Slice A is locked; do not revert to a static/curated Eventos page without a new explicit product-owner reversal. This does not mark the remaining Event Admin/public application work (Slice B onward) as complete — see §3.1/§7 for what is still open.
 - CRM / forms / WhatsApp / Calendly (see §7).
 - Advanced RBAC, a media cropper/transformation pipeline, CI expansion, speculative performance engineering (see §7).
 
@@ -207,6 +208,7 @@ Applies to every item in §3/§4, not just to closing them:
 What must be true before DNS/domain cutover (`mmeditorial.com.br` → new application):
 
 - [ ] All P0 content items in §3.1 are resolved or explicitly descoped by the client (Marta/Marcel profiles, ZF Case, tourism positioning, initial Release/Blog inventory).
+- [ ] The substantive Eventos public experience (§3.1) is resolved — real Event content alone is not sufficient: Slice B, Event Admin authoring, the public Event archive/detail routes and SEO/sitemap activation must all be complete, in addition to real approved content.
 - [ ] All P0 approvals/decisions in §3.2 are resolved (trajectory brand approval, legal/privacy decision, final copy sign-off, Blog visibility decision).
 - [ ] The full cutover checklist in §6 is complete (URL inventory, redirects live, content migrated, final production build, final-domain infrastructure, production QA, Search Console steps).
 - [ ] No `VITE_PRESENTATION_MODE` / `VITE_STAGING_MODE` flag is set in the final production environment.
