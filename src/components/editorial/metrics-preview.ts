@@ -32,3 +32,35 @@ export const METRIC_PREVIEW_PENDING_LABEL = "Dado em validação";
 export function shouldShowMetricsPreview(realMetricCount: number, showPreview: boolean): boolean {
   return realMetricCount === 0 && showPreview;
 }
+
+/**
+ * Mapa métrica real → categoria de prévia que ela preenche, para o cenário
+ * HÍBRIDO (rodada de feedback ABAV): quando pelo menos uma métrica real já
+ * existe (hoje, "30+ anos de experiência"), a apresentação continua
+ * mostrando as categorias AINDA pendentes como placeholder ao lado dela —
+ * nunca duplicando a categoria que a métrica real já preenche. Correspondência
+ * por `id` estável (não por comparação textual do `label`, que tem
+ * capitalização/redação diferentes do rótulo de categoria) — estenda este
+ * mapa junto com `mockSiteMetrics` à medida que mais métricas reais forem
+ * aprovadas.
+ */
+const METRIC_ID_TO_PREVIEW_CATEGORY: Readonly<
+  Record<string, (typeof METRIC_PREVIEW_CATEGORIES)[number]>
+> = {
+  "mm-experience-years": "Anos de experiência",
+};
+
+/**
+ * Categorias de prévia ainda não preenchidas por nenhuma métrica real —
+ * puro cálculo de dados (sem JSX), reaproveitado tanto pelo cenário híbrido
+ * (real + prévias remanescentes, ver routes/index.tsx) quanto testável
+ * isoladamente.
+ */
+export function remainingPreviewCategories(
+  realMetrics: readonly { id: string }[],
+): (typeof METRIC_PREVIEW_CATEGORIES)[number][] {
+  const filled = new Set(
+    realMetrics.map((metric) => METRIC_ID_TO_PREVIEW_CATEGORY[metric.id]).filter(Boolean),
+  );
+  return METRIC_PREVIEW_CATEGORIES.filter((category) => !filled.has(category));
+}

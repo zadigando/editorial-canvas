@@ -17,6 +17,10 @@ import { LogoMarquee } from "@/components/editorial/LogoMarquee";
 import { BackstageReel } from "@/components/editorial/BackstageReel";
 import { MetricsStrip } from "@/components/editorial/MetricsStrip";
 import { MetricsPreview } from "@/components/editorial/MetricsPreview";
+import {
+  METRIC_PREVIEW_PENDING_LABEL,
+  remainingPreviewCategories,
+} from "@/components/editorial/metrics-preview";
 import { Reveal } from "@/components/editorial/Reveal";
 import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
 import { ContactAddress, ContactLinks, SocialLinks } from "@/components/layout/ContactLinks";
@@ -297,13 +301,50 @@ function Home() {
       {/* BASTIDORES/AÇÕES — ausente por completo sem material aprovado. */}
       <BackstageReel label="Bastidores" items={backstageMoments} />
 
-      {/* MM EM NÚMEROS — prova quantificada. Sem métricas aprovadas, cede o
-          lugar a uma prévia de intenção (categorias, sem valor) em
-          desenvolvimento/apresentação; ausente por completo em produção
-          final, exatamente como antes. Métricas reais sempre vencem a
-          prévia (ver shouldShowMetricsPreview). */}
+      {/* MM EM NÚMEROS — prova quantificada. Sem NENHUMA métrica aprovada,
+          cede o lugar a uma prévia de intenção completa (MetricsPreview,
+          quatro categorias sem valor) em desenvolvimento/apresentação;
+          ausente por completo em produção final. Com ao menos uma métrica
+          real aprovada (hoje, "30+ anos"), o cenário passa a ser HÍBRIDO —
+          rodada de feedback ABAV: a métrica real continua aparecendo
+          normalmente, e em desenvolvimento/apresentação os slots de
+          categoria ainda pendentes (nunca a que a métrica real já
+          preenche — ver remainingPreviewCategories em metrics-preview.ts)
+          aparecem ao lado, na MESMA superfície laranja — nunca duas seções
+          empilhadas. Métricas reais sempre vencem a prévia. */}
       {siteMetrics.length > 0 ? (
-        <MetricsStrip label="MM em números" items={siteMetrics} />
+        <MetricsStrip
+          label="MM em números"
+          items={siteMetrics}
+          extraSlots={
+            // Mesma disciplina do restante deste arquivo: a condição em si
+            // (showPresentationPreview) é o literal direto que o build de
+            // produção consegue dobrar em `false` — nunca uma chamada de
+            // função opaca como condição (ver o comentário histórico na
+            // branch de prévia total, logo abaixo). Uma vez que este ramo
+            // fica comprovadamente morto, tudo dentro dele — incluindo a
+            // chamada a remainingPreviewCategories e as strings de "Dado em
+            // validação"/categoria — é eliminado junto, exatamente como já
+            // acontece com <MetricsPreview> abaixo. MetricsStrip.tsx em si
+            // nunca importa nada de metrics-preview.ts (ver seu comentário)
+            // — só este branch, já comprovadamente morto em produção, o faz.
+            showPresentationPreview
+              ? remainingPreviewCategories(siteMetrics).map((category) => ({
+                  id: category,
+                  content: (
+                    <>
+                      <p className="display-md text-[color:var(--brand-on-accent)] opacity-80">
+                        {METRIC_PREVIEW_PENDING_LABEL}
+                      </p>
+                      <p className="mt-3 font-meta text-sm uppercase tracking-[0.08em] text-[color:var(--brand-on-accent)] opacity-80">
+                        {category}
+                      </p>
+                    </>
+                  ),
+                }))
+              : []
+          }
+        />
       ) : showPresentationPreview ? (
         // Written as the same direct boolean this file already computes
         // (equivalent to shouldShowMetricsPreview(siteMetrics.length,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SiteMetric } from "@/cms/types";
 import { prefersReducedMotion } from "@/config/motion";
 import { useInView } from "@/hooks/use-in-view";
@@ -7,6 +7,22 @@ import { Reveal } from "./Reveal";
 type MetricsStripProps = {
   label: string;
   items: SiteMetric[];
+  /**
+   * Slots extras renderizados na mesma superfície/grid, depois das métricas
+   * reais — hoje usado pelo cenário HÍBRIDO da rodada de feedback ABAV
+   * (categorias de prévia "Dado em validação" ainda não preenchidas, ver
+   * routes/index.tsx). Deliberadamente `ReactNode` opaco, não um tipo
+   * específico de prévia: MetricsStrip nunca importa nada de
+   * metrics-preview.ts — só o CHAMADOR (dentro do próprio branch
+   * showPresentationPreview já comprovadamente eliminável em produção)
+   * decide o conteúdo. Isso preserva a proteção de vazamento existente:
+   * como este componente é sempre usado (nunca fica atrás de um branch
+   * morto), qualquer import direto de "Dado em validação" aqui ficaria no
+   * bundle de produção mesmo com a lista vazia em runtime — o vazio de
+   * `extraSlots` é só um valor de runtime, não algo que o minificador possa
+   * provar em tempo de build.
+   */
+  extraSlots?: readonly { id: string; content: ReactNode }[];
 };
 
 /**
@@ -28,8 +44,17 @@ type MetricsStripProps = {
  * o próprio valor numérico (`MetricCounter`, abaixo) não muda — já era o
  * elemento de maior destaque.
  */
-export function MetricsStrip({ label, items }: MetricsStripProps) {
+export function MetricsStrip({ label, items, extraSlots = [] }: MetricsStripProps) {
   if (items.length === 0) return null;
+
+  // Full-width single-metric treatment only applies when this is genuinely
+  // the only slot on the surface — with extraSlots present (hybrid
+  // presentation), the real metric shares the same four-column grid as the
+  // pending placeholders instead of stretching across the row.
+  const slotClassName =
+    items.length + extraSlots.length === 1
+      ? "col-span-4 md:col-span-6 lg:col-span-12"
+      : "col-span-2 md:col-span-2 lg:col-span-3";
 
   return (
     <div className="bg-brand py-10 md:py-14">
@@ -40,15 +65,13 @@ export function MetricsStrip({ label, items }: MetricsStripProps) {
           </p>
           <ul className="editorial-grid">
             {items.map((item) => (
-              <li
-                key={item.id}
-                className={
-                  items.length === 1
-                    ? "col-span-4 md:col-span-6 lg:col-span-12"
-                    : "col-span-2 md:col-span-2 lg:col-span-3"
-                }
-              >
+              <li key={item.id} className={slotClassName}>
                 <MetricCounter item={item} />
+              </li>
+            ))}
+            {extraSlots.map((slot) => (
+              <li key={slot.id} className={slotClassName}>
+                {slot.content}
               </li>
             ))}
           </ul>
