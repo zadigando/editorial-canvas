@@ -54,6 +54,14 @@ function AdminLayout() {
               Cases
             </Link>
             <Link
+              to="/admin/eventos"
+              search={search}
+              activeProps={{ className: "border-b-2 border-brand pb-1 text-sm font-semibold" }}
+              inactiveProps={{ className: "pb-1 text-sm font-medium text-muted-foreground" }}
+            >
+              Eventos
+            </Link>
+            <Link
               to="/admin/lixeira"
               search={search}
               activeProps={{ className: "border-b-2 border-brand pb-1 text-sm font-semibold" }}

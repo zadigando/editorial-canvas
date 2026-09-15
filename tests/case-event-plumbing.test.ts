@@ -496,12 +496,11 @@ test("Event options exclude new selection of trashed Events, but keep a previous
 // BOUNDARY / REGRESSION
 // ---------------------------------------------------------------------------
 
-test("no Event Admin UI component/route is added by this slice", () => {
-  assert.throws(() =>
-    readFileSync(new URL("../src/components/admin/EventEditor.tsx", import.meta.url)),
-  );
-  assert.throws(() => readFileSync(new URL("../src/routes/admin.eventos.tsx", import.meta.url)));
-});
+// Was: "no Event Admin UI component/route is added by this slice" (Slice B's
+// own boundary at the time). Visible Event Admin authoring UI is now Slice
+// C's explicit, intentional deliverable — see tests/event-admin-ui.test.ts
+// for its full coverage. This file keeps only what remains true post-Slice C:
+// no PUBLIC Event delivery route exists.
 
 test("public /eventos route remains a non-indexed placeholder", () => {
   const source = readFileSync(new URL("../src/routes/eventos.tsx", import.meta.url), "utf8");

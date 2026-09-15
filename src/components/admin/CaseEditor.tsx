@@ -20,6 +20,7 @@ import {
 } from "../../admin/case-functions";
 import { dateLabel } from "../../admin/format";
 import { defaultFilters } from "../../admin/contracts";
+import { occurrenceLabel } from "../../admin/event-format";
 import { TrashAction } from "./TrashAction";
 import { reconcileMediaReview, type MediaReviewChoice } from "../../admin/media";
 
@@ -36,6 +37,8 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
   const [cover, setCover] = useState(initial.cover);
   const [document, setDocument] = useState(initial.document);
   const [bodyInitial, setBodyInitial] = useState(initial.document);
+  const [eventIds, setEventIds] = useState(initial.eventIds);
+  const [eventToAdd, setEventToAdd] = useState("");
   const [mediaReview, setMediaReview] = useState<MediaReviewChoice[]>(initial.mediaReview);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -51,6 +54,7 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
     primaryOrganizationId,
     cover,
     document,
+    eventIds,
     mediaReview,
   };
   const savedSnapshot = {
@@ -62,6 +66,7 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
       saved.organizationRefs.find((item) => item.role === "operation-client")?.organizationId ?? "",
     cover: saved.cover,
     document: saved.document,
+    eventIds: saved.eventIds,
     mediaReview: saved.mediaReview,
   };
   const dirty = JSON.stringify(snapshot) !== JSON.stringify(savedSnapshot);
@@ -82,6 +87,7 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
     );
     setCover(next.cover);
     setDocument(next.document);
+    setEventIds(next.eventIds);
     setMediaReview(next.mediaReview);
     setBodyInitial(next.document);
     setConflict(false);
@@ -109,6 +115,7 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
           primaryOrganizationId: primaryOrganizationId || null,
           cover,
           document,
+          eventIds,
           mediaReview: mediaReview.map(
             ({ target, mediaId, rightsConfirmed, accessibilityConfirmed }) => ({
               target,
@@ -388,6 +395,88 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
             );
           }}
         />
+        <section
+          className="mt-8 border-y border-rule py-5"
+          aria-labelledby="related-events-editor-title"
+        >
+          <h2 id="related-events-editor-title" className="text-sm font-semibold">
+            Eventos relacionados
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Metadados opcionais. Não é necessário que o evento esteja publicado para ser
+            selecionado.
+          </p>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <select
+              aria-label="Selecionar Evento relacionado"
+              value={eventToAdd}
+              disabled={busy}
+              onChange={(event) => setEventToAdd(event.target.value)}
+              className="min-h-11 min-w-0 flex-1 border border-rule bg-background px-3 text-sm"
+            >
+              <option value="">Selecione um evento</option>
+              {saved.eventOptions
+                .filter((item) => item.available && !eventIds.includes(item.id))
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {[item.title, occurrenceLabel(item.occurrence), item.location]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </option>
+                ))}
+            </select>
+            <AdminButton
+              type="button"
+              disabled={busy || !eventToAdd || eventIds.includes(eventToAdd)}
+              onClick={() => {
+                if (busy || !eventToAdd || eventIds.includes(eventToAdd)) return;
+                setEventIds((current) => [...current, eventToAdd]);
+                setEventToAdd("");
+              }}
+            >
+              Adicionar evento
+            </AdminButton>
+          </div>
+          {eventIds.length ? (
+            <ol className="mt-5 space-y-3">
+              {eventIds.map((id, index) => {
+                const item = saved.eventOptions.find((option) => option.id === id);
+                return (
+                  <li
+                    key={id}
+                    className="flex items-start justify-between gap-4 border-t border-rule pt-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">
+                        {index + 1}. {item?.title ?? "Evento indisponível"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {item?.available
+                          ? [occurrenceLabel(item.occurrence), item.location]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : "Indisponível ou removido — verifique antes de publicar este case."}
+                      </p>
+                    </div>
+                    <AdminButton
+                      type="button"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        if (busy) return;
+                        setEventIds((current) => current.filter((current_id) => current_id !== id));
+                      }}
+                    >
+                      Remover
+                    </AdminButton>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p className="mt-5 text-sm text-muted-foreground">Nenhum evento relacionado.</p>
+          )}
+        </section>
       </form>
       <details className="mx-auto mb-10 max-w-[920px] border-y border-rule py-4">
         <summary className="cursor-pointer text-sm font-semibold">Histórico de publicação</summary>

@@ -24,6 +24,7 @@ import { CoverEditor } from "./CoverEditor";
 import { documentText } from "../../admin/body/document";
 import { previewAddress } from "../../admin/preview";
 import { reconcileMediaReview, type MediaReviewChoice } from "../../admin/media";
+import { occurrenceLabel } from "../../admin/event-format";
 import { TrashAction } from "./TrashAction";
 
 const conflictMessage =
@@ -41,6 +42,8 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
   const [cover, setCover] = useState(initial.cover);
   const [caseIds, setCaseIds] = useState(initial.caseIds);
   const [caseToAdd, setCaseToAdd] = useState("");
+  const [eventIds, setEventIds] = useState(initial.eventIds);
+  const [eventToAdd, setEventToAdd] = useState("");
   const [mediaReview, setMediaReview] = useState<MediaReviewChoice[]>(initial.mediaReview);
   const [previewLink, setPreviewLink] = useState("");
   const [lifecycleAction, setLifecycleAction] = useState<"publish" | "withdraw" | null>(null);
@@ -60,6 +63,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
     JSON.stringify(byline) !== JSON.stringify(saved.byline) ||
     JSON.stringify(cover) !== JSON.stringify(saved.cover) ||
     JSON.stringify(caseIds) !== JSON.stringify(saved.caseIds) ||
+    JSON.stringify(eventIds) !== JSON.stringify(saved.eventIds) ||
     JSON.stringify(mediaReview) !== JSON.stringify(saved.mediaReview);
   const blocker = useBlocker({
     shouldBlockFn: () => dirty || busy,
@@ -93,6 +97,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
           byline,
           cover,
           caseIds,
+          eventIds,
           mediaReview: mediaReview.map(
             ({ target, mediaId, rightsConfirmed, accessibilityConfirmed }) => ({
               target,
@@ -120,6 +125,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setByline(result.data.draft.byline);
       setCover(result.data.draft.cover);
       setCaseIds(result.data.draft.caseIds);
+      setEventIds(result.data.draft.eventIds);
       setMediaReview(result.data.draft.mediaReview);
       return result.data.draft;
     } catch {
@@ -235,6 +241,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setByline(result.data.byline);
       setCover(result.data.cover);
       setCaseIds(result.data.caseIds);
+      setEventIds(result.data.eventIds);
       setMediaReview(result.data.mediaReview);
       setConflict(false);
     } catch {
@@ -246,6 +253,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
     }
   }
   const selectedCases = caseIds.map((id) => saved.caseOptions.find((item) => item.id === id));
+  const selectedEvents = eventIds.map((id) => saved.eventOptions.find((item) => item.id === id));
   const ownChanges = `Título\n${title}\n\nResumo\n${summary}\n\nCapa\n${cover?.alt ?? "Sem capa"}\n\nCases relacionados\n${selectedCases.map((item, index) => `${index + 1}. ${item?.title ?? "Case indisponível"}`).join("\n") || "Nenhum"}\n\nCorpo\n${documentText(document)}\n\nAssinatura\n${byline && byline.kind !== "none" ? byline.name : "Sem assinatura"}`;
   async function copy() {
     setCopyOpen(true);
@@ -510,6 +518,85 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
               </ol>
             ) : (
               <p className="mt-5 text-sm text-muted-foreground">Nenhum Case relacionado.</p>
+            )}
+          </section>
+          <section
+            className="mt-8 border-y border-rule py-5"
+            aria-labelledby="related-events-editor-title"
+          >
+            <h2 id="related-events-editor-title" className="text-sm font-semibold">
+              Eventos relacionados
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Metadados opcionais. Não é necessário que o evento esteja publicado para ser
+              selecionado.
+            </p>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <select
+                aria-label="Selecionar Evento relacionado"
+                value={eventToAdd}
+                disabled={busy}
+                onChange={(event) => setEventToAdd(event.target.value)}
+                className="min-h-11 min-w-0 flex-1 border border-rule bg-background px-3 text-sm"
+              >
+                <option value="">Selecione um evento</option>
+                {saved.eventOptions
+                  .filter((item) => item.available && !eventIds.includes(item.id))
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {[item.title, occurrenceLabel(item.occurrence), item.location]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </option>
+                  ))}
+              </select>
+              <AdminButton
+                type="button"
+                disabled={busy || !eventToAdd || eventIds.includes(eventToAdd)}
+                onClick={() => {
+                  if (busy || !eventToAdd || eventIds.includes(eventToAdd)) return;
+                  setEventIds((current) => [...current, eventToAdd]);
+                  setEventToAdd("");
+                }}
+              >
+                Adicionar evento
+              </AdminButton>
+            </div>
+            {eventIds.length ? (
+              <ol className="mt-5 space-y-3">
+                {selectedEvents.map((item, index) => (
+                  <li
+                    key={eventIds[index]}
+                    className="flex items-start justify-between gap-4 border-t border-rule pt-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">
+                        {index + 1}. {item?.title ?? "Evento indisponível"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {item?.available
+                          ? [occurrenceLabel(item.occurrence), item.location]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : "Indisponível ou removido — verifique antes de publicar este conteúdo."}
+                      </p>
+                    </div>
+                    <AdminButton
+                      type="button"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        if (busy) return;
+                        setEventIds((current) => current.filter((id) => id !== eventIds[index]));
+                      }}
+                    >
+                      Remover
+                    </AdminButton>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-5 text-sm text-muted-foreground">Nenhum evento relacionado.</p>
             )}
           </section>
           <details className="mt-8 border-y border-rule py-4">

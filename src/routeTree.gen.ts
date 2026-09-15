@@ -20,6 +20,7 @@ import { Route as ReleasesRouteImport } from './routes/releases'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCasesRouteImport } from './routes/admin.cases'
 import { Route as AdminClientesRouteImport } from './routes/admin.clientes'
+import { Route as AdminEventosRouteImport } from './routes/admin.eventos'
 import { Route as AdminLixeiraRouteImport } from './routes/admin.lixeira'
 import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
 import { Route as CasesSlugRouteImport } from './routes/cases_.$slug'
@@ -28,8 +29,10 @@ import { Route as ReleasesSlugRouteImport } from './routes/releases_.$slug'
 import { Route as AdminCasesContentIdRouteImport } from './routes/admin.cases_.$contentId'
 import { Route as AdminClientesContentIdRouteImport } from './routes/admin.clientes_.$contentId'
 import { Route as AdminConteudosContentIdRouteImport } from './routes/admin.conteudos.$contentId'
+import { Route as AdminEventosContentIdRouteImport } from './routes/admin.eventos_.$contentId'
 import { Route as AdminPreviaCaseContentIdRouteImport } from './routes/admin.previa-case.$contentId'
 import { Route as AdminPreviaClienteContentIdRouteImport } from './routes/admin.previa-cliente.$contentId'
+import { Route as AdminPreviaEventoContentIdRouteImport } from './routes/admin.previa-evento.$contentId'
 import { Route as AdminPreviaContentIdRouteImport } from './routes/admin.previa.$contentId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -87,6 +90,11 @@ const AdminClientesRoute = AdminClientesRouteImport.update({
   path: '/clientes',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminEventosRoute = AdminEventosRouteImport.update({
+  id: '/eventos',
+  path: '/eventos',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminLixeiraRoute = AdminLixeiraRouteImport.update({
   id: '/lixeira',
   path: '/lixeira',
@@ -127,6 +135,11 @@ const AdminConteudosContentIdRoute = AdminConteudosContentIdRouteImport.update({
   path: '/conteudos/$contentId',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminEventosContentIdRoute = AdminEventosContentIdRouteImport.update({
+  id: '/eventos_/$contentId',
+  path: '/eventos/$contentId',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPreviaCaseContentIdRoute =
   AdminPreviaCaseContentIdRouteImport.update({
     id: '/previa-case/$contentId',
@@ -137,6 +150,12 @@ const AdminPreviaClienteContentIdRoute =
   AdminPreviaClienteContentIdRouteImport.update({
     id: '/previa-cliente/$contentId',
     path: '/previa-cliente/$contentId',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminPreviaEventoContentIdRoute =
+  AdminPreviaEventoContentIdRouteImport.update({
+    id: '/previa-evento/$contentId',
+    path: '/previa-evento/$contentId',
     getParentRoute: () => AdminRoute,
   } as any)
 const AdminPreviaContentIdRoute = AdminPreviaContentIdRouteImport.update({
@@ -156,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/releases': typeof ReleasesRoute
   '/admin/cases': typeof AdminCasesRoute
   '/admin/clientes': typeof AdminClientesRoute
+  '/admin/eventos': typeof AdminEventosRoute
   '/admin/lixeira': typeof AdminLixeiraRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/cases/$slug': typeof CasesSlugRoute
@@ -165,8 +185,10 @@ export interface FileRoutesByFullPath {
   '/admin/cases/$contentId': typeof AdminCasesContentIdRoute
   '/admin/clientes/$contentId': typeof AdminClientesContentIdRoute
   '/admin/conteudos/$contentId': typeof AdminConteudosContentIdRoute
+  '/admin/eventos/$contentId': typeof AdminEventosContentIdRoute
   '/admin/previa-case/$contentId': typeof AdminPreviaCaseContentIdRoute
   '/admin/previa-cliente/$contentId': typeof AdminPreviaClienteContentIdRoute
+  '/admin/previa-evento/$contentId': typeof AdminPreviaEventoContentIdRoute
   '/admin/previa/$contentId': typeof AdminPreviaContentIdRoute
 }
 export interface FileRoutesByTo {
@@ -179,6 +201,7 @@ export interface FileRoutesByTo {
   '/releases': typeof ReleasesRoute
   '/admin/cases': typeof AdminCasesRoute
   '/admin/clientes': typeof AdminClientesRoute
+  '/admin/eventos': typeof AdminEventosRoute
   '/admin/lixeira': typeof AdminLixeiraRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/cases/$slug': typeof CasesSlugRoute
@@ -188,8 +211,10 @@ export interface FileRoutesByTo {
   '/admin/cases/$contentId': typeof AdminCasesContentIdRoute
   '/admin/clientes/$contentId': typeof AdminClientesContentIdRoute
   '/admin/conteudos/$contentId': typeof AdminConteudosContentIdRoute
+  '/admin/eventos/$contentId': typeof AdminEventosContentIdRoute
   '/admin/previa-case/$contentId': typeof AdminPreviaCaseContentIdRoute
   '/admin/previa-cliente/$contentId': typeof AdminPreviaClienteContentIdRoute
+  '/admin/previa-evento/$contentId': typeof AdminPreviaEventoContentIdRoute
   '/admin/previa/$contentId': typeof AdminPreviaContentIdRoute
 }
 export interface FileRoutesById {
@@ -204,6 +229,7 @@ export interface FileRoutesById {
   '/releases': typeof ReleasesRoute
   '/admin/cases': typeof AdminCasesRoute
   '/admin/clientes': typeof AdminClientesRoute
+  '/admin/eventos': typeof AdminEventosRoute
   '/admin/lixeira': typeof AdminLixeiraRoute
   '/blog_/$slug': typeof BlogSlugRoute
   '/cases_/$slug': typeof CasesSlugRoute
@@ -213,8 +239,10 @@ export interface FileRoutesById {
   '/admin/cases_/$contentId': typeof AdminCasesContentIdRoute
   '/admin/clientes_/$contentId': typeof AdminClientesContentIdRoute
   '/admin/conteudos/$contentId': typeof AdminConteudosContentIdRoute
+  '/admin/eventos_/$contentId': typeof AdminEventosContentIdRoute
   '/admin/previa-case/$contentId': typeof AdminPreviaCaseContentIdRoute
   '/admin/previa-cliente/$contentId': typeof AdminPreviaClienteContentIdRoute
+  '/admin/previa-evento/$contentId': typeof AdminPreviaEventoContentIdRoute
   '/admin/previa/$contentId': typeof AdminPreviaContentIdRoute
 }
 export interface FileRouteTypes {
@@ -230,6 +258,7 @@ export interface FileRouteTypes {
     | '/releases'
     | '/admin/cases'
     | '/admin/clientes'
+    | '/admin/eventos'
     | '/admin/lixeira'
     | '/blog/$slug'
     | '/cases/$slug'
@@ -239,8 +268,10 @@ export interface FileRouteTypes {
     | '/admin/cases/$contentId'
     | '/admin/clientes/$contentId'
     | '/admin/conteudos/$contentId'
+    | '/admin/eventos/$contentId'
     | '/admin/previa-case/$contentId'
     | '/admin/previa-cliente/$contentId'
+    | '/admin/previa-evento/$contentId'
     | '/admin/previa/$contentId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -253,6 +284,7 @@ export interface FileRouteTypes {
     | '/releases'
     | '/admin/cases'
     | '/admin/clientes'
+    | '/admin/eventos'
     | '/admin/lixeira'
     | '/blog/$slug'
     | '/cases/$slug'
@@ -262,8 +294,10 @@ export interface FileRouteTypes {
     | '/admin/cases/$contentId'
     | '/admin/clientes/$contentId'
     | '/admin/conteudos/$contentId'
+    | '/admin/eventos/$contentId'
     | '/admin/previa-case/$contentId'
     | '/admin/previa-cliente/$contentId'
+    | '/admin/previa-evento/$contentId'
     | '/admin/previa/$contentId'
   id:
     | '__root__'
@@ -277,6 +311,7 @@ export interface FileRouteTypes {
     | '/releases'
     | '/admin/cases'
     | '/admin/clientes'
+    | '/admin/eventos'
     | '/admin/lixeira'
     | '/blog_/$slug'
     | '/cases_/$slug'
@@ -286,8 +321,10 @@ export interface FileRouteTypes {
     | '/admin/cases_/$contentId'
     | '/admin/clientes_/$contentId'
     | '/admin/conteudos/$contentId'
+    | '/admin/eventos_/$contentId'
     | '/admin/previa-case/$contentId'
     | '/admin/previa-cliente/$contentId'
+    | '/admin/previa-evento/$contentId'
     | '/admin/previa/$contentId'
   fileRoutesById: FileRoutesById
 }
@@ -385,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminClientesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/eventos': {
+      id: '/admin/eventos'
+      path: '/eventos'
+      fullPath: '/admin/eventos'
+      preLoaderRoute: typeof AdminEventosRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/lixeira': {
       id: '/admin/lixeira'
       path: '/lixeira'
@@ -441,6 +485,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminConteudosContentIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/eventos_/$contentId': {
+      id: '/admin/eventos_/$contentId'
+      path: '/eventos/$contentId'
+      fullPath: '/admin/eventos/$contentId'
+      preLoaderRoute: typeof AdminEventosContentIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/previa-case/$contentId': {
       id: '/admin/previa-case/$contentId'
       path: '/previa-case/$contentId'
@@ -453,6 +504,13 @@ declare module '@tanstack/react-router' {
       path: '/previa-cliente/$contentId'
       fullPath: '/admin/previa-cliente/$contentId'
       preLoaderRoute: typeof AdminPreviaClienteContentIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/previa-evento/$contentId': {
+      id: '/admin/previa-evento/$contentId'
+      path: '/previa-evento/$contentId'
+      fullPath: '/admin/previa-evento/$contentId'
+      preLoaderRoute: typeof AdminPreviaEventoContentIdRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/previa/$contentId': {
@@ -468,26 +526,32 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminCasesRoute: typeof AdminCasesRoute
   AdminClientesRoute: typeof AdminClientesRoute
+  AdminEventosRoute: typeof AdminEventosRoute
   AdminLixeiraRoute: typeof AdminLixeiraRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCasesContentIdRoute: typeof AdminCasesContentIdRoute
   AdminClientesContentIdRoute: typeof AdminClientesContentIdRoute
   AdminConteudosContentIdRoute: typeof AdminConteudosContentIdRoute
+  AdminEventosContentIdRoute: typeof AdminEventosContentIdRoute
   AdminPreviaCaseContentIdRoute: typeof AdminPreviaCaseContentIdRoute
   AdminPreviaClienteContentIdRoute: typeof AdminPreviaClienteContentIdRoute
+  AdminPreviaEventoContentIdRoute: typeof AdminPreviaEventoContentIdRoute
   AdminPreviaContentIdRoute: typeof AdminPreviaContentIdRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminCasesRoute: AdminCasesRoute,
   AdminClientesRoute: AdminClientesRoute,
+  AdminEventosRoute: AdminEventosRoute,
   AdminLixeiraRoute: AdminLixeiraRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCasesContentIdRoute: AdminCasesContentIdRoute,
   AdminClientesContentIdRoute: AdminClientesContentIdRoute,
   AdminConteudosContentIdRoute: AdminConteudosContentIdRoute,
+  AdminEventosContentIdRoute: AdminEventosContentIdRoute,
   AdminPreviaCaseContentIdRoute: AdminPreviaCaseContentIdRoute,
   AdminPreviaClienteContentIdRoute: AdminPreviaClienteContentIdRoute,
+  AdminPreviaEventoContentIdRoute: AdminPreviaEventoContentIdRoute,
   AdminPreviaContentIdRoute: AdminPreviaContentIdRoute,
 }
 
