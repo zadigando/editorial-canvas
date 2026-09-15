@@ -43,6 +43,22 @@ type HeroCoverProps = {
  * em HeroMedia.tsx/motion.ts/styles.css (utilitários hero-sweep-* e
  * hero-inversion-*) — não removida, só sem consumidor aqui; ver o
  * comentário de HeroMedia.tsx.
+ *
+ * RESPONSIVE HOTFIX — o painel de desktop usava `lg:h-[80vh]` (altura
+ * FIXA) com o texto verticalmente centralizado (`justify-center`) dentro
+ * dela. Isso é uma armadilha: `display-xl`'s `9vw` ignora a ALTURA da
+ * viewport, então em janelas largas-e-baixas (1366×768, 1280×720) a
+ * manchete de Marcel (uma frase inteira, não duas palavras curtas) quebra
+ * em várias linhas e ultrapassa os 80vh disponíveis — e por estar
+ * centralizada, o excesso vaza para CIMA, ficando cortado sob o Header
+ * fixo (`sticky`) do site. A correção tem duas partes: (1) `display-hero`
+ * (ver styles.css), uma escala tipográfica específica desta manchete que
+ * também considera a ALTURA da viewport, não só a largura; (2) o painel
+ * trocou de altura fixa + centralização vertical para altura MÍNIMA
+ * (`lg:min-h-[max(80vh,560px)]`) + alinhamento no topo (`lg:justify-start`)
+ * com respiro vertical (`lg:py-16`) — se o conteúdo genuinely precisar de
+ * mais espaço, o painel CRESCE para baixo (nunca para cima, nunca sob o
+ * Header) em vez de se manter numa caixa fixa que força o texto a vazar.
  */
 export function HeroCover({ kicker, headline, supportingStatement, lede, media }: HeroCoverProps) {
   return (
@@ -54,9 +70,9 @@ export function HeroCover({ kicker, headline, supportingStatement, lede, media }
         </div>
       </div>
 
-      <div className="relative mt-6 flex flex-col md:mt-8 lg:h-[80vh] lg:min-h-[560px] lg:flex-row">
-        <Reveal className="relative z-10 flex flex-col justify-center px-[var(--grid-margin)] py-10 lg:w-[58%] lg:py-0 lg:pr-16">
-          <h1 className="display-xl">{headline}</h1>
+      <div className="relative mt-6 flex flex-col md:mt-8 lg:min-h-[max(80vh,560px)] lg:flex-row">
+        <Reveal className="relative z-10 flex flex-col justify-center px-[var(--grid-margin)] py-10 lg:w-[58%] lg:justify-start lg:py-16 lg:pr-16">
+          <h1 className="display-hero">{headline}</h1>
           {supportingStatement ? (
             <p className="display-md mt-6 text-brand-accent">{supportingStatement}</p>
           ) : null}

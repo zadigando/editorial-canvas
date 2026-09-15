@@ -273,6 +273,41 @@
   text-wrap: balance;
 }
 
+/*
+ * ABAV Hero responsive hotfix — display-xl itself is deliberately
+ * unchanged: it is the shared page-title scale for Cases/Clientes/
+ * Releases/Blog/Eventos (ChapterInProgress, CasePage, ArticlePage,
+ * OrganizationPage, quem-somos), all short titles inside routes with no
+ * viewport-height constraint. The Home Hero headline is a different
+ * problem: a long, multi-line marketing sentence ("Comunicação que gera
+ * visibilidade, reputação e negócios.") inside a viewport-height-scaled
+ * panel. display-xl's `9vw` alone ignores viewport HEIGHT entirely — on a
+ * wide-but-short desktop window (1366×768, 1280×720) it produces a
+ * font-size large enough that the wrapped headline's own height exceeds
+ * the Hero panel, and (with the panel's old fixed-height + vertically
+ * centered layout) the overflow bled upward, clipping under the sticky
+ * site Header. This utility exists only for that one headline.
+ *
+ * `3vw + 3vh` blends width AND height into the scaling term, so a short
+ * window shrinks the headline even at a wide viewport, not just a narrow
+ * one. The floor (2.75rem) matches display-xl's own floor, so mobile
+ * sizing is unchanged (below ~lg, `3vw + 3vh` is already under 2.75rem, so
+ * the clamp floor is what actually renders — verified: 390×844 → ~2.3rem
+ * pre-clamp, floors to 2.75rem, identical to the old display-xl result at
+ * that viewport). The ceiling (5.5rem, down from display-xl's 8.5rem) is
+ * the deliberate "still feel large, but never explode past what the
+ * panel — even once it's allowed to grow, see HeroCover.tsx — can hold
+ * comfortably" limit for this specific sentence length.
+ */
+@utility display-hero {
+  font-family: var(--font-family-display);
+  font-weight: 400;
+  font-size: clamp(2.75rem, 3vw + 3vh, 5.5rem);
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
 @utility display-lg {
   font-family: var(--font-family-display);
   font-weight: 400;
