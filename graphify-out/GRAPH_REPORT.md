@@ -1,16 +1,16 @@
-# Graph Report - editorial-canvas  (2026-09-04)
+# Graph Report - editorial-canvas  (2026-09-15)
 
 ## Corpus Check
-- 198 files · ~155,086 words
+- 421 files · ~471,963 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1319 nodes · 2235 edges · 141 communities (77 shown, 64 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 30 edges (avg confidence: 0.66)
+- 1296 nodes · 2165 edges · 140 communities (76 shown, 64 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 27 edges (avg confidence: 0.64)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d87ba912`
+- Built from commit: `f06af015`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,9 +19,9 @@
 - devDependencies
 - Part B - Semantic Extraction (Parallel Subagents)
 - sidebar.tsx
-- cms/types.ts
+- local.ts
 - compilerOptions
-- __root.tsx
+- index.tsx
 - utils.ts
 - Proibição de Conteúdo Falso (Seção 57)
 - components.json
@@ -43,13 +43,13 @@
 - Conflito 2: Paleta Pendente
 - probe.ts
 - meta.ts
-- breadcrumb.tsx
+- cms/index.ts
 - drawer.tsx
 - navigation-menu.tsx
 - select.tsx
 - card.tsx
 - toggle-group.tsx
-- editorial-renderer.test.ts
+- cms/types.ts
 - carousel.tsx
 - brand.ts
 - Lovable Editor Sync
@@ -134,22 +134,21 @@
 - parse5
 - @tanstack/devtools-vite
 - normalize-body.ts
-- index.tsx
+- NarrativeSection.tsx
 - seo/site.ts
 - alert.tsx
-- registry.ts
+- PeopleHistoryMovement.tsx
 - seo-privacy.test.ts
 - seo-routes.test.ts
 - chart.tsx
 - alert-dialog.tsx
-- sheet.tsx
+- current-visibility.test.ts
 - react
-- input-otp.tsx
-- article-review.test.ts
-- avatar.tsx
+- button.tsx
+- pagination.tsx
+- accordion.tsx
 - @radix-ui/react-alert-dialog
 - production-artifacts.ts
-- Reveal.tsx
 - tabs.tsx
 - vite-env.d.ts
 
@@ -163,7 +162,7 @@
 7. `PENDING_CONTENT.md — MM Editorial` - 13 edges
 8. `runProbe()` - 13 edges
 9. `Publication foundation — Slice 01` - 13 edges
-10. `EditorialDocument` - 12 edges
+10. `evaluatePublication()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Honesty Rules` --semantically_similar_to--> `Proibição de Conteúdo Falso (Seção 57)`  [INFERRED] [semantically similar]
@@ -184,11 +183,11 @@
 - **Graphify Sequential Pipeline Steps** — claude_skills_graphify_skill_step2_detect, claude_skills_graphify_skill_step3_extraction, claude_skills_graphify_skill_step4_build_cluster, claude_skills_graphify_skill_step5_label_communities, claude_skills_graphify_skill_step9_manifest_cleanup [EXTRACTED 1.00]
 - **MM Editorial Content Architecture Pattern** — claude_content_data_models, claude_editorial_stream_component, claude_cms_headless_architecture, claude_editorial_thread_concept [INFERRED 0.85]
 
-## Communities (141 total, 64 thin omitted)
+## Communities (140 total, 64 thin omitted)
 
 ### Community 0 - "HeroCover.tsx"
-Cohesion: 0.26
-Nodes (10): MediaAsset, VideoAsset, HeroCover(), HeroCoverProps, ArtComposition(), HeroMedia(), HeroMediaMode, HeroMediaProps (+2 more)
+Cohesion: 0.22
+Nodes (13): MediaAsset, VideoAsset, HeroCover(), HeroCoverProps, ArtComposition(), HeroMedia(), HeroMediaMode, HeroMediaProps (+5 more)
 
 ### Community 1 - "devDependencies"
 Cohesion: 0.15
@@ -199,24 +198,24 @@ Cohesion: 0.20
 Nodes (12): Node ID Format Spec, Domain-Hint Whisper Prompt Composition, Whisper Transcription Flow, DEEP_MODE (--mode deep), No API Key Required, Semantic Extraction Cache (Step B0), Step 2.5 - Video/Audio Transcription, Step 3 - Extract Entities and Relationships (+4 more)
 
 ### Community 3 - "sidebar.tsx"
-Cohesion: 0.06
-Nodes (30): Input, Separator, Sidebar, SidebarContent, SidebarContext, SidebarContextProps, SidebarFooter, SidebarGroup (+22 more)
-
-### Community 4 - "cms/types.ts"
 Cohesion: 0.05
-Nodes (52): basePath, buildEditorialStream(), buildHomeStream(), normalize(), sortStream(), cms, getCases(), getClients() (+44 more)
+Nodes (38): Input, Separator, SheetContent, SheetContentProps, SheetDescription, SheetFooter(), SheetHeader(), SheetOverlay (+30 more)
+
+### Community 4 - "local.ts"
+Cohesion: 0.16
+Nodes (15): mockClients, mockHomeProofModules, mockCases, mockEvents, mockPeople, mockPosts, mockReleases, presentationPosts (+7 more)
 
 ### Community 5 - "compilerOptions"
 Cohesion: 0.06
 Nodes (31): DOM, DOM.Iterable, ES2022, eslint.config.js, src/**/*.ts, src/**/*.tsx, vite.config.ts, compilerOptions (+23 more)
 
-### Community 6 - "__root.tsx"
-Cohesion: 0.25
-Nodes (7): ContactLinks(), Footer(), Header(), ContactLink, navigation, siteConfig, SocialLink
+### Community 6 - "index.tsx"
+Cohesion: 0.19
+Nodes (9): getHomeProofModules(), getPeople(), ContactLinks(), Footer(), Header(), ContactLink, navigation, siteConfig (+1 more)
 
 ### Community 7 - "utils.ts"
-Cohesion: 0.08
-Nodes (15): entryKindLabel, AccordionContent, AccordionItem, AccordionTrigger, Checkbox, HoverCardContent, PopoverContent, Progress (+7 more)
+Cohesion: 0.07
+Nodes (17): Avatar, AvatarFallback, AvatarImage, Checkbox, InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot (+9 more)
 
 ### Community 8 - "Proibição de Conteúdo Falso (Seção 57)"
 Cohesion: 0.22
@@ -228,7 +227,7 @@ Nodes (18): aliases, components, hooks, lib, ui, utils, iconLibrary, registries 
 
 ### Community 10 - "routeTree.gen.ts"
 Cohesion: 0.10
-Nodes (24): getRouter(), Route, Route, Route, RootComponent(), Route, BlogRoute, CasesRoute (+16 more)
+Nodes (21): getRouter(), Route, RootComponent(), Route, BlogRoute, CasesRoute, ClientesRoute, EventosRoute (+13 more)
 
 ### Community 11 - "server.ts"
 Cohesion: 0.17
@@ -247,8 +246,8 @@ Cohesion: 0.12
 Nodes (11): Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarLabel, MenubarRadioItem, MenubarSeparator, MenubarShortcut() (+3 more)
 
 ### Community 15 - "cn"
-Cohesion: 0.15
-Nodes (20): PeopleRail(), Badge(), BadgeProps, badgeVariants, Button, ButtonProps, buttonVariants, Calendar() (+12 more)
+Cohesion: 0.16
+Nodes (14): Badge(), BadgeProps, badgeVariants, Breadcrumb, BreadcrumbEllipsis(), BreadcrumbItem, BreadcrumbLink, BreadcrumbList (+6 more)
 
 ### Community 16 - "form.tsx"
 Cohesion: 0.15
@@ -267,8 +266,8 @@ Cohesion: 0.14
 Nodes (13): 10. Homepage narrative copy, 11. Platform note (not a content item), 1. Brand & visual identity, 2. Site metadata & business information, 3. Team ("Pessoas"), 4. Clients ("Clientes"), 5. Cases, 6. Releases (+5 more)
 
 ### Community 20 - "AutomotiveProofSection.tsx"
-Cohesion: 0.11
-Nodes (7): ProofEvidence, AutomotiveProofSectionProps, EvidenceImage(), EvidenceTitle(), ThreadFrame(), ThreadRuleProps, ThreadSpine()
+Cohesion: 0.12
+Nodes (5): ProofEvidence, AutomotiveProofSection(), AutomotiveProofSectionProps, EvidenceImage(), EvidenceTitle()
 
 ### Community 21 - "validation/archive.ts"
 Cohesion: 0.05
@@ -292,15 +291,15 @@ Nodes (8): CSS Brand Color Tokens (DEV PALETTE placeholder), Conflito 1: Blog É
 
 ### Community 26 - "probe.ts"
 Cohesion: 0.08
-Nodes (61): evaluateArticleDelivery(), articleMediaReviewTargets(), assessArticleReadiness(), evaluatePublication(), timestampSchema, fixture(), documentText(), inlinesText() (+53 more)
+Nodes (57): evaluatePublication(), timestampSchema, fixture(), documentText(), inlinesText(), input(), normalize(), source (+49 more)
 
 ### Community 27 - "meta.ts"
 Cohesion: 0.12
-Nodes (13): ChapterInProgress(), ChapterInProgressProps, ThreadRule(), Route, Route, Route, Route, buildPageMeta() (+5 more)
+Nodes (15): ChapterInProgress(), ChapterInProgressProps, Route, Route, Route, Route, Route, Route (+7 more)
 
-### Community 28 - "breadcrumb.tsx"
-Cohesion: 0.25
-Nodes (7): Breadcrumb, BreadcrumbEllipsis(), BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator()
+### Community 28 - "cms/index.ts"
+Cohesion: 0.23
+Nodes (14): basePath, buildEditorialStream(), buildHomeStream(), normalize(), sortStream(), cms, getCases(), getClients() (+6 more)
 
 ### Community 29 - "drawer.tsx"
 Cohesion: 0.25
@@ -322,9 +321,9 @@ Nodes (6): Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle
 Cohesion: 0.33
 Nodes (5): ToggleGroup, ToggleGroupContext, ToggleGroupItem, Toggle, toggleVariants
 
-### Community 34 - "editorial-renderer.test.ts"
-Cohesion: 0.10
-Nodes (29): EditorialBlock, EditorialDocument, EditorialInline, EditorialMediaReference, EditorialParagraph, EditorialDocumentRendererProps, renderBlock(), renderInlines() (+21 more)
+### Community 34 - "cms/types.ts"
+Cohesion: 0.15
+Nodes (10): CaseLayoutVariant, CaseStudy, ContentStatus, EntryKind, Feature, HomeVariant, ProofEvidenceKind, RichBlock (+2 more)
 
 ### Community 35 - "carousel.tsx"
 Cohesion: 0.15
@@ -347,12 +346,12 @@ Cohesion: 0.04
 Nodes (43): Article revision assembly — Slice 06, Binding, not a second Article model, Deterministic identity and trust limits, Media/accessibility interface, Probe adapter, Readiness versus authorization, Validation and deferred work, API and trace (+35 more)
 
 ### Community 40 - "article-assembly.test.ts"
-Cohesion: 0.10
-Nodes (33): ArticleReadiness, assembleArticleRevision(), AssemblyPolicy, defaultAssemblyPolicy, Article, ArticleAssemblyResult, ArticleReviewEvidence, ArticleRevisionContent (+25 more)
+Cohesion: 0.06
+Nodes (62): evaluateArticleDelivery(), articleMediaReviewTargets(), ArticleReadiness, assessArticleReadiness(), assembleArticleRevision(), AssemblyPolicy, defaultAssemblyPolicy, Article (+54 more)
 
 ### Community 41 - "EditorialStream.tsx"
-Cohesion: 0.18
-Nodes (7): EditorialStream(), StoryMeta(), RelatedContentPreview(), dateFormatter, formatDate(), formatDateRange(), shortFormatter
+Cohesion: 0.15
+Nodes (9): entryKindLabel, EditorialStream(), StoryMeta(), RelatedContentPreview(), HoverCardContent, dateFormatter, formatDate(), formatDateRange() (+1 more)
 
 ### Community 42 - "Content Data Models (Cliente/Case/Release/Evento/Post)"
 Cohesion: 0.67
@@ -367,8 +366,8 @@ Cohesion: 0.20
 Nodes (16): articleBreadcrumbJsonLd(), articleJsonLd(), ArticleSeoByline, ArticleSeoCover, ArticleSeoInput, buildArticleMeta(), absoluteUrl(), globalOgImageRef() (+8 more)
 
 ### Community 97 - "sitemap.ts"
-Cohesion: 0.22
-Nodes (10): Indexability, isSitemapEligible(), ROBOTS_CONTENT, robotsContent(), buildSitemapXml(), escapeXml(), SITE_ROUTES, SitemapRoute (+2 more)
+Cohesion: 0.25
+Nodes (9): Indexability, isSitemapEligible(), ROBOTS_CONTENT, robotsContent(), buildSitemapXml(), escapeXml(), SITE_ROUTES, SitemapRoute (+1 more)
 
 ### Community 98 - "package.json"
 Cohesion: 0.29
@@ -415,12 +414,12 @@ Cohesion: 0.40
 Nodes (5): --directed Flag, Step 4.5 - Graph Health Check, Step 4 - Build Graph, Cluster, Analyze, Export, Step 5 - Label Communities, Step 6 - Obsidian Vault + HTML Export
 
 ### Community 122 - "normalize-body.ts"
-Cohesion: 0.11
-Nodes (24): clean(), isDocumentLinkUrl(), isDocumentWebUrl(), youtubeResource(), block, budget, content, dimension (+16 more)
+Cohesion: 0.07
+Nodes (38): EditorialBlock, EditorialDocument, EditorialInline, EditorialMediaReference, EditorialParagraph, clean(), isDocumentLinkUrl(), isDocumentWebUrl() (+30 more)
 
-### Community 123 - "index.tsx"
-Cohesion: 0.18
-Nodes (9): getHomeProofModules(), getPeople(), AutomotiveProofSection(), asideWidth, bodyWidth, NarrativeSection(), NarrativeSectionProps, NarrativeWidth (+1 more)
+### Community 123 - "NarrativeSection.tsx"
+Cohesion: 0.33
+Nodes (5): asideWidth, bodyWidth, NarrativeSection(), NarrativeSectionProps, NarrativeWidth
 
 ### Community 124 - "seo/site.ts"
 Cohesion: 0.39
@@ -430,9 +429,9 @@ Nodes (3): FAVICON_PATH, GLOBAL_OG_IMAGE, SITE_ORIGIN
 Cohesion: 0.40
 Nodes (4): Alert, AlertDescription, AlertTitle, alertVariants
 
-### Community 126 - "registry.ts"
-Cohesion: 0.14
-Nodes (18): ArticleReviewFixture, composeArticleReview(), fotonReviewFixture, entries, listArticleReviewEntries(), loadArticleReview(), loadReleasesReview(), ReleaseIndexItem (+10 more)
+### Community 126 - "PeopleHistoryMovement.tsx"
+Cohesion: 0.18
+Nodes (9): ThreadFrame(), ThreadRule(), ThreadRuleProps, ThreadSpine(), MethodNote, PeopleHistoryMovement(), PeopleHistoryMovementProps, PeopleRail() (+1 more)
 
 ### Community 127 - "seo-privacy.test.ts"
 Cohesion: 0.83
@@ -446,33 +445,29 @@ Nodes (7): ChartConfig, ChartContainer, ChartContext, ChartContextProps, ChartLe
 Cohesion: 0.22
 Nodes (8): AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter(), AlertDialogHeader(), AlertDialogOverlay, AlertDialogTitle
 
-### Community 131 - "sheet.tsx"
-Cohesion: 0.22
-Nodes (8): SheetContent, SheetContentProps, SheetDescription, SheetFooter(), SheetHeader(), SheetOverlay, SheetTitle, sheetVariants
+### Community 131 - "current-visibility.test.ts"
+Cohesion: 0.20
+Nodes (10): CmsProvider, BaseEntry, base, channels, client, proof, scenarios, CurrentChannel (+2 more)
 
 ### Community 132 - "react"
+Cohesion: 0.33
+Nodes (6): react, react, useCarousel(), useChart(), useFormField(), useSidebar()
+
+### Community 133 - "button.tsx"
+Cohesion: 0.39
+Nodes (6): Button, ButtonProps, buttonVariants, Calendar(), CalendarDayButton(), PaginationLink()
+
+### Community 134 - "pagination.tsx"
 Cohesion: 0.25
-Nodes (7): react, react, useCarousel(), useChart(), useFormField(), useSidebar(), useIsMobile()
+Nodes (7): Pagination(), PaginationContent, PaginationEllipsis(), PaginationItem, PaginationLinkProps, PaginationNext(), PaginationPrevious()
 
-### Community 133 - "input-otp.tsx"
-Cohesion: 0.40
-Nodes (4): InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot
-
-### Community 134 - "article-review.test.ts"
-Cohesion: 0.23
-Nodes (10): ArticleReviewPage(), unresolvedBodyMedia(), ArticleDetailViewModel, EditorialDocumentRenderer(), validateEditorialRenderInput(), context, fixture(), markup() (+2 more)
-
-### Community 135 - "avatar.tsx"
+### Community 135 - "accordion.tsx"
 Cohesion: 0.50
-Nodes (3): Avatar, AvatarFallback, AvatarImage
+Nodes (3): AccordionContent, AccordionItem, AccordionTrigger
 
 ### Community 137 - "production-artifacts.ts"
 Cohesion: 0.29
 Nodes (8): CLIENT_ASSET_EXTENSIONS, findClientFilesContaining(), findProductionOutput(), ProductionOutputDirs, walk(), output, repoRoot, REVIEW_ONLY_STRINGS
-
-### Community 138 - "Reveal.tsx"
-Cohesion: 0.67
-Nodes (3): Reveal(), RevealProps, useInView()
 
 ### Community 139 - "tabs.tsx"
 Cohesion: 0.50
@@ -483,7 +478,7 @@ Nodes (3): TabsContent, TabsList, TabsTrigger
   CLAUDE.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **594 isolated node(s):** `Architecture`, `Verified route matrix`, `Head merge behavior (verified empirically)`, `Title / description strategy`, `URL-builder hardening` (+589 more)
+- **587 isolated node(s):** `Architecture`, `Verified route matrix`, `Head merge behavior (verified empirically)`, `Title / description strategy`, `URL-builder hardening` (+582 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **64 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -492,15 +487,15 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **What is the exact relationship between `Rotas Planejadas (Seção 51)` and `TanStack Start File-Based Routing Convention`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **Why does `cn()` connect `cn` to `HeroCover.tsx`, `chart.tsx`, `alert-dialog.tsx`, `sidebar.tsx`, `cms/types.ts`, `input-otp.tsx`, `sheet.tsx`, `utils.ts`, `avatar.tsx`, `Reveal.tsx`, `tabs.tsx`, `command.tsx`, `menubar.tsx`, `form.tsx`, `AutomotiveProofSection.tsx`, `context-menu.tsx`, `dropdown-menu.tsx`, `table.tsx`, `meta.ts`, `breadcrumb.tsx`, `drawer.tsx`, `navigation-menu.tsx`, `select.tsx`, `card.tsx`, `toggle-group.tsx`, `carousel.tsx`, `EditorialStream.tsx`, `index.tsx`, `alert.tsx`?**
-  _High betweenness centrality (0.289) - this node is a cross-community bridge._
+- **Why does `cn()` connect `cn` to `HeroCover.tsx`, `chart.tsx`, `alert-dialog.tsx`, `sidebar.tsx`, `button.tsx`, `pagination.tsx`, `accordion.tsx`, `utils.ts`, `tabs.tsx`, `command.tsx`, `menubar.tsx`, `form.tsx`, `AutomotiveProofSection.tsx`, `context-menu.tsx`, `dropdown-menu.tsx`, `table.tsx`, `drawer.tsx`, `navigation-menu.tsx`, `select.tsx`, `card.tsx`, `toggle-group.tsx`, `carousel.tsx`, `EditorialStream.tsx`, `NarrativeSection.tsx`, `alert.tsx`, `PeopleHistoryMovement.tsx`?**
+  _High betweenness centrality (0.295) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `react`, `@radix-ui/react-alert-dialog`, `clsx`, `cmdk`, `date-fns`, `embla-carousel-react`, `@fontsource/playfair-display`, `@hookform/resolvers`, `lucide-react`, `@radix-ui/react-accordion`, `@radix-ui/react-aspect-ratio`, `@radix-ui/react-checkbox`, `@radix-ui/react-collapsible`, `@radix-ui/react-context-menu`, `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-hover-card`, `@radix-ui/react-label`, `@radix-ui/react-navigation-menu`, `@radix-ui/react-popover`, `@radix-ui/react-progress`, `@radix-ui/react-radio-group`, `@radix-ui/react-scroll-area`, `@radix-ui/react-select`, `@radix-ui/react-separator`, `@radix-ui/react-slider`, `@radix-ui/react-slot`, `@radix-ui/react-switch`, `@radix-ui/react-tabs`, `@radix-ui/react-toggle`, `@radix-ui/react-toggle-group`, `@radix-ui/react-tooltip`, `react-day-picker`, `react-dom`, `react-hook-form`, `react-resizable-panels`, `sonner`, `tailwind-merge`, `tailwindcss`, `@tanstack/react-query`, `@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`, `tw-animate-css`, `vaul`, `vite-tsconfig-paths`, `zod`, `package.json`?**
-  _High betweenness centrality (0.174) - this node is a cross-community bridge._
-- **Why does `react` connect `react` to `dependencies`, `cn`?**
-  _High betweenness centrality (0.166) - this node is a cross-community bridge._
+  _High betweenness centrality (0.173) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `dependencies`, `sidebar.tsx`, `button.tsx`?**
+  _High betweenness centrality (0.165) - this node is a cross-community bridge._
 - **What connects `Architecture`, `Verified route matrix`, `Head merge behavior (verified empirically)` to the rest of the system?**
-  _594 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _587 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `sidebar.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.06386554621848739 - nodes in this community are weakly interconnected._
-- **Should `cms/types.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.05485232067510549 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05391120507399577 - nodes in this community are weakly interconnected._
+- **Should `compilerOptions` be split into smaller, more focused modules?**
+  _Cohesion score 0.0625 - nodes in this community are weakly interconnected._
