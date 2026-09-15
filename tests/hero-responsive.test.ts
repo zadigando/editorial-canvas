@@ -100,3 +100,37 @@ test("Marcel's and Marta's approved Hero copy is unchanged by the responsive fix
   assert.match(home, /headline="Comunicação que gera visibilidade, reputação e negócios\."/);
   assert.match(home, /supportingStatement="Comunicação que transforma informação em reputação\."/);
 });
+
+// ---------------------------------------------------------------------------
+// Right-gutter microfix — the Hero row has no `shell`/padding of its own (the
+// text panel supplies its own left margin via `px-[var(--grid-margin)]`), so
+// the media panel ran flush to the physical viewport edge; on platforms with
+// a persistent scrollbar, it visually sat on top of the future photograph.
+// ---------------------------------------------------------------------------
+
+test("Hero media reserves a desktop-only right gutter using the grid-margin design token, not a random pixel value", () => {
+  const hero = source("src/components/editorial/HeroCover.tsx").slice(
+    source("src/components/editorial/HeroCover.tsx").indexOf("export function HeroCover"),
+  );
+  // Gutter uses the same --grid-margin token the rest of the editorial grid
+  // uses (e.g. the text panel's own px-[var(--grid-margin)]) — never an
+  // invented pixel value, and only at lg: (desktop) so mobile/tablet's
+  // full-width stacked media is unaffected.
+  assert.match(hero, /lg:mr-\[var\(--grid-margin\)\]/);
+  // The media panel's own width is reduced by that same gutter, so panel
+  // width + its right margin still sums to the original 42% flex share —
+  // never simply added on top of an unmodified 42%, which would push the
+  // row past 100% (58% text + 42% media + a floating extra margin).
+  assert.match(hero, /lg:w-\[calc\(42%-var\(--grid-margin\)\)\]/);
+  assert.doesNotMatch(hero, /lg:w-\[42%\]/);
+});
+
+test("the right-gutter microfix never hides or disables the native scrollbar", () => {
+  const hero = source("src/components/editorial/HeroCover.tsx");
+  const styles = source("src/styles.css");
+  for (const source_ of [hero, styles]) {
+    assert.doesNotMatch(source_, /scrollbar-width\s*:\s*none/);
+    assert.doesNotMatch(source_, /::-webkit-scrollbar/);
+    assert.doesNotMatch(source_, /overflow-y\s*:\s*hidden/);
+  }
+});

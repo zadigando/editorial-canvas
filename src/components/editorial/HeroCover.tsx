@@ -59,6 +59,19 @@ type HeroCoverProps = {
  * com respiro vertical (`lg:py-16`) — se o conteúdo genuinely precisar de
  * mais espaço, o painel CRESCE para baixo (nunca para cima, nunca sob o
  * Header) em vez de se manter numa caixa fixa que força o texto a vazar.
+ *
+ * MICROFIX DE GUTTER — a linha da Capa não tem `shell`/padding própria (o
+ * painel de texto já garante sua própria margem esquerda via
+ * `px-[var(--grid-margin)]`); sem nenhum respiro equivalente do lado
+ * direito, o painel de mídia ia até a borda física da viewport — em
+ * plataformas com barra de rolagem persistente, a barra ficava
+ * visualmente sobre/rente à moldura da foto. `lg:mr-[var(--grid-margin)]`
+ * reserva o mesmo respiro do grid editorial do lado direito, e
+ * `lg:w-[calc(42%-var(--grid-margin))]` reduz a largura efetiva do painel
+ * na mesma medida — a soma (largura + margem) ainda ocupa exatamente os
+ * 42% originais do espaço, então a proporção com o painel de texto (58%)
+ * não muda. Só desktop (`lg:`): abaixo disso a mídia já é full-width
+ * empilhada, sem gutter nenhum, como antes.
  */
 export function HeroCover({ kicker, headline, supportingStatement, lede, media }: HeroCoverProps) {
   return (
@@ -84,7 +97,10 @@ export function HeroCover({ kicker, headline, supportingStatement, lede, media }
         <span aria-hidden className="block h-[2px] w-full bg-brand lg:hidden" />
         <span aria-hidden className="hidden lg:block lg:w-px lg:bg-brand" />
 
-        <Reveal delay={120} className="relative h-[280px] w-full md:h-[340px] lg:h-auto lg:w-[42%]">
+        <Reveal
+          delay={120}
+          className="relative h-[280px] w-full md:h-[340px] lg:h-auto lg:w-[calc(42%-var(--grid-margin))] lg:mr-[var(--grid-margin)]"
+        >
           {media}
         </Reveal>
       </div>
