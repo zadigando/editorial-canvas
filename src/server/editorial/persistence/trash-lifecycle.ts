@@ -5,6 +5,7 @@ import type { D1Database } from "../db/d1-types.ts";
 import { articleDraftMetadataSchema } from "../validation/draft.ts";
 import { caseDraftMetadataSchema } from "../validation/case.ts";
 import { organizationDraftMetadataSchema } from "../validation/organization.ts";
+import { eventDraftMetadataSchema } from "../validation/event.ts";
 import { matchesDraftMetadata } from "./lifecycle.ts";
 
 export type TrashEntityType = "article" | "case" | "organization" | "event";
@@ -206,6 +207,7 @@ export type TrashedOrganizationItem = TrashedBase & {
   entityType: "organization";
   name: string;
 };
+export type TrashedEventItem = TrashedBase & { entityType: "event"; title: string };
 
 export const TRASH_LIST_LIMIT = 100;
 
@@ -371,6 +373,63 @@ export async function listTrashedOrganizations(db: D1Database) {
         version: row.version,
         situation: row.revision_id
           ? row.content_fingerprint === (await contentFingerprint(metadata))
+            ? "published"
+            : "changes"
+          : row.last_operation === "withdraw"
+            ? "withdrawn"
+            : "draft",
+        trashedAt: row.trashed_at,
+        trashedBy: row.trashed_by,
+        lastActivity: row.activity,
+      };
+    }),
+  );
+  return { items, total: rows.results[0]?.total ?? 0, limit: TRASH_LIST_LIMIT };
+}
+
+export async function listTrashedEvents(db: D1Database) {
+  const rows = await db
+    .prepare(
+      `SELECT d.content_id, d.version, d.metadata_json, d.document_json,
+       d.trashed_at, d.trashed_by, h.revision_id, r.content_fingerprint,
+       (SELECT operation FROM event_publication_events e
+         WHERE e.content_id = d.content_id ORDER BY id DESC LIMIT 1) AS last_operation,
+       MAX(d.updated_at, d.trashed_at, COALESCE((SELECT MAX(occurred_at)
+         FROM event_publication_events e WHERE e.content_id = d.content_id), d.updated_at)) AS activity,
+       COUNT(*) OVER() AS total
+       FROM event_drafts d
+       LEFT JOIN event_publication_head h ON h.content_id = d.content_id
+       LEFT JOIN event_revisions r ON r.revision_id = h.revision_id AND r.content_id = h.content_id
+       WHERE d.trashed_at IS NOT NULL
+       ORDER BY d.trashed_at DESC, d.content_id ASC LIMIT ?`,
+    )
+    .bind(TRASH_LIST_LIMIT)
+    .all<{
+      content_id: string;
+      version: number;
+      metadata_json: string;
+      document_json: string;
+      trashed_at: string;
+      trashed_by: string;
+      revision_id: string | null;
+      content_fingerprint: string | null;
+      last_operation: "publish" | "withdraw" | null;
+      activity: string;
+      total: number;
+    }>();
+  if (!rows.success) throw new Error("Unable to list trashed Events");
+  const items: TrashedEventItem[] = await Promise.all(
+    rows.results.map(async (row) => {
+      const metadata = eventDraftMetadataSchema.parse(JSON.parse(row.metadata_json));
+      const document = editorialDocumentSchema.parse(JSON.parse(row.document_json));
+      const fingerprint = await contentFingerprint({ metadata, document });
+      return {
+        id: row.content_id,
+        entityType: "event",
+        title: metadata.title,
+        version: row.version,
+        situation: row.revision_id
+          ? row.content_fingerprint === fingerprint
             ? "published"
             : "changes"
           : row.last_operation === "withdraw"

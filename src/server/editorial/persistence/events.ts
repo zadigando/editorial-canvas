@@ -1,4 +1,4 @@
-import type { OrganizationReference } from "../../../content/domain/archive.ts";
+import type { EventOccurrence, OrganizationReference } from "../../../content/domain/archive.ts";
 import type {
   EventOrganizationSnapshot,
   EventRevisionContent,
@@ -21,6 +21,10 @@ import {
 import { organizationDraftMetadataSchema } from "../validation/organization.ts";
 import { CorruptPersistedDataError } from "./errors.ts";
 import { getMediaAssets } from "./media-assets.ts";
+
+export const EVENT_ADMIN_LIST_LIMIT = 100;
+export const ARTICLE_EVENT_OPTION_LIMIT = 100;
+export const ARTICLE_EVENT_RELATION_LIMIT = 20;
 
 type DraftDbRow = {
   content_id: string;
@@ -105,6 +109,70 @@ export async function getEventDraft(db: D1Database, contentId: string) {
     .bind(contentId)
     .first<DraftDbRow>();
   return row ? parseDraft(row) : null;
+}
+
+export type EventAdminItem = {
+  id: string;
+  title: string;
+  summary: string;
+  situation: "draft" | "published" | "changes" | "withdrawn";
+  lastActivity: string;
+};
+
+/** Mirrors listAdminCases exactly (same projection/situation-derivation
+ * shape), minus the primary-Organization display name Case has no Event
+ * equivalent requirement for in its Admin list view. */
+export async function listAdminEvents(db: D1Database) {
+  const rows = await db
+    .prepare(
+      `SELECT d.content_id, d.metadata_json, d.document_json, d.updated_at,
+       h.revision_id, r.content_fingerprint,
+       (SELECT operation FROM event_publication_events e
+        WHERE e.content_id = d.content_id ORDER BY id DESC LIMIT 1) AS last_operation,
+       (SELECT occurred_at FROM event_publication_events e
+        WHERE e.content_id = d.content_id ORDER BY id DESC LIMIT 1) AS event_at,
+       COUNT(*) OVER() AS total
+       FROM event_drafts d
+       LEFT JOIN event_publication_head h ON h.content_id = d.content_id
+       LEFT JOIN event_revisions r
+         ON r.revision_id = h.revision_id AND r.content_id = h.content_id
+       WHERE d.trashed_at IS NULL
+       ORDER BY MAX(d.updated_at, COALESCE(event_at, '')) DESC, d.content_id ASC LIMIT ?`,
+    )
+    .bind(EVENT_ADMIN_LIST_LIMIT)
+    .all<{
+      content_id: string;
+      metadata_json: string;
+      document_json: string;
+      updated_at: string;
+      revision_id: string | null;
+      content_fingerprint: string | null;
+      last_operation: "publish" | "withdraw" | null;
+      event_at: string | null;
+      total: number;
+    }>();
+  if (!rows.success) throw new Error("Unable to list Admin Events");
+  const items = await Promise.all(
+    rows.results.map(async (row) => {
+      const metadata = eventDraftMetadataSchema.parse(JSON.parse(row.metadata_json));
+      const document = editorialDocumentSchema.parse(JSON.parse(row.document_json));
+      const fingerprint = await contentFingerprint({ metadata, document });
+      return {
+        id: row.content_id,
+        title: metadata.title,
+        summary: metadata.summary ?? "",
+        situation: row.revision_id
+          ? row.content_fingerprint === fingerprint
+            ? "published"
+            : "changes"
+          : row.last_operation === "withdraw"
+            ? "withdrawn"
+            : "draft",
+        lastActivity: row.event_at && row.event_at > row.updated_at ? row.event_at : row.updated_at,
+      } satisfies EventAdminItem;
+    }),
+  );
+  return { items, total: rows.results[0]?.total ?? 0, limit: EVENT_ADMIN_LIST_LIMIT };
 }
 
 export type EventReviewConfirmation = {
@@ -452,6 +520,73 @@ export async function getActiveEventOrganizationOption(db: D1Database, contentId
   } catch (cause) {
     throw new CorruptPersistedDataError(`active organization option ${contentId}`, cause);
   }
+}
+
+export type EventOption = {
+  id: string;
+  title: string;
+  occurrence: EventOccurrence;
+  location: string | null;
+  available: boolean;
+};
+
+/** Article↔Event and Case↔Event are both the "optional/live" relationship
+ * pattern (opaque id array, no immutable snapshot — see Event.organizationRefs
+ * for the contrasting strict/blocking pattern). Per the approved Event CMS
+ * spec, authoring selection deliberately does NOT require the Event to
+ * already be published (no public Event route exists yet) — "available"
+ * here means only "an active, non-trashed Event draft exists", mirroring
+ * listEventOrganizationOptions' own eligibility bar exactly, not Case's
+ * heavier published-revision eligibility (which Article↔Case options use
+ * because a public Case route already exists to link to). */
+function parseEventOption(row: { content_id: string; metadata_json: string }, available: boolean) {
+  try {
+    const metadata = eventDraftMetadataSchema.parse(JSON.parse(row.metadata_json));
+    return {
+      id: row.content_id,
+      title: metadata.title,
+      occurrence: metadata.occurrence,
+      location: metadata.location ?? null,
+      available,
+    } satisfies EventOption;
+  } catch (cause) {
+    throw new CorruptPersistedDataError(`event option ${row.content_id}`, cause);
+  }
+}
+
+export async function listEventOptions(db: D1Database) {
+  const rows = await db
+    .prepare(
+      `SELECT content_id, metadata_json FROM event_drafts
+       WHERE trashed_at IS NULL
+       ORDER BY json_extract(metadata_json, '$.title') COLLATE NOCASE ASC, content_id ASC LIMIT ?`,
+    )
+    .bind(ARTICLE_EVENT_OPTION_LIMIT)
+    .all<{ content_id: string; metadata_json: string }>();
+  if (!rows.success) throw new Error("Unable to list Event choices");
+  return rows.results.map((row) => parseEventOption(row, true));
+}
+
+/** A previously-selected Event that becomes trashed is still resolved here
+ * (available: false) so an open Article/Case draft never silently drops it
+ * — see getArticleCaseOptions for the identical "current + historical
+ * fallback" convention this mirrors. A permanently-deleted Event root has
+ * no row at all and is simply omitted, never fabricated. */
+export async function getEventOptions(db: D1Database, ids: readonly string[]) {
+  if (!ids.length) return [];
+  const placeholders = ids.map(() => "?").join(", ");
+  const rows = await db
+    .prepare(
+      `SELECT content_id, metadata_json, trashed_at FROM event_drafts
+       WHERE content_id IN (${placeholders})`,
+    )
+    .bind(...ids)
+    .all<{ content_id: string; metadata_json: string; trashed_at: string | null }>();
+  if (!rows.success) throw new Error("Unable to resolve Event options");
+  const byId = new Map(
+    rows.results.map((row) => [row.content_id, parseEventOption(row, row.trashed_at === null)]),
+  );
+  return ids.map((id) => byId.get(id)).filter((item): item is EventOption => !!item);
 }
 
 function inlinesHaveText(nodes: EditorialInline[]): boolean {

@@ -709,7 +709,12 @@ test("Event publish is blocked by a path already owned in organization_canonical
 
     const caseOwner = await createCaseDraft(local.db, {
       contentId: freshId("case"),
-      metadata: { title: "Dono do Caminho", slug: "dono-do-caminho", organizationRefs: [] },
+      metadata: {
+        title: "Dono do Caminho",
+        slug: "dono-do-caminho",
+        organizationRefs: [],
+        eventIds: [],
+      },
       document: narrative(),
       now,
     });
@@ -796,6 +801,7 @@ test("Organization and Case publish are each blocked by a path already owned in 
         organizationRefs: [
           { organizationId: caseOrganization.contentId, role: "operation-client" },
         ],
+        eventIds: [],
       },
       document: narrative(),
       now,
@@ -1157,7 +1163,7 @@ test("buildCaseRevision still intentionally hardcodes eventIds: [] ahead of Slic
     const contentId = freshId("case");
     const draft = await createCaseDraft(local.db, {
       contentId,
-      metadata: { title: "Case", slug: "case", organizationRefs: [] },
+      metadata: { title: "Case", slug: "case", organizationRefs: [], eventIds: [] },
       document: narrative(),
       now: "2026-09-14T10:00:00Z",
     });

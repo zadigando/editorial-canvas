@@ -1,6 +1,6 @@
 import type { CaseCoverImage, OrganizationReference } from "../content/domain/archive.ts";
 import type { EditorialDocument } from "../content/domain/document.ts";
-import type { AdminResult, EditorialSituation, MediaReviewView } from "./contracts.ts";
+import type { AdminResult, EditorialSituation, EventOption, MediaReviewView } from "./contracts.ts";
 
 export type CaseOrganizationOption = {
   id: string;
@@ -32,6 +32,8 @@ export type CaseDraftView = CaseListItem & {
   year: string;
   organizationRefs: OrganizationReference[];
   organizationOptions: CaseOrganizationOption[];
+  eventIds: string[];
+  eventOptions: EventOption[];
   cover: CaseCoverImage | null;
   document: EditorialDocument;
   mediaReview: MediaReviewView[];

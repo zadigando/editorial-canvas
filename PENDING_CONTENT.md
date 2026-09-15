@@ -41,7 +41,7 @@ This document answers one question: **what still needs to happen before the new 
 
 - **Platform engineering is mature and launch-capable for Articles/Releases/Blog, Organizations and Cases.** Each of these content types has a persistent D1-backed draft → revision → publish → withdraw → Trash → Restore → Permanent Delete lifecycle, a protected Admin CMS, and real public routes.
 - **All three "Launch Closure" engineering slices are complete** (navigation/SEO gaps, dynamic sitemap, public date formatting + Portuguese error states — see §8).
-- **Eventos is a required launch content type with its persistence foundation done but its application layer unfinished.** Slice A (the persistent Event D1/lifecycle foundation, locked at `731b5392e9182d91f08bb0734368e51a77256e5f`) is complete; Slice B, Event Admin authoring, and the public Event archive/detail routes have not started. This remaining Eventos work is real engineering backlog, not content filling — see §3.1/§7.
+- **Eventos is a required launch content type with its persistence and application/runtime/Admin server boundary done, but no visible authoring UI and no public delivery yet.** Slice A (the persistent Event D1/lifecycle foundation, locked at `731b5392e9182d91f08bb0734368e51a77256e5f`) is complete; Slice B (application/runtime service composition + Event Admin server boundary + Article/Case eventIds plumbing) is now also complete. Visible Event Admin authoring UI, the public Event archive/detail routes, and SEO/sitemap activation have not started. This remaining Eventos work is real engineering backlog, not content filling — see §3.1/§7.
 - **For everything else, the remaining work is predominantly real content, client approvals, the WordPress → new-site migration, and the final production cutover** — not missing CMS functionality. Treat any item below framed as a content/approval/decision/cutover item accordingly, except Eventos (§3.1), which also carries genuine engineering scope.
 
 No completion percentage is given — the remaining work is heterogeneous (content, approvals, a migration operation) and a single number would misrepresent it.
@@ -147,17 +147,17 @@ Articles/Organizations/Cases — over a curated/static alternative. **Eventos CM
 implemented and locked** at `731b5392e9182d91f08bb0734368e51a77256e5f`: it provides the persistent
 Event D1/lifecycle foundation (`migration 0009_events.sql` exists in code, and has been applied and
 validated on staging D1 externally — **not yet** applied to presentation/production D1). **Slice B
-has not started.** No Admin Event authoring and no public Event archive/detail routes exist yet —
-`/eventos` correctly remains `ChapterInProgress` / `PUBLIC_NOINDEX` / out of the sitemap, and no real
-Event content has been populated.
+(application/runtime service composition, the Event Admin server boundary, and the Article/Case
+eventIds plumbing) is now also complete.** No visible Event Admin authoring UI and no public Event
+archive/detail routes exist yet — `/eventos` correctly remains `ChapterInProgress` / `PUBLIC_NOINDEX`
+/ out of the sitemap, and no real Event content has been populated.
 
 Recommended remaining sequence (none of these are complete yet):
 
-1. Slice B — relationships/runtime/admin boundary, as subsequently specified.
-2. Event Admin authoring.
-3. Public Event archive/detail routes.
-4. SEO/sitemap activation — only once real, approved public Event content exists.
-5. Content population/migration.
+1. Event Admin authoring UI (Slice C).
+2. Public Event archive/detail routes.
+3. SEO/sitemap activation — only once real, approved public Event content exists.
+4. Content population/migration.
 
 | Item | Status |
 | --- | --- |

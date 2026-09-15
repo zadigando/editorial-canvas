@@ -55,6 +55,11 @@ const saveInput = z
     cover: caseCoverSchema.nullable(),
     document: editorialDocumentSchema,
     mediaReview: z.array(reviewInput),
+    eventIds: z
+      .array(opaqueIdSchema)
+      .max(20)
+      .refine((items) => new Set(items).size === items.length, "Eventos relacionados repetidos.")
+      .optional(),
   })
   .strict();
 const saveHomeCurationInput = z
@@ -130,13 +135,19 @@ async function presentReview(draft: CaseDraftRow, confirmations: CaseReviewConfi
 }
 
 async function present(draft: CaseDraftRow, services: EditorialServices): Promise<CaseDraftView> {
-  const [head, events, path, confirmations, listedOptions] = await Promise.all([
+  const [head, events, path, confirmations, listedOptions, listedEventOptions] = await Promise.all([
     services.cases.publication.get(draft.contentId),
     services.cases.publication.events(draft.contentId),
     services.cases.urls.get(draft.contentId),
     services.cases.reviews.list(draft.contentId),
     services.cases.organizations.list(),
+    services.events.options.list(),
   ]);
+  const listedEventIds = new Set(listedEventOptions.map((item) => item.id));
+  const missingEventIds = draft.metadata.eventIds.filter((id) => !listedEventIds.has(id));
+  const eventOptions = missingEventIds.length
+    ? [...listedEventOptions, ...(await services.events.options.get(missingEventIds))]
+    : listedEventOptions;
   const primaryId = draft.metadata.organizationRefs.find(
     (item) => item.role === "operation-client",
   )?.organizationId;
@@ -176,6 +187,8 @@ async function present(draft: CaseDraftRow, services: EditorialServices): Promis
     year: draft.metadata.year ?? "",
     organizationRefs: draft.metadata.organizationRefs,
     organizationOptions,
+    eventIds: draft.metadata.eventIds,
+    eventOptions,
     cover: draft.metadata.cover ?? null,
     document: draft.document,
     mediaReview: await presentReview(draft, confirmations),
@@ -343,7 +356,7 @@ export function createCaseAdminOperations(
         if (!slug) throw new z.ZodError([]);
         const draft = await services.cases.drafts.create({
           contentId: crypto.randomUUID(),
-          metadata: { title: values.title, slug, organizationRefs: [] },
+          metadata: { title: values.title, slug, organizationRefs: [], eventIds: [] },
           document: { version: 2, blocks: [] },
           now: new Date().toISOString(),
         });
@@ -373,6 +386,7 @@ export function createCaseAdminOperations(
         if (!current || current.trashedAt !== null) throw new CaseNotFoundError();
         if (current.version !== values.expectedVersion) return { saved: false, conflict: true };
         const reserved = await services.cases.urls.get(values.id);
+        const nextEventIds = values.eventIds ?? current.metadata.eventIds;
         const metadata = caseDraftMetadataSchema.parse({
           title: values.title,
           ...(values.summary ? { summary: values.summary } : {}),
@@ -382,7 +396,25 @@ export function createCaseAdminOperations(
             ? [{ organizationId: values.primaryOrganizationId, role: "operation-client" }]
             : [],
           ...(values.cover ? { cover: values.cover } : {}),
+          eventIds: nextEventIds,
         });
+        const newlySelectedEventIds = nextEventIds.filter(
+          (id) => !current.metadata.eventIds.includes(id),
+        );
+        if (newlySelectedEventIds.length) {
+          const choices = await services.events.options.get(newlySelectedEventIds);
+          const available = new Set(
+            choices.filter((item) => item.available).map((item) => item.id),
+          );
+          if (newlySelectedEventIds.some((id) => !available.has(id)))
+            throw new z.ZodError([
+              {
+                code: "custom",
+                path: ["eventIds"],
+                message: "Selecione apenas eventos disponíveis.",
+              },
+            ]);
+        }
         if (metadata.organizationRefs.length) {
           const nextOrganizationId = metadata.organizationRefs[0]!.organizationId;
           const currentOrganizationId = current.metadata.organizationRefs.find(

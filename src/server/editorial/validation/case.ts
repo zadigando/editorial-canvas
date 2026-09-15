@@ -22,6 +22,12 @@ export const caseDraftMetadataSchema = z
       .optional(),
     organizationRefs: z.array(organizationReferenceSchema).max(20),
     cover: caseCoverSchema.optional(),
+    /** Slice B: backward-compatible for Case drafts persisted before this
+     * field existed (see 0009_events.sql's trigger comment — json_each on
+     * an absent key yields zero rows, and `.default([])` here makes a
+     * missing key parse identically to an explicitly empty array). Never
+     * bump this schema's `.strict()` posture for it. */
+    eventIds: z.array(opaqueIdSchema).optional().default([]),
   })
   .strict()
   .superRefine((value, ctx) => {

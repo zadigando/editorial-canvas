@@ -82,21 +82,44 @@ import {
   getOrganizationTrashDependencySummary,
   listTrashedArticles,
   listTrashedCases,
+  listTrashedEvents,
   listTrashedOrganizations,
   restoreArticleDraft,
   restoreCaseDraft,
+  restoreEventDraft,
   restoreOrganizationDraft,
   trashArticleDraft,
   trashCaseDraft,
+  trashEventDraft,
   trashOrganizationDraft,
 } from "../persistence/trash-lifecycle.ts";
 import {
   getCasePermanentDeleteDependencySummary,
+  getEventPermanentDeleteDependencySummary,
   getOrganizationPermanentDeleteDependencySummary,
   permanentlyDeleteArticle,
   permanentlyDeleteCase,
+  permanentlyDeleteEvent,
   permanentlyDeleteOrganization,
 } from "../persistence/permanent-delete.ts";
+import {
+  createEventDraft,
+  getActiveEventOrganizationOption,
+  getEventCanonicalPath,
+  getEventDraft,
+  getEventOrganizationOption,
+  getEventOptions,
+  getEventPublicationHead,
+  getEventRevision,
+  listAdminEvents,
+  listEventEvents,
+  listEventOptions,
+  listEventOrganizationOptions,
+  listEventReviewConfirmations,
+  publishEvent,
+  saveEventDraft,
+  withdrawEvent,
+} from "../persistence/events.ts";
 
 /**
  * A cohesive, callable-shaped view over the Phase 1 editorial persistence
@@ -156,6 +179,19 @@ export type EditorialServices = {
       permanentDeleteDependencies: (
         id: string,
       ) => ReturnType<typeof getOrganizationPermanentDeleteDependencySummary>;
+    };
+    events: {
+      list: () => ReturnType<typeof listTrashedEvents>;
+      trash: (input: Parameters<typeof trashEventDraft>[1]) => ReturnType<typeof trashEventDraft>;
+      restore: (
+        input: Parameters<typeof restoreEventDraft>[1],
+      ) => ReturnType<typeof restoreEventDraft>;
+      permanentDelete: (
+        input: Parameters<typeof permanentlyDeleteEvent>[1],
+      ) => ReturnType<typeof permanentlyDeleteEvent>;
+      permanentDeleteDependencies: (
+        id: string,
+      ) => ReturnType<typeof getEventPermanentDeleteDependencySummary>;
     };
   };
   cases: {
@@ -245,6 +281,50 @@ export type EditorialServices = {
       list: () => ReturnType<typeof listPublicOrganizations>;
       get: (path: string) => ReturnType<typeof readPublicOrganization>;
       listAllPaths: () => ReturnType<typeof listAllPublicOrganizationPaths>;
+    };
+  };
+  /** No `public`/`publication.publish` public-delivery surface here — Event
+   * public archive/detail delivery is a later slice (see Slice B task scope).
+   * `articleRelations`-equivalent Option query is under `options`, following
+   * the "optional/live" Article↔Case shape rather than Case's own
+   * `articleRelations` (published-only eligibility) — see events.ts's
+   * listEventOptions/getEventOptions doc comment. */
+  events: {
+    adminList: () => ReturnType<typeof listAdminEvents>;
+    drafts: {
+      create: (
+        input: Parameters<typeof createEventDraft>[1],
+      ) => ReturnType<typeof createEventDraft>;
+      get: (id: string) => ReturnType<typeof getEventDraft>;
+      save: (input: Parameters<typeof saveEventDraft>[1]) => ReturnType<typeof saveEventDraft>;
+    };
+    revisions: { get: (id: string) => ReturnType<typeof getEventRevision> };
+    publication: {
+      get: (id: string) => ReturnType<typeof getEventPublicationHead>;
+      events: (id: string) => ReturnType<typeof listEventEvents>;
+      publish: (
+        id: string,
+        version: number,
+        actor: string,
+        now: string,
+      ) => ReturnType<typeof publishEvent>;
+      withdraw: (
+        id: string,
+        version: number,
+        actor: string,
+        now: string,
+      ) => ReturnType<typeof withdrawEvent>;
+    };
+    urls: { get: (id: string) => ReturnType<typeof getEventCanonicalPath> };
+    reviews: { list: (id: string) => ReturnType<typeof listEventReviewConfirmations> };
+    organizations: {
+      list: () => ReturnType<typeof listEventOrganizationOptions>;
+      get: (id: string) => ReturnType<typeof getEventOrganizationOption>;
+      getActive: (id: string) => ReturnType<typeof getActiveEventOrganizationOption>;
+    };
+    options: {
+      list: () => ReturnType<typeof listEventOptions>;
+      get: (ids: readonly string[]) => ReturnType<typeof getEventOptions>;
     };
   };
   adminList: () => ReturnType<typeof listAdminArticles>;
@@ -342,6 +422,13 @@ export function createEditorialServices(db: D1Database): EditorialServices {
         permanentDeleteDependencies: (id) =>
           getOrganizationPermanentDeleteDependencySummary(db, id),
       },
+      events: {
+        list: () => listTrashedEvents(db),
+        trash: (input) => trashEventDraft(db, input),
+        restore: (input) => restoreEventDraft(db, input),
+        permanentDelete: (input) => permanentlyDeleteEvent(db, input),
+        permanentDeleteDependencies: (id) => getEventPermanentDeleteDependencySummary(db, id),
+      },
     },
     cases: {
       adminList: () => listAdminCases(db),
@@ -401,6 +488,32 @@ export function createEditorialServices(db: D1Database): EditorialServices {
         list: () => listPublicOrganizations(db),
         get: (path) => readPublicOrganization(db, path),
         listAllPaths: () => listAllPublicOrganizationPaths(db),
+      },
+    },
+    events: {
+      adminList: () => listAdminEvents(db),
+      drafts: {
+        create: (input) => createEventDraft(db, input),
+        get: (id) => getEventDraft(db, id),
+        save: (input) => saveEventDraft(db, input),
+      },
+      revisions: { get: (id) => getEventRevision(db, id) },
+      publication: {
+        get: (id) => getEventPublicationHead(db, id),
+        events: (id) => listEventEvents(db, id),
+        publish: (id, version, actor, now) => publishEvent(db, id, version, actor, now),
+        withdraw: (id, version, actor, now) => withdrawEvent(db, id, version, actor, now),
+      },
+      urls: { get: (id) => getEventCanonicalPath(db, id) },
+      reviews: { list: (id) => listEventReviewConfirmations(db, id) },
+      organizations: {
+        list: () => listEventOrganizationOptions(db),
+        get: (id) => getEventOrganizationOption(db, id),
+        getActive: (id) => getActiveEventOrganizationOption(db, id),
+      },
+      options: {
+        list: () => listEventOptions(db),
+        get: (ids) => getEventOptions(db, ids),
       },
     },
     adminList: () => listAdminArticles(db),

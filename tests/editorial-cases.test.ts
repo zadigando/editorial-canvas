@@ -235,6 +235,7 @@ test("Case persistence rejects a nonexistent Organization without creating entit
             organizationRefs: [
               { organizationId: nonexistentOrganizationId, role: "operation-client" },
             ],
+            eventIds: [],
           },
           document: narrative(),
           now: "2026-09-10T10:00:00Z",

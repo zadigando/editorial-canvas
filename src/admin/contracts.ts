@@ -2,6 +2,7 @@ import type { EditorialDocument } from "../content/domain/document.ts";
 import type { Article } from "../content/domain/archive.ts";
 import type { ArticleCoverImage } from "../content/domain/archive.ts";
 import type { CaseCoverImage } from "../content/domain/archive.ts";
+import type { EventOccurrence } from "../content/domain/archive.ts";
 import type { CaseOrganizationSnapshot } from "../content/domain/case-revision.ts";
 // Browser-safe presentation contracts. Persistence and trusted identity stay server-only.
 export const situationLabels = {
@@ -51,6 +52,8 @@ export type DraftView = ContentItem & {
   cover: ArticleCoverImage | null;
   caseIds: string[];
   caseOptions: ArticleCaseOption[];
+  eventIds: string[];
+  eventOptions: EventOption[];
   mediaReview: MediaReviewView[];
   servingOrigin: string | null;
   publicPath?: string | null;
@@ -69,6 +72,17 @@ export type ArticleCaseOption = {
   path: string | null;
   cover: CaseCoverImage | null;
   organizations: CaseOrganizationSnapshot[];
+  available: boolean;
+};
+/** Shared Article↔Event and Case↔Event relationship-picker option — see
+ * events.ts's listEventOptions/getEventOptions doc comment for why this is
+ * the lighter "active draft, no public route required" eligibility model,
+ * distinct from ArticleCaseOption's published-revision requirement. */
+export type EventOption = {
+  id: string;
+  title: string;
+  occurrence: EventOccurrence;
+  location: string | null;
   available: boolean;
 };
 export type MediaReviewView = {

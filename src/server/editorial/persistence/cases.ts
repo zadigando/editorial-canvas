@@ -503,7 +503,7 @@ export async function buildCaseRevision(
       ...(draft.metadata.year ? { year: draft.metadata.year } : {}),
       ...(draft.metadata.cover ? { cover: draft.metadata.cover } : {}),
       organizationRefs: draft.metadata.organizationRefs,
-      eventIds: [],
+      eventIds: draft.metadata.eventIds,
       publicUrl: { canonicalPath, slug: draft.metadata.slug },
       revision: {
         identity,

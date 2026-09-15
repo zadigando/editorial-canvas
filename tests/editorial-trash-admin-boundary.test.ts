@@ -89,6 +89,7 @@ async function createCase(db: D1Database, id: string, organizationId?: string) {
       summary: "Resumo do case.",
       slug: id,
       organizationRefs: organizationId ? [{ organizationId, role: "operation-client" }] : [],
+      eventIds: [],
     },
     document: narrative,
     now: createdAt,

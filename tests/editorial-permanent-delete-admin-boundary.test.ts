@@ -91,6 +91,7 @@ async function createCase(db: D1Database, id: string, organizationIds: string[] 
         organizationId,
         role: "operation-client" as const,
       })),
+      eventIds: [],
     },
     document: narrative,
     now: createdAt,

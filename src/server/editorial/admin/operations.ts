@@ -50,6 +50,11 @@ const saveInput = z
       .max(20)
       .refine((items) => new Set(items).size === items.length, "Cases relacionados repetidos.")
       .optional(),
+    eventIds: z
+      .array(opaqueIdSchema)
+      .max(20)
+      .refine((items) => new Set(items).size === items.length, "Eventos relacionados repetidos.")
+      .optional(),
     mediaReview: z
       .array(
         z
@@ -242,6 +247,12 @@ async function presentDraft(
     ? await services.cases.articleRelations.getOptions(missingSelectedIds)
     : [];
   const caseOptions = [...listedCaseOptions, ...selectedFallback];
+  const listedEventOptions = await services.events.options.list();
+  const listedEventIds = new Set(listedEventOptions.map((item) => item.id));
+  const missingSelectedEventIds = draft.metadata.eventIds.filter((id) => !listedEventIds.has(id));
+  const eventOptions = missingSelectedEventIds.length
+    ? [...listedEventOptions, ...(await services.events.options.get(missingSelectedEventIds))]
+    : listedEventOptions;
   const pointer = await services.publication.getPublished(draft.contentId);
   let situation: EditorialSituation;
   let lastActivity = draft.updatedAt;
@@ -278,6 +289,8 @@ async function presentDraft(
     cover: draft.metadata.cover ?? null,
     caseIds: draft.metadata.caseIds,
     caseOptions,
+    eventIds: draft.metadata.eventIds,
+    eventOptions,
     mediaReview: await presentMediaReview(draft, services),
     servingOrigin: getRequestServingOrigin() ?? null,
   };
@@ -447,10 +460,12 @@ export function createAdminOperations(
         // always preserved from the current server row. No kind/actor input.
         const { summary: _summary, ...preserved } = current.metadata;
         const nextCaseIds = values.caseIds ?? current.metadata.caseIds;
+        const nextEventIds = values.eventIds ?? current.metadata.eventIds;
         const metadata = {
           ...preserved,
           title: values.title,
           caseIds: nextCaseIds,
+          eventIds: nextEventIds,
           ...(values.summary ? { summary: values.summary } : {}),
         };
         const newlySelected = nextCaseIds.filter((id) => !current.metadata.caseIds.includes(id));
@@ -474,6 +489,23 @@ export function createAdminOperations(
             contentId: item.revision.identity.contentId,
             revisionId: item.revision.identity.revisionId,
           }));
+        }
+        const newlySelectedEventIds = nextEventIds.filter(
+          (id) => !current.metadata.eventIds.includes(id),
+        );
+        if (newlySelectedEventIds.length) {
+          const eventChoices = await services.events.options.get(newlySelectedEventIds);
+          const availableEvents = new Set(
+            eventChoices.filter((item) => item.available).map((item) => item.id),
+          );
+          if (newlySelectedEventIds.some((id) => !availableEvents.has(id)))
+            throw new z.ZodError([
+              {
+                code: "custom",
+                path: ["eventIds"],
+                message: "Selecione apenas eventos disponíveis.",
+              },
+            ]);
         }
         if (values.byline === null) delete metadata.byline;
         else if (values.byline !== undefined) metadata.byline = values.byline;
