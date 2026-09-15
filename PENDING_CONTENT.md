@@ -3,7 +3,7 @@
 **Snapshot:** 15/09/2026
 **Repository:** zadigando/editorial-canvas
 **Branch:** `claude/mm-post-marta-evolution`
-**Checkpoint:** `731b5392e9182d91f08bb0734368e51a77256e5f` — "feat: add persistent events foundation" (starting point for the ABAV client-feedback round documented below)
+**Checkpoint:** `4ac767b35c1a2ae5f646acce4ade63fd40f1241a` — "feat: add event admin authoring ui" (starting point for the ABAV Home closure round documented below)
 
 **Current environments** (operational state, supplied by the project owner — not derivable from this repository):
 
@@ -16,6 +16,8 @@
 Staging/presentation D1 migrations required by the current application state (through `0008_permanent_delete.sql`) have already been applied and validated in those two environments, per the project owner. Migration `0009_events.sql` exists in code (Eventos CMS Slice A) and has been applied to staging D1 externally; it is untouched by this ABAV round and not part of this document's remaining scope.
 
 **ABAV client-feedback round (15/09/2026):** Marcel and Marta reviewed the platform and requested a preliminary Home narrative/typography/color pass for ABAV, explicitly accepting a placeholder-imagery version now with a post-ABAV refinement round to follow. Implemented: new Home chapter structure (01 O trabalho da MM → 02 Em circulação → 03 A MM por dentro → 04 Profundidade → 05 Novos capítulos → 06 Contato) with client-provided copy; a new opening headline (Marcel) with a secondary brand statement (Marta); DM Serif Display + Inter as the site's only two typefaces (Playfair Display and the public monospace "meta" family retired); a terracotta supporting color token alongside the official orange/black; and editorial image placeholders everywhere the client asked for imagery that does not exist yet. Real photography remains pending content (see the placeholder labels documented inline in `src/routes/index.tsx`).
+
+**ABAV Home closure round (15/09/2026 — Marcel client-directed clean-home pass):** a second, explicitly client-directed round: Marcel/Marta like the visual direction from the round above and asked to simplify, reorder and de-duplicate ahead of ABAV — not a redesign. Implemented: Home restructured to HERO (unnumbered) → 01 30 anos de história → 02 O Que Estamos Fazendo Agora → orange Frentes de comunicação + MM em números (unnumbered, single movement, no white intro between them) → 03 Quem Somos → Marcas na trajetória da MM (unnumbered) → 04 Novos capítulos → 05 Contato, with new exact client copy throughout (Hero, 01, 02's lead paragraph, 03's teaser, 05's lead/supporting copy). Removed from Home composition (components/CMS/routes themselves untouched — see §8): `HomeCases` (Cases CMS/`/cases`/detail pages unaffected), the entire "Em circulação" chapter and `EditorialStream` usage (Blog/Releases/Article routes/media CMS unaffected), the "Histórias da MM circulam por aqui" media `LogoMarquee`, the white "04 Profundidade" intro chapter (the orange `CapabilityStrip`/`MetricsStrip` movement itself is kept, just repositioned), the Método/Tempo `methodNotes` cards, `PeopleHistoryMovement`'s verbose Home usage (component untouched, still usable elsewhere), and `BackstageReel` from the Home composition (component/data domain untouched — `mockBackstageMoments` stays empty pending real material, §4). Capability terms reduced from 9 to the 6 the client asked to keep (Assessoria de imprensa, Comunicação corporativa, Redes sociais, Eventos, Audiovisual, Projetos especiais); Relações públicas/Comunicação institucional/Conteúdo removed. The brand-trajectory `LogoMarquee` now leads with real current-client logos (real `item.path` links, from whatever `PublicOrganization` records are actually persisted — never hardcoded) followed by historical brands, IVECO reintroduced per explicit Marcel/ABAV request (**supersedes** the prior exclusion decision — see §9), reusing the existing `cl_iveco_01.jpg` asset unchanged. Toyota and Assobens were also requested but have **no logo asset anywhere in this repository** — not added; see §3.1. Contact chapter lost its photo placeholder and gained a real, optional, config-gated WhatsApp CTA (see §7) — the honest e-mail fallback (`ContactLinks`/`ContactAddress`/`SocialLinks`) is unchanged, kept because the Footer does not reproduce this information elsewhere. Surfacing dense client-page content (Cases/Articles per Organization) on client detail pages instead of Home was evaluated per Marcel's stated intent but **not implemented in this round** — see §7.
 
 This document answers one question: **what still needs to happen before the new MM Editorial application can replace the WordPress site at `mmeditorial.com.br`?** It is a launch-readiness checklist, not a changelog — see §8 for what is locked and must not be re-litigated.
 
@@ -78,12 +80,13 @@ Only items that can genuinely block replacing WordPress. Grouped by kind, becaus
 | Tourism positioning | `READY — CONTENT SPARSE` | ABAV feedback round added a real "Novos capítulos" Home chapter naming tourism/hospitality/gastronomia as new markets, with a careful, non-invented reference to Marcel Vincenti's tourism/travel journalism background (client-confirmed fact, no fabricated employers/projects/years). Still needs: a real event/project once one exists; the placeholder image stays until real photography is supplied. **No generic "Novos Mercados" tab** (explicit client direction) — still respected, this is a narrative chapter, not a tab. |
 | Initial real Release/Blog inventory | `READY — CONTENT SPARSE` | Routes work; not enough real published entries yet for Home/archives to feel like finished editorial output rather than a QA shell. |
 | Eventos — substantive public experience | `PENDING CONTENT` | Client explicitly requires Eventos to exist as a real public area (not just a navigation entry). The product owner has **chosen a persistent Event CMS** as the implementation approach (see §7) — Slice A (the persistent D1/lifecycle foundation) is implemented and locked at `731b5392e9182d91f08bb0734368e51a77256e5f`; Slice B has not started. Navigation is restored and `CLOSED` (§2); `/eventos` itself is still `ChapterInProgress`, `PUBLIC_NOINDEX` and out of the sitemap until Slice B, Admin authoring, a public archive/detail and real approved content all exist. Do not invent event content, dates or client names merely to fill the page. |
+| Toyota / Assobens trajectory logos | `PENDING CONTENT` | ABAV Home closure round: Marcel asked for these alongside Iveco in the brand-trajectory strip. Neither has a logo asset anywhere in this repository (no file, no filename/text reference) — not added to `historical-brands.ts`. Add only once a real, sourced asset exists; never a placeholder/fabricated mark. |
 
 ### 3.2 Approvals / business / legal
 
 | Item | Status | Action |
 | --- | --- | --- |
-| Historical trajectory brand set (9 logos) | `PENDING APPROVAL` | Real, sourced logos are wired but `publicationApproved: false`; needs explicit MM approval before final production exposure. |
+| Historical trajectory brand set (10 logos) | `PENDING APPROVAL` | Real, sourced logos are wired but `publicationApproved: false`; needs explicit MM approval before final production exposure. Count is now 10 (Iveco reintroduced in the ABAV Home closure round — §9); Toyota/Assobens remain unaddressed pending real assets (§3.1). |
 | Privacy/legal page(s) | `PENDING DECISION` | `siteConfig.legalLinks` is still empty. Decide whether Privacy/Terms pages are required, and whether any analytics/tracking stack needs them — do not invent a legal requirement. |
 | Final Home / `/quem-somos` copy sign-off | `PENDING APPROVAL` | Current positioning copy is ready for review; needs final client sign-off, especially once real people/media are inserted. |
 | Blog visibility if inventory stays sparse | `PENDING DECISION` | Decide whether Blog stays in navigation at initial cutover if no credible initial editorial set is ready, and who owns it afterward. |
@@ -113,7 +116,7 @@ Meaningfully improves launch quality; each is independently scoped and individua
 
 | Route | Engineering | Content state | Pending action |
 | --- | --- | --- | --- |
-| Home (`/`) | `READY` | Current clients, Home Case selection and "Em circulação" render from real persistent data with no fixture autofill. "MM em números" now has one client-confirmed metric (30+ anos de experiência em comunicação); people preview, trajectory strip, media proof and backstage remain empty/unapproved pending real material (§4). | Populate/approve the remaining proof modules per §4, or deliberately keep them hidden; add further metrics only when factually verified. |
+| Home (`/`) | `READY` | ABAV Home closure round (see top of document) simplified the composition to Hero → 01 história → 02 clientes atuais → frentes de comunicação/números → 03 quem somos → marcas na trajetória → 04 novos capítulos → 05 contato. Current clients render from real persistent `PublicOrganization` data with no fixture autofill, each linking to its real detail page. "MM em números" still has one client-confirmed metric (30+ anos de experiência em comunicação). Home Case curation, `EditorialStream` ("Em circulação"), the media-mentions `LogoMarquee`, `PeopleHistoryMovement` and `BackstageReel` are no longer part of the Home composition (per client request) — none of the underlying CMS/data/components were removed, only Home's use of them; see §8. | Populate/approve the remaining proof modules per §4 (trajectory brand approval, Toyota/Assobens assets, backstage/media-mentions content) if/when they are reintroduced elsewhere (e.g. client detail pages, §7); add further metrics only when factually verified. |
 | `/quem-somos` | `READY` | Origin/positioning narrative is ready for final sign-off; portraits are presentation placeholders (no people records yet). | Marta/Marcel bios + portraits (§3.1); tourism positioning (§3.1); final sign-off after media is inserted. |
 | `/clientes` (+ detail) | `READY` | 5 current Organizations (ACAV, FOTON, Grupo ZF, Librelato, Grupo SVD — confirmed by Marta) on the persistent model. | Logos/sectors/summaries enrichment (§4). |
 | `/cases` (+ detail) | `READY` | FOTON Case is real and published. | ZF Case (§3.1, P0); optional additional Cases + visual enrichment (§4). |
@@ -168,9 +171,21 @@ Recommended remaining sequence (none of these are complete yet):
 3. SEO/sitemap activation — only once real, approved public Event content exists.
 4. Content population/migration.
 
+**WhatsApp CTA (ABAV Home closure round) — implementation seam ready, awaiting official contact:**
+Marcel wants a prominent WhatsApp CTA on Home's Contact chapter. No official WhatsApp number/URL
+exists anywhere in this repository — none was invented, guessed from a partner's personal mobile,
+or wired as a fake `href="#"`. The seam is in place and requires no further code change: `src/config/site.ts`'s
+`contacts: ContactLink[]` array documents that adding `{ label: "WhatsApp", value: "...", href: "https://wa.me/..." }`
+is sufficient — Home's Contact chapter already looks up `label === "WhatsApp"` and renders a
+prominent CTA automatically the moment a real entry exists. Until then, the CTA correctly renders
+nothing. The honest existing `mailto:` fallback (§ "CRM / contact form" row below) is unaffected and
+remains live.
+
 | Item | Status |
 | --- | --- |
-| CRM / contact form / WhatsApp / Calendly | `DEFERRED` — direct mailto CTA is the current and sufficient conversion channel; add another only on explicit client request. |
+| Official WhatsApp number/URL | `PENDING CONTENT` — ABAV Home closure round: implementation seam ready (see note above); the client has not supplied an official `wa.me` link/number yet — do not invent one. |
+| CRM / contact form / Calendly | `DEFERRED` — direct mailto CTA remains the current and sufficient conversion channel beyond WhatsApp (above); add another only on explicit client request. |
+| Client detail pages surfacing their own Cases/Articles | `DEFERRED` — Marcel's stated strategic intent is for dense content removed from Home (Cases, editorial/publication material) to eventually live on client detail pages. Evaluated in the ABAV Home closure round: Cases-by-Organization is feasible later with zero new persistence (reuse `services.cases.public.list()` + application-level filtering by `organization.path`, matching the existing `primaryOrganization()` helper pattern in `HomeCommercialProof.tsx`); Articles-by-Organization has no existing reuse path and would need new persistence/schema work. Neither was implemented in this round to keep it a genuinely small ABAV slice — do not add `organization.caseIds`/`organization.articleIds` reverse-relationship storage; any future pass should compute this at query time, not store it. |
 | Advanced RBAC (beyond current Access allowlist) | `DEFERRED`. |
 | Media cropper / image transformation pipeline | `DEFERRED` — current upload/review flow is sufficient. |
 | CI pipeline expansion | `DEFERRED`. |
@@ -188,7 +203,7 @@ Locked platform/product decisions. Treat as closed unless a real bug or a new, e
 - Native media (D1 + R2 review/publication evidence).
 - Admin CMS foundation.
 - Article ↔ Case relationships.
-- Home Case curation.
+- Home Case curation — the curation/ordering mechanism and its Admin persistence are unchanged; ABAV Home closure round only stopped Home from *rendering* `HomeCases` (the component and route stay fully functional — see below).
 - Presentation/staging SEO isolation.
 - Public dynamic sitemap.
 - Eventos navigation restoration (§2) — Eventos is visible in desktop, mobile/drawer and footer navigation; do not hide it again absent a new explicit client reversal. This does not lock the `/eventos` page's own content or indexability, which remain open per §3.1/§5.
@@ -196,8 +211,9 @@ Locked platform/product decisions. Treat as closed unless a real bug or a new, e
 - Portuguese 404/error states.
 - ~~Hero visual redesign (current direction is approved; do not redesign)~~ — **superseded** by the ABAV client-feedback round: Marcel and Marta explicitly requested a new Home narrative/Hero direction (new opening headline, new section structure, typography, terracotta accent), implemented as a preliminary ABAV version with an explicit post-ABAV refinement round to follow. Do not revert to the prior "Redação antes de Agência" Hero without a new explicit client reversal.
 - The persistent Event CMS as Eventos's chosen implementation approach (§3.1/§7) — Slice A is locked; do not revert to a static/curated Eventos page without a new explicit product-owner reversal. This does not mark the remaining Event Admin/public application work (Slice B onward) as complete — see §3.1/§7 for what is still open.
-- CRM / forms / WhatsApp / Calendly (see §7).
+- CRM / forms / Calendly (see §7). WhatsApp is **no longer purely deferred** — the ABAV Home closure round added a real, config-gated CTA seam (§7); it stays inert only because no official number/URL has been supplied yet.
 - Advanced RBAC, a media cropper/transformation pipeline, CI expansion, speculative performance engineering (see §7).
+- ABAV Home closure round (15/09/2026, this document's top section) — the simplified Home composition (Hero → 01 → 02 → frentes/números → 03 → marcas na trajetória → 04 → 05) and the removal of `HomeCases`/`EditorialStream`/media `LogoMarquee`/`PeopleHistoryMovement`/`BackstageReel` *from Home specifically* are locked; do not reintroduce any of them into Home without a new explicit client request, and do not treat their removal from Home as a reason to delete the underlying components/routes/CMS data, which remain fully intact and used elsewhere (or available for future client-detail-page work, §7).
 
 ## 9. Content & claims discipline (binding)
 
@@ -206,8 +222,8 @@ Applies to every item in §3/§4, not just to closing them:
 - "30+ anos" (framed as "há mais de 30 anos") is now **client-confirmed** (ABAV feedback round) and may be used in Home/`quem-somos` copy — this supersedes the earlier caution against it as an unverified claim. No OTHER numeric claim may be invented — only values with a verified, documented basis.
 - No invented Marcel/Marta projects, tourism cases or results.
 - Do not claim all work is directly executed by the partners — the approved framing is that projects/clients are *acompanhados de perto pelos sócios*.
-- Historical trajectory logos (§3.2) are proof of trajectory, not a current-client claim — keep them visually/contextually distinct from the 5 confirmed current Organizations.
-- Do not reintroduce IVECO into the Home trajectory strip without explicit client approval (currently excluded by client decision).
+- Historical trajectory logos (§3.2) are proof of trajectory, not a current-client claim — keep them visually/contextually distinct from confirmed current Organizations.
+- IVECO: the prior "do not reintroduce without explicit client approval" instruction is **superseded**. The ABAV Home closure round reintroduced IVECO into the trajectory strip per Marcel's explicit request, reusing the existing `cl_iveco_01.jpg` asset unchanged (never redrawn/recropped). Do not exclude it again without a new explicit client reversal.
 - No fabricated testimonials, awards, campaigns, outlet logos/names or case outcomes.
 - No published Case/metric numeric proof (media reach, outlet count, event attendance, etc.) without a sourced basis.
 - No generic "Novos Mercados" public tab for tourism positioning — factual integration into existing pages only.

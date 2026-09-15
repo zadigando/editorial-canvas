@@ -11,6 +11,10 @@ export type LogoMarqueeItem = {
   id: string;
   name: string;
   logo: MediaAsset;
+  /** Opcional — quando presente, a logo linka para o caminho real
+   * (ex.: um cliente atual persistido). Ausente para marcas puramente
+   * históricas, que permanecem apenas visuais, sem link. */
+  path?: string;
 };
 
 type LogoMarqueeProps = {
@@ -112,19 +116,28 @@ function LogoItem({
   item: LogoMarqueeItem;
   decorativeDuplicate?: boolean;
 }) {
+  const image = (
+    <img
+      src={item.logo.src}
+      alt={decorativeDuplicate ? "" : item.name}
+      width={item.logo.width}
+      height={item.logo.height}
+      loading="eager"
+      className={cn("h-8 w-auto object-contain md:h-10")}
+    />
+  );
   return (
     <li
       aria-hidden={decorativeDuplicate}
       className="shrink-0 grayscale transition-[filter] duration-300 hover:grayscale-0 focus-within:grayscale-0"
     >
-      <img
-        src={item.logo.src}
-        alt={decorativeDuplicate ? "" : item.name}
-        width={item.logo.width}
-        height={item.logo.height}
-        loading="eager"
-        className={cn("h-8 w-auto object-contain md:h-10")}
-      />
+      {item.path && !decorativeDuplicate ? (
+        <a href={item.path} aria-label={item.name}>
+          {image}
+        </a>
+      ) : (
+        image
+      )}
     </li>
   );
 }

@@ -155,11 +155,11 @@ test("approved favicon and OG image remain committed public assets", () => {
 test("Home removes historical highlights without deleting CMS records and keeps review routes DEV-only", () => {
   const home = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
   // "Novos capítulos" is no longer forbidden — the ABAV client-feedback
-  // round explicitly reintroduced it as a real Home chapter (05, tourism/
-  // new-markets), distinct from the old speculative concept this guard
-  // used to catch. "Continua em"/AutomotiveProofSection/getHomeProofModules/
-  // getClients remain forbidden — unrelated retired concepts, untouched by
-  // this round.
+  // round explicitly reintroduced it as a real Home chapter (renumbered to
+  // 04 by the later ABAV Home closure round, tourism/new-markets), distinct
+  // from the old speculative concept this guard used to catch. "Continua
+  // em"/AutomotiveProofSection/getHomeProofModules/getClients remain
+  // forbidden — unrelated retired concepts, untouched by either round.
   assert.doesNotMatch(home, /AutomotiveProofSection|getHomeProofModules|getClients|Continua em/);
   // Superseded by "Public Presentation Visual Refinement 3": "Em
   // circulação" no longer merges dev/presentation fixtures into the
@@ -170,22 +170,33 @@ test("Home removes historical highlights without deleting CMS records and keeps 
   // presence, so a regression that reintroduces fixture-filling here is
   // caught.
   assert.doesNotMatch(home, /fixtureMode|mergeHomeEditorialStream|buildHomeStream/);
-  assert.match(home, /<HomeCases items=\{cases\} \/>/);
+  // ABAV Home closure round: HomeCases/EditorialStream are no longer part
+  // of the Home composition at all (Marcel: dense content moves to client
+  // detail pages instead — see PENDING_CONTENT.md §7). The underlying
+  // HomeCases component/Case CMS/`/cases` route are untouched elsewhere —
+  // this only proves Home stopped rendering it.
+  assert.doesNotMatch(home, /<HomeCases/);
+  assert.doesNotMatch(home, /<EditorialStream/);
   assert.doesNotMatch(home, /CasesCuration/);
   assert.match(home, /id="contato"/);
-  // ABAV round: Home is now visibly six numbered chapters, so index props
-  // reaching "05"/"06" are legitimately present — the old guard forbidding
-  // them dated from when the Home only reached chapter 03. Chapters 01-04
-  // and 06 use an `index="NN"` component prop (ThreadRule/
-  // PeopleHistoryMovement/NarrativeSection); chapter 05 (the terracota
-  // "Novos capítulos" field) doesn't use ThreadRule — checked separately.
-  // What must never regress is a DUPLICATE chapter number anywhere on Home.
+  // ABAV Home closure round: Home is now HERO (unnumbered) → 01 → 02 →
+  // frentes/números (unnumbered) → 03 → marcas na trajetória (unnumbered)
+  // → 04 (bare chapter-number span, not ThreadRule) → 05. `index="NN"`
+  // (ThreadRule/HomeCurrentOrganizations) only ever reaches "01"/"02"/
+  // "03"/"05" — "04" is deliberately NOT a ThreadRule index prop (see the
+  // bare chapter-number span check below). What must never regress is a
+  // duplicate/missing chapter number anywhere on Home.
   const indexMatches = home.match(/index="0[1-6]"/g) ?? [];
   assert.deepEqual(
     [...indexMatches].sort(),
-    ["01", "02", "03", "04", "06"].map((n) => `index="${n}"`).sort(),
+    ["01", "02", "03", "05"].map((n) => `index="${n}"`).sort(),
   );
-  assert.equal((home.match(/>\s*05\s*</g) ?? []).length, 1);
+  assert.doesNotMatch(home, /index="04"/);
+  assert.doesNotMatch(home, /index="06"/);
+  // "Novos capítulos" (04) renders its own chapter number as a bare
+  // .chapter-marker.chapter-number span (fundo terracota, sem ThreadRule) —
+  // exactly one such text node on the page, never duplicated.
+  assert.equal((home.match(/>\s*04\s*</g) ?? []).length, 1);
   const detail = readFileSync(
     new URL("../src/routes/releases_.$slug.tsx", import.meta.url),
     "utf8",

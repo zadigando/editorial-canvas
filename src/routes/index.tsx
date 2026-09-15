@@ -1,20 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  getBackstageMoments,
-  getHistoricalBrands,
-  getMediaMentions,
-  getPeople,
-  getSiteMetrics,
-} from "@/cms";
+import { MessageCircle } from "lucide-react";
+import { getHistoricalBrands, getSiteMetrics } from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
 import { CapabilityStrip } from "@/components/editorial/CapabilityStrip";
-import { HomeCases, HomeCurrentOrganizations } from "@/components/editorial/HomeCommercialProof";
-import { NarrativeSection } from "@/components/editorial/NarrativeSection";
-import { PeopleHistoryMovement } from "@/components/editorial/PeopleHistoryMovement";
+import { HomeCurrentOrganizations } from "@/components/editorial/HomeCommercialProof";
 import { EditorialImagePlaceholder } from "@/components/editorial/EditorialImagePlaceholder";
-import { EditorialStream } from "@/components/editorial/EditorialStream";
-import { LogoMarquee } from "@/components/editorial/LogoMarquee";
-import { BackstageReel } from "@/components/editorial/BackstageReel";
+import { LogoMarquee, type LogoMarqueeItem } from "@/components/editorial/LogoMarquee";
 import { MetricsStrip } from "@/components/editorial/MetricsStrip";
 import { MetricsPreview } from "@/components/editorial/MetricsPreview";
 import {
@@ -22,39 +13,39 @@ import {
   remainingPreviewCategories,
 } from "@/components/editorial/metrics-preview";
 import { Reveal } from "@/components/editorial/Reveal";
-import { ThreadSpine, ThreadRule } from "@/components/editorial/EditorialThread";
+import { ThreadRule, ThreadSpine } from "@/components/editorial/EditorialThread";
 import { ContactAddress, ContactLinks, SocialLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
 import { buildHomeSeo } from "@/seo/home";
+import { createNativeMediaResolver } from "@/rendering/editorial-document/resolve-native-media";
 import { recoverPublicHome } from "@/public-home/compose";
 import { loadPublicHome } from "@/public-home/load";
+import type { PublicOrganization } from "@/public-organizations/contracts";
 
 type PageMeta = ReturnType<typeof import("@/seo/meta").buildPageMeta>["meta"];
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    // "Em circulação" now renders persisted, published Articles only — no
-    // dev/presentation fixture supplementation (see the comment in
-    // public-home/compose.ts, where the old merge layer used to live). A
-    // known presentation fixture (ZF/Foton, src/cms/mock/presentation-
-    // posts.ts) is never treated as authorization to appear here.
-    const [publicProof, people, mediaMentions, historicalBrands, backstageMoments, siteMetrics] =
-      await Promise.all([
-        recoverPublicHome(loadPublicHome),
-        getPeople(),
-        getMediaMentions(),
-        getHistoricalBrands(),
-        getBackstageMoments(),
-        getSiteMetrics(),
-      ]);
+    // FECHAMENTO ABAV (Marcel): Home ficou deliberadamente mais enxuta —
+    // Cases/Em circulação/Equipe completa/Bastidores saíram da composição
+    // (ver o próprio corpo do componente). `recoverPublicHome(loadPublicHome)`
+    // continua exatamente como está: é a mesma função Home-only já
+    // profundamente coberta por tests/editorial-public-home.test.ts, e sua
+    // projeção ainda carrega `cases`/`articles` internamente — só não são
+    // mais consumidos aqui embaixo. Tocar nela para remover essas duas
+    // consultas contaria como alterar uma função CMS compartilhada "só
+    // porque a Home parou de chamá-la", o que a própria tarefa pede para
+    // não fazer; o que de fato para de rodar são as três chamadas
+    // Home-only abaixo (getPeople/getMediaMentions/getBackstageMoments),
+    // cujas seções foram removidas por completo.
+    const [publicProof, historicalBrands, siteMetrics] = await Promise.all([
+      recoverPublicHome(loadPublicHome),
+      getHistoricalBrands(),
+      getSiteMetrics(),
+    ]);
     return {
-      stream: publicProof.projection.articles,
       currentOrganizations: publicProof.projection.currentOrganizations,
-      cases: publicProof.projection.cases,
-      people,
-      mediaMentions,
       historicalBrands,
-      backstageMoments,
       siteMetrics,
     };
   },
@@ -79,17 +70,27 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
+function organizationLogoAsset(item: PublicOrganization) {
+  if (!item.logo || !item.servingOrigin) return null;
+  const resolved = createNativeMediaResolver(item.servingOrigin)({
+    role: "body",
+    source: "native",
+    mediaId: item.logo.mediaId,
+    alt: item.logo.alt,
+    caption: [],
+    sourceDimensions: item.logo.sourceDimensions,
+  });
+  if (!resolved) return null;
+  return {
+    src: resolved.src,
+    alt: item.logo.alt,
+    width: item.logo.sourceDimensions.width,
+    height: item.logo.sourceDimensions.height,
+  };
+}
+
 function Home() {
-  const {
-    stream,
-    currentOrganizations,
-    cases,
-    people,
-    mediaMentions,
-    historicalBrands,
-    backstageMoments,
-    siteMetrics,
-  } = Route.useLoaderData();
+  const { currentOrganizations, historicalBrands, siteMetrics } = Route.useLoaderData();
 
   // Computed INSIDE the component body (not at module scope) on purpose:
   // TanStack Router code-splits `component` into its own chunk, separate
@@ -100,28 +101,44 @@ function Home() {
   // was moved here). Declaring and using it in the same scope lets Vite
   // fully dead-code-eliminate every dev/presentation-only branch below
   // from a real production build — verified by grepping .output/public
-  // for "Imagem da equipe"/"Dado em validação" after `npm run build`.
+  // for "Dado em validação" after `npm run build`.
   const showPresentationPreview =
     import.meta.env.DEV ||
     import.meta.env.VITE_PRESENTATION_MODE === "true" ||
     import.meta.env.VITE_STAGING_MODE === "true";
 
+  // FECHAMENTO ABAV — "Marcas na trajetória da MM": clientes atuais
+  // primeiro (com link real para `item.path`, só quando existe uma logo
+  // nativa resolvível), seguidos pelas marcas históricas — nunca
+  // duplicando uma marca que já apareceu como cliente atual (comparação
+  // por nome, case-insensitive). Iveco/Toyota/Assobens: Iveco já está no
+  // início do array histórico (ver historical-brands.ts); Toyota/Assobens
+  // ainda não têm asset real em repositório — nunca inventados, ver
+  // PENDING_CONTENT.md.
+  const currentBrandItems: LogoMarqueeItem[] = currentOrganizations.flatMap((item) => {
+    const logo = organizationLogoAsset(item);
+    return logo ? [{ id: item.path, name: item.name, logo, path: item.path }] : [];
+  });
+  const currentBrandNames = new Set(currentOrganizations.map((item) => item.name.toLowerCase()));
+  const historicalBrandItems: LogoMarqueeItem[] = historicalBrands
+    .filter((brand) => !currentBrandNames.has(brand.name.toLowerCase()))
+    .map((brand) => ({ id: brand.id, name: brand.name, logo: brand.logo }));
+  const trajectoryItems = [...currentBrandItems, ...historicalBrandItems];
+
+  const whatsapp = siteConfig.contacts.find((contact) => contact.label === "WhatsApp");
+
   return (
     <main>
-      {/* ABERTURA — rodada de feedback ABAV. Frase principal de Marcel
-          (headline) vence a preservação do antigo conceito Redação/Agência;
-          a frase de Marta acompanha como declaração de marca secundária,
-          nunca a substituindo. Sem numeração de capítulo (o próprio
-          cliente confirma que a Abertura não precisa continuar sendo
-          "01"). Campo de mídia: um placeholder editorial em revisão/
-          apresentação; em produção final, sem foto real ainda, um campo
-          preto liso — nunca o texto de instrução do placeholder vazando
-          para produção. */}
+      {/* HERO — fechamento ABAV: copy comercial final de Marcel (headline,
+          declaração de apoio e lede), sem numeração de capítulo. Campo de
+          mídia: um placeholder editorial em revisão/apresentação; em
+          produção final, sem foto real ainda, um campo preto liso — nunca
+          o texto de instrução do placeholder vazando para produção. */}
       <HeroCover
         kicker="Edição contínua"
         headline="Comunicação que gera visibilidade, reputação e negócios."
-        supportingStatement="Comunicação que transforma informação em reputação."
-        lede="Uma agência completa de comunicação, DNA jornalístico, inteligência de comunicação e visão de marca, com os sócios acompanhando cada projeto de perto."
+        supportingStatement="Transformamos informação, conteúdo e relacionamento em grandes resultados para marcas, empresas e instituições."
+        lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro — e com os sócios envolvidos de perto em cada projeto."
         media={
           showPresentationPreview ? (
             <div className="h-full w-full bg-black p-2 md:p-3">
@@ -138,159 +155,46 @@ function Home() {
         }
       />
 
-      {/* 01 — O TRABALHO DA MM: o que a MM está fazendo de fato — mais
-          amplo que "apenas releases". HomeCurrentOrganizations/HomeCases
-          entram como subseções (sem index próprio — ver o comentário em
-          HomeCommercialProof.tsx), não mais como capítulos "04"/"05"
-          conflitantes. */}
-      <section id="trabalho-da-mm" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
-        <ThreadRule index="01" label="O trabalho da MM" />
+      {/* 01 — 30 ANOS DE HISTÓRIA: capítulo institucional só de texto, por
+          pedido explícito do cliente (menos overdose visual). Sem card de
+          imagem — hierarquia só por tipografia/espaçamento. */}
+      <section id="trinta-anos" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
+        <ThreadRule index="01" label="30 anos de história" />
         <div className="mt-8 editorial-grid md:mt-10">
-          <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
-            <p className="lede max-w-xl">
-              Projetos e ações que colocam nossa comunicação em prática todos os dias.
+          <Reveal className="col-span-4 md:col-span-8 lg:col-span-8">
+            <p className="lede max-w-2xl">
+              A MM Editorial nasceu há mais de 30 anos, a partir da experiência de profissionais que
+              conhecem de perto o jornalismo e a dinâmica dos meios de comunicação. Ao longo dessa
+              trajetória, desenvolveu projetos duradouros para grandes multinacionais, consolidando
+              uma atuação pautada por conhecimento, proximidade e resultados. A MM junta essa
+              experiência a uma visão de futuro, ampliando continuamente suas possibilidades de
+              atuação e criando novas formas de gerar visibilidade, reputação e valor para seus
+              clientes.
             </p>
           </Reveal>
-          {showPresentationPreview ? (
-            <Reveal
-              delay={80}
-              className="col-span-4 mt-8 md:col-span-6 md:mt-0 lg:col-span-5 lg:col-start-8"
-            >
-              <EditorialImagePlaceholder
-                aspect="landscape"
-                tone="terracotta"
-                label="Trabalho da MM em ação"
-              />
-            </Reveal>
-          ) : null}
         </div>
       </section>
 
-      <HomeCurrentOrganizations items={currentOrganizations} />
-      <HomeCases items={cases} />
-
-      {/* 02 — EM CIRCULAÇÃO. Placeholder de revisão adicionado na correção
-          pós-ABAV: Marcel pediu explicitamente "fotos de matérias,
-          entrevistas, eventos ou ações de clientes... vale mostrar
-          variedade de formatos" para este capítulo — a primeira
-          implementação cobriu Abertura/01/03/04/05/06 e deixou 02 de fora.
-          Mesma composição de 01/04 (legenda + placeholder lado a lado no
-          editorial-grid, acima do stream): o slot integra à introdução do
-          capítulo, não ao próprio EditorialStream — a semântica de stream
-          persistido (items={stream}) segue inalterada. */}
-      <section id="stream" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
-        <ThreadRule index="02" label="Em circulação" />
-        <div className="mt-8 editorial-grid md:mt-10">
-          <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
-            <p className="lede max-w-xl">
-              Conteúdo, notícias e projetos que estão ganhando espaço na mídia e nos diferentes
-              canais de comunicação.
-            </p>
-          </Reveal>
-          {showPresentationPreview ? (
-            <Reveal
-              delay={80}
-              className="col-span-4 mt-8 md:col-span-6 md:mt-0 lg:col-span-5 lg:col-start-8"
-            >
-              <EditorialImagePlaceholder
-                aspect="landscape"
-                tone="terracotta"
-                label="Mídia, entrevista, evento ou ação de cliente"
-              />
-            </Reveal>
-          ) : null}
-        </div>
-        <div className="mt-12">
-          <EditorialStream items={stream} />
-        </div>
-      </section>
-
-      {/* PROVA DE CIRCULAÇÃO — reforça "Em circulação" como resultado
-          (a imprensa realmente publica), não só como vitrine editorial.
-          Ausente por completo sem veículos aprovados (ver LogoMarquee). */}
-      <LogoMarquee
-        label="Histórias da MM circulam por aqui"
-        items={mediaMentions.map((m) => ({ id: m.id, name: m.outletName, logo: m.outletLogo }))}
+      {/* 02 — O QUE ESTAMOS FAZENDO AGORA: prova de clientes atuais
+          promovida a capítulo numerado real (era subseção). Parágrafo
+          exato da cliente; cada nome linka para seu `item.path` real,
+          persistido — nunca um caminho inventado. */}
+      <HomeCurrentOrganizations
+        items={currentOrganizations}
+        index="02"
+        label="O Que Estamos Fazendo Agora"
+        lead="Hoje, a MM cuida da comunicação de empresas que são referência em seus mercados. Entre elas: a Foton, maior fabricante de veículos comerciais do mundo. A ZF, uma das principais empresas globais de tecnologia para mobilidade. A ACAV, a Associação das Concessionárias Volkswagen Caminhões e Ônibus."
       />
 
-      <ThreadSpine />
-
-      {/* 03 — A MM POR DENTRO */}
-      <PeopleHistoryMovement
-        id="a-mm-por-dentro"
-        index="03"
-        label="A MM por dentro"
-        people={people}
-        originStatement="Há mais de 30 anos, a MM transforma conhecimento, estratégia e conteúdo em comunicação para empresas, marcas e instituições."
-        originContinuation="Entendemos o negócio, construímos a estratégia e colocamos a comunicação para trabalhar."
-        proximityLines={[
-          "Os sócios acompanham de perto.",
-          "O rigor editorial orienta cada entrega.",
-        ]}
-        methodNotes={[
-          {
-            label: "Método",
-            value: "Entendimento do negócio, estratégia e execução de comunicação.",
-          },
-          { label: "Tempo", value: "Mais de 30 anos de experiência em comunicação corporativa." },
-        ]}
-        cta={{ label: "Conheça a MM", to: "/quem-somos" }}
-        placeholder={
-          showPresentationPreview ? (
-            <EditorialImagePlaceholder
-              label="Equipe, reunião, atendimento ou bastidor"
-              note="Imagem em curadoria"
-            />
-          ) : undefined
-        }
-      />
-
-      {/* MARCAS NA TRAJETÓRIA — depois de "A MM por dentro". Rótulo
-          deliberadamente não diz "clientes atuais" nem enquadra as marcas
-          como ex-clientes: algumas podem também ser clientes atuais, e
-          essa verdade vem só das Organizations persistentes
-          (HomeCurrentOrganizations, capítulo 01), nunca deste trilho.
-          Mantém fonte própria e exclusão da Iveco. */}
-      <LogoMarquee
-        label="Marcas na trajetória da MM"
-        items={historicalBrands.map((b) => ({ id: b.id, name: b.name, logo: b.logo }))}
-      />
-
-      {/* 04 — PROFUNDIDADE: as nove frentes de comunicação da MM, sem
-          recolher de volta para quatro blocos amplos. */}
-      <section id="profundidade" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
-        <ThreadRule index="04" label="Profundidade" />
-        <div className="mt-8 editorial-grid md:mt-10">
-          <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
-            <p className="lede max-w-xl">
-              Da estratégia à execução, diferentes frentes de comunicação trabalhando para o mesmo
-              objetivo.
-            </p>
-          </Reveal>
-          {showPresentationPreview ? (
-            <Reveal
-              delay={80}
-              className="col-span-4 mt-8 md:col-span-6 md:mt-0 lg:col-span-5 lg:col-start-8"
-            >
-              <EditorialImagePlaceholder
-                aspect="landscape"
-                tone="terracotta"
-                label="Grande operação, Fenatran, coletiva ou evento"
-              />
-            </Reveal>
-          ) : null}
-        </div>
-      </section>
-
+      {/* MOVIMENTO LARANJA — frentes de comunicação + MM em números, lado
+          a lado como um único movimento forte (fechamento ABAV: sem a
+          introdução branca "Profundidade" entre eles). */}
       <CapabilityStrip
         id="o-que-fazemos"
         lead="As frentes de comunicação da MM"
         items={[
           "Assessoria de imprensa",
-          "Relações públicas",
           "Comunicação corporativa",
-          "Comunicação institucional",
-          "Conteúdo",
           "Redes sociais",
           "Eventos",
           "Audiovisual",
@@ -298,19 +202,16 @@ function Home() {
         ]}
       />
 
-      {/* BASTIDORES/AÇÕES — ausente por completo sem material aprovado. */}
-      <BackstageReel label="Bastidores" items={backstageMoments} />
-
       {/* MM EM NÚMEROS — prova quantificada. Sem NENHUMA métrica aprovada,
           cede o lugar a uma prévia de intenção completa (MetricsPreview,
           quatro categorias sem valor) em desenvolvimento/apresentação;
           ausente por completo em produção final. Com ao menos uma métrica
-          real aprovada (hoje, "30+ anos"), o cenário passa a ser HÍBRIDO —
-          rodada de feedback ABAV: a métrica real continua aparecendo
-          normalmente, e em desenvolvimento/apresentação os slots de
-          categoria ainda pendentes (nunca a que a métrica real já
-          preenche — ver remainingPreviewCategories em metrics-preview.ts)
-          aparecem ao lado, na MESMA superfície laranja — nunca duas seções
+          real aprovada (hoje, "30+ anos"), o cenário passa a ser HÍBRIDO:
+          a métrica real continua aparecendo normalmente, e em
+          desenvolvimento/apresentação os slots de categoria ainda
+          pendentes (nunca a que a métrica real já preenche — ver
+          remainingPreviewCategories em metrics-preview.ts) aparecem ao
+          lado, na MESMA superfície laranja — nunca duas seções
           empilhadas. Métricas reais sempre vencem a prévia. */}
       {siteMetrics.length > 0 ? (
         <MetricsStrip
@@ -320,9 +221,8 @@ function Home() {
             // Mesma disciplina do restante deste arquivo: a condição em si
             // (showPresentationPreview) é o literal direto que o build de
             // produção consegue dobrar em `false` — nunca uma chamada de
-            // função opaca como condição (ver o comentário histórico na
-            // branch de prévia total, logo abaixo). Uma vez que este ramo
-            // fica comprovadamente morto, tudo dentro dele — incluindo a
+            // função opaca como condição. Uma vez que este ramo fica
+            // comprovadamente morto, tudo dentro dele — incluindo a
             // chamada a remainingPreviewCategories e as strings de "Dado em
             // validação"/categoria — é eliminado junto, exatamente como já
             // acontece com <MetricsPreview> abaixo. MetricsStrip.tsx em si
@@ -347,21 +247,57 @@ function Home() {
         />
       ) : showPresentationPreview ? (
         // Written as the same direct boolean this file already computes
-        // (equivalent to shouldShowMetricsPreview(siteMetrics.length,
-        // showPresentationPreview), which this exact branch already makes
-        // true) rather than calling that imported function here: an
-        // opaque cross-module call is not something the production
-        // minifier folds away, so routing the dead branch through it kept
+        // rather than calling shouldShowMetricsPreview here: an opaque
+        // cross-module call is not something the production minifier folds
+        // away, so routing the dead branch through it kept
         // <MetricsPreview>'s JSX (and its "Dado em validação" categories)
         // reachable in a real production build even though it could never
-        // render — verified empirically against .output/public, the same
-        // way the placeholder gates above are. shouldShowMetricsPreview
-        // itself stays exported from metrics-preview.ts as the tested,
-        // authoritative statement of this decision.
+        // render — verified empirically against .output/public.
+        // shouldShowMetricsPreview itself stays exported from
+        // metrics-preview.ts as the tested, authoritative statement of
+        // this decision.
         <MetricsPreview label="MM em números" />
       ) : null}
 
-      {/* 05 — NOVOS CAPÍTULOS: campo terracota — rodada de feedback ABAV
+      <ThreadSpine />
+
+      {/* 03 — QUEM SOMOS: teaser enxuto para /quem-somos, não uma segunda
+          página de equipe. Sem PeopleHistoryMovement/PeopleRail aqui —
+          fechamento ABAV pede menos overdose de texto/foto duplicada. */}
+      <section id="quem-somos-teaser" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
+        <ThreadRule index="03" label="Quem Somos" />
+        <div className="mt-8 editorial-grid md:mt-10">
+          <Reveal className="col-span-4 md:col-span-8 lg:col-span-7">
+            <h2 className="display-md">Uma equipe para cada necessidade</h2>
+            <p className="body-text mt-6 max-w-xl text-muted-foreground">
+              A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua
+              equipe. Reunimos especialistas em assessoria de imprensa, relações públicas, redes
+              sociais, audiovisual e organização de eventos, capazes de atuar de forma integrada em
+              diferentes desafios. O cliente encontra, dentro da MM, o profissional certo para cada
+              necessidade. E o melhor: os sócios acompanham cada projeto de perto.
+            </p>
+            <a
+              href="/quem-somos"
+              className="group mt-8 inline-flex items-baseline gap-2 font-sans text-[0.9375rem] font-bold tracking-[-0.005em] text-foreground transition-colors hover:text-brand-accent"
+            >
+              Conheça nossa equipe
+              <span
+                aria-hidden
+                className="text-brand transition-transform duration-300 group-hover:translate-x-1"
+              >
+                →
+              </span>
+            </a>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* MARCAS NA TRAJETÓRIA DA MM — clientes atuais (com link real)
+          seguidos por marcas históricas, uma única prova, sem duplicar uma
+          marca que já apareceu como cliente atual. */}
+      <LogoMarquee label="Marcas na trajetória da MM" items={trajectoryItems} />
+
+      {/* 04 — NOVOS CAPÍTULOS: campo terracota — rodada de feedback ABAV
           (Marta pediu para combinar terracota com o laranja/preto oficiais;
           ver styles.css). Não usa ThreadRule (desenhada para fundo claro);
           segue o mesmo padrão de rótulo próprio já usado por seções de
@@ -370,13 +306,14 @@ function Home() {
           --brand-on-terracotta. O placeholder aqui usa tone="brand"
           (laranja) de propósito: um acento terracota sobre um fundo já
           terracota desapareceria — o laranja garante contraste visível
-          contra o próprio campo terracota. */}
+          contra o próprio campo terracota. Fechamento ABAV: só renumerado
+          de 05 para 04; conteúdo aprovado preservado sem reescrita. */}
       <section id="novos-capitulos" className="bg-terracotta py-16 md:py-24">
         <div className="shell">
           <Reveal>
             <div className="flex items-baseline gap-3">
               <span className="chapter-marker chapter-number shrink-0 text-[color:var(--brand-on-terracotta)]">
-                05
+                04
               </span>
               <span className="chapter-marker text-[color:var(--brand-on-terracotta)] opacity-80">
                 Novos capítulos
@@ -414,38 +351,42 @@ function Home() {
         </div>
       </section>
 
-      {/* 06 — CONTATO — fechamento comercial. */}
-      <NarrativeSection
-        id="contato"
-        index="06"
-        label="Contato"
-        className="md:pb-8"
-        width={siteConfig.contacts.length > 0 ? "aside" : "wide"}
-        lead="Se existe uma história para ser bem contada, começa por uma conversa."
-        aside={
-          <div className="min-w-0">
+      {/* 05 — CONTATO — fechamento comercial, materialmente mais limpo:
+          sem foto (fechamento ABAV pediu redução de clutter visual); o
+          endereço/social completos continuam aqui porque o Footer NÃO os
+          reproduz hoje (só nome legal/CNPJ/navegação/copyright) — removê-
+          los sem outro lugar para existir apagaria informação real, não
+          reduziria duplicação. WhatsApp: CTA proeminente e opcional, só
+          renderiza com um contato oficial "WhatsApp" configurado (ver
+          config/site.ts) — nunca um número inventado/placeholder/href="#". */}
+      <section id="contato" className="shell pt-10 pb-16 md:pt-14 md:pb-24">
+        <ThreadRule index="05" label="Contato" />
+        <div className="mt-8 editorial-grid md:mt-10">
+          <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
+            <p className="lede max-w-xl">O próximo grande projeto da sua marca começa aqui.</p>
+            <p className="body-text mt-6 max-w-lg text-muted-foreground">
+              Fale com a MM. Nossa equipe está pronta para entender seus objetivos e trabalhar para
+              alcançá-los.
+            </p>
+            {whatsapp ? (
+              <a
+                href={whatsapp.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-8 inline-flex items-center gap-3 border border-foreground px-6 py-3 text-sm font-semibold transition-colors hover:bg-foreground hover:text-background"
+              >
+                <MessageCircle aria-hidden className="size-5" />
+                {whatsapp.label}
+              </a>
+            ) : null}
+          </Reveal>
+          <div className="col-span-4 mt-8 min-w-0 md:col-span-6 md:mt-0 lg:col-span-5 lg:col-start-8">
             <ContactLinks />
             <ContactAddress className="body-text mt-6 not-italic" />
             <SocialLinks className="mt-6 flex flex-wrap gap-x-5 gap-y-2" />
           </div>
-        }
-      >
-        <p className="lede mt-6 text-muted-foreground">
-          Vamos conversar sobre o próximo projeto da sua empresa, marca ou instituição.
-        </p>
-        {showPresentationPreview ? (
-          <div className="mt-8 max-w-xs">
-            <EditorialImagePlaceholder
-              aspect="square"
-              tone="terracotta"
-              label="Conversa em contexto profissional"
-            />
-          </div>
-        ) : null}
-        <p className="body-text mt-8 text-muted-foreground">
-          {siteConfig.legalName}. Atendimento acompanhado de perto pelos sócios.
-        </p>
-      </NarrativeSection>
+        </div>
+      </section>
     </main>
   );
 }

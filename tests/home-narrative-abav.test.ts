@@ -5,8 +5,20 @@ import { test } from "node:test";
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 // ---------------------------------------------------------------------------
-// MM EDITORIAL — ABAV CLIENT FEEDBACK ROUND
+// MM EDITORIAL — ABAV CLIENT FEEDBACK ROUNDS
 // Home narrative + typography + terracotta + image placeholders.
+//
+// This suite originally documented the first ABAV feedback round (new Home
+// narrative structure, terracotta/typography pass). A second, explicitly
+// client-directed round — the "ABAV Home closure" (Marcel: simplify,
+// reorder, de-duplicate; not a redesign) — significantly restructured Home
+// again. Tests below that describe structure/copy superseded by the closure
+// round have been updated in place to match current reality; tests
+// unaffected by it (fonts, terracotta/orange tokens, Eventos regression,
+// EditorialImagePlaceholder additive props) are unchanged. See
+// tests/home-abav-closure.test.ts for the closure round's dedicated,
+// exhaustive regression coverage.
+//
 // Source-string assertions (this codebase's established technique — see
 // tests/presentation-integrity.test.ts/tests/visual-closure.test.ts): no
 // component-rendering harness exists, so exact literal client copy is
@@ -25,26 +37,32 @@ test("2. Marcel's principal opening phrase exists", () => {
   assert.match(home, /headline="Comunicação que gera visibilidade, reputação e negócios\."/);
 });
 
-test("3. Marta's secondary phrase exists, without replacing Marcel's headline", () => {
+test("3. supportingStatement exists (ABAV closure round copy), without replacing Marcel's headline", () => {
   const home = source("src/routes/index.tsx");
-  assert.match(home, /supportingStatement="Comunicação que transforma informação em reputação\."/);
+  assert.match(
+    home,
+    /supportingStatement="Transformamos informação, conteúdo e relacionamento em grandes resultados para marcas, empresas e instituições\."/,
+  );
   // Both present in the same HeroCover call, headline first.
   const hero = home.slice(
     home.indexOf("<HeroCover"),
-    home.indexOf("/>", home.indexOf("<HeroCover")),
+    home.indexOf("media={", home.indexOf("<HeroCover")),
   );
   assert.ok(hero.indexOf("headline=") < hero.indexOf("supportingStatement="));
 });
 
-test("4. Home section order/numbering is 01-06 in the required sequence", () => {
+test("4. ABAV closure round Home section order is HERO → 01 → 02 → frentes/números (unnumbered) → 03 → marcas na trajetória (unnumbered) → 04 → 05", () => {
   const home = source("src/routes/index.tsx");
   const order = [
-    ['index="01" label="O trabalho da MM"', "01"],
-    ['index="02" label="Em circulação"', "02"],
-    ['label="A MM por dentro"', "03"],
-    ['index="04" label="Profundidade"', "04"],
-    ['id="novos-capitulos"', "05"],
-    ['index="06"', "06"],
+    ["<HeroCover", "hero"],
+    ['index="01" label="30 anos de história"', "01"],
+    ['index="02"', "02 (HomeCurrentOrganizations)"],
+    ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
+    ['label="MM em números"', "MM em números (unnumbered)"],
+    ['index="03" label="Quem Somos"', "03"],
+    ['<LogoMarquee label="Marcas na trajetória da MM"', "marcas na trajetória (unnumbered)"],
+    ['id="novos-capitulos"', "04"],
+    ['index="05" label="Contato"', "05"],
   ] as const;
   let cursor = -1;
   for (const [needle, label] of order) {
@@ -54,47 +72,44 @@ test("4. Home section order/numbering is 01-06 in the required sequence", () => 
   }
 });
 
-test("5. all exact client-provided section phrases are present", () => {
+test("5. exact client-provided section phrases (ABAV closure round) are present", () => {
   const home = source("src/routes/index.tsx");
   const requiredPhrases = [
-    "Projetos e ações que colocam nossa comunicação em prática todos os dias.",
-    "Há mais de 30 anos, a MM transforma conhecimento, estratégia e conteúdo em comunicação para empresas, marcas e instituições.",
-    "Entendemos o negócio, construímos a estratégia e colocamos a comunicação para trabalhar.",
-    "Da estratégia à execução, diferentes frentes de comunicação trabalhando para o mesmo",
-    "A experiência que construímos em mais de 30 anos também abre espaço para novos",
-    "Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa",
-    "Se existe uma história para ser bem contada, começa por uma conversa.",
-    "Vamos conversar sobre o próximo projeto da sua empresa, marca ou instituição.",
+    "A MM Editorial nasceu há mais de 30 anos, a partir da experiência de profissionais que",
+    "Hoje, a MM cuida da comunicação de empresas que são referência em seus mercados.",
+    "Uma equipe para cada necessidade",
+    "A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua",
+    "Conheça nossa equipe",
+    "O próximo grande projeto da sua marca começa aqui.",
+    "Fale com a MM. Nossa equipe está pronta para entender seus objetivos e trabalhar para",
   ];
   for (const phrase of requiredPhrases) {
     assert.ok(home.includes(phrase), `missing required phrase: ${phrase}`);
   }
-  // "Em circulação"'s lede: checked as a wrap-tolerant regex, not a plain
-  // substring, because prettier is free to reflow this line's exact break
-  // point (e.g. after adding the review placeholder deepened this
-  // paragraph's JSX nesting) — same established convention as test 7 below.
-  assert.match(
-    home,
-    /Conteúdo, notícias e projetos que estão ganhando espaço na mídia e nos diferentes\s+canais/,
-  );
+  // "Quem Somos" CTA links to /quem-somos, never a stale/placeholder path.
+  assert.match(home, /href="\/quem-somos"/);
 });
 
-test("6. all nine Profundidade service areas are present", () => {
+test("6. the six retained capability terms are present; the three removed terms are absent from CapabilityStrip", () => {
   const home = source("src/routes/index.tsx");
-  const areas = [
+  const capabilityBlock = home.slice(
+    home.indexOf("<CapabilityStrip"),
+    home.indexOf("{siteMetrics.length > 0"),
+  );
+  const retained = [
     "Assessoria de imprensa",
-    "Relações públicas",
     "Comunicação corporativa",
-    "Comunicação institucional",
-    "Conteúdo",
     "Redes sociais",
     "Eventos",
     "Audiovisual",
     "Projetos especiais",
   ];
-  const capabilityBlock = home.slice(home.indexOf("<CapabilityStrip"));
-  for (const area of areas) {
+  for (const area of retained) {
     assert.match(capabilityBlock, new RegExp(`"${area}"`));
+  }
+  const removed = ["Relações públicas", "Comunicação institucional", "Conteúdo"];
+  for (const area of removed) {
+    assert.doesNotMatch(capabilityBlock, new RegExp(`"${area}"`));
   }
 });
 
@@ -114,7 +129,7 @@ test("8. tourism is specially represented via Marcel's confirmed background, wit
   const home = source("src/routes/index.tsx");
   const novosCapitulos = home.slice(
     home.indexOf('id="novos-capitulos"'),
-    home.indexOf("06 — CONTATO"),
+    home.indexOf('id="contato"'),
   );
   assert.match(novosCapitulos, /Marcel Vincenti/);
   assert.match(novosCapitulos, /jornalismo\s+de turismo e viagem/);
@@ -123,58 +138,53 @@ test("8. tourism is specially represented via Marcel's confirmed background, wit
   assert.doesNotMatch(novosCapitulos, /prêmio|revista|jornal [A-ZÀ-Ú]/i);
 });
 
-test("9. Contact retains the original approved phrase and adds the new phrase directly below", () => {
+test("9. Contact carries the new ABAV closure round lead + supporting copy, in order", () => {
   const home = source("src/routes/index.tsx");
   const contato = home.slice(home.indexOf('id="contato"'));
-  assert.match(
-    contato,
-    /lead="Se existe uma história para ser bem contada, começa por uma conversa\."/,
-  );
-  const leadAt = contato.indexOf("Se existe uma história");
-  const secondAt = contato.indexOf("Vamos conversar sobre o próximo projeto");
+  assert.match(contato, /O próximo grande projeto da sua marca começa aqui\./);
+  const leadAt = contato.indexOf("O próximo grande projeto da sua marca começa aqui.");
+  const secondAt = contato.indexOf("Fale com a MM.");
   assert.ok(leadAt > -1 && secondAt > leadAt);
 });
 
-test("10. client image placeholders are present in presentation/review conditions", () => {
+test("10. only the two client-approved image placeholders remain (Hero + Novos capítulos) — every other chapter went text/list-only", () => {
   const home = source("src/routes/index.tsx");
   const labels = [
     "Entrevista, coletiva ou cobertura de evento",
-    "Trabalho da MM em ação",
-    "Mídia, entrevista, evento ou ação de cliente",
-    "Equipe, reunião, atendimento ou bastidor",
-    "Grande operação, Fenatran, coletiva ou evento",
     "Turismo, hospitalidade ou experiência editorial",
-    "Conversa em contexto profissional",
   ];
   for (const label of labels) {
     assert.match(home, new RegExp(`label="${label.replace(/[.]/g, "\\.")}"`));
   }
-  // Post-review-gap-fix count: Hero + 01 + 02 + 03 + 04 + 05 + 06 = 7
-  // <EditorialImagePlaceholder> call sites, each reachable only through a
-  // showPresentationPreview gate (proven per-chapter by test 10b below,
-  // and structurally by test 12's dead-code-elimination check).
-  assert.equal((home.match(/<EditorialImagePlaceholder/g) ?? []).length, 7);
+  assert.equal((home.match(/<EditorialImagePlaceholder/g) ?? []).length, 2);
 });
 
-test("10b. every client image direction (Hero, 01-06) has its own review placeholder slot — no chapter is skipped", () => {
+test("10b. chapters 01/02/03/05 have no image placeholder; Hero and 04 (Novos capítulos) do", () => {
   const home = source("src/routes/index.tsx");
-  const bounds: Array<[string, number, number]> = [
-    ["Hero", home.indexOf("<HeroCover"), home.indexOf('id="trabalho-da-mm"')],
-    ["01", home.indexOf('id="trabalho-da-mm"'), home.indexOf("<HomeCurrentOrganizations")],
-    ["02", home.indexOf('id="stream"'), home.indexOf("<LogoMarquee")],
-    ["03", home.indexOf("<PeopleHistoryMovement"), home.indexOf('id="profundidade"')],
-    ["04", home.indexOf('id="profundidade"'), home.indexOf("<CapabilityStrip")],
-    ["05", home.indexOf('id="novos-capitulos"'), home.indexOf('id="contato"')],
-    ["06", home.indexOf('id="contato"'), home.length],
+  const bounds: Array<[string, number, number, boolean]> = [
+    ["Hero", home.indexOf("<HeroCover"), home.indexOf('id="trinta-anos"'), true],
+    ["01", home.indexOf('id="trinta-anos"'), home.indexOf("<HomeCurrentOrganizations"), false],
+    ["02", home.indexOf("<HomeCurrentOrganizations"), home.indexOf("<CapabilityStrip"), false],
+    ["03", home.indexOf('id="quem-somos-teaser"'), home.indexOf("<LogoMarquee"), false],
+    ["04", home.indexOf('id="novos-capitulos"'), home.indexOf('id="contato"'), true],
+    ["05", home.indexOf('id="contato"'), home.length, false],
   ];
-  for (const [chapter, start, end] of bounds) {
+  for (const [chapter, start, end, expectPresent] of bounds) {
     assert.ok(start > -1 && end > start, `could not locate source bounds for chapter ${chapter}`);
     const slice = home.slice(start, end);
-    assert.match(
-      slice,
-      /EditorialImagePlaceholder/,
-      `chapter ${chapter} is missing a review image placeholder`,
-    );
+    if (expectPresent) {
+      assert.match(
+        slice,
+        /EditorialImagePlaceholder/,
+        `chapter ${chapter} is missing its expected review image placeholder`,
+      );
+    } else {
+      assert.doesNotMatch(
+        slice,
+        /EditorialImagePlaceholder/,
+        `chapter ${chapter} should not have an image placeholder after the ABAV closure round`,
+      );
+    }
   }
 });
 
@@ -269,12 +279,15 @@ test("19. official #FF8300 orange remains present", () => {
   assert.match(styles, /--brand-primary: #ff8300;/);
 });
 
-test("20. existing dynamic current Organizations/Cases/Articles still render through their persisted/public paths", () => {
+test("20. current Organizations still render through their persisted/public paths; Cases and the editorial stream no longer render on Home", () => {
   const home = source("src/routes/index.tsx");
-  assert.match(home, /<HomeCurrentOrganizations items=\{currentOrganizations\} \/>/);
-  assert.match(home, /<HomeCases items=\{cases\} \/>/);
-  assert.match(home, /<EditorialStream items=\{stream\} \/>/);
+  assert.match(home, /<HomeCurrentOrganizations\s+items=\{currentOrganizations\}/);
   assert.match(home, /recoverPublicHome\(loadPublicHome\)/);
+  // ABAV closure round: HomeCases/EditorialStream are no longer part of the
+  // Home composition (the components/CMS/routes themselves are untouched —
+  // see tests/home-abav-closure.test.ts for the full removal coverage).
+  assert.doesNotMatch(home, /<HomeCases/);
+  assert.doesNotMatch(home, /<EditorialStream/);
 });
 
 test("21. Eventos route/indexability/sitemap behavior is unchanged", () => {
@@ -307,14 +320,13 @@ test("EditorialImagePlaceholder gains additive tone/fill props without changing 
 });
 
 // ---------------------------------------------------------------------------
-// HomeCommercialProof — configurable numbering so subsections of chapter 01
-// never collide with the old fixed "04"/"05" chapter numbers.
+// HomeCommercialProof — configurable numbering, now used by the ABAV closure
+// round to promote current-client proof into a real top-level chapter (02).
 // ---------------------------------------------------------------------------
 
-test("HomeCurrentOrganizations/HomeCases accept an optional index so they can be nested subsections, not top-level chapters", () => {
+test("HomeCurrentOrganizations accepts an optional index, used to promote it into chapter 02 in the ABAV closure round", () => {
   const component = source("src/components/editorial/HomeCommercialProof.tsx");
   assert.match(component, /index\?: string/);
   const home = source("src/routes/index.tsx");
-  assert.doesNotMatch(home, /<HomeCurrentOrganizations items=\{currentOrganizations\} index=/);
-  assert.doesNotMatch(home, /<HomeCases items=\{cases\} index=/);
+  assert.match(home, /<HomeCurrentOrganizations\s+items=\{currentOrganizations\}\s+index="02"/);
 });

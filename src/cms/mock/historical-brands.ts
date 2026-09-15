@@ -4,9 +4,15 @@ import type { HistoricalBrand } from "../types";
  * MARCAS HISTÓRICAS — prova de trajetória, não vitrine de clientes
  * atuais. Cada logo abaixo é um arquivo real, recortado da faixa de
  * marcas do site antigo da MM (mmeditorial.com.br) e copiado para
- * `public/logos/historical/` — nada hotlinkado, nada inventado. A
- * Iveco é histórica também, mas fica de fora por decisão explícita da
- * cliente: não deve ser destacada na Home evoluída.
+ * `public/logos/historical/` — nada hotlinkado, nada inventado.
+ *
+ * IVECO — decisão anterior SUPERADA: a versão anterior deste arquivo
+ * excluía a Iveco por decisão explícita da cliente. No fechamento ABAV,
+ * Marcel pediu explicitamente a inclusão da Iveco (junto de Toyota e
+ * Assobens, ainda sem asset real em repositório — ver PENDING_CONTENT.md)
+ * próxima ao início do grupo histórico. A Iveco reaproveita o asset já
+ * existente em `public/logos/cl_iveco_01.jpg` (recortado no site antigo,
+ * nunca redesenhado); `order: 0` a coloca antes de ZF/TRW/etc.
  *
  * `isPresentationContent: true` (não `isSampleContent`) é a escolha
  * deliberada aqui: isto é material real, já sourced e normalizado do
@@ -26,8 +32,8 @@ import type { HistoricalBrand } from "../types";
  *   já presente abaixo (Becomex/TRW/ZF/Librelato/Foton), em versão
  *   alternativa — os PNGs já normalizados aqui (fundo transparente) são
  *   iguais ou superiores em qualidade; nenhum foi substituído.
- * - cl_iveco_01.jpg: IVECO, claramente identificável — excluída por
- *   decisão já travada (ver acima), não incluída aqui.
+ * - cl_iveco_01.jpg: IVECO, claramente identificável — usada diretamente
+ *   abaixo (ver nota acima); nunca redesenhada/recortada de novo.
  * - cl_ftp_01.jpg, cl_ma8_01.jpg, svd.png, download-e1593097564973.png:
  *   quatro marcas novas, claramente identificáveis (não por suposição a
  *   partir do nome do arquivo) — FPT (Powertrain Technologies), MA8
@@ -38,6 +44,15 @@ import type { HistoricalBrand } from "../types";
  *   da marca, que faz parte da peça de origem, não uma escolha da MM).
  */
 export const mockHistoricalBrands: HistoricalBrand[] = [
+  {
+    id: "brand-iveco",
+    name: "Iveco",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 0,
+    logo: { src: "/logos/cl_iveco_01.jpg", alt: "Iveco", width: 200, height: 150 },
+  },
   {
     id: "brand-zf",
     name: "ZF",

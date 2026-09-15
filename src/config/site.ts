@@ -27,7 +27,15 @@ export const siteConfig = {
   url: "https://mmeditorial.com.br",
   description:
     "Comunicação corporativa com raiz jornalística: estratégia, imprensa e marca para histórias bem contadas, com os sócios sempre por perto.",
-  /** Preenchido apenas com meios de contato oficiais. */
+  /** Preenchido apenas com meios de contato oficiais. Fechamento ABAV:
+   * Marcel pediu um CTA de WhatsApp visualmente proeminente, mas nenhum
+   * número/URL oficial de WhatsApp está configurado hoje — nunca inventar
+   * um. Quando a cliente fornecer um `wa.me`/número oficial, basta
+   * adicionar `{ label: "WhatsApp", value: "...", href: "https://wa.me/..." }`
+   * a este mesmo array: o Contato da Home (ver routes/index.tsx) já
+   * procura por `label === "WhatsApp"` aqui e renderiza um CTA proeminente
+   * automaticamente assim que existir — nenhuma outra mudança de código
+   * necessária. Até lá, esse CTA simplesmente não renderiza. */
   contacts: [
     { label: "E-mail", value: "marta@mmeditorial.com.br", href: "mailto:marta@mmeditorial.com.br" },
   ] as ContactLink[],

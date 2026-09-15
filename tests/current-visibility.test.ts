@@ -208,7 +208,9 @@ for (const channel of channels) {
   test(`CURRENT ${channel}: historical/trajectory brand marquee follows isPresentationContent, not isSampleContent`, async () => {
     const { provider } = loadCurrentCms(channel);
     const brands = await provider.getHistoricalBrands();
-    assert.equal(brands.length, channel === "public" ? 0 : 9);
+    // ABAV Home closure round: Iveco was reintroduced (see
+    // historical-brands.ts's own audit-trail comment) — 9 -> 10.
+    assert.equal(brands.length, channel === "public" ? 0 : 10);
     assert.ok(brands.every((brand) => brand.isPresentationContent === true));
     assert.ok(brands.every((brand) => !brand.isSampleContent));
   });

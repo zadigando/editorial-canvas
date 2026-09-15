@@ -23,24 +23,30 @@ function caseCover(item: PublicCaseItem) {
 }
 
 /**
- * `index`/`label` ficam configuráveis (não mais fixos em "04"/"05") desde
- * a rodada de feedback ABAV: estas duas provas passaram a viver como
- * subseções dentro do capítulo "01 — O trabalho da MM" (ver routes/index.tsx),
- * não mais como capítulos numerados próprios — evita numeração conflitante
- * (dois "04"/"05" na mesma página). Sem `index`, ThreadRule renderiza só o
- * `label` (registro de subseção, `.meta-lg`, não `.chapter-marker`) — a
- * mesma distinção visual que o restante do site já usa para diferenciar
- * capítulo de subseção. `label` mantém o texto anterior como default (só
- * por conveniência de quem chamar sem personalizar); `index` não tem
- * default — fica ausente a menos que explicitamente fornecido. */
+ * `index`/`label` ficam configuráveis desde a rodada de feedback ABAV.
+ * Sem `index`, ThreadRule renderiza só o `label` (registro de subseção,
+ * `.meta-lg`, não `.chapter-marker`). `label` mantém o texto anterior como
+ * default (só por conveniência de quem chamar sem personalizar); `index`
+ * não tem default — fica ausente a menos que explicitamente fornecido.
+ *
+ * FECHAMENTO ABAV (Marcel): esta prova agora é o capítulo numerado "02 — O
+ * Que Estamos Fazendo Agora" (ver routes/index.tsx), com o parágrafo
+ * exato fornecido pela cliente como `<h2>`. O CTA "Ver clientes" foi
+ * removido por pedido explícito — os clientes relevantes já estão
+ * visíveis na própria lista. `item.summary` deixou de ser exibido aqui
+ * (densidade reduzida por pedido do cliente); `item.sector` permanece,
+ * compacto o bastante para não conflitar com a direção "mais limpa".
+ * Cada nome continua linkando para `item.path` real, nunca inventado. */
 export function HomeCurrentOrganizations({
   items,
   index,
   label = "O que estamos fazendo agora",
+  lead = "Relações em movimento, acompanhadas de perto pela MM.",
 }: {
   items: PublicOrganization[];
   index?: string;
   label?: string;
+  lead?: string;
 }) {
   if (!items.length) return null;
   return (
@@ -53,7 +59,7 @@ export function HomeCurrentOrganizations({
       <div className="editorial-grid mt-8 md:mt-10">
         <Reveal className="col-span-4 md:col-span-6 lg:col-span-5">
           <h2 id="current-work-title" className="display-md">
-            Relações em movimento, acompanhadas de perto pela MM.
+            {lead}
           </h2>
         </Reveal>
         <div className="col-span-4 mt-8 border-t border-foreground md:col-span-6 md:mt-0 lg:col-span-6 lg:col-start-7">
@@ -61,18 +67,11 @@ export function HomeCurrentOrganizations({
             <Reveal key={item.path} delay={index * 35}>
               <article className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4 border-b border-rule py-5 md:grid-cols-[3rem_minmax(0,1fr)_auto] md:items-baseline">
                 <span className="meta text-brand-accent">{String(index + 1).padStart(2, "0")}</span>
-                <div>
-                  <h3 className="font-display text-2xl font-medium leading-tight md:text-3xl">
-                    <a href={item.path} className="transition-colors hover:text-brand-accent">
-                      {item.name}
-                    </a>
-                  </h3>
-                  {item.summary ? (
-                    <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                      {item.summary}
-                    </p>
-                  ) : null}
-                </div>
+                <h3 className="font-display text-2xl font-medium leading-tight md:text-3xl">
+                  <a href={item.path} className="transition-colors hover:text-brand-accent">
+                    {item.name}
+                  </a>
+                </h3>
                 {item.sector ? (
                   <span className="meta col-start-2 text-muted-foreground md:col-start-3">
                     {item.sector}
@@ -81,12 +80,6 @@ export function HomeCurrentOrganizations({
               </article>
             </Reveal>
           ))}
-          <a
-            href="/clientes"
-            className="thread-hover-row mt-6 inline-flex gap-2 pb-1 text-sm font-semibold"
-          >
-            Ver clientes <span aria-hidden>→</span>
-          </a>
         </div>
       </div>
     </section>

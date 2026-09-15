@@ -52,13 +52,21 @@ test("metrics preview's pending label is never a fake zero or empty value", () =
 // is no component-rendering harness to assert on rendered DOM text instead.
 // ---------------------------------------------------------------------------
 
-test("Hero lede uses the explicitly approved comma version, never the former em dash", () => {
+test("Hero lede carries the ABAV closure round's exact client-supplied text", () => {
   const home = source("src/routes/index.tsx");
+  // Superseded by the ABAV Home closure round: Marcel's exact supplied lede
+  // legitimately reintroduces an em dash at a different position than the
+  // one this test used to forbid ("...visão de futuro — e com os sócios
+  // envolvidos..."), so only the specific old phrasing is asserted absent.
   assert.match(
     home,
-    /lede="Uma agência completa de comunicação, DNA jornalístico, inteligência de comunicação e visão de marca, com os sócios acompanhando cada projeto de perto\."/,
+    /lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro — e com os sócios envolvidos de perto em cada projeto\."/,
   );
   assert.doesNotMatch(home, /comunicação — DNA jornalístico/);
+  assert.doesNotMatch(
+    home,
+    /Uma agência completa de comunicação, DNA jornalístico, inteligência de comunicação e visão de marca/,
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -77,10 +85,13 @@ test("HeroCover no longer offers the retired primary/bridge/secondary word-cross
   assert.match(component, /supportingStatement\?: string/);
 });
 
-test("Home opens with Marcel's principal headline and Marta's secondary brand statement, not the old Redação/Agência framing", () => {
+test("Home opens with Marcel's principal headline and the ABAV closure round's supportingStatement, not the old Redação/Agência framing", () => {
   const home = source("src/routes/index.tsx");
   assert.match(home, /headline="Comunicação que gera visibilidade, reputação e negócios\."/);
-  assert.match(home, /supportingStatement="Comunicação que transforma informação em reputação\."/);
+  assert.match(
+    home,
+    /supportingStatement="Transformamos informação, conteúdo e relacionamento em grandes resultados para marcas, empresas e instituições\."/,
+  );
   assert.doesNotMatch(home, /primary="Redação"/);
   assert.doesNotMatch(home, /secondary="Agência"/);
   assert.doesNotMatch(home, /Redação antes de Agência/);
@@ -123,9 +134,16 @@ test("Home gates image-placeholder and metrics-preview visibility on the same de
     home,
     /const showPresentationPreview =\s*\n\s*import\.meta\.env\.DEV \|\|\s*\n\s*import\.meta\.env\.VITE_PRESENTATION_MODE === "true" \|\|\s*\n\s*import\.meta\.env\.VITE_STAGING_MODE === "true";/,
   );
-  // Team-image placeholder is wired through PeopleHistoryMovement's own
-  // placeholder prop, gated by showPresentationPreview, never unconditional.
-  assert.match(home, /placeholder=\{[\s\S]{0,40}showPresentationPreview/);
+  // ABAV Home closure round: PeopleHistoryMovement is no longer used on
+  // Home at all (see tests/home-abav-closure.test.ts), so the placeholder
+  // check moves to the two remaining Home placeholder call sites (Hero
+  // media, Novos capítulos) — both still gated by the same
+  // showPresentationPreview boolean, never unconditional.
+  assert.equal((home.match(/showPresentationPreview \? \(/g) ?? []).length >= 2, true);
+  assert.match(
+    home,
+    /showPresentationPreview \? \(\s*\n\s*<div className="h-full w-full bg-black p-2 md:p-3">\s*\n\s*<EditorialImagePlaceholder/,
+  );
   // Metrics: real metrics branch always wins; the preview branch is gated
   // directly on showPresentationPreview (a plain, build-time-foldable
   // boolean) rather than through the imported shouldShowMetricsPreview
@@ -570,7 +588,7 @@ test("Header CTA's stuck-underline bug is fixed with a scoped variant, never a g
   assert.match(style, /:focus-visible \{\s*\n\s*outline: 2px solid var\(--brand-ink\);/);
 });
 
-test("Trajectory logo audit: existing five brands remain, four newly identified brands are added, Iveco stays excluded", () => {
+test("Trajectory logo audit: existing nine brands remain, and Iveco is reintroduced per the ABAV Home closure round (supersedes the prior exclusion)", () => {
   const full = source("src/cms/mock/historical-brands.ts");
   // Only the actual array entries, not the audit-trail doc comment above
   // it (which legitimately names excluded/duplicate assets and quotes
@@ -588,15 +606,16 @@ test("Trajectory logo audit: existing five brands remain, four newly identified 
     assert.match(data, new RegExp(`name: "${name}"`));
     assert.match(data, new RegExp(`alt: "${alt}"`));
   }
-  assert.equal((data.match(/id: "brand-/g) ?? []).length, 9);
-  // Iveco rule stays locked: no Iveco entry in the actual data (the
-  // audit-trail comment above names the excluded source asset, in prose,
-  // as evidence it was inspected and deliberately left out).
-  assert.doesNotMatch(data, /name: "Iveco"/i);
-  assert.doesNotMatch(data, /logos\/historical\/iveco/);
-  // Every entry keeps the same presentation-only gate as before — no
-  // brand added here loosens isSampleContent/publicationApproved.
-  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 9);
+  // ABAV Home closure round: Marcel explicitly requested Iveco back into
+  // the trajectory strip — this supersedes the prior "Iveco stays
+  // excluded" decision (see PENDING_CONTENT.md §9). It reuses the existing
+  // `cl_iveco_01.jpg` asset unchanged, never a redrawn/recropped version.
+  assert.match(data, /name: "Iveco"/i);
+  assert.match(data, /logos\/cl_iveco_01\.jpg/);
+  assert.equal((data.match(/id: "brand-/g) ?? []).length, 10);
+  // Every entry keeps the same presentation-only gate as before — Iveco's
+  // reintroduction did not loosen isSampleContent/publicationApproved.
+  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 10);
   assert.doesNotMatch(data, /isSampleContent: true/);
   assert.doesNotMatch(data, /publicationApproved: true/);
 });
@@ -611,8 +630,9 @@ test("Newly normalized logo source files exist and are distinct from the exclude
     assert.doesNotThrow(() => readFileSync(new URL(`../${path}`, import.meta.url)));
   }
   // The raw committed source files remain untouched (never deleted) —
-  // both the ones normalized above and the ones left out (Iveco, and the
-  // plain duplicates of already-present brands).
+  // both the ones normalized above, the one directly reused as-is (Iveco,
+  // per the ABAV Home closure round — see the audit test above), and the
+  // plain duplicates of already-present brands that were never wired in.
   for (const path of [
     "public/logos/cl_ftp_01.jpg",
     "public/logos/cl_ma8_01.jpg",

@@ -95,10 +95,10 @@ test("the Hero desktop panel no longer uses a fixed-height + vertically-centered
   assert.match(hero, /lg:py-16/);
 });
 
-test("Marcel's and Marta's approved Hero copy is unchanged by the responsive fix", () => {
+test("Marcel's approved Hero headline is unchanged by the responsive fix (supportingStatement copy is owned by the ABAV Home closure round — see tests/home-abav-closure.test.ts)", () => {
   const home = source("src/routes/index.tsx");
   assert.match(home, /headline="Comunicação que gera visibilidade, reputação e negócios\."/);
-  assert.match(home, /supportingStatement="Comunicação que transforma informação em reputação\."/);
+  assert.match(home, /supportingStatement="[^"]+"/);
 });
 
 // ---------------------------------------------------------------------------
