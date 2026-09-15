@@ -374,11 +374,15 @@ test('WhatsApp: CTA only renders from a real configured contact, never a fabrica
   assert.doesNotMatch(stripComments(home), /href="#"/);
 });
 
-test("WhatsApp: no official contact is configured today (honest absence), and the seam is documented, not a fabricated number", () => {
+test("WhatsApp: ABAV Home microfix populated the seam with the client's official number — exact href, no fabrication", () => {
   const site = source("src/config/site.ts");
   const contactsArray = site.slice(site.indexOf("contacts: ["), site.indexOf("] as ContactLink[]"));
-  assert.doesNotMatch(contactsArray, /label: "WhatsApp"/);
-  assert.doesNotMatch(site, /wa\.me\/\d/);
+  assert.match(contactsArray, /label: "WhatsApp"/);
+  assert.match(contactsArray, /value: "\+55 11 99369-3707"/);
+  assert.match(contactsArray, /href: "https:\/\/wa\.me\/5511993693707"/);
+  // Only ever this one official href — never a guessed personal mobile or
+  // a second, conflicting WhatsApp entry.
+  assert.equal((contactsArray.match(/label: "WhatsApp"/g) ?? []).length, 1);
   assert.match(site, /Marcel pediu um CTA de WhatsApp/);
 });
 

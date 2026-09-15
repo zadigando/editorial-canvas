@@ -147,54 +147,29 @@ test("9. Contact carries the new ABAV closure round lead + supporting copy, in o
   assert.ok(leadAt > -1 && secondAt > leadAt);
 });
 
-test("10. only the two client-approved image placeholders remain (Hero + Novos capítulos) — every other chapter went text/list-only", () => {
+test("10. ABAV Home microfix: no EditorialImagePlaceholder remains anywhere in Home — both former placeholder slots (Hero, Novos capítulos) now use real client-supplied photographs", () => {
   const home = source("src/routes/index.tsx");
-  const labels = [
-    "Entrevista, coletiva ou cobertura de evento",
-    "Turismo, hospitalidade ou experiência editorial",
-  ];
-  for (const label of labels) {
-    assert.match(home, new RegExp(`label="${label.replace(/[.]/g, "\\.")}"`));
-  }
-  assert.equal((home.match(/<EditorialImagePlaceholder/g) ?? []).length, 2);
+  assert.doesNotMatch(home, /EditorialImagePlaceholder/);
+  assert.doesNotMatch(home, /"Entrevista, coletiva ou cobertura de evento"/);
+  assert.doesNotMatch(home, /"Turismo, hospitalidade ou experiência editorial"/);
 });
 
-test("10b. chapters 01/02/03/05 have no image placeholder; Hero and 04 (Novos capítulos) do", () => {
+test("10b. Hero and all four chapters (01/03/04, and Hero) carry exactly one real /fotos/ image each; 02/05 carry none — see tests/home-abav-microfix.test.ts for the full mapping", () => {
   const home = source("src/routes/index.tsx");
-  const bounds: Array<[string, number, number, boolean]> = [
-    ["Hero", home.indexOf("<HeroCover"), home.indexOf('id="trinta-anos"'), true],
-    ["01", home.indexOf('id="trinta-anos"'), home.indexOf("<HomeCurrentOrganizations"), false],
-    ["02", home.indexOf("<HomeCurrentOrganizations"), home.indexOf("<CapabilityStrip"), false],
-    ["03", home.indexOf('id="quem-somos-teaser"'), home.indexOf("<LogoMarquee"), false],
-    ["04", home.indexOf('id="novos-capitulos"'), home.indexOf('id="contato"'), true],
-    ["05", home.indexOf('id="contato"'), home.length, false],
-  ];
-  for (const [chapter, start, end, expectPresent] of bounds) {
-    assert.ok(start > -1 && end > start, `could not locate source bounds for chapter ${chapter}`);
-    const slice = home.slice(start, end);
-    if (expectPresent) {
-      assert.match(
-        slice,
-        /EditorialImagePlaceholder/,
-        `chapter ${chapter} is missing its expected review image placeholder`,
-      );
-    } else {
-      assert.doesNotMatch(
-        slice,
-        /EditorialImagePlaceholder/,
-        `chapter ${chapter} should not have an image placeholder after the ABAV closure round`,
-      );
-    }
-  }
+  assert.equal((home.match(/src="\/fotos\//g) ?? []).length, 4);
 });
 
-test("11. no stock/external image URLs were added for these placeholders", () => {
+test("11. no stock/external image URLs were added — every image is a local, client-supplied /fotos/ asset", () => {
   const home = source("src/routes/index.tsx");
   assert.doesNotMatch(
     home,
     /https?:\/\/(images\.unsplash|source\.unsplash|pexels|pixabay|via\.placeholder)/i,
   );
-  assert.doesNotMatch(home, /<img\s/); // no new <img> tags were hand-added to index.tsx
+  const imgSrcs = [...home.matchAll(/<img\s[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(imgSrcs.length > 0, "expected at least one <img> in index.tsx after the microfix");
+  for (const src of imgSrcs) {
+    assert.match(src ?? "", /^\/fotos\//, `unexpected non-local image src: ${src}`);
+  }
 });
 
 test("12. production placeholder-leak protection remains intact (built client assets never contain review-placeholder copy)", () => {
@@ -270,8 +245,13 @@ test("18. terracotta design token exists and is actually used", () => {
   const styles = source("src/styles.css");
   assert.match(styles, /--brand-terracotta: #a0522d;/);
   const home = source("src/routes/index.tsx");
+  // ABAV Home microfix: the Hero's EditorialImagePlaceholder (tone="terracotta")
+  // was replaced by a real photograph, so that specific prop usage is gone —
+  // the terracotta token itself remains genuinely used via the Novos
+  // capítulos field background and its on-terracotta text color variable.
   assert.match(home, /bg-terracotta/);
-  assert.match(home, /tone="terracotta"/);
+  assert.match(home, /--brand-on-terracotta/);
+  assert.doesNotMatch(home, /tone="terracotta"/);
 });
 
 test("19. official #FF8300 orange remains present", () => {

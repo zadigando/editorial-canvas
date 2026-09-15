@@ -1,0 +1,299 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { test } from "node:test";
+
+const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+// ---------------------------------------------------------------------------
+// MM EDITORIAL — ABAV HOME MICROFIX
+// Client-supplied photography (public/fotos/*.jpg) + official WhatsApp/
+// Instagram contacts, layered on top of the already-approved ABAV Home
+// closure (282a8af) — not a reopening or redesign of it. See
+// tests/home-abav-closure.test.ts for the closure round's own coverage,
+// unaffected by this round except where explicitly noted there.
+//
+// Source-string assertions (established technique in this codebase — see
+// tests/presentation-integrity.test.ts): no component-rendering harness
+// exists, so exact literal structure/copy is checked directly against
+// route/component source.
+// ---------------------------------------------------------------------------
+
+const home = source("src/routes/index.tsx");
+const site = source("src/config/site.ts");
+
+// ---------------------------------------------------------------------------
+// HERO
+// ---------------------------------------------------------------------------
+
+test("Hero: exact Marcel copy is unchanged", () => {
+  const hero = home.slice(home.indexOf("<HeroCover"), home.indexOf("media={"));
+  assert.match(hero, /kicker="Edição contínua"/);
+  assert.match(hero, /headline="Comunicação que gera visibilidade, reputação e negócios\."/);
+  assert.match(
+    hero,
+    /supportingStatement="Transformamos informação, conteúdo e relacionamento em grandes resultados para marcas, empresas e instituições\."/,
+  );
+  assert.match(
+    hero,
+    /lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro — e com os sócios envolvidos de perto em cada projeto\."/,
+  );
+});
+
+test("Hero: topo-home.jpg is used in the approved Hero media box, unconditionally (no more showPresentationPreview gate on this slot)", () => {
+  const heroBlock = home.slice(
+    home.indexOf("<HeroCover"),
+    home.indexOf("/>", home.indexOf("<HeroCover")) + 2,
+  );
+  assert.match(heroBlock, /src="\/fotos\/topo-home\.jpg"/);
+  assert.doesNotMatch(heroBlock, /showPresentationPreview/);
+  assert.doesNotMatch(heroBlock, /EditorialImagePlaceholder/);
+  // Exactly one <img> in the Hero media slot — no second image alongside it.
+  assert.equal((heroBlock.match(/<img\b/g) ?? []).length, 1);
+});
+
+test("Hero: no extra Hero media section appears — HeroCover is still called exactly once", () => {
+  assert.equal((home.match(/<HeroCover/g) ?? []).length, 1);
+});
+
+test("Hero: responsive architecture (min-height panel, right-gutter inset, viewport-aware headline scale) is untouched", () => {
+  const heroCover = source("src/components/editorial/HeroCover.tsx");
+  assert.match(heroCover, /lg:min-h-\[max\(80vh,560px\)\]/);
+  assert.match(heroCover, /lg:mr-\[var\(--grid-margin\)\]/);
+  assert.match(heroCover, /display-hero/);
+});
+
+test("Hero: image src is local, never hotlinked/external, and alt text does not identify photographed people", () => {
+  const heroBlock = home.slice(
+    home.indexOf("<HeroCover"),
+    home.indexOf("/>", home.indexOf("<HeroCover")) + 2,
+  );
+  assert.match(heroBlock, /src="\/fotos\/topo-home\.jpg"/);
+  assert.doesNotMatch(heroBlock, /src="https?:\/\//);
+  const altMatch = heroBlock.match(/alt="([^"]*)"/);
+  assert.ok(altMatch, "Hero image is missing an alt attribute");
+  assert.doesNotMatch(altMatch![1] ?? "", /marcel|marta|mauro/i);
+});
+
+// ---------------------------------------------------------------------------
+// 01 — 30 ANOS DE HISTÓRIA
+// ---------------------------------------------------------------------------
+
+test("01: heading and approved paragraph remain exactly unchanged", () => {
+  const chapter = home.slice(
+    home.indexOf('id="trinta-anos"'),
+    home.indexOf("<HomeCurrentOrganizations"),
+  );
+  assert.match(chapter, /label="30 anos de história"/);
+  assert.match(
+    chapter,
+    /A MM Editorial nasceu há mais de 30 anos, a partir da experiência de profissionais que/,
+  );
+  assert.match(
+    chapter,
+    /novas formas de gerar visibilidade, reputação e valor para seus\s+clientes\./,
+  );
+});
+
+test("01: 30-anos-de-historia.jpg renders as the chapter's single supporting photograph", () => {
+  const chapter = home.slice(
+    home.indexOf('id="trinta-anos"'),
+    home.indexOf("<HomeCurrentOrganizations"),
+  );
+  assert.match(chapter, /src="\/fotos\/30-anos-de-historia\.jpg"/);
+  assert.equal((chapter.match(/<img\b/g) ?? []).length, 1);
+});
+
+test('01: the old "Trabalho da MM em ação" placeholder text never returns', () => {
+  assert.doesNotMatch(home, /Trabalho da MM em ação/);
+});
+
+// ---------------------------------------------------------------------------
+// 03 — QUEM SOMOS
+// ---------------------------------------------------------------------------
+
+test("03: exact heading/body remain, CTA text and href are unchanged", () => {
+  const chapter = home.slice(home.indexOf('id="quem-somos-teaser"'), home.indexOf("<LogoMarquee"));
+  assert.match(chapter, /Uma equipe para cada necessidade/);
+  assert.match(
+    chapter,
+    /A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua/,
+  );
+  assert.match(chapter, />\s*Conheça nossa equipe\s*</);
+  assert.match(chapter, /href="\/quem-somos"/);
+});
+
+test("03: quem-somos.jpg renders as restrained supporting media, without restoring Método/Tempo or verbose PeopleHistoryMovement", () => {
+  const chapter = home.slice(home.indexOf('id="quem-somos-teaser"'), home.indexOf("<LogoMarquee"));
+  assert.match(chapter, /src="\/fotos\/quem-somos\.jpg"/);
+  assert.equal((chapter.match(/<img\b/g) ?? []).length, 1);
+  assert.doesNotMatch(home, /methodNotes/);
+  assert.doesNotMatch(home, /<PeopleHistoryMovement/);
+  assert.doesNotMatch(home, /proximityLines/);
+});
+
+// ---------------------------------------------------------------------------
+// 04 — NOVOS CAPÍTULOS
+// ---------------------------------------------------------------------------
+
+test("04: section remains numbered 04, approved copy is unchanged", () => {
+  const chapter = home.slice(home.indexOf('id="novos-capitulos"'), home.indexOf('id="contato"'));
+  assert.match(chapter, />\s*04\s*</);
+  assert.match(
+    chapter,
+    /A experiência que construímos em mais de 30 anos também abre espaço para novos\s+mercados\./,
+  );
+  assert.match(
+    chapter,
+    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM\./,
+  );
+  assert.match(chapter, /Marcel Vincenti/);
+});
+
+test("04: novos-capitulos.jpg renders in place of the old placeholder — no duplicate media block, no environment gate", () => {
+  const chapter = home.slice(home.indexOf('id="novos-capitulos"'), home.indexOf('id="contato"'));
+  assert.match(chapter, /src="\/fotos\/novos-capitulos\.jpg"/);
+  assert.equal((chapter.match(/<img\b/g) ?? []).length, 1);
+  assert.doesNotMatch(chapter, /EditorialImagePlaceholder/);
+  assert.doesNotMatch(chapter, /showPresentationPreview/);
+});
+
+// ---------------------------------------------------------------------------
+// CONTACT — WhatsApp / e-mail
+// ---------------------------------------------------------------------------
+
+test("Contact: official WhatsApp exists in centralized configuration with the exact required href/value", () => {
+  const contactsArray = site.slice(site.indexOf("contacts: ["), site.indexOf("] as ContactLink[]"));
+  assert.match(contactsArray, /label: "WhatsApp"/);
+  assert.match(contactsArray, /value: "\+55 11 99369-3707"/);
+  assert.match(contactsArray, /href: "https:\/\/wa\.me\/5511993693707"/);
+});
+
+test("Contact: renders the real WhatsApp action, no fake action exists, e-mail fallback remains", () => {
+  const contato = home.slice(home.indexOf('index="05" label="Contato"'));
+  assert.match(contato, /\{whatsapp \? \(/);
+  assert.match(contato, /href=\{whatsapp\.href\}/);
+  assert.doesNotMatch(contato, /href="#"/);
+  assert.doesNotMatch(contato, /wa\.me\/\d/); // href is sourced from config, never hardcoded here
+  assert.match(contato, /<ContactLinks \/>/);
+});
+
+test("Contact: no photograph was added to the Contact chapter", () => {
+  const contato = home.slice(home.indexOf('index="05" label="Contato"'));
+  assert.doesNotMatch(contato, /<img\b/);
+  assert.doesNotMatch(contato, /fotos\//);
+});
+
+// ---------------------------------------------------------------------------
+// INSTAGRAM
+// ---------------------------------------------------------------------------
+
+test("Instagram: official URL is exactly https://www.instagram.com/mmeditorial/, configured exactly once", () => {
+  const socialsArray = site.slice(site.indexOf("socials: ["), site.indexOf("] as SocialLink[]"));
+  const matches = socialsArray.match(/https:\/\/www\.instagram\.com\/mmeditorial\/"/g) ?? [];
+  assert.equal(matches.length, 1);
+  assert.match(
+    socialsArray,
+    /label: "Instagram", href: "https:\/\/www\.instagram\.com\/mmeditorial\/"/,
+  );
+});
+
+// ---------------------------------------------------------------------------
+// STRUCTURE LOCK — ABAV Home closure order/removals must remain intact
+// ---------------------------------------------------------------------------
+
+test("structure: exact ABAV Home closure chapter order remains unchanged", () => {
+  const order = [
+    ["<HeroCover", "hero"],
+    ['index="01" label="30 anos de história"', "01"],
+    ["<HomeCurrentOrganizations", "02"],
+    ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
+    ['label="MM em números"', "MM em números (unnumbered)"],
+    ['index="03" label="Quem Somos"', "03"],
+    ["<LogoMarquee", "marcas na trajetória (unnumbered)"],
+    ['id="novos-capitulos"', "04"],
+    ['index="05" label="Contato"', "05"],
+  ] as const;
+  let cursor = -1;
+  for (const [needle, label] of order) {
+    const at = home.indexOf(needle);
+    assert.ok(at > cursor, `${label} (${needle}) out of order or missing`);
+    cursor = at;
+  }
+});
+
+test("structure: no previously removed Home section returns", () => {
+  assert.doesNotMatch(home, /<HomeCases/);
+  assert.doesNotMatch(home, /<EditorialStream/);
+  assert.doesNotMatch(home, /<BackstageReel/);
+  assert.doesNotMatch(home, /<PeopleHistoryMovement/);
+  const code = home.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  assert.doesNotMatch(code, /Profundidade/);
+});
+
+test("capabilities: unchanged — exactly the six retained terms", () => {
+  const call = home.slice(
+    home.indexOf("<CapabilityStrip"),
+    home.indexOf("{siteMetrics.length > 0"),
+  );
+  for (const area of [
+    "Assessoria de imprensa",
+    "Comunicação corporativa",
+    "Redes sociais",
+    "Eventos",
+    "Audiovisual",
+    "Projetos especiais",
+  ]) {
+    assert.match(call, new RegExp(`"${area}"`));
+  }
+});
+
+test("metrics: hybrid real-metric/preview behavior unchanged", () => {
+  assert.match(home, /\{siteMetrics\.length > 0 \? \(\s*\n\s*<MetricsStrip/);
+  assert.match(home, /extraSlots=\{/);
+  assert.match(home, /<MetricsPreview label="MM em números" \/>/);
+});
+
+// ---------------------------------------------------------------------------
+// REGRESSIONS
+// ---------------------------------------------------------------------------
+
+test("regression: /quem-somos page itself is unchanged by this microfix", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  assert.match(page, /createFileRoute\("\/quem-somos"\)/);
+  // The microfix's quem-somos.jpg lives only in index.tsx's Home teaser —
+  // never inside the /quem-somos route itself.
+  assert.doesNotMatch(page, /fotos\/quem-somos\.jpg/);
+});
+
+test("regression: /eventos and Event Admin routes are unchanged", () => {
+  assert.match(site, /label: "Eventos", to: "\/eventos"/);
+  const eventos = source("src/routes/eventos.tsx");
+  assert.match(eventos, /PUBLIC_NOINDEX/);
+  for (const path of ["src/routes/admin.eventos.tsx", "src/routes/admin.eventos_.$contentId.tsx"]) {
+    assert.doesNotThrow(() => source(path));
+  }
+});
+
+test("regression: no migration files changed — still exactly 0001-0009", () => {
+  const dir = new URL("../src/server/editorial/db/migrations/", import.meta.url);
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  assert.deepEqual(files, [
+    "0001_init.sql",
+    "0002_media_foundation.sql",
+    "0003_media_review_confirmations.sql",
+    "0004_organizations.sql",
+    "0005_cases.sql",
+    "0006_home_case_curation.sql",
+    "0007_trash_lifecycle.sql",
+    "0008_permanent_delete.sql",
+    "0009_events.sql",
+  ]);
+});
+
+test("regression: no public routing changes — /clientes still loads real public Organizations", () => {
+  const page = source("src/routes/clientes.tsx");
+  assert.match(page, /createFileRoute\("\/clientes"\)/);
+  assert.match(page, /loadPublicOrganizations/);
+});

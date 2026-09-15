@@ -128,22 +128,17 @@ test("historical/trajectory marquee label never reads as a current-client showca
 // from the final-production branch.
 // ---------------------------------------------------------------------------
 
-test("Home gates image-placeholder and metrics-preview visibility on the same dev/presentation/staging criterion", () => {
+test("Home gates metrics-preview visibility on the dev/presentation/staging criterion (image placeholders are gone — see tests/home-abav-microfix.test.ts)", () => {
   const home = source("src/routes/index.tsx");
   assert.match(
     home,
     /const showPresentationPreview =\s*\n\s*import\.meta\.env\.DEV \|\|\s*\n\s*import\.meta\.env\.VITE_PRESENTATION_MODE === "true" \|\|\s*\n\s*import\.meta\.env\.VITE_STAGING_MODE === "true";/,
   );
-  // ABAV Home closure round: PeopleHistoryMovement is no longer used on
-  // Home at all (see tests/home-abav-closure.test.ts), so the placeholder
-  // check moves to the two remaining Home placeholder call sites (Hero
-  // media, Novos capítulos) — both still gated by the same
-  // showPresentationPreview boolean, never unconditional.
-  assert.equal((home.match(/showPresentationPreview \? \(/g) ?? []).length >= 2, true);
-  assert.match(
-    home,
-    /showPresentationPreview \? \(\s*\n\s*<div className="h-full w-full bg-black p-2 md:p-3">\s*\n\s*<EditorialImagePlaceholder/,
-  );
+  // ABAV Home microfix: the Hero and Novos capítulos placeholders that used
+  // to be gated by showPresentationPreview were replaced by real
+  // client-supplied photographs, visible unconditionally — no
+  // EditorialImagePlaceholder call site remains on Home at all.
+  assert.doesNotMatch(home, /EditorialImagePlaceholder/);
   // Metrics: real metrics branch always wins; the preview branch is gated
   // directly on showPresentationPreview (a plain, build-time-foldable
   // boolean) rather than through the imported shouldShowMetricsPreview

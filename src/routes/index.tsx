@@ -4,7 +4,6 @@ import { getHistoricalBrands, getSiteMetrics } from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
 import { CapabilityStrip } from "@/components/editorial/CapabilityStrip";
 import { HomeCurrentOrganizations } from "@/components/editorial/HomeCommercialProof";
-import { EditorialImagePlaceholder } from "@/components/editorial/EditorialImagePlaceholder";
 import { LogoMarquee, type LogoMarqueeItem } from "@/components/editorial/LogoMarquee";
 import { MetricsStrip } from "@/components/editorial/MetricsStrip";
 import { MetricsPreview } from "@/components/editorial/MetricsPreview";
@@ -131,37 +130,53 @@ function Home() {
     <main>
       {/* HERO — fechamento ABAV: copy comercial final de Marcel (headline,
           declaração de apoio e lede), sem numeração de capítulo. Campo de
-          mídia: um placeholder editorial em revisão/apresentação; em
-          produção final, sem foto real ainda, um campo preto liso — nunca
-          o texto de instrução do placeholder vazando para produção. */}
+          mídia: fotografia real fornecida pela cliente (MICROFIX de fotos:
+          fotos/topo-home.jpg, "imagem para o box 1, no topo da home"),
+          substituindo o placeholder/campo preto liso anterior em TODOS os
+          ambientes — não é mais amostra de revisão, é conteúdo real, então
+          não fica atrás de showPresentationPreview. A moldura preta
+          (bg-black + padding) é preservada do tratamento anterior: o
+          "tapete" editorial ao redor da foto, não um substituto dela. */}
       <HeroCover
         kicker="Edição contínua"
         headline="Comunicação que gera visibilidade, reputação e negócios."
         supportingStatement="Transformamos informação, conteúdo e relacionamento em grandes resultados para marcas, empresas e instituições."
         lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro — e com os sócios envolvidos de perto em cada projeto."
         media={
-          showPresentationPreview ? (
-            <div className="h-full w-full bg-black p-2 md:p-3">
-              <EditorialImagePlaceholder
-                aspect="fill"
-                tone="terracotta"
-                label="Entrevista, coletiva ou cobertura de evento"
-                className="h-full"
-              />
-            </div>
-          ) : (
-            <div aria-hidden className="h-full w-full bg-black" />
-          )
+          <div className="h-full w-full bg-black p-2 md:p-3">
+            <img
+              src="/fotos/topo-home.jpg"
+              alt="Equipe reunida analisando dados e apresentações durante uma reunião de trabalho."
+              width={5260}
+              height={3510}
+              loading="eager"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </div>
         }
       />
 
-      {/* 01 — 30 ANOS DE HISTÓRIA: capítulo institucional só de texto, por
-          pedido explícito do cliente (menos overdose visual). Sem card de
-          imagem — hierarquia só por tipografia/espaçamento. */}
+      {/* 01 — 30 ANOS DE HISTÓRIA: capítulo institucional, texto-primeiro por
+          pedido explícito do cliente (menos overdose visual) — MICROFIX de
+          fotos adiciona uma única foto de apoio (fotos/30-anos-de-
+          historia.jpg, "foto para entrar em 'O Trabalho da MM' / '30 anos
+          de história'"), nunca o antigo placeholder "Trabalho da MM em
+          ação" nem a composição densa pré-ABAV. Texto estreita de
+          lg:col-span-8 para lg:col-span-6 só para abrir espaço à foto — a
+          medida de leitura (`max-w-2xl` no parágrafo) já era mais estreita
+          que a coluna inteira, então a leitura não piora. Empilha em
+          mobile/tablet (mesmo idioma já usado por 02/Contato: ambos
+          md:col-span-6, article-grid os empilha porque cada um já ocupa a
+          linha inteira); dois-colunas só a partir de lg. Corrige de
+          passagem um "md:col-span-8" pré-existente sobre uma grade de 6
+          colunas no tablet (nunca teria efeito visual diferente de
+          md:col-span-6 sozinho, mas passa a importar agora que uma segunda
+          coluna real entra na mesma linha). */}
       <section id="trinta-anos" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
         <ThreadRule index="01" label="30 anos de história" />
         <div className="mt-8 editorial-grid md:mt-10">
-          <Reveal className="col-span-4 md:col-span-8 lg:col-span-8">
+          <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
             <p className="lede max-w-2xl">
               A MM Editorial nasceu há mais de 30 anos, a partir da experiência de profissionais que
               conhecem de perto o jornalismo e a dinâmica dos meios de comunicação. Ao longo dessa
@@ -171,6 +186,20 @@ function Home() {
               atuação e criando novas formas de gerar visibilidade, reputação e valor para seus
               clientes.
             </p>
+          </Reveal>
+          <Reveal
+            delay={80}
+            className="col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:col-start-8 lg:mt-0"
+          >
+            <img
+              src="/fotos/30-anos-de-historia.jpg"
+              alt="Palestra em evento profissional, com apresentadora no palco diante do público."
+              width={3543}
+              height={2362}
+              loading="lazy"
+              decoding="async"
+              className="aspect-[8/5] w-full object-cover"
+            />
           </Reveal>
         </div>
       </section>
@@ -263,11 +292,23 @@ function Home() {
 
       {/* 03 — QUEM SOMOS: teaser enxuto para /quem-somos, não uma segunda
           página de equipe. Sem PeopleHistoryMovement/PeopleRail aqui —
-          fechamento ABAV pede menos overdose de texto/foto duplicada. */}
+          fechamento ABAV pede menos overdose de texto/foto duplicada.
+          MICROFIX de fotos: foto de apoio restrita e explicitamente
+          preliminar (fotos/quem-somos.jpg, "foto preliminar para Quem
+          Somos" — o próprio cliente marca como provisória). Não altera
+          `/quem-somos` em si, nem restaura Método/Tempo/biografias — só
+          soma uma imagem contida ao lado do teaser já aprovado. Largura do
+          texto (lg:col-span-7) preservada; a coluna 8 fica como respiro,
+          foto entra estreita em lg:col-span-4 (menor que as demais fotos
+          do fechamento, de propósito — "restrained", não uma segunda peça
+          de mesmo peso visual). Corrige de passagem o mesmo overspec
+          "md:col-span-8" sobre grade de 6 colunas no tablet que 01 tinha
+          (nunca visualmente diferente de md:col-span-6, mas agora importa
+          com uma segunda coluna real na mesma linha). */}
       <section id="quem-somos-teaser" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
         <ThreadRule index="03" label="Quem Somos" />
         <div className="mt-8 editorial-grid md:mt-10">
-          <Reveal className="col-span-4 md:col-span-8 lg:col-span-7">
+          <Reveal className="col-span-4 md:col-span-6 lg:col-span-7">
             <h2 className="display-md">Uma equipe para cada necessidade</h2>
             <p className="body-text mt-6 max-w-xl text-muted-foreground">
               A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua
@@ -289,6 +330,20 @@ function Home() {
               </span>
             </a>
           </Reveal>
+          <Reveal
+            delay={80}
+            className="col-span-4 mt-8 md:col-span-6 lg:col-span-4 lg:col-start-9 lg:mt-0"
+          >
+            <img
+              src="/fotos/quem-somos.jpg"
+              alt="Equipe reunida em ambiente de trabalho colaborativo."
+              width={5373}
+              height={3582}
+              loading="lazy"
+              decoding="async"
+              className="aspect-[8/5] w-full object-cover"
+            />
+          </Reveal>
         </div>
       </section>
 
@@ -303,11 +358,14 @@ function Home() {
           segue o mesmo padrão de rótulo próprio já usado por seções de
           campo de cor sólida (CapabilityStrip/MetricsStrip), reaproveitando
           .chapter-marker/.chapter-number só com a cor trocada para
-          --brand-on-terracotta. O placeholder aqui usa tone="brand"
-          (laranja) de propósito: um acento terracota sobre um fundo já
-          terracota desapareceria — o laranja garante contraste visível
-          contra o próprio campo terracota. Fechamento ABAV: só renumerado
-          de 05 para 04; conteúdo aprovado preservado sem reescrita. */}
+          --brand-on-terracotta. Fechamento ABAV: só renumerado de 05 para
+          04; conteúdo aprovado preservado sem reescrita. MICROFIX de
+          fotos: o antigo placeholder condicionado a showPresentationPreview
+          é SUBSTITUÍDO (não somado) pela foto real fornecida pela cliente
+          (fotos/novos-capitulos.jpg, "esta foto para a seção Novos
+          Capítulos") — mesma posição/tamanho/estrutura visual de antes,
+          agora sempre visível em qualquer ambiente, porque é conteúdo real,
+          não mais uma amostra de revisão. */}
       <section id="novos-capitulos" className="bg-terracotta py-16 md:py-24">
         <div className="shell">
           <Reveal>
@@ -335,18 +393,20 @@ function Home() {
                 de turismo e viagem.
               </p>
             </Reveal>
-            {showPresentationPreview ? (
-              <Reveal
-                delay={100}
-                className="col-span-4 mt-8 md:col-span-6 md:mt-0 lg:col-span-5 lg:col-start-8"
-              >
-                <EditorialImagePlaceholder
-                  aspect="landscape"
-                  tone="brand"
-                  label="Turismo, hospitalidade ou experiência editorial"
-                />
-              </Reveal>
-            ) : null}
+            <Reveal
+              delay={100}
+              className="col-span-4 mt-8 md:col-span-6 md:mt-0 lg:col-span-5 lg:col-start-8"
+            >
+              <img
+                src="/fotos/novos-capitulos.jpg"
+                alt="Pessoa em trilha nevada de montanha, ao lado de uma placa de sinalização."
+                width={4032}
+                height={1908}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[8/5] w-full object-cover"
+              />
+            </Reveal>
           </div>
         </div>
       </section>
@@ -356,9 +416,12 @@ function Home() {
           endereço/social completos continuam aqui porque o Footer NÃO os
           reproduz hoje (só nome legal/CNPJ/navegação/copyright) — removê-
           los sem outro lugar para existir apagaria informação real, não
-          reduziria duplicação. WhatsApp: CTA proeminente e opcional, só
-          renderiza com um contato oficial "WhatsApp" configurado (ver
-          config/site.ts) — nunca um número inventado/placeholder/href="#". */}
+          reduziria duplicação. WhatsApp: MICROFIX de fotos + contatos
+          preencheu o contato oficial "WhatsApp" (ver config/site.ts) — o
+          CTA agora renderiza de verdade, com o mesmo mecanismo condicional
+          de antes (só aparece com um contato oficial configurado, nunca um
+          número inventado/placeholder/href="#"), sem nenhuma mudança de
+          código nesta seção. */}
       <section id="contato" className="shell pt-10 pb-16 md:pt-14 md:pb-24">
         <ThreadRule index="05" label="Contato" />
         <div className="mt-8 editorial-grid md:mt-10">

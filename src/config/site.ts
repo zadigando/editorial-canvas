@@ -28,16 +28,15 @@ export const siteConfig = {
   description:
     "Comunicação corporativa com raiz jornalística: estratégia, imprensa e marca para histórias bem contadas, com os sócios sempre por perto.",
   /** Preenchido apenas com meios de contato oficiais. Fechamento ABAV:
-   * Marcel pediu um CTA de WhatsApp visualmente proeminente, mas nenhum
-   * número/URL oficial de WhatsApp está configurado hoje — nunca inventar
-   * um. Quando a cliente fornecer um `wa.me`/número oficial, basta
-   * adicionar `{ label: "WhatsApp", value: "...", href: "https://wa.me/..." }`
-   * a este mesmo array: o Contato da Home (ver routes/index.tsx) já
-   * procura por `label === "WhatsApp"` aqui e renderiza um CTA proeminente
-   * automaticamente assim que existir — nenhuma outra mudança de código
-   * necessária. Até lá, esse CTA simplesmente não renderiza. */
+   * Marcel pediu um CTA de WhatsApp visualmente proeminente; a seam ficou
+   * pronta primeiro (routes/index.tsx procura por `label === "WhatsApp"`
+   * aqui e renderiza um CTA proeminente automaticamente quando existir),
+   * sem número inventado. MICROFIX de fotos + contatos: a cliente forneceu
+   * o número oficial — `wa.me/5511993693707` — preenchendo essa mesma
+   * seam sem nenhuma outra mudança de código necessária. */
   contacts: [
     { label: "E-mail", value: "marta@mmeditorial.com.br", href: "mailto:marta@mmeditorial.com.br" },
+    { label: "WhatsApp", value: "+55 11 99369-3707", href: "https://wa.me/5511993693707" },
   ] as ContactLink[],
   address: {
     street: "Rua Jabiaçú, 30 - Vila Prudente",
