@@ -13,9 +13,21 @@ const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.
 // place — a viewport-height-aware headline scale, plus a Hero panel that
 // grows downward instead of centering into a fixed box — so the same class
 // of bug (a fixed-height + centered container under an unconstrained
-// width-only clamp) cannot silently return. Source-string assertions are
-// this codebase's established technique (see visual-closure.test.ts,
-// presentation-integrity.test.ts) — there is no component-rendering harness.
+// width-only clamp) cannot silently return.
+//
+// Round 2 (scale refinement): the first hotfix's `3vw + 3vh` blend
+// over-corrected — it shrank the headline even on tall/large desktops
+// where nothing was ever at risk, losing the large editorial-cover impact
+// that's the whole point of this Hero. The formula assertion below is
+// deliberately semantic, not locked to one exact implementation: it
+// protects the two real product requirements (width-driven large-display
+// behavior preserved; an explicit height ceiling exists) and guards
+// against reintroducing an additive vw+vh blend, without pinning the
+// precise vh number, so a future close-but-different value (e.g. 11vh vs
+// 12vh) isn't treated as a regression on its own. Source-string assertions
+// are this codebase's established technique (see visual-closure.test.ts,
+// presentation-integrity.test.ts) — there is no component-rendering
+// harness.
 // ---------------------------------------------------------------------------
 
 test("the Hero headline no longer uses the shared, unconstrained display-xl scale", () => {
@@ -31,9 +43,28 @@ test("a Hero-specific headline utility exists and is viewport-height-aware, not 
     styles.indexOf("@utility display-hero"),
     styles.indexOf("}", styles.indexOf("@utility display-hero")),
   );
-  // Blends vw AND vh into the scaling term — a width-only clamp (like
-  // display-xl's `9vw`) is exactly the bug: it ignores a short viewport.
-  assert.match(block, /clamp\([^)]*vw[^)]*vh[^)]*\)/);
+  const fontSize = block.slice(
+    block.indexOf("font-size:"),
+    block.indexOf(";", block.indexOf("font-size:")),
+  );
+
+  // Requirement 1 — large-display impact is preserved: the same
+  // width-driven curve as display-xl (identical floor/ceiling/growth
+  // rate), not a shrunk-down substitute. This is what makes a tall/large
+  // desktop render close to the original, un-corrected ABAV Hero.
+  assert.match(fontSize, /clamp\(2\.75rem, 9vw, 8\.5rem\)/);
+
+  // Requirement 2 — an explicit viewport-height constraint exists, so a
+  // short-but-wide window (1366×768, 1280×720) is still bounded.
+  assert.match(fontSize, /vh/);
+
+  // Requirement 3 — the height constraint is a CEILING (min(...)), not an
+  // additive blend: guards against reintroducing the over-correction
+  // (`3vw + 3vh`), which shrank the headline even on tall desktops where
+  // the width-driven value was never actually at risk.
+  assert.match(fontSize, /font-size:\s*min\(/);
+  assert.doesNotMatch(fontSize, /vw\s*\+\s*\d/);
+
   // display-xl itself is untouched — it remains the shared page-title
   // scale for Cases/Clientes/Releases/Blog/Eventos/quem-somos, none of
   // which have this Hero's viewport-height constraint.

@@ -284,25 +284,28 @@
  * panel. display-xl's `9vw` alone ignores viewport HEIGHT entirely — on a
  * wide-but-short desktop window (1366×768, 1280×720) it produces a
  * font-size large enough that the wrapped headline's own height exceeds
- * the Hero panel, and (with the panel's old fixed-height + vertically
- * centered layout) the overflow bled upward, clipping under the sticky
- * site Header. This utility exists only for that one headline.
+ * the Hero panel. That no longer risks clipping under the sticky site
+ * Header — HeroCover.tsx's panel is a growable min-height, not a fixed
+ * one (see its own comment) — but an unnecessarily huge size on a short
+ * screen still reads badly relative to the available room.
  *
- * `3vw + 3vh` blends width AND height into the scaling term, so a short
- * window shrinks the headline even at a wide viewport, not just a narrow
- * one. The floor (2.75rem) matches display-xl's own floor, so mobile
- * sizing is unchanged (below ~lg, `3vw + 3vh` is already under 2.75rem, so
- * the clamp floor is what actually renders — verified: 390×844 → ~2.3rem
- * pre-clamp, floors to 2.75rem, identical to the old display-xl result at
- * that viewport). The ceiling (5.5rem, down from display-xl's 8.5rem) is
- * the deliberate "still feel large, but never explode past what the
- * panel — even once it's allowed to grow, see HeroCover.tsx — can hold
- * comfortably" limit for this specific sentence length.
+ * Scale refinement (round 2): the first hotfix over-corrected by blending
+ * width and height additively (`3vw + 3vh`), which shrank the headline
+ * even on tall/large desktops where nothing was ever at risk — losing the
+ * large editorial-cover impact that is this Hero's whole point.
+ * `min(clamp(2.75rem, 9vw, 8.5rem), 12vh)` keeps display-xl's *exact*
+ * width-driven curve (same floor, same ceiling, same growth rate) as the
+ * primary driver — so on a tall/large desktop this renders identically or
+ * near-identically to the original, un-corrected ABAV Hero — and only
+ * caps it with a height ceiling on screens short enough for that ceiling
+ * to actually bind (1366×768, 1280×720 and shorter). Mobile is unaffected
+ * (12vh stays well above the 2.75rem floor at phone heights, so the width
+ * clamp's own floor keeps deciding, exactly as before).
  */
 @utility display-hero {
   font-family: var(--font-family-display);
   font-weight: 400;
-  font-size: clamp(2.75rem, 3vw + 3vh, 5.5rem);
+  font-size: min(clamp(2.75rem, 9vw, 8.5rem), 12vh);
   line-height: 0.96;
   letter-spacing: -0.03em;
   text-wrap: balance;
