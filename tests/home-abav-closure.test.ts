@@ -50,7 +50,7 @@ test("Hero: exact kicker/headline/supportingStatement/lede, all four present in 
   );
   assert.match(
     hero,
-    /lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro — e com os sócios envolvidos de perto em cada projeto\."/,
+    /lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro, e com os sócios envolvidos de perto em cada projeto\."/,
   );
 });
 

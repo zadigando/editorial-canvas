@@ -54,13 +54,17 @@ test("metrics preview's pending label is never a fake zero or empty value", () =
 
 test("Hero lede carries the ABAV closure round's exact client-supplied text", () => {
   const home = source("src/routes/index.tsx");
-  // Superseded by the ABAV Home closure round: Marcel's exact supplied lede
-  // legitimately reintroduces an em dash at a different position than the
-  // one this test used to forbid ("...visão de futuro — e com os sócios
-  // envolvidos..."), so only the specific old phrasing is asserted absent.
+  // Home polish microfix removed the em dash from this exact sentence
+  // ("...visão de futuro — e com os sócios..." -> "...visão de futuro, e
+  // com os sócios...") — a single, explicitly scoped punctuation fix, not
+  // a site-wide audit. See tests/home-polish-microfix.test.ts.
   assert.match(
     home,
-    /lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro — e com os sócios envolvidos de perto em cada projeto\."/,
+    /lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro, e com os sócios envolvidos de perto em cada projeto\."/,
+  );
+  assert.doesNotMatch(
+    home,
+    /visão de futuro — e com os sócios envolvidos de perto em cada projeto/,
   );
   assert.doesNotMatch(home, /comunicação — DNA jornalístico/);
   assert.doesNotMatch(

@@ -1,0 +1,229 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { test } from "node:test";
+
+const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+// ---------------------------------------------------------------------------
+// MM EDITORIAL — HOME POLISH MICROFIX
+// Two scoped changes: (A) one Hero em-dash -> comma punctuation fix, and
+// (B) a visual rebalance of "03 — Quem Somos" (wider text/image columns,
+// modestly larger headline, wider body measure, stronger CTA). Not a
+// redesign, not a reopening of the ABAV closure — see
+// tests/home-abav-closure.test.ts and tests/home-abav-microfix.test.ts for
+// the rounds this builds on, unaffected here except the one lede sentence.
+// ---------------------------------------------------------------------------
+
+const home = source("src/routes/index.tsx");
+
+// ---------------------------------------------------------------------------
+// PART A — Hero punctuation
+// ---------------------------------------------------------------------------
+
+test("Hero: final lede is exactly the comma version, old em-dash version is absent", () => {
+  assert.match(
+    home,
+    /lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro, e com os sócios envolvidos de perto em cada projeto\."/,
+  );
+  assert.doesNotMatch(
+    home,
+    /visão de futuro — e com os sócios envolvidos de perto em cada projeto/,
+  );
+});
+
+test("Hero: no other Hero copy changed by this microfix", () => {
+  const hero = home.slice(home.indexOf("<HeroCover"), home.indexOf("media={"));
+  assert.match(hero, /kicker="Edição contínua"/);
+  assert.match(hero, /headline="Comunicação que gera visibilidade, reputação e negócios\."/);
+  assert.match(
+    hero,
+    /supportingStatement="Transformamos informação, conteúdo e relacionamento em grandes resultados para marcas, empresas e instituições\."/,
+  );
+});
+
+test("no site-wide punctuation audit occurred — only this one Hero sentence's em dash was touched", () => {
+  // Novos capítulos' body copy legitimately contains no em dash; this is a
+  // targeted sanity check that other historically-dash-bearing copy blocks
+  // (e.g. the institutional 01 paragraph, which has never had one) were
+  // not incidentally rewritten as a side effect of this fix.
+  assert.match(
+    home,
+    /A MM Editorial nasceu há mais de 30 anos, a partir da experiência de profissionais que/,
+  );
+  assert.match(
+    home,
+    /A experiência que construímos em mais de 30 anos também abre espaço para novos\s+mercados\./,
+  );
+});
+
+// ---------------------------------------------------------------------------
+// PART B — 03 Quem Somos rebalance
+// ---------------------------------------------------------------------------
+
+const chapter03 = home.slice(home.indexOf('id="quem-somos-teaser"'), home.indexOf("<LogoMarquee"));
+
+test("03: section identity unchanged — still index 03, label Quem Somos", () => {
+  assert.match(chapter03, /index="03" label="Quem Somos"/);
+});
+
+test("03: exact approved headline/body copy is unchanged (only presentation, not wording, was touched)", () => {
+  assert.match(chapter03, /Uma equipe para cada necessidade/);
+  assert.match(
+    chapter03,
+    /A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua/,
+  );
+  assert.match(chapter03, /E o melhor: os sócios acompanham cada projeto de perto\./);
+});
+
+test("03: CTA text and destination are unchanged", () => {
+  assert.match(chapter03, />\s*Conheça nossa equipe\s*</);
+  assert.match(chapter03, /href="\/quem-somos"/);
+});
+
+test("03: /fotos/quem-somos.jpg remains the image, exactly one <img>", () => {
+  assert.match(chapter03, /src="\/fotos\/quem-somos\.jpg"/);
+  assert.equal((chapter03.match(/<img\b/g) ?? []).length, 1);
+});
+
+test("03: desktop grid rebalanced to text~6 / gap / image~5 columns (was 7 / gap / 4)", () => {
+  assert.match(chapter03, /lg:col-span-6/);
+  assert.match(chapter03, /lg:col-span-5 lg:col-start-8/);
+  assert.doesNotMatch(chapter03, /lg:col-span-7/);
+  assert.doesNotMatch(chapter03, /lg:col-span-4 lg:col-start-9/);
+});
+
+test("03: headline scales up from display-md to display-lg — a shared register (not Hero-sized)", () => {
+  const headingBlock = chapter03.slice(0, chapter03.indexOf("Uma equipe para cada necessidade"));
+  assert.match(headingBlock, /display-lg/);
+  assert.doesNotMatch(chapter03, /display-md/);
+  assert.doesNotMatch(chapter03, /display-hero/);
+  assert.doesNotMatch(chapter03, /display-xl/);
+});
+
+test("03: body measure widens from max-w-xl to max-w-2xl, matching chapter 01's paragraph width", () => {
+  assert.match(chapter03, /max-w-2xl/);
+  assert.doesNotMatch(chapter03, /max-w-xl/);
+});
+
+test("03: CTA gains stronger conversion treatment — same underline-on-hover family the Header's own conversion CTA uses, never a filled SaaS button", () => {
+  assert.match(chapter03, /thread-hover-row-cta/);
+  assert.doesNotMatch(chapter03, /class[Nn]ame="[^"]*\bbg-brand\b[^"]*"[^>]*>\s*Conheça/);
+  assert.doesNotMatch(chapter03, /rounded/);
+});
+
+test("03: image sizing grew (5 cols vs previous 4) while keeping the same landscape crop discipline used elsewhere on Home", () => {
+  assert.match(chapter03, /aspect-\[8\/5\]/);
+  assert.match(chapter03, /object-cover/);
+});
+
+test("03: mobile/tablet stacking order is unchanged — both blocks still full-width and stacked below lg", () => {
+  assert.match(chapter03, /col-span-4 md:col-span-6 lg:col-span-6/);
+  assert.match(chapter03, /col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:col-start-8 lg:mt-0/);
+});
+
+test("03: Método/Tempo and old PeopleHistoryMovement stay absent", () => {
+  assert.doesNotMatch(chapter03, /methodNotes/);
+  assert.doesNotMatch(chapter03, /MÉTODO/);
+  assert.doesNotMatch(chapter03, /<PeopleHistoryMovement/);
+});
+
+// ---------------------------------------------------------------------------
+// STRUCTURE / REGRESSIONS
+// ---------------------------------------------------------------------------
+
+test("structure: Home chapter order remains exactly as locked by the ABAV closure", () => {
+  const order = [
+    ["<HeroCover", "hero"],
+    ['index="01" label="30 anos de história"', "01"],
+    ["<HomeCurrentOrganizations", "02"],
+    ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
+    ['label="MM em números"', "MM em números (unnumbered)"],
+    ['index="03" label="Quem Somos"', "03"],
+    ["<LogoMarquee", "marcas na trajetória (unnumbered)"],
+    ['id="novos-capitulos"', "04"],
+    ['index="05" label="Contato"', "05"],
+  ] as const;
+  let cursor = -1;
+  for (const [needle, label] of order) {
+    const at = home.indexOf(needle);
+    assert.ok(at > cursor, `${label} (${needle}) out of order or missing`);
+    cursor = at;
+  }
+});
+
+test("regression: no previously removed Home section returns", () => {
+  assert.doesNotMatch(home, /<HomeCases/);
+  assert.doesNotMatch(home, /<EditorialStream/);
+  assert.doesNotMatch(home, /<BackstageReel/);
+  const code = home.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  assert.doesNotMatch(code, /Profundidade/);
+});
+
+test("regression: the four supplied Home photo assignments are unchanged (Hero/01/03/04)", () => {
+  const imgSrcs = [...home.matchAll(/<img\s[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(
+    imgSrcs.sort(),
+    [
+      "/fotos/30-anos-de-historia.jpg",
+      "/fotos/novos-capitulos.jpg",
+      "/fotos/quem-somos.jpg",
+      "/fotos/topo-home.jpg",
+    ].sort(),
+  );
+});
+
+test("regression: Hero responsive safeguards (min-height panel, right-gutter inset, viewport-aware scale) remain untouched", () => {
+  const heroCover = source("src/components/editorial/HeroCover.tsx");
+  assert.match(heroCover, /lg:min-h-\[max\(80vh,560px\)\]/);
+  assert.match(heroCover, /lg:mr-\[var\(--grid-margin\)\]/);
+  assert.match(heroCover, /display-hero/);
+});
+
+test("regression: metrics behavior and capability labels unchanged", () => {
+  assert.match(home, /\{siteMetrics\.length > 0 \? \(\s*\n\s*<MetricsStrip/);
+  const call = home.slice(
+    home.indexOf("<CapabilityStrip"),
+    home.indexOf("{siteMetrics.length > 0"),
+  );
+  for (const area of [
+    "Assessoria de imprensa",
+    "Comunicação corporativa",
+    "Redes sociais",
+    "Eventos",
+    "Audiovisual",
+    "Projetos especiais",
+  ]) {
+    assert.match(call, new RegExp(`"${area}"`));
+  }
+});
+
+test("regression: /quem-somos page itself is unchanged by this microfix", () => {
+  const page = source("src/routes/quem-somos.tsx");
+  assert.match(page, /createFileRoute\("\/quem-somos"\)/);
+  assert.doesNotMatch(page, /fotos\/quem-somos\.jpg/);
+});
+
+test("regression: Event CMS / /eventos surfaces are unchanged", () => {
+  const site = source("src/config/site.ts");
+  assert.match(site, /label: "Eventos", to: "\/eventos"/);
+  const eventos = source("src/routes/eventos.tsx");
+  assert.match(eventos, /PUBLIC_NOINDEX/);
+});
+
+test("regression: no migration files changed — still exactly 0001-0009", () => {
+  const dir = new URL("../src/server/editorial/db/migrations/", import.meta.url);
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  assert.deepEqual(files, [
+    "0001_init.sql",
+    "0002_media_foundation.sql",
+    "0003_media_review_confirmations.sql",
+    "0004_organizations.sql",
+    "0005_cases.sql",
+    "0006_home_case_curation.sql",
+    "0007_trash_lifecycle.sql",
+    "0008_permanent_delete.sql",
+    "0009_events.sql",
+  ]);
+});

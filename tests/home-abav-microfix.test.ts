@@ -25,7 +25,7 @@ const site = source("src/config/site.ts");
 // HERO
 // ---------------------------------------------------------------------------
 
-test("Hero: exact Marcel copy is unchanged", () => {
+test("Hero: exact Marcel copy is unchanged (lede punctuation updated by the Home polish microfix — see tests/home-polish-microfix.test.ts)", () => {
   const hero = home.slice(home.indexOf("<HeroCover"), home.indexOf("media={"));
   assert.match(hero, /kicker="Edição contínua"/);
   assert.match(hero, /headline="Comunicação que gera visibilidade, reputação e negócios\."/);
@@ -35,7 +35,7 @@ test("Hero: exact Marcel copy is unchanged", () => {
   );
   assert.match(
     hero,
-    /lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro — e com os sócios envolvidos de perto em cada projeto\."/,
+    /lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro, e com os sócios envolvidos de perto em cada projeto\."/,
   );
 });
 

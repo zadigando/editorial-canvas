@@ -141,14 +141,14 @@ function Home() {
         kicker="Edição contínua"
         headline="Comunicação que gera visibilidade, reputação e negócios."
         supportingStatement="Transformamos informação, conteúdo e relacionamento em grandes resultados para marcas, empresas e instituições."
-        lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro — e com os sócios envolvidos de perto em cada projeto."
+        lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro, e com os sócios envolvidos de perto em cada projeto."
         media={
           <div className="h-full w-full bg-black p-2 md:p-3">
             <img
               src="/fotos/topo-home.jpg"
               alt="Equipe reunida analisando dados e apresentações durante uma reunião de trabalho."
               width={5260}
-              height={3510}
+              height={5774}
               loading="eager"
               decoding="async"
               className="h-full w-full object-cover"
@@ -293,24 +293,36 @@ function Home() {
       {/* 03 — QUEM SOMOS: teaser enxuto para /quem-somos, não uma segunda
           página de equipe. Sem PeopleHistoryMovement/PeopleRail aqui —
           fechamento ABAV pede menos overdose de texto/foto duplicada.
-          MICROFIX de fotos: foto de apoio restrita e explicitamente
-          preliminar (fotos/quem-somos.jpg, "foto preliminar para Quem
-          Somos" — o próprio cliente marca como provisória). Não altera
-          `/quem-somos` em si, nem restaura Método/Tempo/biografias — só
-          soma uma imagem contida ao lado do teaser já aprovado. Largura do
-          texto (lg:col-span-7) preservada; a coluna 8 fica como respiro,
-          foto entra estreita em lg:col-span-4 (menor que as demais fotos
-          do fechamento, de propósito — "restrained", não uma segunda peça
-          de mesmo peso visual). Corrige de passagem o mesmo overspec
-          "md:col-span-8" sobre grade de 6 colunas no tablet que 01 tinha
-          (nunca visualmente diferente de md:col-span-6, mas agora importa
-          com uma segunda coluna real na mesma linha). */}
+          MICROFIX de fotos: foto de apoio (fotos/quem-somos.jpg, "foto
+          preliminar para Quem Somos" — o próprio cliente marca como
+          provisória). Não altera `/quem-somos` em si, nem restaura
+          Método/Tempo/biografias.
+          MICROFIX de rebalanceamento (Home polish): a versão anterior
+          (texto lg:col-span-7 + respiro na coluna 8 + foto estreita em
+          lg:col-span-4) lia como "espalhada demais" — texto contido por
+          max-w-xl bem aquém da própria coluna, foto pequena, vão vazio
+          grande entre as duas massas. Nova proporção 6+respiro+5 (texto
+          lg:col-span-6, respiro na coluna 7, foto lg:col-span-5
+          lg:col-start-8): as duas massas ocupam mais largura e se
+          aproximam do centro, sem virar uma segunda Capa (referência
+          espacial da Capa, não repetição do seu tratamento). Título sobe
+          de display-md para display-lg (registro já usado por esta mesma
+          seção em /quem-somos — não inventa uma escala nova, nem chega
+          perto de display-hero). Medida do parágrafo alarga de max-w-xl
+          para max-w-2xl (mesma medida já usada pelo parágrafo do capítulo
+          01) para acompanhar a coluna mais larga, sem virar uma linha
+          longa demais para leitura. CTA ganha o mesmo tratamento de
+          sublinhado no hover/foco já usado pelo CTA de conversão mais
+          proeminente do site (`.thread-hover-row-cta`, ver Header.tsx) —
+          texto+seta continuam sem preenchimento de fundo (nunca um botão
+          SaaS genérico), só com tipo um degrau maior e área de toque
+          maior. */}
       <section id="quem-somos-teaser" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
         <ThreadRule index="03" label="Quem Somos" />
         <div className="mt-8 editorial-grid md:mt-10">
-          <Reveal className="col-span-4 md:col-span-6 lg:col-span-7">
-            <h2 className="display-md">Uma equipe para cada necessidade</h2>
-            <p className="body-text mt-6 max-w-xl text-muted-foreground">
+          <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
+            <h2 className="display-lg">Uma equipe para cada necessidade</h2>
+            <p className="body-text mt-6 max-w-2xl text-muted-foreground">
               A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua
               equipe. Reunimos especialistas em assessoria de imprensa, relações públicas, redes
               sociais, audiovisual e organização de eventos, capazes de atuar de forma integrada em
@@ -319,7 +331,7 @@ function Home() {
             </p>
             <a
               href="/quem-somos"
-              className="group mt-8 inline-flex items-baseline gap-2 font-sans text-[0.9375rem] font-bold tracking-[-0.005em] text-foreground transition-colors hover:text-brand-accent"
+              className="group thread-hover-row-cta mt-8 inline-flex items-baseline gap-2 py-1 font-sans text-base font-bold tracking-[-0.005em] text-foreground transition-colors hover:text-brand-accent"
             >
               Conheça nossa equipe
               <span
@@ -332,7 +344,7 @@ function Home() {
           </Reveal>
           <Reveal
             delay={80}
-            className="col-span-4 mt-8 md:col-span-6 lg:col-span-4 lg:col-start-9 lg:mt-0"
+            className="col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:col-start-8 lg:mt-0"
           >
             <img
               src="/fotos/quem-somos.jpg"
