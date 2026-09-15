@@ -104,7 +104,7 @@ Meaningfully improves launch quality; each is independently scoped and individua
 | Case cover images / evidenced results | `PENDING CONTENT` | Add where real approved imagery/metrics exist; a Case remains valid without fabricated numbers. |
 | Additional Cases beyond ZF | `OPTIONAL` | Strengthens commercial proof; not required to prove the platform. |
 | Final Home Case curation (1–3) | `PENDING DECISION` | Select/order in Admin once ZF (and any other priority Case) is published. |
-| "MM em números" values | `PENDING CONTENT` | `mockSiteMetrics` is empty by design; component is hidden until populated. Need verified values + calculation basis — no "30+ anos" or similar invented claims. |
+| "MM em números" values | `READY — CONTENT SPARSE` | One client-confirmed metric is now live: **30+ anos de experiência em comunicação**, based on Marcel's explicit ABAV feedback ("há mais de 30 anos"). Additional metrics remain pending and must not be invented. |
 | Backstage documentary media | `PENDING CONTENT` | `mockBackstageMoments` is empty by design; need real MM work (recordings, events, press, production) with enough context to read as documentary, plus confirmed publication rights. |
 | Press/outlet proof | `PENDING CONTENT` | `mockMediaMentions` is empty by design; need approved outlet names/logos/evidence — never a fabricated logo wall. |
 | Historical Organizations archive | `OPTIONAL` | Public route already supports historical/unclassified groups; expand only if it helps commercial proof. |
@@ -113,7 +113,7 @@ Meaningfully improves launch quality; each is independently scoped and individua
 
 | Route | Engineering | Content state | Pending action |
 | --- | --- | --- | --- |
-| Home (`/`) | `READY` | Current clients, Home Case selection and "Em circulação" render from real persistent data with no fixture autofill. People preview, trajectory strip, media proof, backstage and metrics modules are implemented but each is empty/unapproved pending real material (§4). | Populate/approve proof modules per §4, or deliberately keep them hidden. |
+| Home (`/`) | `READY` | Current clients, Home Case selection and "Em circulação" render from real persistent data with no fixture autofill. "MM em números" now has one client-confirmed metric (30+ anos de experiência em comunicação); people preview, trajectory strip, media proof and backstage remain empty/unapproved pending real material (§4). | Populate/approve the remaining proof modules per §4, or deliberately keep them hidden; add further metrics only when factually verified. |
 | `/quem-somos` | `READY` | Origin/positioning narrative is ready for final sign-off; portraits are presentation placeholders (no people records yet). | Marta/Marcel bios + portraits (§3.1); tourism positioning (§3.1); final sign-off after media is inserted. |
 | `/clientes` (+ detail) | `READY` | 5 current Organizations (ACAV, FOTON, Grupo ZF, Librelato, Grupo SVD — confirmed by Marta) on the persistent model. | Logos/sectors/summaries enrichment (§4). |
 | `/cases` (+ detail) | `READY` | FOTON Case is real and published. | ZF Case (§3.1, P0); optional additional Cases + visual enrichment (§4). |

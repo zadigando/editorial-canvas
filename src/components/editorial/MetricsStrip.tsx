@@ -40,7 +40,14 @@ export function MetricsStrip({ label, items }: MetricsStripProps) {
           </p>
           <ul className="editorial-grid">
             {items.map((item) => (
-              <li key={item.id} className="col-span-2 md:col-span-2 lg:col-span-3">
+              <li
+                key={item.id}
+                className={
+                  items.length === 1
+                    ? "col-span-4 md:col-span-6 lg:col-span-12"
+                    : "col-span-2 md:col-span-2 lg:col-span-3"
+                }
+              >
                 <MetricCounter item={item} />
               </li>
             ))}
