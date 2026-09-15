@@ -1,9 +1,9 @@
 # PENDING_CONTENT.md — MM Editorial
 
-**Snapshot:** 13/09/2026
+**Snapshot:** 15/09/2026
 **Repository:** zadigando/editorial-canvas
 **Branch:** `claude/mm-post-marta-evolution`
-**Checkpoint:** `f0bcf820bb6531358def8453a80e1152b3652706` — "fix: polish public dates and error states"
+**Checkpoint:** `731b5392e9182d91f08bb0734368e51a77256e5f` — "feat: add persistent events foundation" (starting point for the ABAV client-feedback round documented below)
 
 **Current environments** (operational state, supplied by the project owner — not derivable from this repository):
 
@@ -13,7 +13,9 @@
 | Presentation/client-review Worker | `https://mm-editorial.zadigdebem.workers.dev` | Client-facing preview build (`VITE_PRESENTATION_MODE`). Not the final production domain. |
 | Live production site | `https://mmeditorial.com.br` | **Still the current WordPress site.** Has not been replaced. Final-domain cutover is a separate future operation (§6). |
 
-Staging/presentation D1 migrations required by the current application state (through `0008_permanent_delete.sql`) have already been applied and validated in those two environments, per the project owner.
+Staging/presentation D1 migrations required by the current application state (through `0008_permanent_delete.sql`) have already been applied and validated in those two environments, per the project owner. Migration `0009_events.sql` exists in code (Eventos CMS Slice A) and has been applied to staging D1 externally; it is untouched by this ABAV round and not part of this document's remaining scope.
+
+**ABAV client-feedback round (15/09/2026):** Marcel and Marta reviewed the platform and requested a preliminary Home narrative/typography/color pass for ABAV, explicitly accepting a placeholder-imagery version now with a post-ABAV refinement round to follow. Implemented: new Home chapter structure (01 O trabalho da MM → 02 Em circulação → 03 A MM por dentro → 04 Profundidade → 05 Novos capítulos → 06 Contato) with client-provided copy; a new opening headline (Marcel) with a secondary brand statement (Marta); DM Serif Display + Inter as the site's only two typefaces (Playfair Display and the public monospace "meta" family retired); a terracotta supporting color token alongside the official orange/black; and editorial image placeholders everywhere the client asked for imagery that does not exist yet. Real photography remains pending content (see the placeholder labels documented inline in `src/routes/index.tsx`).
 
 This document answers one question: **what still needs to happen before the new MM Editorial application can replace the WordPress site at `mmeditorial.com.br`?** It is a launch-readiness checklist, not a changelog — see §8 for what is locked and must not be re-litigated.
 
@@ -72,7 +74,7 @@ Only items that can genuinely block replacing WordPress. Grouped by kind, becaus
 | Marta — role, bio, portrait | `PENDING CONTENT` | Needed for Home people preview and `/quem-somos`. No invented bio. |
 | Marcel — role, bio, portrait | `PENDING CONTENT` | Same, plus should factually evidence his journalism/tourism background. |
 | ZF Case | `PENDING CONTENT` | Client explicitly requested ZF as a published Case. Clearest missing commercial content; needs real copy/assets — do not invent results. |
-| Tourism positioning | `PENDING CONTENT` | Important commercial front (especially via Marcel's background) with no material public representation yet. Factual copy only; **no generic "Novos Mercados" tab** (explicit client direction). |
+| Tourism positioning | `READY — CONTENT SPARSE` | ABAV feedback round added a real "Novos capítulos" Home chapter naming tourism/hospitality/gastronomia as new markets, with a careful, non-invented reference to Marcel Vincenti's tourism/travel journalism background (client-confirmed fact, no fabricated employers/projects/years). Still needs: a real event/project once one exists; the placeholder image stays until real photography is supplied. **No generic "Novos Mercados" tab** (explicit client direction) — still respected, this is a narrative chapter, not a tab. |
 | Initial real Release/Blog inventory | `READY — CONTENT SPARSE` | Routes work; not enough real published entries yet for Home/archives to feel like finished editorial output rather than a QA shell. |
 | Eventos — substantive public experience | `PENDING CONTENT` / `PENDING DECISION` | Client explicitly requires Eventos to exist as a real public area (not just a navigation entry). Navigation is restored and `CLOSED` (§2); `/eventos` itself is still `ChapterInProgress`, `PUBLIC_NOINDEX` and out of the sitemap until it carries real content. Implementation approach is intentionally undecided — see §7, option A (curated/static page with approved real content) vs. option B (a persistent Events publishing system, only if MM genuinely needs recurring self-service event publishing). Do not invent event content, dates or client names merely to fill the page. |
 
@@ -172,7 +174,7 @@ Locked platform/product decisions. Treat as closed unless a real bug or a new, e
 - Eventos navigation restoration (§2) — Eventos is visible in desktop, mobile/drawer and footer navigation; do not hide it again absent a new explicit client reversal. This does not lock the `/eventos` page's own content or indexability, which remain open per §3.1/§5.
 - Organization public date formatting.
 - Portuguese 404/error states.
-- Hero visual redesign (current direction is approved; do not redesign).
+- ~~Hero visual redesign (current direction is approved; do not redesign)~~ — **superseded** by the ABAV client-feedback round: Marcel and Marta explicitly requested a new Home narrative/Hero direction (new opening headline, new section structure, typography, terracotta accent), implemented as a preliminary ABAV version with an explicit post-ABAV refinement round to follow. Do not revert to the prior "Redação antes de Agência" Hero without a new explicit client reversal.
 - A full Event CMS for initial launch (see §7 — deferred, not rejected).
 - CRM / forms / WhatsApp / Calendly (see §7).
 - Advanced RBAC, a media cropper/transformation pipeline, CI expansion, speculative performance engineering (see §7).
@@ -181,7 +183,7 @@ Locked platform/product decisions. Treat as closed unless a real bug or a new, e
 
 Applies to every item in §3/§4, not just to closing them:
 
-- No invented numeric claims (e.g. "30+ anos") — only values with a verified, documented basis.
+- "30+ anos" (framed as "há mais de 30 anos") is now **client-confirmed** (ABAV feedback round) and may be used in Home/`quem-somos` copy — this supersedes the earlier caution against it as an unverified claim. No OTHER numeric claim may be invented — only values with a verified, documented basis.
 - No invented Marcel/Marta projects, tourism cases or results.
 - Do not claim all work is directly executed by the partners — the approved framing is that projects/clients are *acompanhados de perto pelos sócios*.
 - Historical trajectory logos (§3.2) are proof of trajectory, not a current-client claim — keep them visually/contextually distinct from the 5 confirmed current Organizations.

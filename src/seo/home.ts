@@ -1,9 +1,16 @@
 import { buildPageMeta } from "./meta.ts";
 import { organizationJsonLd, websiteJsonLd } from "./structured-data.ts";
 
-export const HOME_TITLE = "MM Editorial — Publicação viva de histórias corporativas";
+// Atualizado na rodada de feedback ABAV: a versão anterior ("Publicação
+// viva de histórias corporativas") concentrava o posicionamento em
+// "publicação"/jornalismo; o título/descrição agora usam a frase de
+// abertura aprovada por Marcel e a própria descrição institucional que o
+// cliente forneceu ("uma agência de comunicação estratégica, com
+// diferentes competências e mercados de atuação"), não uma reformulação
+// nossa.
+export const HOME_TITLE = "MM Editorial — Comunicação que gera visibilidade, reputação e negócios";
 export const HOME_DESCRIPTION =
-  "Comunicação corporativa com raiz jornalística: estratégia, imprensa e marca. Pequena em estrutura, grande nas histórias que ajuda a contar.";
+  "MM Editorial é uma agência de comunicação estratégica, com diferentes competências e mercados de atuação — da assessoria de imprensa ao conteúdo, eventos e comunicação corporativa.";
 
 /**
  * One Home metadata contract for both public identity and client review.

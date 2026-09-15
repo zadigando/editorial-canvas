@@ -154,10 +154,13 @@ test("approved favicon and OG image remain committed public assets", () => {
 
 test("Home removes historical highlights without deleting CMS records and keeps review routes DEV-only", () => {
   const home = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(
-    home,
-    /AutomotiveProofSection|getHomeProofModules|getClients|Novos capítulos|Continua em/,
-  );
+  // "Novos capítulos" is no longer forbidden — the ABAV client-feedback
+  // round explicitly reintroduced it as a real Home chapter (05, tourism/
+  // new-markets), distinct from the old speculative concept this guard
+  // used to catch. "Continua em"/AutomotiveProofSection/getHomeProofModules/
+  // getClients remain forbidden — unrelated retired concepts, untouched by
+  // this round.
+  assert.doesNotMatch(home, /AutomotiveProofSection|getHomeProofModules|getClients|Continua em/);
   // Superseded by "Public Presentation Visual Refinement 3": "Em
   // circulação" no longer merges dev/presentation fixtures into the
   // persistent Article stream — fixtureMode and its DEV/
@@ -170,7 +173,19 @@ test("Home removes historical highlights without deleting CMS records and keeps 
   assert.match(home, /<HomeCases items=\{cases\} \/>/);
   assert.doesNotMatch(home, /CasesCuration/);
   assert.match(home, /id="contato"/);
-  assert.doesNotMatch(home, /index="0[56]"/);
+  // ABAV round: Home is now visibly six numbered chapters, so index props
+  // reaching "05"/"06" are legitimately present — the old guard forbidding
+  // them dated from when the Home only reached chapter 03. Chapters 01-04
+  // and 06 use an `index="NN"` component prop (ThreadRule/
+  // PeopleHistoryMovement/NarrativeSection); chapter 05 (the terracota
+  // "Novos capítulos" field) doesn't use ThreadRule — checked separately.
+  // What must never regress is a DUPLICATE chapter number anywhere on Home.
+  const indexMatches = home.match(/index="0[1-6]"/g) ?? [];
+  assert.deepEqual(
+    [...indexMatches].sort(),
+    ["01", "02", "03", "04", "06"].map((n) => `index="${n}"`).sort(),
+  );
+  assert.equal((home.match(/>\s*05\s*</g) ?? []).length, 1);
   const detail = readFileSync(
     new URL("../src/routes/releases_.$slug.tsx", import.meta.url),
     "utf8",

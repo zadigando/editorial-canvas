@@ -11,6 +11,15 @@ import { cn } from "@/lib/utils";
  * colocado. Quando existir filmagem real (pessoas, processo editorial,
  * redação em movimento), ela preenche exatamente esse mesmo espaço via
  * object-cover — nenhuma mudança estrutural será necessária.
+ *
+ * DORMENTE desde a rodada de feedback ABAV: HeroCover não usa mais este
+ * componente (a Abertura agora recebe um `media: ReactNode` livre — hoje
+ * um EditorialImagePlaceholder, ver routes/index.tsx). O modo "art" existia
+ * para introduzir a palavra `secondary` ("Agência") dentro do campo preto —
+ * um conceito que não existe mais na nova manchete de abertura. Mantido
+ * intocado, não deletado: volta a ser útil quando existir vídeo/imagem
+ * real de abertura (modos "image"/"ambient"/"narrative" seguem prontos
+ * para isso), sem exigir nenhuma mudança estrutural.
  */
 export type HeroMediaMode = "art" | "image" | "ambient" | "narrative";
 
@@ -74,10 +83,7 @@ function ArtComposition({
           contexto, lia como um cursor de texto piscando — um bug, não
           uma escolha. A cópia registrada do Estado B repete esta marca
           na mesma posição e cor; visualmente o laranja nunca inverte. */}
-      <div
-        aria-hidden
-        className="absolute left-6 top-8 z-30 hidden md:left-10 md:top-12 lg:block"
-      >
+      <div aria-hidden className="absolute left-6 top-8 z-30 hidden md:left-10 md:top-12 lg:block">
         <span
           aria-hidden
           className={cn(
@@ -89,16 +95,11 @@ function ArtComposition({
       </div>
       <div>
         <div
-          className={cn(
-            "lg:hero-secondary-reveal",
-            entranceReady && "lg:hero-secondary-reveal-in",
-          )}
+          className={cn("lg:hero-secondary-reveal", entranceReady && "lg:hero-secondary-reveal-in")}
           style={secondaryDelayStyle}
         >
           <p className="meta text-brand">{bridge}</p>
-          <p className="display-lg mt-2 font-bold leading-[0.95] text-white">
-            {secondary}
-          </p>
+          <p className="display-lg mt-2 font-bold leading-[0.95] text-white">{secondary}</p>
         </div>
       </div>
     </div>
@@ -127,12 +128,7 @@ export function HeroMedia({
   }, [mode, reduced]);
 
   return (
-    <div
-      className={cn(
-        "relative h-full w-full overflow-hidden bg-black",
-        className,
-      )}
-    >
+    <div className={cn("relative h-full w-full overflow-hidden bg-black", className)}>
       {mode === "image" && image ? (
         <img
           src={image.src}
@@ -157,12 +153,7 @@ export function HeroMedia({
           aria-label={video.description ?? "Vídeo de abertura"}
         >
           {video.captionsSrc ? (
-            <track
-              kind="captions"
-              src={video.captionsSrc}
-              srcLang="pt-BR"
-              default
-            />
+            <track kind="captions" src={video.captionsSrc} srcLang="pt-BR" default />
           ) : null}
         </video>
       ) : null}

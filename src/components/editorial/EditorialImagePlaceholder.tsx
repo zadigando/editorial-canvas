@@ -5,7 +5,21 @@ type EditorialImagePlaceholderProps = {
   label: string;
   /** Segunda linha, opcional — reforça que o valor ainda está pendente. */
   note?: string;
-  aspect?: "portrait" | "landscape" | "square";
+  /**
+   * `"fill"` abre mão de uma proporção própria (`h-full w-full`) e deixa o
+   * container pai definir a caixa — para encaixar em um espaço já
+   * dimensionado (ex.: o painel da Capa), em vez de forçar sua própria
+   * `aspect-ratio` ali dentro.
+   */
+  aspect?: "portrait" | "landscape" | "square" | "fill";
+  /**
+   * Tom do acento (régua/cantos) — `"brand"` (laranja, padrão, idêntico ao
+   * comportamento anterior) ou `"terracotta"` (rodada de feedback ABAV:
+   * tom de apoio pedido por Marta, usado deliberadamente nos placeholders
+   * da Home para que a combinação seja avaliável — ver styles.css). Nunca
+   * muda o rótulo/nota, só o acento decorativo.
+   */
+  tone?: "brand" | "terracotta";
   className?: string;
 };
 
@@ -13,6 +27,12 @@ const aspectClass = {
   portrait: "aspect-[4/5]",
   landscape: "aspect-[8/5]",
   square: "aspect-square",
+  fill: "h-full w-full",
+} as const;
+
+const toneClass = {
+  brand: { rule: "bg-brand", corner: "border-brand-accent" },
+  terracotta: { rule: "bg-terracotta", corner: "border-terracotta" },
 } as const;
 
 /**
@@ -37,31 +57,35 @@ export function EditorialImagePlaceholder({
   label,
   note,
   aspect = "portrait",
+  tone = "brand",
   className,
 }: EditorialImagePlaceholderProps) {
+  const accent = toneClass[tone];
   return (
     <div
       className={cn("relative w-full border border-rule bg-muted", aspectClass[aspect], className)}
     >
-      <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-brand" />
+      <span aria-hidden className={cn("absolute inset-x-0 top-0 h-[3px]", accent.rule)} />
       <span
         aria-hidden
-        className="absolute top-3 left-3 h-4 w-4 border-t-2 border-l-2 border-brand-accent"
+        className={cn("absolute top-3 left-3 h-4 w-4 border-t-2 border-l-2", accent.corner)}
       />
       <span
         aria-hidden
-        className="absolute top-3 right-3 h-4 w-4 border-t-2 border-r-2 border-brand-accent"
+        className={cn("absolute top-3 right-3 h-4 w-4 border-t-2 border-r-2", accent.corner)}
       />
       <span
         aria-hidden
-        className="absolute bottom-3 left-3 h-4 w-4 border-b-2 border-l-2 border-brand-accent"
+        className={cn("absolute bottom-3 left-3 h-4 w-4 border-b-2 border-l-2", accent.corner)}
       />
       <span
         aria-hidden
-        className="absolute bottom-3 right-3 h-4 w-4 border-b-2 border-r-2 border-brand-accent"
+        className={cn("absolute bottom-3 right-3 h-4 w-4 border-b-2 border-r-2", accent.corner)}
       />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
-        <p className="meta text-brand-accent">{label}</p>
+        <p className={cn("meta", tone === "terracotta" ? "text-terracotta" : "text-brand-accent")}>
+          {label}
+        </p>
         {note ? <p className="meta">{note}</p> : null}
       </div>
     </div>

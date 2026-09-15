@@ -59,14 +59,39 @@ test("Hero lede uses the explicitly approved comma version, never the former em 
     /lede="Uma agência completa de comunicação, DNA jornalístico, inteligência de comunicação e visão de marca, com os sócios acompanhando cada projeto de perto\."/,
   );
   assert.doesNotMatch(home, /comunicação — DNA jornalístico/);
-  // Redação/Agência framing itself — untouched, not part of this change.
-  assert.match(home, /primary="Redação"/);
-  assert.match(home, /secondary="Agência"/);
 });
 
-test("CapabilityStrip lead drops its generic connective em dash", () => {
+// ---------------------------------------------------------------------------
+// ABAV client-feedback round — the old Redação/Agência Hero conceit and its
+// specific two-word sweep/inversion physics are gone; see HeroCover.tsx's
+// own comment for the full rationale. Replaced by a literal, exact
+// implementation of Marcel's and Marta's opening statements.
+// ---------------------------------------------------------------------------
+
+test("HeroCover no longer offers the retired primary/bridge/secondary word-crossing API", () => {
+  const component = source("src/components/editorial/HeroCover.tsx");
+  assert.doesNotMatch(component, /primary:\s*string/);
+  assert.doesNotMatch(component, /secondary:\s*string/);
+  assert.doesNotMatch(component, /bridge\??:\s*string/);
+  assert.match(component, /headline: string/);
+  assert.match(component, /supportingStatement\?: string/);
+});
+
+test("Home opens with Marcel's principal headline and Marta's secondary brand statement, not the old Redação/Agência framing", () => {
   const home = source("src/routes/index.tsx");
-  assert.match(home, /lead="O que a MM faz, da estratégia de marca à execução no dia a dia\."/);
+  assert.match(home, /headline="Comunicação que gera visibilidade, reputação e negócios\."/);
+  assert.match(home, /supportingStatement="Comunicação que transforma informação em reputação\."/);
+  assert.doesNotMatch(home, /primary="Redação"/);
+  assert.doesNotMatch(home, /secondary="Agência"/);
+  assert.doesNotMatch(home, /Redação antes de Agência/);
+});
+
+test("CapabilityStrip's Home lead no longer duplicates the Profundidade chapter's required client phrase verbatim", () => {
+  const home = source("src/routes/index.tsx");
+  assert.doesNotMatch(
+    home,
+    /lead="O que a MM faz, da estratégia de marca à execução no dia a dia\."/,
+  );
   assert.doesNotMatch(home, /O que a MM faz — da estratégia/);
 });
 
@@ -370,7 +395,15 @@ test("EditorialImagePlaceholder never ships a crude wireframe label and keeps de
   // Matches the JSX attribute on a <span>, not this file's own prose
   // explaining the choice (which also says "aria-hidden" in passing).
   assert.equal(component.match(/<span\s[^>]*aria-hidden/g)?.length, 5);
-  assert.match(component, /<p className="meta text-brand-accent">\{label\}<\/p>/);
+  // ABAV round: the label's accent color is now tone-aware (brand/orange
+  // by default, terracotta when explicitly requested — see the
+  // component's own `tone` prop) rather than a single hardcoded class;
+  // the default ("brand") behavior is unchanged.
+  assert.match(
+    component,
+    /<p className=\{cn\("meta", tone === "terracotta" \? "text-terracotta" : "text-brand-accent"\)\}>/,
+  );
+  assert.match(component, /tone = "brand"/);
 });
 
 test("no new component hardcodes a fresh brand-orange hex value outside the existing token", () => {

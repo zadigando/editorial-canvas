@@ -22,7 +22,26 @@ function caseCover(item: PublicCaseItem) {
   })?.src;
 }
 
-export function HomeCurrentOrganizations({ items }: { items: PublicOrganization[] }) {
+/**
+ * `index`/`label` ficam configuráveis (não mais fixos em "04"/"05") desde
+ * a rodada de feedback ABAV: estas duas provas passaram a viver como
+ * subseções dentro do capítulo "01 — O trabalho da MM" (ver routes/index.tsx),
+ * não mais como capítulos numerados próprios — evita numeração conflitante
+ * (dois "04"/"05" na mesma página). Sem `index`, ThreadRule renderiza só o
+ * `label` (registro de subseção, `.meta-lg`, não `.chapter-marker`) — a
+ * mesma distinção visual que o restante do site já usa para diferenciar
+ * capítulo de subseção. `label` mantém o texto anterior como default (só
+ * por conveniência de quem chamar sem personalizar); `index` não tem
+ * default — fica ausente a menos que explicitamente fornecido. */
+export function HomeCurrentOrganizations({
+  items,
+  index,
+  label = "O que estamos fazendo agora",
+}: {
+  items: PublicOrganization[];
+  index?: string;
+  label?: string;
+}) {
   if (!items.length) return null;
   return (
     <section
@@ -30,7 +49,7 @@ export function HomeCurrentOrganizations({ items }: { items: PublicOrganization[
       className="shell py-10 md:py-14"
       aria-labelledby="current-work-title"
     >
-      <ThreadRule index="04" label="O que estamos fazendo agora" />
+      <ThreadRule {...(index ? { index } : {})} label={label} />
       <div className="editorial-grid mt-8 md:mt-10">
         <Reveal className="col-span-4 md:col-span-6 lg:col-span-5">
           <h2 id="current-work-title" className="display-md">
@@ -74,7 +93,15 @@ export function HomeCurrentOrganizations({ items }: { items: PublicOrganization[
   );
 }
 
-export function HomeCases({ items }: { items: PublicCaseItem[] }) {
+export function HomeCases({
+  items,
+  index,
+  label = "Cases selecionados",
+}: {
+  items: PublicCaseItem[];
+  index?: string;
+  label?: string;
+}) {
   if (!items.length) return null;
   return (
     <section
@@ -82,9 +109,9 @@ export function HomeCases({ items }: { items: PublicCaseItem[] }) {
       className="shell py-10 md:py-14"
       aria-labelledby="home-cases-title"
     >
-      <ThreadRule index="05" label="Cases selecionados" />
+      <ThreadRule {...(index ? { index } : {})} label={label} />
       <h2 id="home-cases-title" className="sr-only">
-        Cases selecionados
+        {label}
       </h2>
       <div className="mt-10 grid gap-x-[var(--grid-gutter)] gap-y-12 md:grid-cols-2 lg:grid-cols-3">
         {items.map((item, index) => {
