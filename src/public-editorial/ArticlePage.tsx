@@ -212,7 +212,7 @@ function BlogStory({ item, lead = false }: { item: PublicArticleItem; lead?: boo
         </div>
         <h2
           className={cn(
-            "mt-4 font-display font-medium leading-[1.08] tracking-[-0.03em] text-balance",
+            "mt-4 font-display font-medium leading-[1.02] tracking-[-0.03em] text-balance",
             lead ? "text-[clamp(2rem,4vw,4.5rem)]" : "text-[clamp(1.6rem,2.7vw,2.5rem)]",
           )}
         >

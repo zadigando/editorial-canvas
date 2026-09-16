@@ -2,6 +2,7 @@ import { createElement as h } from "react";
 import type { Article } from "../../content/domain/archive.ts";
 import type { ArticleCoverImage } from "../../content/domain/archive.ts";
 import { formatDate } from "../../lib/format.ts";
+import { cn } from "../../lib/utils.ts";
 import { resolveBodyImage } from "../editorial-document/media.ts";
 import {
   EditorialDocumentRenderer,
@@ -79,7 +80,12 @@ export function ArticleContent({
     cover
       ? h(
           "figure",
-          { className: "my-10 border-b border-rule pb-10 md:my-14 md:pb-14" },
+          {
+            className: cn(
+              "my-10 border-b border-rule pb-10 md:my-14 md:pb-14",
+              compactTitle && "mx-auto max-w-[880px]",
+            ),
+          },
           resolvedCover?.media
             ? h("img", {
                 src: resolvedCover.media.src,

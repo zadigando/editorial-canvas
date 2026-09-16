@@ -218,6 +218,78 @@ test("ArticlePage/admin preview wire compactTitle from the article's real kind, 
   );
 });
 
+// ---------------------------------------------------------------------------
+// Blog visual microfix: smaller detail cover (Blog only), tighter archive
+// card title line-height (Blog only) — see ArticleContent.ts/ArticlePage.tsx.
+// ---------------------------------------------------------------------------
+
+test("ArticleContent: Blog detail cover is constrained to max-w-[880px] and centered; Release cover keeps its current full-width treatment", () => {
+  const renderCover = (kind: "release" | "editorial") => {
+    const article: PublicArticle = {
+      ...item({ kind }),
+      relatedCases: [],
+      byline: null,
+      cover,
+    };
+    return renderToStaticMarkup(
+      createElement(ArticleContent, {
+        title: article.title,
+        summary: article.summary,
+        byline: article.byline,
+        publishedAt: article.publishedAt,
+        cover: article.cover ?? null,
+        compactTitle: article.kind === "editorial",
+        document: textDocument,
+        mediaResolver: createNativeMediaResolver(article.servingOrigin!),
+        renderUnavailableMedia: () => "Imagem indisponível",
+      }),
+    );
+  };
+  const releaseHtml = renderCover("release");
+  const blogHtml = renderCover("editorial");
+  const figureClass = (html: string) => html.match(/<figure class="([^"]*)"/)?.[1] ?? "";
+  assert.doesNotMatch(figureClass(releaseHtml), /max-w-\[880px\]/);
+  assert.match(figureClass(blogHtml), /mx-auto/);
+  assert.match(figureClass(blogHtml), /max-w-\[880px\]/);
+  // Both still render the same img markup — no aspect-ratio/height change.
+  assert.match(blogHtml, /<img[^>]*class="h-auto w-full object-cover"/);
+  assert.match(releaseHtml, /<img[^>]*class="h-auto w-full object-cover"/);
+});
+
+test("ArticleContent: Blog H1 scale/leading are unchanged by the cover-width microfix", () => {
+  const html = renderToStaticMarkup(
+    createElement(ArticleContent, {
+      title: "Título de teste",
+      summary: "",
+      byline: null,
+      cover: null,
+      compactTitle: true,
+      document: textDocument,
+      mediaResolver: () => null,
+      renderUnavailableMedia: () => "Imagem indisponível",
+    }),
+  );
+  assert.match(
+    html,
+    /<h1[^>]*class="[^"]*font-display font-medium leading-\[0\.98\] tracking-\[-0\.04em\] text-balance text-\[clamp\(2\.25rem,5vw,4\.75rem\)\][^"]*"/,
+  );
+});
+
+test("Blog archive card titles use the tighter leading-[1.02]; Release archive titles keep leading-[1.06]", () => {
+  const code = source("src/public-editorial/ArticlePage.tsx");
+  const blogH2 = code.slice(
+    code.indexOf("function BlogStory"),
+    code.indexOf("function BlogArchive"),
+  );
+  assert.match(blogH2, /leading-\[1\.02\]/);
+  assert.doesNotMatch(blogH2, /leading-\[1\.08\]/);
+  const releaseH2 = code.slice(
+    code.indexOf("function ReleaseArchive"),
+    code.indexOf("function BlogStory"),
+  );
+  assert.match(releaseH2, /leading-\[1\.06\]/);
+});
+
 test("archive SEO is canonical in production and preserves presentation/staging review gates", () => {
   const release = publicArchiveHead(
     "release",
