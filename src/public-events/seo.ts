@@ -1,5 +1,5 @@
 import { buildPageMeta } from "../seo/meta.ts";
-import { nativeMediaUrl } from "../admin/media.ts";
+import { nativeMediaUrl } from "../lib/media.ts";
 import type { PublicEvent } from "./contracts.ts";
 
 type Environment = { staging: boolean; presentation: boolean; development?: boolean };

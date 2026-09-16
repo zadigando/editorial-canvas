@@ -84,3 +84,12 @@ export function isUpcoming(iso?: string) {
   if (Number.isNaN(date.getTime())) return false;
   return date.getTime() >= Date.now();
 }
+
+/** Human-readable Event occurrence, reusing formatPartialDate() above —
+ * never a bespoke date parser. Shared (not Admin-only): both the Event
+ * editor and the public Event archive/detail pages render this. */
+export function occurrenceLabel(occurrence: { start: string; end?: string | undefined }): string {
+  const start = formatPartialDate(occurrence.start) ?? occurrence.start;
+  const end = occurrence.end ? (formatPartialDate(occurrence.end) ?? occurrence.end) : undefined;
+  return end ? `${start} – ${end}` : start;
+}

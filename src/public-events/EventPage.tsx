@@ -1,7 +1,7 @@
 import { ThreadRule } from "../components/editorial/EditorialThread";
 import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
 import { EditorialDocumentRenderer } from "../rendering/editorial-document/EditorialDocumentRenderer";
-import { occurrenceLabel } from "../admin/event-format";
+import { occurrenceLabel } from "../lib/format";
 import type { PublicEvent, PublicEventItem } from "./contracts";
 import type { EventOrganizationSnapshot } from "../content/domain/event-revision";
 

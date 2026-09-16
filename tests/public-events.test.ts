@@ -20,7 +20,7 @@ import {
 } from "../src/server/editorial/runtime/index.ts";
 import { publicEvent, publicEvents } from "../src/server/editorial/public-events.ts";
 import { compareEventOccurrence } from "../src/content/event-occurrence.ts";
-import { occurrenceLabel } from "../src/admin/event-format.ts";
+import { occurrenceLabel } from "../src/lib/format.ts";
 import { eventArchiveHead, eventHead } from "../src/public-events/seo.ts";
 import type { PublicEvent } from "../src/public-events/contracts.ts";
 import { withEphemeralLocalD1 } from "./helpers/local-d1.ts";
@@ -268,9 +268,9 @@ test("16: an Organization snapshot only links when the Organization is itself ge
 // ============================ PURE HELPERS ============================
 
 test("17: partial-date occurrences render without invented precision", () => {
-  assert.equal(occurrenceLabel({ precision: "year", start: "2026" }), "2026");
-  assert.match(occurrenceLabel({ precision: "month", start: "2026-03" }), /^março de 2026$/i);
-  assert.doesNotMatch(occurrenceLabel({ precision: "year", start: "2026" }), /-01-01|janeiro/i);
+  assert.equal(occurrenceLabel({ start: "2026" }), "2026");
+  assert.match(occurrenceLabel({ start: "2026-03" }), /^março de 2026$/i);
+  assert.doesNotMatch(occurrenceLabel({ start: "2026" }), /-01-01|janeiro/i);
 });
 
 test("19: public Event ordering is deterministic and precision-safe, not invented", () => {
@@ -348,6 +348,26 @@ test("12,13: /eventos no longer uses ChapterInProgress, and /eventos/$slug exist
   const detail = source("src/routes/eventos_.$slug.tsx");
   assert.match(detail, /throw notFound\(\)/);
   assert.match(detail, /noindex, nofollow/);
+});
+
+test("public Event modules import nothing from src/admin/** — public code must not depend on Admin code", () => {
+  for (const path of [
+    "src/public-events/EventPage.tsx",
+    "src/public-events/seo.ts",
+    "src/public-events/load.ts",
+    "src/public-events/contracts.ts",
+  ]) {
+    const code = source(path);
+    const staticImports = code.match(/^import .*$/gm) ?? [];
+    assert.doesNotMatch(
+      staticImports.join("\n"),
+      /from ["'](\.\.\/)+admin\//,
+      `${path} must not import from src/admin/**`,
+    );
+  }
+  // The shared, non-Admin homes these helpers now live in.
+  assert.match(source("src/lib/format.ts"), /export function occurrenceLabel/);
+  assert.match(source("src/lib/media.ts"), /export function nativeMediaUrl/);
 });
 
 // ============================ SITEMAP ============================

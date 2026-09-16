@@ -11,10 +11,11 @@ export type NativeUploadResult = {
   height: number;
 };
 
-export function nativeMediaUrl(origin: string, mediaId: string) {
-  if (!origin) return `/media/${encodeURIComponent(mediaId)}`;
-  return new URL(`/media/${encodeURIComponent(mediaId)}`, origin).toString();
-}
+/** nativeMediaUrl() now lives in ../lib/media.ts (shared, not Admin-only —
+ * public Case/Event pages need it too, without pulling in this module's
+ * Admin-only upload/review logic). Re-exported here so existing Admin
+ * imports keep working without churn. */
+export { nativeMediaUrl } from "../lib/media.ts";
 
 export function uploadNativeImage(
   file: File,
