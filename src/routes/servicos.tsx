@@ -84,7 +84,7 @@ function ServicosPage() {
   return (
     <main className="pt-16 md:pt-20">
       <div className="shell">
-        <Reveal className="max-w-5xl">
+        <Reveal>
           <h1 className="display-lg">As frentes de comunicação da MM Editorial</h1>
         </Reveal>
       </div>
