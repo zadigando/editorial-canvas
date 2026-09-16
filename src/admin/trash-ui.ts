@@ -1,6 +1,6 @@
 import type { ContentKind, EditorialSituation } from "./contracts.ts";
 
-export type TrashEntityType = "article" | "case" | "organization";
+export type TrashEntityType = "article" | "case" | "organization" | "event";
 
 export type CaseTrashDependencies = {
   homeCurationPosition: number | null;
@@ -31,16 +31,27 @@ export type OrganizationPermanentDeleteDependencies = {
   publicationHead: boolean;
   referencedByCaseCount: number;
   referencedByArticleCount: number;
+  referencedByEventCount: number;
+  deletable: boolean;
+};
+
+export type EventPermanentDeleteDependencies = {
+  entityType: "event";
+  publicationHead: boolean;
+  relatedCaseDraftCount: number;
+  relatedArticleDraftCount: number;
   deletable: boolean;
 };
 
 export type PermanentDeleteDependencies =
   | ArticlePermanentDeleteDependencies
   | CasePermanentDeleteDependencies
-  | OrganizationPermanentDeleteDependencies;
+  | OrganizationPermanentDeleteDependencies
+  | EventPermanentDeleteDependencies;
 
 export type TrashDependencies =
   | { entityType: "article" }
+  | { entityType: "event" }
   | ({ entityType: "case" } & CaseTrashDependencies)
   | ({ entityType: "organization" } & OrganizationTrashDependencies);
 
@@ -63,12 +74,15 @@ export type TrashedOrganizationItem = TrashedBase & {
   entityType: "organization";
   name: string;
 };
-export type TrashedItem = TrashedArticleItem | TrashedCaseItem | TrashedOrganizationItem;
+export type TrashedEventItem = TrashedBase & { entityType: "event"; title: string };
+export type TrashedItem =
+  TrashedArticleItem | TrashedCaseItem | TrashedOrganizationItem | TrashedEventItem;
 
 export type AdminTrashData = {
   articles: { items: TrashedArticleItem[]; total: number; limit: number };
   cases: { items: TrashedCaseItem[]; total: number; limit: number };
   organizations: { items: TrashedOrganizationItem[]; total: number; limit: number };
+  events: { items: TrashedEventItem[]; total: number; limit: number };
 };
 
 export const withdrawFirstMessage = "Retire da publicação antes de excluir.";
@@ -187,6 +201,41 @@ export function organizationPermanentDeleteBlockerMessages(
         : `${count} rascunhos de conteúdo ainda mantêm relação com esta organização. Remova essas relações antes de excluí-la permanentemente.`,
     );
   }
+  if (dependencies.referencedByEventCount > 0) {
+    const count = dependencies.referencedByEventCount;
+    messages.push(
+      count === 1
+        ? "1 rascunho de evento ainda mantém relação com esta organização. Remova essa relação antes de excluí-la permanentemente."
+        : `${count} rascunhos de eventos ainda mantêm relação com esta organização. Remova essas relações antes de excluí-la permanentemente.`,
+    );
+  }
+  return messages;
+}
+
+export function eventPermanentDeleteBlockerMessages(
+  dependencies: Omit<EventPermanentDeleteDependencies, "entityType" | "deletable">,
+) {
+  const messages: string[] = [];
+  if (dependencies.publicationHead)
+    messages.push(
+      "Este evento ainda possui uma publicação ativa. Retire-o da publicação antes de excluí-lo permanentemente.",
+    );
+  if (dependencies.relatedCaseDraftCount > 0) {
+    const count = dependencies.relatedCaseDraftCount;
+    messages.push(
+      count === 1
+        ? "1 rascunho de case ainda referencia este evento. Remova essa relação antes de excluí-lo permanentemente."
+        : `${count} rascunhos de cases ainda referenciam este evento. Remova essas relações antes de excluí-lo permanentemente.`,
+    );
+  }
+  if (dependencies.relatedArticleDraftCount > 0) {
+    const count = dependencies.relatedArticleDraftCount;
+    messages.push(
+      count === 1
+        ? "1 rascunho de conteúdo ainda referencia este evento. Remova essa relação antes de excluí-lo permanentemente."
+        : `${count} rascunhos de conteúdo ainda referenciam este evento. Remova essas relações antes de excluí-lo permanentemente.`,
+    );
+  }
   return messages;
 }
 
@@ -194,6 +243,7 @@ export function permanentDeleteBlockerMessages(dependencies: PermanentDeleteDepe
   if (dependencies.entityType === "article")
     return articlePermanentDeleteBlockerMessages(dependencies);
   if (dependencies.entityType === "case") return casePermanentDeleteBlockerMessages(dependencies);
+  if (dependencies.entityType === "event") return eventPermanentDeleteBlockerMessages(dependencies);
   return organizationPermanentDeleteBlockerMessages(dependencies);
 }
 

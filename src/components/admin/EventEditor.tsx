@@ -21,6 +21,7 @@ import {
 } from "../../admin/event-functions";
 import { dateLabel } from "../../admin/format";
 import { defaultFilters } from "../../admin/contracts";
+import { TrashAction } from "./TrashAction";
 import { reconcileMediaReview, type MediaReviewChoice } from "../../admin/media";
 import type { OrganizationReference } from "../../content/domain/archive";
 
@@ -267,6 +268,20 @@ export function EventEditor({ initial }: { initial: EventDraftView }) {
               Retirar do ar
             </AdminButton>
           ) : null}
+          <TrashAction
+            placement="editor"
+            entityType="event"
+            id={saved.id}
+            label={saved.title}
+            situation={saved.situation}
+            version={saved.version}
+            disabled={dirty || busy || conflict}
+            disabledMessage={dirty ? "Salve as alterações antes de excluir." : undefined}
+            onChanged={() =>
+              navigate({ to: "/admin/eventos", search: defaultFilters, replace: true })
+            }
+            onReconcile={reload}
+          />
         </div>
       </div>
       {feedback ? (

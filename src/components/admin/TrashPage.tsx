@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import {
   restoreAdminArticle,
   restoreAdminCase,
+  restoreAdminEvent,
   restoreAdminOrganization,
 } from "../../admin/trash-functions";
 import { restoreFailureMessage, type AdminTrashData, type TrashedItem } from "../../admin/trash-ui";
@@ -15,6 +16,7 @@ async function restore(item: TrashedItem) {
   const data = { id: item.id, expectedVersion: item.version };
   if (item.entityType === "article") return restoreAdminArticle({ data });
   if (item.entityType === "case") return restoreAdminCase({ data });
+  if (item.entityType === "event") return restoreAdminEvent({ data });
   return restoreAdminOrganization({ data });
 }
 
@@ -24,7 +26,8 @@ export function TrashPage({ data }: { data: AdminTrashData }) {
   const [busyAction, setBusyAction] = useState<"restore" | "permanent-delete" | null>(null);
   const [error, setError] = useState("");
   const inFlight = useRef(false);
-  const total = data.articles.total + data.cases.total + data.organizations.total;
+  const total =
+    data.articles.total + data.cases.total + data.organizations.total + data.events.total;
 
   async function restoreItem(item: TrashedItem) {
     if (inFlight.current) return;
@@ -124,6 +127,19 @@ export function TrashPage({ data }: { data: AdminTrashData }) {
             items={data.organizations.items}
             total={data.organizations.total}
             limit={data.organizations.limit}
+            busyId={busyId}
+            busyAction={busyAction}
+            onRestore={restoreItem}
+            onPermanentDeleteStart={beginPermanentDelete}
+            onPermanentDeleteEnd={endPermanentDelete}
+            onChanged={() => router.invalidate()}
+            onFeedback={setError}
+          />
+          <TrashGroup
+            title="Eventos"
+            items={data.events.items}
+            total={data.events.total}
+            limit={data.events.limit}
             busyId={busyId}
             busyAction={busyAction}
             onRestore={restoreItem}

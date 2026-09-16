@@ -74,12 +74,13 @@ export function createTrashAdminOperations(
   return {
     list: () =>
       run(async ({ services }) => {
-        const [articles, cases, organizations] = await Promise.all([
+        const [articles, cases, organizations, events] = await Promise.all([
           services.trash.articles.list(),
           services.trash.cases.list(),
           services.trash.organizations.list(),
+          services.trash.events.list(),
         ]);
-        return { articles, cases, organizations };
+        return { articles, cases, organizations, events };
       }),
     caseDependencies: (input: unknown) =>
       run(async ({ services }) => {
@@ -100,6 +101,11 @@ export function createTrashAdminOperations(
       run(async ({ services }) => {
         const { id } = idInput.parse(input);
         return services.trash.organizations.permanentDeleteDependencies(id);
+      }),
+    eventPermanentDeleteDependencies: (input: unknown) =>
+      run(async ({ services }) => {
+        const { id } = idInput.parse(input);
+        return services.trash.events.permanentDeleteDependencies(id);
       }),
     trashArticle: (input: unknown) =>
       run(async ({ services, actor }) =>
@@ -123,6 +129,14 @@ export function createTrashAdminOperations(
       run(async ({ services, actor }) =>
         services.trash.organizations.restore(trustedInput(input)(actor.id)),
       ),
+    trashEvent: (input: unknown) =>
+      run(async ({ services, actor }) =>
+        services.trash.events.trash(trustedInput(input)(actor.id)),
+      ),
+    restoreEvent: (input: unknown) =>
+      run(async ({ services, actor }) =>
+        services.trash.events.restore(trustedInput(input)(actor.id)),
+      ),
     permanentDeleteArticle: (input: unknown) =>
       run(async ({ services, actor }) =>
         services.trash.articles.permanentDelete(trustedPermanentDeleteInput(input)(actor.id)),
@@ -134,6 +148,10 @@ export function createTrashAdminOperations(
     permanentDeleteOrganization: (input: unknown) =>
       run(async ({ services, actor }) =>
         services.trash.organizations.permanentDelete(trustedPermanentDeleteInput(input)(actor.id)),
+      ),
+    permanentDeleteEvent: (input: unknown) =>
+      run(async ({ services, actor }) =>
+        services.trash.events.permanentDelete(trustedPermanentDeleteInput(input)(actor.id)),
       ),
   };
 }

@@ -78,6 +78,30 @@ export const permanentDeleteAdminOrganization = createServerFn({ method: "POST" 
     return respond(trashAdminOperations.permanentDeleteOrganization(data));
   });
 
+export const trashAdminEvent = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond } = await import("../server/editorial/admin/http.ts");
+    const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
+    return respond(trashAdminOperations.trashEvent(data));
+  });
+
+export const restoreAdminEvent = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond } = await import("../server/editorial/admin/http.ts");
+    const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
+    return respond(trashAdminOperations.restoreEvent(data));
+  });
+
+export const permanentDeleteAdminEvent = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond } = await import("../server/editorial/admin/http.ts");
+    const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
+    return respond(trashAdminOperations.permanentDeleteEvent(data));
+  });
+
 export const getAdminCaseTrashDependencies = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => input)
   .handler(async ({ data }) => {
@@ -108,4 +132,12 @@ export const getAdminOrganizationPermanentDeleteDependencies = createServerFn({ 
     const { respond } = await import("../server/editorial/admin/http.ts");
     const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
     return respond(trashAdminOperations.organizationPermanentDeleteDependencies(data));
+  });
+
+export const getAdminEventPermanentDeleteDependencies = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    const { respond } = await import("../server/editorial/admin/http.ts");
+    const { trashAdminOperations } = await import("../server/editorial/admin/trash-operations.ts");
+    return respond(trashAdminOperations.eventPermanentDeleteDependencies(data));
   });

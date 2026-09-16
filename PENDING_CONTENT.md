@@ -45,7 +45,7 @@ This document answers one question: **what still needs to happen before the new 
 
 - **Platform engineering is mature and launch-capable for Articles/Releases/Blog, Organizations and Cases.** Each of these content types has a persistent D1-backed draft → revision → publish → withdraw → Trash → Restore → Permanent Delete lifecycle, a protected Admin CMS, and real public routes.
 - **All three "Launch Closure" engineering slices are complete** (navigation/SEO gaps, dynamic sitemap, public date formatting + Portuguese error states — see §8).
-- **Eventos is a required launch content type. Persistence, the application/runtime/Admin server boundary, and visible Admin authoring UI are all now complete; only public delivery and Trash UI integration remain.** Slice A (persistent Event D1/lifecycle foundation, locked at `731b5392e9182d91f08bb0734368e51a77256e5f`) is complete; Slice B (application/runtime service composition + Event Admin server boundary + Article/Case eventIds plumbing) is complete; Slice C (visible Event Admin authoring UI — list, create, editor with occurrence/location/Organizations/cover/body, publish/withdraw/history, an honest internal preview, and Article/Case "Eventos relacionados" pickers) is now also complete. Two things remain open: (1) visible Event Trash/Restore/Permanent-Delete UI — deferred as a small Slice C2, since the existing Trash UI is hardcoded per content type (not a generic entity-config seam) and folding Event in cleanly needs its own focused pass rather than expanding Slice C; and (2) the public Event archive/detail routes, SEO and sitemap activation (Slice D) — `/eventos` still correctly shows the placeholder. This remaining Eventos work is real engineering backlog, not content filling — see §3.1/§7.
+- **Eventos is a required launch content type. Persistence, the application/runtime/Admin server boundary, visible Admin authoring UI, and Trash/Restore/Permanent-Delete UI are all now complete; only public delivery remains.** Slice A (persistent Event D1/lifecycle foundation, locked at `731b5392e9182d91f08bb0734368e51a77256e5f`) is complete; Slice B (application/runtime service composition + Event Admin server boundary + Article/Case eventIds plumbing) is complete; Slice C (visible Event Admin authoring UI — list, create, editor with occurrence/location/Organizations/cover/body, publish/withdraw/history, an honest internal preview, and Article/Case "Eventos relacionados" pickers) is complete; Slice C2 (visible Event Trash/Restore/Permanent-Delete UI, folded into the existing generic Trash page/components alongside Articles/Cases/Organizations) is now also complete. One thing remains open: the public Event archive/detail routes, SEO and sitemap activation (Slice D) — `/eventos` still correctly shows the placeholder. This remaining Eventos work is real engineering backlog, not content filling — see §3.1/§7.
 - **For everything else, the remaining work is predominantly real content, client approvals, the WordPress → new-site migration, and the final production cutover** — not missing CMS functionality. Treat any item below framed as a content/approval/decision/cutover item accordingly, except Eventos (§3.1), which also carries genuine engineering scope.
 
 No completion percentage is given — the remaining work is heterogeneous (content, approvals, a migration operation) and a single number would misrepresent it.
@@ -153,25 +153,29 @@ implemented and locked** at `731b5392e9182d91f08bb0734368e51a77256e5f`: it provi
 Event D1/lifecycle foundation (`migration 0009_events.sql` exists in code, and has been applied and
 validated on staging D1 externally — **not yet** applied to presentation/production D1). **Slice B
 (application/runtime service composition, the Event Admin server boundary, and the Article/Case
-eventIds plumbing) is complete. Slice C (visible Event Admin authoring UI) is now also complete:**
-an authorized editor can see "Eventos" in the protected Admin nav, list/create/open/edit/save/
+eventIds plumbing) is complete. Slice C (visible Event Admin authoring UI) is complete: an
+authorized editor can see "Eventos" in the protected Admin nav, list/create/open/edit/save/
 preview/publish/withdraw an Event, set its occurrence (Ano/Mês/Dia precision with optional end),
 location, Organization relationships, cover image and EditorialDocument body, complete required
-media review, and see publication history — and Article/Case editors now have a compact "Eventos
-relacionados" picker. What's still open: visible Event Trash/Restore/Permanent-Delete UI (a small
-Slice C2 — the existing Trash UI is hardcoded per content type across 5 files, not a generic
-entity-config array, so folding Event in deserves its own focused diff rather than expanding Slice
-C), and public Event archive/detail routes — `/eventos` correctly remains `ChapterInProgress` /
-`PUBLIC_NOINDEX` / out of the sitemap, and no real Event content has been populated. The Admin
-preview for Event is intentionally an internal-review-only screen (not a mockup of the future public
-page), since that public page doesn't exist yet.
+media review, and see publication history — and Article/Case editors have a compact "Eventos
+relacionados" picker. Slice C2 (visible Event Trash/Restore/Permanent-Delete UI) is now also
+complete:** Events are a first-class participant in the existing Admin Trash page (its own "Eventos"
+group, restore, and permanent delete with the same real dependency preview and destructive-confirm
+pattern every other content type uses), and both `EventList` and `EventEditor` expose the same
+row-level/editor-level "Excluir…" affordance Case already has — no parallel Trash architecture was
+introduced. As part of this pass, Organization's permanent-delete preview UI was also fixed to
+surface `referencedByEventCount` (the server already computed and enforced it as a real blocker;
+the client previously dropped it silently). What's still open: public Event archive/detail routes —
+`/eventos` correctly remains `ChapterInProgress` / `PUBLIC_NOINDEX` / out of the sitemap, and no real
+Event content has been populated. The Admin preview for Event is intentionally an
+internal-review-only screen (not a mockup of the future public page), since that public page
+doesn't exist yet.
 
 Recommended remaining sequence (none of these are complete yet):
 
-1. Event Trash/Restore/Permanent-Delete visible UI (Slice C2).
-2. Public Event archive/detail routes (Slice D).
-3. SEO/sitemap activation — only once real, approved public Event content exists.
-4. Content population/migration.
+1. Public Event archive/detail routes (Slice D).
+2. SEO/sitemap activation — only once real, approved public Event content exists.
+3. Content population/migration.
 
 **WhatsApp CTA — `RESOLVED` (ABAV Home microfix):**
 Marcel wanted a prominent WhatsApp CTA on Home's Contact chapter. The ABAV Home closure round

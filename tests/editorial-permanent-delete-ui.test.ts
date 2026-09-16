@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   articlePermanentDeleteBlockerMessages,
   casePermanentDeleteBlockerMessages,
+  eventPermanentDeleteBlockerMessages,
   organizationPermanentDeleteBlockerMessages,
   permanentDeleteFailureDisposition,
   permanentDeleteFailureMessage,
@@ -34,6 +35,7 @@ test("Article opens ready without a dependency request and sends only id/version
   assert.match(action, /permanentDeleteAdminArticle\(\{ data \}\)/);
   assert.match(action, /permanentDeleteAdminCase\(\{ data \}\)/);
   assert.match(action, /permanentDeleteAdminOrganization\(\{ data \}\)/);
+  assert.match(action, /permanentDeleteAdminEvent\(\{ data \}\)/);
   assert.doesNotMatch(action, /data: \{[^}]*actor|data: \{[^}]*now|data: \{[^}]*attemptId/);
 
   assert.deepEqual(
@@ -88,18 +90,59 @@ test("Organization preview explains publication, Case, and Article blockers with
     publicationHead: true,
     referencedByCaseCount: 1,
     referencedByArticleCount: 1,
+    referencedByEventCount: 1,
   }).join(" ");
   assert.match(singular, /publicação ativa/);
   assert.match(singular, /1 rascunho de case ainda mantém/);
   assert.match(singular, /1 rascunho de conteúdo ainda mantém/);
+  assert.match(singular, /1 rascunho de evento ainda mantém/);
 
   const plural = organizationPermanentDeleteBlockerMessages({
     publicationHead: false,
     referencedByCaseCount: 2,
     referencedByArticleCount: 4,
+    referencedByEventCount: 3,
   }).join(" ");
   assert.match(plural, /2 rascunhos de cases ainda mantêm/);
   assert.match(plural, /4 rascunhos de conteúdo ainda mantêm/);
+  assert.match(plural, /3 rascunhos de eventos ainda mantêm/);
+
+  assert.equal(
+    organizationPermanentDeleteBlockerMessages({
+      publicationHead: false,
+      referencedByCaseCount: 0,
+      referencedByArticleCount: 0,
+      referencedByEventCount: 0,
+    }).length,
+    0,
+  );
+});
+
+test("Event preview is on-demand, fail-closed, and explains every blocker", () => {
+  assert.match(
+    action,
+    /getAdminEventPermanentDeleteDependencies\(\{ data: \{ id: item\.id \} \}\)/,
+  );
+  assert.ok(
+    action.indexOf("getAdminEventPermanentDeleteDependencies") < action.indexOf("requestDelete"),
+  );
+
+  const messages = eventPermanentDeleteBlockerMessages({
+    publicationHead: true,
+    relatedCaseDraftCount: 2,
+    relatedArticleDraftCount: 1,
+  }).join(" ");
+  assert.match(messages, /publicação ativa/);
+  assert.match(messages, /2 rascunhos de cases ainda referenciam/);
+  assert.match(messages, /1 rascunho de conteúdo ainda referencia/);
+  assert.equal(
+    eventPermanentDeleteBlockerMessages({
+      publicationHead: false,
+      relatedCaseDraftCount: 0,
+      relatedArticleDraftCount: 0,
+    }).length,
+    0,
+  );
 });
 
 test("Preview failure remains blocking and exposes an explicit retry", () => {

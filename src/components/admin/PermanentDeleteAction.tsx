@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import {
   getAdminCasePermanentDeleteDependencies,
+  getAdminEventPermanentDeleteDependencies,
   getAdminOrganizationPermanentDeleteDependencies,
   permanentDeleteAdminArticle,
   permanentDeleteAdminCase,
+  permanentDeleteAdminEvent,
   permanentDeleteAdminOrganization,
 } from "../../admin/trash-functions";
 import {
@@ -41,6 +43,11 @@ async function dependencyPreview(item: TrashedItem): Promise<PermanentDeleteDepe
     if (!result.ok) throw new Error(result.error.message);
     return { entityType: "case", ...result.data };
   }
+  if (item.entityType === "event") {
+    const result = await getAdminEventPermanentDeleteDependencies({ data: { id: item.id } });
+    if (!result.ok) throw new Error(result.error.message);
+    return { entityType: "event", ...result.data };
+  }
   const result = await getAdminOrganizationPermanentDeleteDependencies({ data: { id: item.id } });
   if (!result.ok) throw new Error(result.error.message);
   return { entityType: "organization", ...result.data };
@@ -50,6 +57,7 @@ async function permanentlyDelete(item: TrashedItem) {
   const data = { id: item.id, expectedVersion: item.version };
   if (item.entityType === "article") return permanentDeleteAdminArticle({ data });
   if (item.entityType === "case") return permanentDeleteAdminCase({ data });
+  if (item.entityType === "event") return permanentDeleteAdminEvent({ data });
   return permanentDeleteAdminOrganization({ data });
 }
 
@@ -178,14 +186,31 @@ export function PermanentDeleteAction({
           item.entityType === "organization" &&
           "referencedByCaseCount" in blockers &&
           "referencedByArticleCount" in blockers &&
+          "referencedByEventCount" in blockers &&
           typeof blockers.referencedByCaseCount === "number" &&
-          typeof blockers.referencedByArticleCount === "number"
+          typeof blockers.referencedByArticleCount === "number" &&
+          typeof blockers.referencedByEventCount === "number"
         )
           setDependencies({
             entityType: "organization",
             publicationHead: blockers.publicationHead,
             referencedByCaseCount: blockers.referencedByCaseCount,
             referencedByArticleCount: blockers.referencedByArticleCount,
+            referencedByEventCount: blockers.referencedByEventCount,
+            deletable: false,
+          });
+        else if (
+          item.entityType === "event" &&
+          "relatedCaseDraftCount" in blockers &&
+          "relatedArticleDraftCount" in blockers &&
+          typeof blockers.relatedCaseDraftCount === "number" &&
+          typeof blockers.relatedArticleDraftCount === "number"
+        )
+          setDependencies({
+            entityType: "event",
+            publicationHead: blockers.publicationHead,
+            relatedCaseDraftCount: blockers.relatedCaseDraftCount,
+            relatedArticleDraftCount: blockers.relatedArticleDraftCount,
             deletable: false,
           });
         else {

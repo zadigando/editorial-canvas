@@ -32,6 +32,7 @@ test("all active lists expose the shared accessible Trash row action", () => {
     ["src/components/admin/ContentList.tsx", 'entityType="article"'],
     ["src/components/admin/CaseList.tsx", 'entityType="case"'],
     ["src/components/admin/OrganizationList.tsx", 'entityType="organization"'],
+    ["src/components/admin/EventList.tsx", 'entityType="event"'],
   ] as const;
 
   for (const [path, entity] of expectations) {
@@ -139,7 +140,7 @@ test("Organization dependency messaging is truthful and blocks confirmation on f
 
 test("Trash mutations send only identity/version and reconcile from server truth", () => {
   const action = source("src/components/admin/TrashAction.tsx");
-  assert.equal(action.match(/\{ data: \{ id, expectedVersion \} \}/g)?.length, 3);
+  assert.equal(action.match(/\{ data: \{ id, expectedVersion \} \}/g)?.length, 4);
   assert.doesNotMatch(action, /data: \{[^}]*actor|data: \{[^}]*now/);
   assert.equal(trashFailureDisposition("conflict"), "reconcile");
   assert.equal(trashFailureDisposition("blocked"), "reconcile");
@@ -156,7 +157,7 @@ test("Trash mutations send only identity/version and reconcile from server truth
   );
   assert.match(action, /setOpen\(false\);\s*await onChanged\(\);\s*} catch/);
 
-  const lists = ["ContentList.tsx", "CaseList.tsx", "OrganizationList.tsx"];
+  const lists = ["ContentList.tsx", "CaseList.tsx", "OrganizationList.tsx", "EventList.tsx"];
   for (const name of lists) {
     const list = source(`src/components/admin/${name}`);
     assert.match(list, /onChanged=\{\(\) => router\.invalidate\(\)\}/);
@@ -169,6 +170,7 @@ test("editor Trash actions navigate away from now-inaccessible direct routes", (
     ["src/components/admin/DraftEditor.tsx", 'to: "/admin"'],
     ["src/components/admin/CaseEditor.tsx", 'to: "/admin/cases"'],
     ["src/components/admin/OrganizationEditor.tsx", 'to: "/admin/clientes"'],
+    ["src/components/admin/EventEditor.tsx", 'to: "/admin/eventos"'],
   ] as const;
 
   for (const [path, destination] of expectations) {
@@ -196,16 +198,21 @@ test("Trash page groups every entity and restores without opening or publishing 
   assert.match(page, /title="Conteúdos"/);
   assert.match(page, /title="Cases"/);
   assert.match(page, /title="Clientes"/);
+  assert.match(page, /title="Eventos"/);
   assert.match(page, /A lixeira está vazia\./);
   assert.match(page, /Restaurar\s+não\s+republica o conteúdo/);
   assert.match(page, /restoreAdminArticle\(\{ data \}\)/);
   assert.match(page, /restoreAdminCase\(\{ data \}\)/);
   assert.match(page, /restoreAdminOrganization\(\{ data \}\)/);
+  assert.match(page, /restoreAdminEvent\(\{ data \}\)/);
   assert.match(page, /const data = \{ id: item\.id, expectedVersion: item\.version \}/);
   assert.match(page, /await router\.invalidate\(\)/);
   assert.match(page, /if \(inFlight\.current\) return/);
   assert.doesNotMatch(page, /<Link|navigate\(|publish/);
-  assert.match(page, /data\.articles\.total \+ data\.cases\.total \+ data\.organizations\.total/);
+  assert.match(
+    page,
+    /data\.articles\.total \+ data\.cases\.total \+ data\.organizations\.total \+ data\.events\.total/,
+  );
   assert.match(page, /total > items\.length/);
   assert.match(
     page,
@@ -225,9 +232,11 @@ test("Permanent Delete is exposed only by the Trash page", () => {
     "src/components/admin/ContentList.tsx",
     "src/components/admin/CaseList.tsx",
     "src/components/admin/OrganizationList.tsx",
+    "src/components/admin/EventList.tsx",
     "src/components/admin/DraftEditor.tsx",
     "src/components/admin/CaseEditor.tsx",
     "src/components/admin/OrganizationEditor.tsx",
+    "src/components/admin/EventEditor.tsx",
   ])
     assert.doesNotMatch(source(path), /PermanentDeleteAction|Excluir permanentemente/);
 });
@@ -238,10 +247,10 @@ test("Trash server-function wrappers keep server imports inside explicit handler
   assert.doesNotMatch(functions, /function inputOperation\(/);
   assert.equal(
     functions.match(/await import\("\.\.\/server\/editorial\/admin\/http\.ts"\)/g)?.length,
-    14,
+    18,
   );
   assert.equal(
     functions.match(/"\.\.\/server\/editorial\/admin\/trash-operations\.ts"/g)?.length,
-    14,
+    18,
   );
 });

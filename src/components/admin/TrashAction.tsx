@@ -5,11 +5,13 @@ import {
   getAdminOrganizationTrashDependencies,
   trashAdminArticle,
   trashAdminCase,
+  trashAdminEvent,
   trashAdminOrganization,
 } from "../../admin/trash-functions";
 import { openAdminDraft } from "../../admin/functions";
 import { openAdminCase } from "../../admin/case-functions";
 import { openAdminOrganization } from "../../admin/organization-functions";
+import { openAdminEvent } from "../../admin/event-functions";
 import type { EditorialSituation } from "../../admin/contracts";
 import {
   caseDependencyMessages,
@@ -56,13 +58,16 @@ async function currentVersion(entityType: TrashEntityType, id: string) {
       ? await openAdminDraft({ data: { id } })
       : entityType === "case"
         ? await openAdminCase({ data: { id } })
-        : await openAdminOrganization({ data: { id } });
+        : entityType === "event"
+          ? await openAdminEvent({ data: { id } })
+          : await openAdminOrganization({ data: { id } });
   if (!result.ok) throw new Error(result.error.message);
   return result.data.version;
 }
 
 async function dependencies(entityType: TrashEntityType, id: string): Promise<TrashDependencies> {
   if (entityType === "article") return { entityType };
+  if (entityType === "event") return { entityType };
   if (entityType === "case") {
     const result = await getAdminCaseTrashDependencies({ data: { id } });
     if (!result.ok) throw new Error(result.error.message);
@@ -76,6 +81,7 @@ async function dependencies(entityType: TrashEntityType, id: string): Promise<Tr
 async function moveToTrash(entityType: TrashEntityType, id: string, expectedVersion: number) {
   if (entityType === "article") return trashAdminArticle({ data: { id, expectedVersion } });
   if (entityType === "case") return trashAdminCase({ data: { id, expectedVersion } });
+  if (entityType === "event") return trashAdminEvent({ data: { id, expectedVersion } });
   return trashAdminOrganization({ data: { id, expectedVersion } });
 }
 

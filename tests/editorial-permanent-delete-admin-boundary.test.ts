@@ -518,7 +518,7 @@ test("Trash server functions keep every server-only import handler-local", () =>
     assert.match(source, new RegExp(`export const ${name} = createServerFn`));
   assert.equal(
     source.match(/await import\("\.\.\/server\/editorial\/admin\/trash-operations\.ts"\)/g)?.length,
-    14,
+    18,
   );
 });
 

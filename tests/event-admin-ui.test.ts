@@ -210,14 +210,16 @@ test("17. Unavailable, previously-selected Events are shown, never silently remo
 });
 
 // ---------------------------------------------------------------------------
-// TRASH — deliberately NOT wired in this slice (documented decision)
+// TRASH — wired in Slice C2 (see tests/editorial-events-trash-ui.test.ts for
+// full Trash/Restore/Permanent-Delete coverage); this slice's own editor UI
+// only needs to confirm the affordance exists, not re-verify its behavior.
 // ---------------------------------------------------------------------------
 
-test("Event is deliberately absent from the (hardcoded, per-type) Trash UI in this slice", () => {
+test("Event participates in the shared Trash UI, same as every other content type", () => {
   const trashUi = source("src/admin/trash-ui.ts");
-  assert.doesNotMatch(trashUi, /"event"/);
+  assert.match(trashUi, /"event"/);
   const eventEditor = source("src/components/admin/EventEditor.tsx");
-  assert.doesNotMatch(eventEditor, /TrashAction/);
+  assert.match(eventEditor, /<TrashAction/);
 });
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
 import { AdminButton, Situation } from "./common";
 import { OccurrenceEditor } from "./OccurrenceEditor";
@@ -8,9 +8,11 @@ import type { EventListPage } from "../../admin/event-contracts";
 import { dateLabel } from "../../admin/format";
 import { blankOccurrence } from "../../admin/event-format";
 import { defaultFilters } from "../../admin/contracts";
+import { TrashAction } from "./TrashAction";
 
 export function EventList({ data }: { data: EventListPage }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
   const [occurrence, setOccurrence] = useState(blankOccurrence());
@@ -62,7 +64,7 @@ export function EventList({ data }: { data: EventListPage }) {
           {data.items.map((item) => (
             <article
               key={item.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-rule py-5 lg:grid-cols-[minmax(0,1fr)_190px_170px]"
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-rule py-5 lg:grid-cols-[minmax(0,1fr)_190px_170px_48px]"
             >
               <div className="min-w-0">
                 <Link
@@ -86,6 +88,16 @@ export function EventList({ data }: { data: EventListPage }) {
               >
                 {dateLabel(item.lastActivity)}
               </time>
+              <div className="row-start-1 justify-self-end lg:col-start-4">
+                <TrashAction
+                  entityType="event"
+                  id={item.id}
+                  label={item.title}
+                  situation={item.situation}
+                  onChanged={() => router.invalidate()}
+                  onReconcile={() => router.invalidate()}
+                />
+              </div>
             </article>
           ))}
         </div>
