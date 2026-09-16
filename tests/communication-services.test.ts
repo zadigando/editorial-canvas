@@ -127,13 +127,13 @@ test("/servicos anchored sections carry a scroll-margin so the sticky header nev
 // — layout only, no copy/architecture change.
 // ---------------------------------------------------------------------------
 
-test("/servicos H1 uses display-lg in a wider column (display-xl/max-w-3xl was too tall and narrow)", () => {
+test("/servicos H1 uses display-lg at the full shell width (display-xl/max-w-3xl was too tall and narrow; a later fix also dropped the intermediate max-w-5xl column limit)", () => {
   const page = source("src/routes/servicos.tsx");
   const heroBlock = page.slice(page.indexOf('<div className="shell">'), page.indexOf("<nav"));
-  assert.match(heroBlock, /className="max-w-5xl"/);
   assert.match(heroBlock, /className="display-lg"/);
   assert.doesNotMatch(heroBlock, /display-xl/);
   assert.doesNotMatch(heroBlock, /max-w-3xl/);
+  assert.doesNotMatch(heroBlock, /max-w-5xl/);
 });
 
 test("/servicos index uses a dedicated 2/5-column grid, never the 12-column editorial-grid (which produced an unbalanced 4+4+2 split)", () => {

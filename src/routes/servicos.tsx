@@ -48,18 +48,18 @@ export const Route = createFileRoute("/servicos")({
  * página, seja vindo de outra rota (Home) ou de acesso direto por URL.
  *
  * Polish round (visual only, copy/architecture untouched): o H1 usa
- * `display-lg` (não mais `display-xl`) em uma coluna mais larga
- * (`max-w-5xl`, não mais `max-w-3xl`) — em telas largas, `display-xl`
- * (até 8.5rem) dentro de uma coluna de 48rem forçava um bloco muito alto
- * e estreito (~5 linhas); `display-lg` é o mesmo registro já usado por
- * títulos de seção fortes no site (ex.: "Uma equipe para cada
- * necessidade" na Home, o H2 de Contato em /quem-somos), aqui reaproveitado
- * como H1 de página — ainda a maior tipografia da página, ainda alinhado à
- * esquerda, só quebrando em 2-3 linhas em vez de 5. O índice de serviços
- * deixou de usar `editorial-grid` (que distribuía os 10 itens em 4+4+2,
- * lendo como desbalanceado) por uma grade dedicada `grid-cols-2
- * lg:grid-cols-5` — sempre 2 colunas/5 linhas em mobile/tablet, 5
- * colunas/2 linhas em desktop, nunca uma linha órfã.
+ * `display-lg` (não mais `display-xl`) — em telas largas, `display-xl`
+ * (até 8.5rem) forçava um bloco muito alto (~5 linhas); `display-lg` é o
+ * mesmo registro já usado por títulos de seção fortes no site (ex.: "Uma
+ * equipe para cada necessidade" na Home, o H2 de Contato em /quem-somos),
+ * aqui reaproveitado como H1 de página — ainda a maior tipografia da
+ * página, ainda alinhado à esquerda. Um ajuste seguinte removeu o limite
+ * `max-w-5xl` da coluna do H1 — o título usa a largura cheia do `shell`
+ * (mesma largura de página do resto do conteúdo), sem uma coluna estreita
+ * artificial. O índice de serviços deixou de usar `editorial-grid` (que
+ * distribuía os 10 itens em 4+4+2, lendo como desbalanceado) por uma grade
+ * dedicada `grid-cols-2 lg:grid-cols-5` — sempre 2 colunas/5 linhas em
+ * mobile/tablet, 5 colunas/2 linhas em desktop, nunca uma linha órfã.
  *
  * Photo integration round: as 10 fotos reais da cliente (ver o comentário
  * de topo de communication-services.ts) entram como o mesmo par
