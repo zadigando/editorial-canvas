@@ -249,7 +249,7 @@ function ReviewChecks({
             if (!disabled) setRights(e.target.checked);
           }}
         />
-        Confirmo que a MM tem direito de usar esta imagem.
+        Confirmo que a MM Editorial tem direito de usar esta imagem.
       </label>
     </div>
   );

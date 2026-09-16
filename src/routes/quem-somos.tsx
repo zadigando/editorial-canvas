@@ -116,9 +116,9 @@ function QuemSomosPage() {
         }
       >
         <p className="body-text text-muted-foreground">
-          Antes de ser agência, a MM é redação. Apuração, edição, repertório e relação direta com a
-          imprensa formam a base de um trabalho que evoluiu para integrar estratégia de comunicação,
-          reputação, conteúdo e visão de marca.
+          Antes de ser agência, a MM Editorial é redação. Apuração, edição, repertório e relação
+          direta com a imprensa formam a base de um trabalho que evoluiu para integrar estratégia de
+          comunicação, reputação, conteúdo e visão de marca.
         </p>
       </NarrativeSection>
 
@@ -140,8 +140,8 @@ function QuemSomosPage() {
         }
       >
         <p className="body-text text-muted-foreground">
-          A MM combina inteligência de comunicação, estratégia de marca e rigor editorial para
-          transformar temas corporativos em histórias que façam sentido para cada público.
+          A MM Editorial combina inteligência de comunicação, estratégia de marca e rigor editorial
+          para transformar temas corporativos em histórias que façam sentido para cada público.
         </p>
         <p className="body-text mt-4 text-muted-foreground">
           Assessoria de imprensa, conteúdo, digital, audiovisual, Media Training e projetos de marca
@@ -167,7 +167,7 @@ function QuemSomosPage() {
           projetos e o rigor editorial presente nas entregas.
         </p>
         <p className="body-text mt-4 text-muted-foreground">
-          A MM trabalha com equipes e especialistas de acordo com cada desafio, mantendo
+          A MM Editorial trabalha com equipes e especialistas de acordo com cada desafio, mantendo
           proximidade, agilidade e consistência entre estratégia e execução.
         </p>
       </NarrativeSection>
@@ -190,16 +190,16 @@ function QuemSomosPage() {
         }
       >
         <p className="body-text text-muted-foreground">
-          A trajetória da MM foi construída em ambientes corporativos de alta complexidade e com
-          forte presença no setor automotivo. Esse aprendizado — lidar com temas técnicos, imprensa
-          especializada, lançamentos, executivos, produtos e reputação — se transforma em método
-          para outros mercados.
+          A trajetória da MM Editorial foi construída em ambientes corporativos de alta complexidade
+          e com forte presença no setor automotivo. Esse aprendizado — lidar com temas técnicos,
+          imprensa especializada, lançamentos, executivos, produtos e reputação — se transforma em
+          método para outros mercados.
         </p>
         <p className="body-text mt-4 text-muted-foreground">
           No turismo, esse repertório encontra também uma experiência editorial especializada. A
-          vivência de Marcel Vincenti no jornalismo de viagens amplia a capacidade da MM de
-          compreender destinos, hotelaria, experiências e histórias que precisam disputar atenção em
-          um mercado movido por conteúdo.
+          vivência de Marcel Vincenti no jornalismo de viagens amplia a capacidade da MM Editorial
+          de compreender destinos, hotelaria, experiências e histórias que precisam disputar atenção
+          em um mercado movido por conteúdo.
         </p>
         <p className="body-text mt-4 text-muted-foreground">
           O setor muda. O princípio permanece: entender profundamente o assunto antes de comunicar.
@@ -223,14 +223,14 @@ function QuemSomosPage() {
         }
       >
         <p className="body-text text-muted-foreground">
-          A MM carrega uma trajetória de relações duradouras, projetos corporativos e convivência
-          direta com empresas e imprensa. Esse histórico não serve para repetir fórmulas, mas para
-          dar contexto às decisões de hoje.
+          A MM Editorial carrega uma trajetória de relações duradouras, projetos corporativos e
+          convivência direta com empresas e imprensa. Esse histórico não serve para repetir
+          fórmulas, mas para dar contexto às decisões de hoje.
         </p>
         <p className="body-text mt-4 text-muted-foreground">
           Cada cliente exige uma leitura própria de negócio, público, momento e reputação. É dessa
-          combinação entre experiência acumulada e atenção ao presente que a MM continua construindo
-          novos capítulos.
+          combinação entre experiência acumulada e atenção ao presente que a MM Editorial continua
+          construindo novos capítulos.
         </p>
       </NarrativeSection>
 
@@ -239,7 +239,7 @@ function QuemSomosPage() {
           <Reveal>
             <p className="meta text-brand-accent">Pessoas</p>
             <h2 id="quem-por-tras-title" className="display-lg mt-3 max-w-2xl">
-              Quem está por trás da MM
+              Quem está por trás da MM Editorial
             </h2>
           </Reveal>
 

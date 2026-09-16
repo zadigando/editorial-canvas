@@ -109,7 +109,7 @@ export const primaryNavigation = [
  * `headerConversionCta` abaixo) — os dois divergiram de propósito: aqui é
  * navegação in-page, ali é uma ação de conversão direta.
  */
-export const contactCta = { label: "Fale com a MM", to: "/", hash: "contato" } as const;
+export const contactCta = { label: "Fale com a MM Editorial", to: "/", hash: "contato" } as const;
 
 /**
  * CTA de conversão do cabeçalho — ação direta (e-mail oficial), não mais
@@ -124,7 +124,7 @@ export const contactCta = { label: "Fale com a MM", to: "/", hash: "contato" } a
  * aplica silenciosamente.
  */
 export const headerConversionCta = {
-  label: "Fale com a MM",
+  label: "Fale com a MM Editorial",
   href: siteConfig.contacts.find((contact) => contact.label === "E-mail")?.href,
 } as const;
 

@@ -239,7 +239,7 @@ function ReviewChecks({
           disabled={disabled}
           onChange={(event) => setRights(event.target.checked)}
         />
-        A MM tem direito de usar este arquivo.
+        A MM Editorial tem direito de usar este arquivo.
       </label>
     </div>
   );

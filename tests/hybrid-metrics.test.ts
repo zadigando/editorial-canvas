@@ -73,7 +73,7 @@ test("5. exactly one shared orange Metrics surface exists — MetricsStrip and M
   const home = source("src/routes/index.tsx");
   assert.match(
     home,
-    /\{siteMetrics\.length > 0 \? \(\s*\n\s*<MetricsStrip[\s\S]*?\) : showPresentationPreview \? \(\s*[\s\S]*?<MetricsPreview label="MM em números" \/>\s*\n\s*\) : null\}/,
+    /\{siteMetrics\.length > 0 \? \(\s*\n\s*<MetricsStrip[\s\S]*?\) : showPresentationPreview \? \(\s*[\s\S]*?<MetricsPreview label="MM Editorial em números" \/>\s*\n\s*\) : null\}/,
   );
   // MetricsStrip itself only ever renders a single bg-brand container,
   // whether or not extraSlots are present — never two stacked sections for

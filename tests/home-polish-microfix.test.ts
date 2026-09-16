@@ -137,7 +137,7 @@ test("structure: Home chapter order remains exactly as locked by the ABAV closur
     ['index="01" label="30 anos de história"', "01"],
     ["<HomeCurrentOrganizations", "02"],
     ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
-    ['label="MM em números"', "MM em números (unnumbered)"],
+    ['label="MM Editorial em números"', "MM em números (unnumbered)"],
     ['index="03" label="Quem Somos"', "03"],
     ["<LogoMarquee", "marcas na trajetória (unnumbered)"],
     ['id="novos-capitulos"', "04"],

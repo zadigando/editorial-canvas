@@ -123,7 +123,7 @@ test("historical/trajectory marquee label never reads as a current-client showca
   const home = source("src/routes/index.tsx");
   // Home has two LogoMarquee calls (media mentions + trajectory brands) —
   // match the specific literal label text, not just any <LogoMarquee>.
-  assert.match(home, /label="Marcas na trajetória da MM"/);
+  assert.match(home, /label="Marcas na trajetória da MM Editorial"/);
   assert.doesNotMatch(home, /Marcas que fizeram parte da história da MM/);
 });
 
@@ -525,7 +525,7 @@ test("Header conversion CTA opens the official configured mailto, not an in-page
   // second hardcoded "mailto:marta@..." string anywhere.
   assert.match(
     site,
-    /headerConversionCta = \{\s*\n\s*label: "Fale com a MM",\s*\n\s*href: siteConfig\.contacts\.find/,
+    /headerConversionCta = \{\s*\n\s*label: "Fale com a MM Editorial",\s*\n\s*href: siteConfig\.contacts\.find/,
   );
   assert.doesNotMatch(header, /mailto:/);
   assert.equal(

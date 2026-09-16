@@ -181,8 +181,8 @@ function Home() {
               A MM Editorial nasceu há mais de 30 anos, a partir da experiência de profissionais que
               conhecem de perto o jornalismo e a dinâmica dos meios de comunicação. Ao longo dessa
               trajetória, desenvolveu projetos duradouros para grandes multinacionais, consolidando
-              uma atuação pautada por conhecimento, proximidade e resultados. A MM junta essa
-              experiência a uma visão de futuro, ampliando continuamente suas possibilidades de
+              uma atuação pautada por conhecimento, proximidade e resultados. A MM Editorial junta
+              essa experiência a uma visão de futuro, ampliando continuamente suas possibilidades de
               atuação e criando novas formas de gerar visibilidade, reputação e valor para seus
               clientes.
             </p>
@@ -212,7 +212,7 @@ function Home() {
         items={currentOrganizations}
         index="02"
         label="O Que Estamos Fazendo Agora"
-        lead="Hoje, a MM cuida da comunicação de empresas que são referência em seus mercados. Entre elas: a Foton, maior fabricante de veículos comerciais do mundo. A ZF, uma das principais empresas globais de tecnologia para mobilidade. A ACAV, a Associação das Concessionárias Volkswagen Caminhões e Ônibus."
+        lead="Hoje, a MM Editorial cuida da comunicação de empresas que são referência em seus mercados. Entre elas: a Foton, maior fabricante de veículos comerciais do mundo. A ZF, uma das principais empresas globais de tecnologia para mobilidade. A ACAV, a Associação das Concessionárias Volkswagen Caminhões e Ônibus."
       />
 
       {/* MOVIMENTO LARANJA — frentes de comunicação + MM em números, lado
@@ -220,7 +220,7 @@ function Home() {
           introdução branca "Profundidade" entre eles). */}
       <CapabilityStrip
         id="o-que-fazemos"
-        lead="As frentes de comunicação da MM"
+        lead="As frentes de comunicação da MM Editorial"
         items={[
           "Assessoria de imprensa",
           "Comunicação corporativa",
@@ -244,7 +244,7 @@ function Home() {
           empilhadas. Métricas reais sempre vencem a prévia. */}
       {siteMetrics.length > 0 ? (
         <MetricsStrip
-          label="MM em números"
+          label="MM Editorial em números"
           items={siteMetrics}
           extraSlots={
             // Mesma disciplina do restante deste arquivo: a condição em si
@@ -285,7 +285,7 @@ function Home() {
         // shouldShowMetricsPreview itself stays exported from
         // metrics-preview.ts as the tested, authoritative statement of
         // this decision.
-        <MetricsPreview label="MM em números" />
+        <MetricsPreview label="MM Editorial em números" />
       ) : null}
 
       <ThreadSpine />
@@ -326,8 +326,8 @@ function Home() {
               A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua
               equipe. Reunimos especialistas em assessoria de imprensa, relações públicas, redes
               sociais, audiovisual e organização de eventos, capazes de atuar de forma integrada em
-              diferentes desafios. O cliente encontra, dentro da MM, o profissional certo para cada
-              necessidade. E o melhor: os sócios acompanham cada projeto de perto.
+              diferentes desafios. O cliente encontra, dentro da MM Editorial, o profissional certo
+              para cada necessidade. E o melhor: os sócios acompanham cada projeto de perto.
             </p>
             <a
               href="/quem-somos"
@@ -362,7 +362,7 @@ function Home() {
       {/* MARCAS NA TRAJETÓRIA DA MM — clientes atuais (com link real)
           seguidos por marcas históricas, uma única prova, sem duplicar uma
           marca que já apareceu como cliente atual. */}
-      <LogoMarquee label="Marcas na trajetória da MM" items={trajectoryItems} />
+      <LogoMarquee label="Marcas na trajetória da MM Editorial" items={trajectoryItems} />
 
       {/* 04 — NOVOS CAPÍTULOS: campo terracota — rodada de feedback ABAV
           (Marta pediu para combinar terracota com o laranja/preto oficiais;
@@ -398,7 +398,7 @@ function Home() {
               </p>
               <p className="body-text mt-6 max-w-lg text-[color:var(--brand-on-terracotta)] opacity-85">
                 Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa
-                da MM.
+                da MM Editorial.
               </p>
               <p className="body-text mt-4 max-w-lg text-[color:var(--brand-on-terracotta)] opacity-85">
                 Essa nova frente também dialoga com a experiência de Marcel Vincenti em jornalismo
@@ -440,8 +440,8 @@ function Home() {
           <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
             <p className="lede max-w-xl">O próximo grande projeto da sua marca começa aqui.</p>
             <p className="body-text mt-6 max-w-lg text-muted-foreground">
-              Fale com a MM. Nossa equipe está pronta para entender seus objetivos e trabalhar para
-              alcançá-los.
+              Fale com a MM Editorial. Nossa equipe está pronta para entender seus objetivos e
+              trabalhar para alcançá-los.
             </p>
             {whatsapp ? (
               <a

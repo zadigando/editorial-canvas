@@ -333,7 +333,7 @@ export function createAdminOperations(
           error: {
             code: "authentication",
             message:
-              "Sua sessão não está disponível. Acesse novamente pelo endereço protegido da MM.",
+              "Sua sessão não está disponível. Acesse novamente pelo endereço protegido da MM Editorial.",
           },
         };
       if (error instanceof EditorialAuthorizationError)
@@ -342,7 +342,7 @@ export function createAdminOperations(
           error: {
             code: "authorization",
             message:
-              "Esta conta não tem acesso aos conteúdos da MM. Entre em contato com o responsável pelo acesso.",
+              "Esta conta não tem acesso aos conteúdos da MM Editorial. Entre em contato com o responsável pelo acesso.",
           },
         };
       if (error instanceof z.ZodError)

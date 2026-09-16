@@ -13,7 +13,7 @@ export function CasesCuration() {
       <div className="editorial-grid mt-8 md:mt-10">
         <Reveal className="col-span-4 md:col-span-3 lg:col-span-7">
           <h2 id="cases-curation-title" className="display-md max-w-2xl">
-            Uma seleção de trabalhos da MM está em curadoria.
+            Uma seleção de trabalhos da MM Editorial está em curadoria.
           </h2>
         </Reveal>
         <Reveal className="col-span-4 md:col-span-3 lg:col-span-4 lg:col-start-9">
@@ -21,7 +21,7 @@ export function CasesCuration() {
           <dl className="space-y-4">
             {[
               ["Contexto", "O desafio e o escopo do trabalho."],
-              ["Atuação da MM", "O que foi feito e como."],
+              ["Atuação da MM Editorial", "O que foi feito e como."],
               ["Evidências", "Entregas e resultados documentados."],
             ].map(([label, description]) => (
               <div key={label} className="border-t border-rule pt-3">

@@ -368,7 +368,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
           </label>
         </div>
         <fieldset className="mb-8 border-y border-rule py-5">
-          <legend className="text-sm font-semibold">Relação com a MM</legend>
+          <legend className="text-sm font-semibold">Relação com a MM Editorial</legend>
           <p className="mt-2 text-sm text-muted-foreground">
             Não classificado é o padrão seguro. Só escolha atual ou histórica quando a relação
             estiver confirmada.

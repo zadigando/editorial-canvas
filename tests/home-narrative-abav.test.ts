@@ -58,9 +58,12 @@ test("4. ABAV closure round Home section order is HERO → 01 → 02 → frentes
     ['index="01" label="30 anos de história"', "01"],
     ['index="02"', "02 (HomeCurrentOrganizations)"],
     ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
-    ['label="MM em números"', "MM em números (unnumbered)"],
+    ['label="MM Editorial em números"', "MM em números (unnumbered)"],
     ['index="03" label="Quem Somos"', "03"],
-    ['<LogoMarquee label="Marcas na trajetória da MM"', "marcas na trajetória (unnumbered)"],
+    [
+      '<LogoMarquee label="Marcas na trajetória da MM Editorial"',
+      "marcas na trajetória (unnumbered)",
+    ],
     ['id="novos-capitulos"', "04"],
     ['index="05" label="Contato"', "05"],
   ] as const;
@@ -76,12 +79,12 @@ test("5. exact client-provided section phrases (ABAV closure round) are present"
   const home = source("src/routes/index.tsx");
   const requiredPhrases = [
     "A MM Editorial nasceu há mais de 30 anos, a partir da experiência de profissionais que",
-    "Hoje, a MM cuida da comunicação de empresas que são referência em seus mercados.",
+    "Hoje, a MM Editorial cuida da comunicação de empresas que são referência em seus mercados.",
     "Uma equipe para cada necessidade",
     "A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua",
     "Conheça nossa equipe",
     "O próximo grande projeto da sua marca começa aqui.",
-    "Fale com a MM. Nossa equipe está pronta para entender seus objetivos e trabalhar para",
+    "Fale com a MM Editorial. Nossa equipe está pronta para entender seus objetivos e",
   ];
   for (const phrase of requiredPhrases) {
     assert.ok(home.includes(phrase), `missing required phrase: ${phrase}`);
@@ -121,7 +124,7 @@ test("7. both required Novos capítulos phrases are present", () => {
   );
   assert.match(
     home,
-    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM\./,
+    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM Editorial\./,
   );
 });
 
@@ -143,7 +146,7 @@ test("9. Contact carries the new ABAV closure round lead + supporting copy, in o
   const contato = home.slice(home.indexOf('id="contato"'));
   assert.match(contato, /O próximo grande projeto da sua marca começa aqui\./);
   const leadAt = contato.indexOf("O próximo grande projeto da sua marca começa aqui.");
-  const secondAt = contato.indexOf("Fale com a MM.");
+  const secondAt = contato.indexOf("Fale com a MM Editorial.");
   assert.ok(leadAt > -1 && secondAt > leadAt);
 });
 

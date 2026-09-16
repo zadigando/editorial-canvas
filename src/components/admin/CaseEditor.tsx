@@ -337,7 +337,7 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
             </select>
             <span className="mt-2 block text-xs font-normal text-muted-foreground">
               Esta escolha descreve a operação; não altera a relação comercial da organização com a
-              MM.
+              MM Editorial.
             </span>
           </label>
           <label className="text-sm font-semibold">

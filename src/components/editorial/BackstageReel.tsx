@@ -70,7 +70,7 @@ function BackstageCard({ item }: { item: BackstageMoment }) {
                 type="button"
                 onClick={() => setPlaying(true)}
                 className="group relative block h-full w-full"
-                aria-label={`Reproduzir vídeo — ${item.caption ?? "bastidor MM"}`}
+                aria-label={`Reproduzir vídeo — ${item.caption ?? "bastidor MM Editorial"}`}
               >
                 <img
                   src={poster.src}

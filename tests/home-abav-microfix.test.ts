@@ -144,7 +144,7 @@ test("04: section remains numbered 04, approved copy is unchanged", () => {
   );
   assert.match(
     chapter,
-    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM\./,
+    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM Editorial\./,
   );
   assert.match(chapter, /Marcel Vincenti/);
 });
@@ -207,7 +207,7 @@ test("structure: exact ABAV Home closure chapter order remains unchanged", () =>
     ['index="01" label="30 anos de história"', "01"],
     ["<HomeCurrentOrganizations", "02"],
     ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
-    ['label="MM em números"', "MM em números (unnumbered)"],
+    ['label="MM Editorial em números"', "MM em números (unnumbered)"],
     ['index="03" label="Quem Somos"', "03"],
     ["<LogoMarquee", "marcas na trajetória (unnumbered)"],
     ['id="novos-capitulos"', "04"],
@@ -250,7 +250,7 @@ test("capabilities: unchanged — exactly the six retained terms", () => {
 test("metrics: hybrid real-metric/preview behavior unchanged", () => {
   assert.match(home, /\{siteMetrics\.length > 0 \? \(\s*\n\s*<MetricsStrip/);
   assert.match(home, /extraSlots=\{/);
-  assert.match(home, /<MetricsPreview label="MM em números" \/>/);
+  assert.match(home, /<MetricsPreview label="MM Editorial em números" \/>/);
 });
 
 // ---------------------------------------------------------------------------

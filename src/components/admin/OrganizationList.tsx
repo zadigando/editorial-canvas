@@ -100,7 +100,9 @@ export function OrganizationList({ data }: { data: OrganizationListPage }) {
         <DialogContent className="rounded-none sm:rounded-none">
           <DialogHeader>
             <DialogTitle>Nova organização</DialogTitle>
-            <DialogDescription>O vínculo com a MM começa como não classificado.</DialogDescription>
+            <DialogDescription>
+              O vínculo com a MM Editorial começa como não classificado.
+            </DialogDescription>
           </DialogHeader>
           <label className="text-sm">
             Nome

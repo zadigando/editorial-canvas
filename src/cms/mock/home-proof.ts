@@ -41,7 +41,7 @@ export const mockHomeProofModules: HomeProofModule[] = [
       title: "Iveco HI-WAY",
       context: "Lançamento no Chile",
       detail:
-        "No lançamento do Iveco HI-WAY no Chile, a MM teve responsabilidade total pela imprensa em uma operação que reuniu 100 jornalistas brasileiros.",
+        "No lançamento do Iveco HI-WAY no Chile, a MM Editorial teve responsabilidade total pela imprensa em uma operação que reuniu 100 jornalistas brasileiros.",
     },
     fragments: [
       {
@@ -50,15 +50,9 @@ export const mockHomeProofModules: HomeProofModule[] = [
         label: "Evento e imprensa",
         title: "Fenatran",
         detail:
-          "A MM participou ativamente de seis edições seguidas da Fenatran, formando o pool de imprensa em operações com até 500 profissionais por edição.",
+          "A MM Editorial participou ativamente de seis edições seguidas da Fenatran, formando o pool de imprensa em operações com até 500 profissionais por edição.",
       },
     ],
-    relationshipClientIds: [
-      "cli-iveco",
-      "cli-zf",
-      "cli-trw",
-      "cli-foton",
-      "cli-librelato",
-    ],
+    relationshipClientIds: ["cli-iveco", "cli-zf", "cli-trw", "cli-foton", "cli-librelato"],
   },
 ];

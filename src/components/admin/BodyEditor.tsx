@@ -525,7 +525,7 @@ export function BodyEditor({ initial, disabled, servingOrigin, review, onChange 
                       disabled={editingDisabled}
                       onChange={(event) => setRightsConfirmed(event.target.checked)}
                     />
-                    Confirmo que a MM tem direito de usar esta imagem.
+                    Confirmo que a MM Editorial tem direito de usar esta imagem.
                   </label>
                 </>
               )}

@@ -41,7 +41,7 @@ export function HomeCurrentOrganizations({
   items,
   index,
   label = "O que estamos fazendo agora",
-  lead = "Relações em movimento, acompanhadas de perto pela MM.",
+  lead = "Relações em movimento, acompanhadas de perto pela MM Editorial.",
 }: {
   items: PublicOrganization[];
   index?: string;

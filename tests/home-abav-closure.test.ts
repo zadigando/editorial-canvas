@@ -69,9 +69,12 @@ test("structure: HERO -> 01 -> 02 -> frentes/números (unnumbered) -> 03 -> marc
     ['index="01" label="30 anos de história"', "01 30 anos de história"],
     ["<HomeCurrentOrganizations", "02 O Que Estamos Fazendo Agora"],
     ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
-    ['label="MM em números"', "MM em números (unnumbered)"],
+    ['label="MM Editorial em números"', "MM em números (unnumbered)"],
     ['index="03" label="Quem Somos"', "03 Quem Somos"],
-    ['<LogoMarquee label="Marcas na trajetória da MM"', "marcas na trajetória (unnumbered)"],
+    [
+      '<LogoMarquee label="Marcas na trajetória da MM Editorial"',
+      "marcas na trajetória (unnumbered)",
+    ],
     ['id="novos-capitulos"', "04 Novos Capítulos"],
     ['index="05" label="Contato"', "05 Contato"],
   ] as const;
@@ -184,7 +187,7 @@ test("02: HomeCurrentOrganizations is chapter 02 with the exact client paragraph
   assert.match(call, /label="O Que Estamos Fazendo Agora"/);
   assert.match(
     call,
-    /lead="Hoje, a MM cuida da comunicação de empresas que são referência em seus mercados\. Entre elas: a Foton, maior fabricante de veículos comerciais do mundo\. A ZF, uma das principais empresas globais de tecnologia para mobilidade\. A ACAV, a Associação das Concessionárias Volkswagen Caminhões e Ônibus\."/,
+    /lead="Hoje, a MM Editorial cuida da comunicação de empresas que são referência em seus mercados\. Entre elas: a Foton, maior fabricante de veículos comerciais do mundo\. A ZF, uma das principais empresas globais de tecnologia para mobilidade\. A ACAV, a Associação das Concessionárias Volkswagen Caminhões e Ônibus\."/,
   );
 });
 
@@ -230,7 +233,7 @@ test("metrics: real-metric branch and presentation-preview hybrid slots both pre
   assert.match(home, /extraSlots=\{/);
   assert.match(home, /showPresentationPreview\s*\n\s*\? remainingPreviewCategories\(siteMetrics\)/);
   assert.match(home, /\) : showPresentationPreview \? \(\s*\n/);
-  assert.match(home, /<MetricsPreview label="MM em números" \/>/);
+  assert.match(home, /<MetricsPreview label="MM Editorial em números" \/>/);
 });
 
 test("metrics: showPresentationPreview is computed inside the component body, not module scope (production dead-code elimination)", () => {
@@ -282,7 +285,7 @@ test("brands: current-client logos come before historical brands, deduped by nam
   );
   assert.match(
     home,
-    /<LogoMarquee label="Marcas na trajetória da MM" items=\{trajectoryItems\} \/>/,
+    /<LogoMarquee label="Marcas na trajetória da MM Editorial" items=\{trajectoryItems\} \/>/,
   );
 });
 
@@ -339,7 +342,7 @@ test("04: Novos Capítulos content is unchanged and renumbered from 05 to a bare
   );
   assert.match(
     chapter,
-    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM\./,
+    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM Editorial\./,
   );
   assert.match(chapter, /Marcel Vincenti/);
 });
@@ -353,7 +356,7 @@ test("05: exact new lead/supporting copy, no photo, honest email fallback kept",
   assert.match(contato, /O próximo grande projeto da sua marca começa aqui\./);
   assert.match(
     contato,
-    /Fale com a MM\. Nossa equipe está pronta para entender seus objetivos e trabalhar para\s+alcançá-los\./,
+    /Fale com a MM Editorial\. Nossa equipe está pronta para entender seus objetivos e\s+trabalhar para alcançá-los\./,
   );
   assert.match(contato, /<ContactLinks \/>/);
   assert.match(contato, /<ContactAddress/);
