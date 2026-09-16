@@ -211,8 +211,10 @@ function BlogStory({ item, lead = false }: { item: PublicArticleItem; lead?: boo
           </span>
         </div>
         <h2
-          className={`mt-4 font-display font-medium leading-[0.92] tracking-[-0.03em] text-balance ${
-            lead ? "text-[clamp(2rem,4vw,4.5rem)]" : "text-[clamp(1.6rem,2.7vw,2.5rem)]"
+          className={`mt-4 font-display font-medium tracking-[-0.03em] text-balance ${
+            lead
+              ? "text-[clamp(2rem,4vw,4.5rem)]/[0.92]"
+              : "text-[clamp(1.6rem,2.7vw,2.5rem)]/[0.92]"
           }`}
         >
           <a href={item.path} className="transition-colors hover:text-brand-accent">

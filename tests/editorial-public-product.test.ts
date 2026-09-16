@@ -281,7 +281,8 @@ test("Blog archive card titles use the tighter leading-[0.92]; Release archive t
     code.indexOf("function BlogStory"),
     code.indexOf("function BlogArchive"),
   );
-  assert.match(blogH2, /leading-\[0\.92\]/);
+  assert.match(blogH2, /text-\[clamp\(2rem,4vw,4\.5rem\)\]\/\[0\.92\]/);
+  assert.match(blogH2, /text-\[clamp\(1\.6rem,2\.7vw,2\.5rem\)\]\/\[0\.92\]/);
   assert.doesNotMatch(blogH2, /leading-\[1\.08\]/);
   const releaseH2 = code.slice(
     code.indexOf("function ReleaseArchive"),
