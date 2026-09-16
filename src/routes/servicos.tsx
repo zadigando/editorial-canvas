@@ -79,6 +79,17 @@ export const Route = createFileRoute("/servicos")({
  * quem-somos.tsx); a única foto retrato (`comunicacao-interna`) usa
  * `aspect-[4/5]` em vez disso — forçá-la em 8:5 descartaria a maior parte
  * do enquadramento vertical (ver `orientation` no tipo compartilhado).
+ *
+ * Alignment microfix: as duas células de cada seção também levam
+ * `lg:row-start-1` explícito (mesma convenção já usada em ArticlePage.tsx/
+ * CasePage.tsx/EventPage.tsx para um par texto+imagem). Sem isso, nas linhas
+ * par-foto|texto o bloco de texto (primeiro no DOM) recebia `col-start-7`
+ * e o cursor de auto-placement do CSS Grid avançava para a coluna 13; como
+ * a imagem (segunda no DOM) tem `col-start-1` — um valor menor que o
+ * cursor —, o algoritmo de auto-placement a empurrava para uma nova linha
+ * implícita, abrindo um vão vazio grande acima da foto. Fixar as duas
+ * células na mesma `row-start-1` elimina esse comportamento incidental do
+ * Grid sem tocar em `order`/DOM/alternação/`self-end`/`justify-end`.
  */
 function ServicosPage() {
   return (
@@ -125,7 +136,7 @@ function ServicosPage() {
             <div className="editorial-grid">
               <Reveal
                 className={cn(
-                  "col-span-4 md:col-span-6 lg:col-span-6",
+                  "col-span-4 md:col-span-6 lg:col-span-6 lg:row-start-1",
                   photoLeadsOnDesktop && "lg:col-start-7",
                 )}
               >
@@ -144,7 +155,7 @@ function ServicosPage() {
               <Reveal
                 delay={80}
                 className={cn(
-                  "col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:mt-0",
+                  "col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:row-start-1 lg:mt-0",
                   photoLeadsOnDesktop ? "lg:col-start-1" : "lg:col-start-8",
                 )}
               >

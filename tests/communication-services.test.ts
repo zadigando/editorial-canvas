@@ -296,8 +296,21 @@ test("desktop alternation (odd = text|photo, even = photo|text) is pure CSS posi
 test("mobile/tablet order is always text before photo — image column only ever gains a top margin (mt-8), never a negative order or reversed DOM position", () => {
   const page = source("src/routes/servicos.tsx");
   const bodyBlock = page.slice(page.lastIndexOf("{communicationServices.map"));
-  assert.match(bodyBlock, /col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:mt-0/);
+  assert.match(bodyBlock, /col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:row-start-1 lg:mt-0/);
   assert.doesNotMatch(bodyBlock, /-order-|order-first|order-last/);
+});
+
+test("both the text and the image cell are explicitly pinned to lg:row-start-1 — prevents the CSS Grid auto-placement bug where a photo-left row (image col-start-1 after a text block col-start-7) was pushed to a new implicit row, leaving a large empty gap above the photo", () => {
+  const page = source("src/routes/servicos.tsx");
+  const bodyBlock = page.slice(page.lastIndexOf("{communicationServices.map"));
+  const textCellMatch = bodyBlock.match(/col-span-4 md:col-span-6 lg:col-span-6 lg:row-start-1/);
+  const imageCellMatch = bodyBlock.match(
+    /col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:row-start-1 lg:mt-0/,
+  );
+  assert.ok(textCellMatch, "text cell is missing lg:row-start-1");
+  assert.ok(imageCellMatch, "image cell is missing lg:row-start-1");
+  // The fix must be a Grid placement change, never a masking hack.
+  assert.doesNotMatch(bodyBlock, /self-end|justify-end/);
 });
 
 test("service copy (labels/descriptions/ids) is unchanged by the photo integration round", () => {
