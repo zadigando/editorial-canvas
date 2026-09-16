@@ -56,19 +56,23 @@ export const siteConfig = {
 } as const;
 
 /**
- * `hash` marca um item como âncora na própria Home (ex.: "O que fazemos" →
- * `/#o-que-fazemos`), não uma rota separada. "Quem somos" é a exceção:
- * aponta para a rota própria `/quem-somos` (destino institucional mais
- * profundo) em vez de `/#quem-somos` — a seção da Home com o mesmo id
- * continua existindo, só deixou de ser o destino principal do item de
- * navegação. O logotipo já linka para "/" — por isso "MM" não é mais um
- * item de navegação próprio aqui, seria redundante. Todo item carrega
- * `hash` (mesmo que `undefined`) para que o array tenha um formato
- * uniforme e previsível em quem o consome.
+ * `hash` marca um item como âncora dentro do próprio destino (`to`), não
+ * uma rota separada. "Quem somos" segue apontando para a rota própria
+ * `/quem-somos` (destino institucional mais profundo) em vez de uma âncora
+ * na Home. "O que fazemos" apontava para a âncora `#o-que-fazemos` na
+ * própria Home (`CapabilityStrip`) até a rodada "Communication Services":
+ * agora que existe um destino institucional real e completo para cada
+ * frente de comunicação, aponta para a página dedicada `/servicos` — a
+ * âncora `#o-que-fazemos` na Home continua existindo (id da própria
+ * `CapabilityStrip`), só deixou de ser o destino da navegação. O logotipo
+ * já linka para "/" — por isso "MM" não é mais um item de navegação
+ * próprio aqui, seria redundante. Todo item carrega `hash` (mesmo que
+ * `undefined`) para que o array tenha um formato uniforme e previsível em
+ * quem o consome.
  */
 export const navigation = [
   { label: "Quem somos", to: "/quem-somos", hash: undefined },
-  { label: "O que fazemos", to: "/", hash: "o-que-fazemos" },
+  { label: "O que fazemos", to: "/servicos", hash: undefined },
   { label: "Clientes", to: "/clientes", hash: undefined },
   { label: "Cases", to: "/cases", hash: undefined },
   { label: "Eventos", to: "/eventos", hash: undefined },

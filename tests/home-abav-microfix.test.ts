@@ -225,22 +225,12 @@ test("structure: no previously removed Home section returns", () => {
   assert.doesNotMatch(code, /Profundidade/);
 });
 
-test("capabilities: the seven retained terms (Media training added by a later client feedback round) are present", () => {
+test("capabilities: CapabilityStrip is wired to the shared communicationServices source (see tests/communication-services.test.ts for the current official list)", () => {
   const call = home.slice(
     home.indexOf("<CapabilityStrip"),
     home.indexOf("{siteMetrics.length > 0"),
   );
-  for (const area of [
-    "Assessoria de imprensa",
-    "Media training",
-    "Comunicação corporativa",
-    "Redes sociais",
-    "Eventos",
-    "Audiovisual",
-    "Projetos especiais",
-  ]) {
-    assert.match(call, new RegExp(`"${area}"`));
-  }
+  assert.match(call, /communicationServices\.map/);
 });
 
 test("metrics: hybrid real-metric/preview behavior unchanged", () => {

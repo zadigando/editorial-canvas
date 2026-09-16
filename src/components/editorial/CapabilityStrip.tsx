@@ -1,9 +1,17 @@
+import { Link } from "@tanstack/react-router";
+import { hashLinkProps } from "@/config/site";
 import { Reveal } from "./Reveal";
+
+export type CapabilityStripItem = {
+  label: string;
+  to: string;
+  hash?: string;
+};
 
 type CapabilityStripProps = {
   id?: string;
   lead: string;
-  items: string[];
+  items: CapabilityStripItem[];
 };
 
 /**
@@ -50,8 +58,13 @@ type CapabilityStripProps = {
  * mantém a mesma ideia de "presença de marca em repouso" do desenho
  * anterior. O hover/foco de um termo segue a mesma inversão (chip preto,
  * texto laranja) em vez do antigo "chip laranja sobre fundo claro", pela
- * mesma razão. Os termos continuam não-linkáveis (`cursor-default`) — a
- * página de matéria ainda não existe nesta publicação.
+ * mesma razão.
+ *
+ * Cada termo agora é um link real (rota oficial de serviços /servicos +
+ * âncora de sua seção) — a lista deixou de ser puramente decorativa desde
+ * que a página institucional dedicada passou a existir. O mesmo tratamento
+ * de foco/hover se aplica via `:focus-visible`, não só `:hover`, para que
+ * a navegação por teclado tenha o mesmo sinal visual claro.
  */
 export function CapabilityStrip({ id, lead, items }: CapabilityStripProps) {
   return (
@@ -71,10 +84,14 @@ export function CapabilityStrip({ id, lead, items }: CapabilityStripProps) {
           </div>
           <ul className="mt-5 flex flex-wrap items-baseline gap-x-0 gap-y-2 md:mt-6">
             {items.map((item, i) => (
-              <li key={item} className="flex items-baseline">
-                <span className="cursor-default px-1.5 py-0.5 text-lg font-semibold tracking-[-0.01em] text-[color:var(--brand-on-accent)] transition-colors duration-200 hover:bg-[color:var(--brand-on-accent)] hover:text-brand sm:text-xl md:text-2xl">
-                  {item}
-                </span>
+              <li key={item.label} className="flex items-baseline">
+                <Link
+                  to={item.to}
+                  {...hashLinkProps(item.hash)}
+                  className="px-1.5 py-0.5 text-lg font-semibold tracking-[-0.01em] text-[color:var(--brand-on-accent)] transition-colors duration-200 hover:bg-[color:var(--brand-on-accent)] hover:text-brand focus-visible:bg-[color:var(--brand-on-accent)] focus-visible:text-brand sm:text-xl md:text-2xl"
+                >
+                  {item.label}
+                </Link>
                 {i < items.length - 1 ? (
                   <span
                     aria-hidden

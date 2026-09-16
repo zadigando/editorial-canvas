@@ -32,6 +32,7 @@ export type SitemapRoute = { path: string; indexability: Indexability };
 export const SITE_ROUTES: readonly SitemapRoute[] = [
   { path: "/", indexability: "PUBLIC_INDEXABLE" },
   { path: "/quem-somos", indexability: "PUBLIC_INDEXABLE" },
+  { path: "/servicos", indexability: "PUBLIC_INDEXABLE" },
 ];
 
 export function sitemapUrls(): string[] {

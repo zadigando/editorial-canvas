@@ -210,27 +210,20 @@ test("03: HomeCurrentOrganizations sits between LogoMarquee and Novos capítulos
 });
 
 // ---------------------------------------------------------------------------
-// 5. Capabilities — exactly seven (Media training added by client feedback)
+// 5. Capabilities — now the official 10-service source, real links
+// (superseded the seven-item hardcoded list checked here previously; see
+// tests/communication-services.test.ts for the current, exhaustive coverage
+// of the official list/labels/order/links).
 // ---------------------------------------------------------------------------
 
-test("capabilities: exactly the seven retained terms, in order (Media training right after Assessoria de imprensa), no removed term present", () => {
+test("capabilities: CapabilityStrip is wired to the shared communicationServices source, not a hardcoded array", () => {
   const call = home.slice(
     home.indexOf("<CapabilityStrip"),
     home.indexOf("/>", home.indexOf("<CapabilityStrip")) + 2,
   );
   assert.match(call, /id="o-que-fazemos"/);
-  const itemsMatch = call.match(/items=\{\[([\s\S]*?)\]\}/);
-  assert.ok(itemsMatch, "could not locate CapabilityStrip items array");
-  const items = [...(itemsMatch![1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? "");
-  assert.deepEqual(items, [
-    "Assessoria de imprensa",
-    "Media training",
-    "Comunicação corporativa",
-    "Redes sociais",
-    "Eventos",
-    "Audiovisual",
-    "Projetos especiais",
-  ]);
+  assert.match(call, /communicationServices\.map/);
+  assert.doesNotMatch(call, /items=\{\[/);
 });
 
 // ---------------------------------------------------------------------------

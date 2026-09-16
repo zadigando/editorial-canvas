@@ -93,31 +93,14 @@ test("5. exact client-provided section phrases (ABAV closure round) are present"
   assert.match(home, /href="\/quem-somos"/);
 });
 
-test("6. the seven retained capability terms (including Media training) are present; the three removed terms are absent from CapabilityStrip", () => {
+test("6. CapabilityStrip is wired to the shared communicationServices source, not a hardcoded array (see tests/communication-services.test.ts for the current official list)", () => {
   const home = source("src/routes/index.tsx");
   const capabilityBlock = home.slice(
     home.indexOf("<CapabilityStrip"),
     home.indexOf("{siteMetrics.length > 0"),
   );
-  const retained = [
-    "Assessoria de imprensa",
-    "Media training",
-    "Comunicação corporativa",
-    "Redes sociais",
-    "Eventos",
-    "Audiovisual",
-    "Projetos especiais",
-  ];
-  for (const area of retained) {
-    assert.match(capabilityBlock, new RegExp(`"${area}"`));
-  }
-  // Client feedback (Marcel): Media training sits immediately after
-  // Assessoria de imprensa, ahead of the pre-existing terms.
-  assert.match(capabilityBlock, /"Assessoria de imprensa",\s*"Media training",/);
-  const removed = ["Relações públicas", "Comunicação institucional", "Conteúdo"];
-  for (const area of removed) {
-    assert.doesNotMatch(capabilityBlock, new RegExp(`"${area}"`));
-  }
+  assert.match(capabilityBlock, /communicationServices\.map/);
+  assert.doesNotMatch(capabilityBlock, /items=\{\[/);
 });
 
 test("7. both required Novos capítulos phrases are present", () => {

@@ -3,6 +3,7 @@ import { MessageCircle } from "lucide-react";
 import { getHistoricalBrands, getSiteMetrics } from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
 import { CapabilityStrip } from "@/components/editorial/CapabilityStrip";
+import { communicationServices } from "@/config/communication-services";
 import { HomeCurrentOrganizations } from "@/components/editorial/HomeCommercialProof";
 import { LogoMarquee, type LogoMarqueeItem } from "@/components/editorial/LogoMarquee";
 import { MetricsStrip } from "@/components/editorial/MetricsStrip";
@@ -206,19 +207,20 @@ function Home() {
 
       {/* MOVIMENTO LARANJA — frentes de comunicação + MM em números, lado
           a lado como um único movimento forte (fechamento ABAV: sem a
-          introdução branca "Profundidade" entre eles). */}
+          introdução branca "Profundidade" entre eles).
+          Lista oficial de 10 serviços (cliente, rodada "Comunicação
+          Services"): supera a antiga lista de sete itens (incluindo
+          "Projetos especiais", removido). Cada termo agora linka para sua
+          seção em /servicos — fonte única em
+          config/communication-services.ts, nunca duplicada aqui. */}
       <CapabilityStrip
         id="o-que-fazemos"
         lead="As frentes de comunicação da MM Editorial"
-        items={[
-          "Assessoria de imprensa",
-          "Media training",
-          "Comunicação corporativa",
-          "Redes sociais",
-          "Eventos",
-          "Audiovisual",
-          "Projetos especiais",
-        ]}
+        items={communicationServices.map((service) => ({
+          label: service.label,
+          to: "/servicos",
+          hash: service.id,
+        }))}
       />
 
       {/* MM EM NÚMEROS — prova quantificada. Sem NENHUMA métrica aprovada,

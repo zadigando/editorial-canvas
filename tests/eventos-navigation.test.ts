@@ -75,10 +75,11 @@ test("/eventos is intentionally absent from the stable SITE_ROUTES list — its 
   assert.ok(!sitemapUrls().some((url) => url.includes("/eventos")));
 });
 
-test("Home and Quem Somos remain unconditionally stable sitemap URLs; Clientes/Cases/Releases/Blog later joined /eventos as data-aware archives", () => {
+test("Home, Quem Somos and Serviços remain unconditionally stable sitemap URLs; Clientes/Cases/Releases/Blog later joined /eventos as data-aware archives", () => {
   assert.deepEqual(sitemapUrls(), [
     "https://mmeditorial.com.br/",
     "https://mmeditorial.com.br/quem-somos",
+    "https://mmeditorial.com.br/servicos",
   ]);
 });
 

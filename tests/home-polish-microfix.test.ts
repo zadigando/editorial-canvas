@@ -183,23 +183,13 @@ test("regression: Hero responsive safeguards (min-height panel, right-gutter ins
   assert.match(heroCover, /display-hero/);
 });
 
-test("regression: metrics behavior and capability labels unchanged", () => {
+test("regression: metrics behavior unchanged; CapabilityStrip wired to the shared communicationServices source (see tests/communication-services.test.ts for the current official list)", () => {
   assert.match(home, /\{siteMetrics\.length > 0 \? \(\s*\n\s*<MetricsStrip/);
   const call = home.slice(
     home.indexOf("<CapabilityStrip"),
     home.indexOf("{siteMetrics.length > 0"),
   );
-  for (const area of [
-    "Assessoria de imprensa",
-    "Media training",
-    "Comunicação corporativa",
-    "Redes sociais",
-    "Eventos",
-    "Audiovisual",
-    "Projetos especiais",
-  ]) {
-    assert.match(call, new RegExp(`"${area}"`));
-  }
+  assert.match(call, /communicationServices\.map/);
 });
 
 test("regression: /quem-somos page itself is unchanged by this microfix", () => {

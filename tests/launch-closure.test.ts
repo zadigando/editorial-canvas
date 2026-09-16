@@ -125,20 +125,23 @@ test("direct eventos route remains present", () => {
   assert.match(routeTree, /'\/eventos'/);
 });
 
-test("static sitemap adds only quem-somos as an unconditionally stable route; Clientes/Cases/Releases/Blog later joined /eventos as data-aware archives", () => {
+test("static sitemap adds only quem-somos and servicos as unconditionally stable routes; Clientes/Cases/Releases/Blog later joined /eventos as data-aware archives", () => {
   // /eventos, /clientes, /cases, /releases and /blog are all intentionally
   // absent from SITE_ROUTES: /eventos was already data-aware at runtime
   // since Slice D, and Clientes/Cases/Releases/Blog joined that same
   // pattern in a later launch-hardening pass (see
   // server/editorial/sitemap.ts and tests/editorial-sitemap.test.ts)
-  // rather than staying hardcoded stable entries.
+  // rather than staying hardcoded stable entries. /servicos (Communication
+  // Services round) is a real static institutional page, not data-aware —
+  // see tests/communication-services.test.ts for its own dedicated coverage.
   assert.deepEqual(
     SITE_ROUTES.map((route) => route.path),
-    ["/", "/quem-somos"],
+    ["/", "/quem-somos", "/servicos"],
   );
   assert.deepEqual(sitemapUrls(), [
     "https://mmeditorial.com.br/",
     "https://mmeditorial.com.br/quem-somos",
+    "https://mmeditorial.com.br/servicos",
   ]);
   assert.ok(!SITE_ROUTES.some((route) => route.path.includes(":")));
 });
