@@ -7,7 +7,10 @@ const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.
 // ---------------------------------------------------------------------------
 // MM EDITORIAL — HOME POLISH MICROFIX
 // Two scoped changes: (A) one Hero em-dash -> comma punctuation fix, and
-// (B) a visual rebalance of "03 — Quem Somos" (wider text/image columns,
+// (B) a visual rebalance of "Quem Somos" (chapter 03 at the time of this
+// microfix, renumbered to 02 by a later client feedback round — see
+// tests/home-abav-closure.test.ts/home-narrative-abav.test.ts for the
+// current numbering; wider text/image columns,
 // modestly larger headline, wider body measure, stronger CTA). Not a
 // redesign, not a reopening of the ABAV closure — see
 // tests/home-abav-closure.test.ts and tests/home-abav-microfix.test.ts for
@@ -57,13 +60,14 @@ test("no site-wide punctuation audit occurred — only this one Hero sentence's 
 });
 
 // ---------------------------------------------------------------------------
-// PART B — 03 Quem Somos rebalance
+// PART B — Quem Somos rebalance (chapter 03 at the time of this microfix,
+// now chapter 02 — see the comment above)
 // ---------------------------------------------------------------------------
 
 const chapter03 = home.slice(home.indexOf('id="quem-somos-teaser"'), home.indexOf("<LogoMarquee"));
 
-test("03: section identity unchanged — still index 03, label Quem Somos", () => {
-  assert.match(chapter03, /index="03" label="Quem Somos"/);
+test("Quem Somos: section identity unchanged — still labeled Quem Somos (index renumbered to 02 by a later round)", () => {
+  assert.match(chapter03, /index="02" label="Quem Somos"/);
 });
 
 test("03: exact approved headline/body copy is unchanged (only presentation, not wording, was touched)", () => {
@@ -131,15 +135,15 @@ test("03: Método/Tempo and old PeopleHistoryMovement stay absent", () => {
 // STRUCTURE / REGRESSIONS
 // ---------------------------------------------------------------------------
 
-test("structure: Home chapter order remains exactly as locked by the ABAV closure", () => {
+test("structure: Home chapter order matches the current (post client-feedback-round) numbering", () => {
   const order = [
     ["<HeroCover", "hero"],
     ['index="01" label="30 anos de história"', "01"],
-    ["<HomeCurrentOrganizations", "02"],
     ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
     ['label="MM Editorial em números"', "MM em números (unnumbered)"],
-    ['index="03" label="Quem Somos"', "03"],
+    ['index="02" label="Quem Somos"', "02"],
     ["<LogoMarquee", "marcas na trajetória (unnumbered)"],
+    ["<HomeCurrentOrganizations", "03"],
     ['id="novos-capitulos"', "04"],
     ['index="05" label="Contato"', "05"],
   ] as const;
@@ -159,7 +163,7 @@ test("regression: no previously removed Home section returns", () => {
   assert.doesNotMatch(code, /Profundidade/);
 });
 
-test("regression: the four supplied Home photo assignments are unchanged (Hero/01/03/04)", () => {
+test("regression: the four supplied Home photo assignments are unchanged (Hero/01/02/04)", () => {
   const imgSrcs = [...home.matchAll(/<img\s[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(
     imgSrcs.sort(),
@@ -187,6 +191,7 @@ test("regression: metrics behavior and capability labels unchanged", () => {
   );
   for (const area of [
     "Assessoria de imprensa",
+    "Media training",
     "Comunicação corporativa",
     "Redes sociais",
     "Eventos",

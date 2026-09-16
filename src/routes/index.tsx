@@ -204,17 +204,6 @@ function Home() {
         </div>
       </section>
 
-      {/* 02 — O QUE ESTAMOS FAZENDO AGORA: prova de clientes atuais
-          promovida a capítulo numerado real (era subseção). Parágrafo
-          exato da cliente; cada nome linka para seu `item.path` real,
-          persistido — nunca um caminho inventado. */}
-      <HomeCurrentOrganizations
-        items={currentOrganizations}
-        index="02"
-        label="O Que Estamos Fazendo Agora"
-        lead="Hoje, a MM Editorial cuida da comunicação de empresas que são referência em seus mercados. Entre elas: a Foton, maior fabricante de veículos comerciais do mundo. A ZF, uma das principais empresas globais de tecnologia para mobilidade. A ACAV, a Associação das Concessionárias Volkswagen Caminhões e Ônibus."
-      />
-
       {/* MOVIMENTO LARANJA — frentes de comunicação + MM em números, lado
           a lado como um único movimento forte (fechamento ABAV: sem a
           introdução branca "Profundidade" entre eles). */}
@@ -223,6 +212,7 @@ function Home() {
         lead="As frentes de comunicação da MM Editorial"
         items={[
           "Assessoria de imprensa",
+          "Media training",
           "Comunicação corporativa",
           "Redes sociais",
           "Eventos",
@@ -290,7 +280,7 @@ function Home() {
 
       <ThreadSpine />
 
-      {/* 03 — QUEM SOMOS: teaser enxuto para /quem-somos, não uma segunda
+      {/* 02 — QUEM SOMOS: teaser enxuto para /quem-somos, não uma segunda
           página de equipe. Sem PeopleHistoryMovement/PeopleRail aqui —
           fechamento ABAV pede menos overdose de texto/foto duplicada.
           MICROFIX de fotos: foto de apoio (fotos/quem-somos.jpg, "foto
@@ -318,7 +308,7 @@ function Home() {
           SaaS genérico), só com tipo um degrau maior e área de toque
           maior. */}
       <section id="quem-somos-teaser" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
-        <ThreadRule index="03" label="Quem Somos" />
+        <ThreadRule index="02" label="Quem Somos" />
         <div className="mt-8 editorial-grid md:mt-10">
           <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
             <h2 className="display-lg">Uma equipe para cada necessidade</h2>
@@ -363,6 +353,21 @@ function Home() {
           seguidos por marcas históricas, uma única prova, sem duplicar uma
           marca que já apareceu como cliente atual. */}
       <LogoMarquee label="Marcas na trajetória da MM Editorial" items={trajectoryItems} />
+
+      {/* 03 — O QUE ESTAMOS FAZENDO AGORA: prova de clientes atuais,
+          promovida a capítulo numerado real (era subseção). Parágrafo
+          exato da cliente; cada nome linka para seu `item.path` real,
+          persistido — nunca um caminho inventado. Rodada de feedback do
+          cliente (Marta): movida para depois de Quem Somos/trajetória — a
+          Home apresenta primeiro a MM Editorial e sua história/capacidade/
+          equipe, só então fala do presente — e reposicionada imediatamente
+          antes de Novos capítulos, por pedido explícito. */}
+      <HomeCurrentOrganizations
+        items={currentOrganizations}
+        index="03"
+        label="O Que Estamos Fazendo Agora"
+        lead="Hoje, a MM Editorial cuida da comunicação de empresas que são referência em seus mercados. Entre elas: a Foton, maior fabricante de veículos comerciais do mundo. A ZF, uma das principais empresas globais de tecnologia para mobilidade. A ACAV, a Associação das Concessionárias Volkswagen Caminhões e Ônibus."
+      />
 
       {/* 04 — NOVOS CAPÍTULOS: campo terracota — rodada de feedback ABAV
           (Marta pediu para combinar terracota com o laranja/preto oficiais;

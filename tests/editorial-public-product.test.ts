@@ -176,6 +176,48 @@ test("shared Article detail renders publication context, cover and canonical lon
   assert.match(source("src/public-editorial/ArticlePage.tsx"), /Voltar para \{copy\.title\}/);
 });
 
+// ---------------------------------------------------------------------------
+// Client feedback (Marcel): Blog article detail titles read smaller than
+// Release detail titles — a scoped ArticleContent prop, never a global
+// typography change (see ArticleContent.ts/ArticlePage.tsx).
+// ---------------------------------------------------------------------------
+
+test("ArticleContent: Blog (editorial) detail renders the smaller compact H1 scale; Release keeps the original scale", () => {
+  const renderTitle = (kind: "release" | "editorial") => {
+    const article: PublicArticle = { ...item({ kind }), relatedCases: [], byline: null };
+    return renderToStaticMarkup(
+      createElement(ArticleContent, {
+        title: article.title,
+        summary: article.summary,
+        byline: article.byline,
+        publishedAt: article.publishedAt,
+        cover: null,
+        compactTitle: article.kind === "editorial",
+        document: textDocument,
+        mediaResolver: () => null,
+        renderUnavailableMedia: () => "Imagem indisponível",
+      }),
+    );
+  };
+  const releaseHtml = renderTitle("release");
+  const blogHtml = renderTitle("editorial");
+  assert.match(releaseHtml, /<h1[^>]*class="[^"]*clamp\(2\.5rem,7vw,6\.5rem\)[^"]*"/);
+  assert.doesNotMatch(releaseHtml, /clamp\(2\.25rem,5vw,4\.75rem\)/);
+  assert.match(blogHtml, /<h1[^>]*class="[^"]*clamp\(2\.25rem,5vw,4\.75rem\)[^"]*"/);
+  assert.doesNotMatch(blogHtml, /clamp\(2\.5rem,7vw,6\.5rem\)/);
+});
+
+test("ArticlePage/admin preview wire compactTitle from the article's real kind, never a hardcoded value", () => {
+  assert.match(
+    source("src/public-editorial/ArticlePage.tsx"),
+    /compactTitle=\{article\.kind === "editorial"\}/,
+  );
+  assert.match(
+    source("src/routes/admin.previa.$contentId.tsx"),
+    /compactTitle=\{result\.data\.kind === "editorial"\}/,
+  );
+});
+
 test("archive SEO is canonical in production and preserves presentation/staging review gates", () => {
   const release = publicArchiveHead(
     "release",

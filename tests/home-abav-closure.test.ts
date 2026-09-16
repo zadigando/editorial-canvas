@@ -63,18 +63,18 @@ test("Hero: unnumbered — no chapter index precedes HeroCover", () => {
 // 2. Structure / numbering — exact required sequence, no stale numbers
 // ---------------------------------------------------------------------------
 
-test("structure: HERO -> 01 -> 02 -> frentes/números (unnumbered) -> 03 -> marcas na trajetória (unnumbered) -> 04 -> 05, in order", () => {
+test("structure: HERO -> 01 -> frentes/números (unnumbered) -> 02 -> marcas na trajetória (unnumbered) -> 03 -> 04 -> 05, in order", () => {
   const order = [
     ["<HeroCover", "hero"],
     ['index="01" label="30 anos de história"', "01 30 anos de história"],
-    ["<HomeCurrentOrganizations", "02 O Que Estamos Fazendo Agora"],
     ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
     ['label="MM Editorial em números"', "MM em números (unnumbered)"],
-    ['index="03" label="Quem Somos"', "03 Quem Somos"],
+    ['index="02" label="Quem Somos"', "02 Quem Somos"],
     [
       '<LogoMarquee label="Marcas na trajetória da MM Editorial"',
       "marcas na trajetória (unnumbered)",
     ],
+    ["<HomeCurrentOrganizations", "03 O Que Estamos Fazendo Agora"],
     ['id="novos-capitulos"', "04 Novos Capítulos"],
     ['index="05" label="Contato"', "05 Contato"],
   ] as const;
@@ -174,16 +174,17 @@ test("removals: PeopleHistoryMovement's verbose Home usage (methodNotes/proximit
 });
 
 // ---------------------------------------------------------------------------
-// 4. Current clients — chapter 02
+// 4. Current clients — chapter 03 (moved after Quem Somos/trajectory by
+// client feedback round; see index.tsx's own comment)
 // ---------------------------------------------------------------------------
 
-test("02: HomeCurrentOrganizations is chapter 02 with the exact client paragraph and real currentOrganizations data", () => {
+test("03: HomeCurrentOrganizations is chapter 03, positioned after Quem Somos/trajectory and immediately before Novos capítulos, with the exact client paragraph and real currentOrganizations data", () => {
   const call = home.slice(
     home.indexOf("<HomeCurrentOrganizations"),
     home.indexOf("/>", home.indexOf("<HomeCurrentOrganizations")) + 2,
   );
   assert.match(call, /items=\{currentOrganizations\}/);
-  assert.match(call, /index="02"/);
+  assert.match(call, /index="03"/);
   assert.match(call, /label="O Que Estamos Fazendo Agora"/);
   assert.match(
     call,
@@ -191,7 +192,7 @@ test("02: HomeCurrentOrganizations is chapter 02 with the exact client paragraph
   );
 });
 
-test("02: real item.path links are used, never a hardcoded client path", () => {
+test("03: real item.path links are used, never a hardcoded client path", () => {
   const component = source("src/components/editorial/HomeCommercialProof.tsx");
   const fn = component.slice(
     component.indexOf("export function HomeCurrentOrganizations"),
@@ -201,11 +202,18 @@ test("02: real item.path links are used, never a hardcoded client path", () => {
   assert.doesNotMatch(fn, /href="\/clientes\//);
 });
 
+test("03: HomeCurrentOrganizations sits between LogoMarquee and Novos capítulos, immediately before the latter", () => {
+  const afterLogos = home.slice(home.indexOf("<LogoMarquee"));
+  const chapterAt = afterLogos.indexOf("<HomeCurrentOrganizations");
+  const novosCapitulosAt = afterLogos.indexOf('id="novos-capitulos"');
+  assert.ok(chapterAt > -1 && chapterAt < novosCapitulosAt);
+});
+
 // ---------------------------------------------------------------------------
-// 5. Capabilities — exactly six
+// 5. Capabilities — exactly seven (Media training added by client feedback)
 // ---------------------------------------------------------------------------
 
-test("capabilities: exactly the six retained terms, in order, no removed term present", () => {
+test("capabilities: exactly the seven retained terms, in order (Media training right after Assessoria de imprensa), no removed term present", () => {
   const call = home.slice(
     home.indexOf("<CapabilityStrip"),
     home.indexOf("/>", home.indexOf("<CapabilityStrip")) + 2,
@@ -216,6 +224,7 @@ test("capabilities: exactly the six retained terms, in order, no removed term pr
   const items = [...(itemsMatch![1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? "");
   assert.deepEqual(items, [
     "Assessoria de imprensa",
+    "Media training",
     "Comunicação corporativa",
     "Redes sociais",
     "Eventos",
@@ -243,12 +252,13 @@ test("metrics: showPresentationPreview is computed inside the component body, no
 });
 
 // ---------------------------------------------------------------------------
-// 7. Who We Are — chapter 03
+// 7. Who We Are — chapter 02 (client feedback round: moved earlier, ahead of
+// "O Que Estamos Fazendo Agora")
 // ---------------------------------------------------------------------------
 
-test("03: exact heading/body copy and CTA text/destination", () => {
+test("02: exact heading/body copy and CTA text/destination", () => {
   const chapter = home.slice(
-    home.indexOf('index="03" label="Quem Somos"'),
+    home.indexOf('index="02" label="Quem Somos"'),
     home.indexOf("<LogoMarquee"),
   );
   assert.match(chapter, /Uma equipe para cada necessidade/);
@@ -260,7 +270,7 @@ test("03: exact heading/body copy and CTA text/destination", () => {
   assert.match(chapter, /href="\/quem-somos"/);
 });
 
-test("03: /quem-somos route is unchanged (still the CTA destination, still has its own contact CTA back to Home)", () => {
+test("02: /quem-somos route is unchanged (still the CTA destination, still has its own contact CTA back to Home)", () => {
   const page = source("src/routes/quem-somos.tsx");
   assert.match(page, /createFileRoute\("\/quem-somos"\)/);
   assert.match(page, /contactCta/);
@@ -320,7 +330,7 @@ test("ACAV: named only in the client-supplied 02 paragraph copy, never as a fabr
   const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
   assert.doesNotMatch(data, /name: "ACAV"/);
   // index.tsx never hardcodes an ACAV path/logo — it only appears inside
-  // the 02 lead paragraph string (already asserted above), and current
+  // the 03 lead paragraph string (already asserted above), and current
   // clients are always sourced from the real `currentOrganizations` loader
   // data, never a hardcoded array.
   assert.doesNotMatch(home, /path: "\/clientes\/acav"/i);

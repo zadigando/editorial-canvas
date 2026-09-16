@@ -70,6 +70,7 @@ export function PublicArticlePage({ article }: { article: PublicArticle }) {
           byline={article.byline}
           publishedAt={article.publishedAt}
           cover={article.cover ?? null}
+          compactTitle={article.kind === "editorial"}
           document={article.document}
           mediaResolver={mediaResolver}
           renderUnavailableMedia={() => (

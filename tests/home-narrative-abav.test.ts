@@ -51,19 +51,19 @@ test("3. supportingStatement exists (ABAV closure round copy), without replacing
   assert.ok(hero.indexOf("headline=") < hero.indexOf("supportingStatement="));
 });
 
-test("4. ABAV closure round Home section order is HERO → 01 → 02 → frentes/números (unnumbered) → 03 → marcas na trajetória (unnumbered) → 04 → 05", () => {
+test("4. client feedback round Home section order is HERO → 01 → frentes/números (unnumbered) → 02 → marcas na trajetória (unnumbered) → 03 → 04 → 05", () => {
   const home = source("src/routes/index.tsx");
   const order = [
     ["<HeroCover", "hero"],
     ['index="01" label="30 anos de história"', "01"],
-    ['index="02"', "02 (HomeCurrentOrganizations)"],
     ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
     ['label="MM Editorial em números"', "MM em números (unnumbered)"],
-    ['index="03" label="Quem Somos"', "03"],
+    ['index="02" label="Quem Somos"', "02"],
     [
       '<LogoMarquee label="Marcas na trajetória da MM Editorial"',
       "marcas na trajetória (unnumbered)",
     ],
+    ['index="03"', "03 (HomeCurrentOrganizations)"],
     ['id="novos-capitulos"', "04"],
     ['index="05" label="Contato"', "05"],
   ] as const;
@@ -93,7 +93,7 @@ test("5. exact client-provided section phrases (ABAV closure round) are present"
   assert.match(home, /href="\/quem-somos"/);
 });
 
-test("6. the six retained capability terms are present; the three removed terms are absent from CapabilityStrip", () => {
+test("6. the seven retained capability terms (including Media training) are present; the three removed terms are absent from CapabilityStrip", () => {
   const home = source("src/routes/index.tsx");
   const capabilityBlock = home.slice(
     home.indexOf("<CapabilityStrip"),
@@ -101,6 +101,7 @@ test("6. the six retained capability terms are present; the three removed terms 
   );
   const retained = [
     "Assessoria de imprensa",
+    "Media training",
     "Comunicação corporativa",
     "Redes sociais",
     "Eventos",
@@ -110,6 +111,9 @@ test("6. the six retained capability terms are present; the three removed terms 
   for (const area of retained) {
     assert.match(capabilityBlock, new RegExp(`"${area}"`));
   }
+  // Client feedback (Marcel): Media training sits immediately after
+  // Assessoria de imprensa, ahead of the pre-existing terms.
+  assert.match(capabilityBlock, /"Assessoria de imprensa",\s*"Media training",/);
   const removed = ["Relações públicas", "Comunicação institucional", "Conteúdo"];
   for (const area of removed) {
     assert.doesNotMatch(capabilityBlock, new RegExp(`"${area}"`));
@@ -157,7 +161,7 @@ test("10. ABAV Home microfix: no EditorialImagePlaceholder remains anywhere in H
   assert.doesNotMatch(home, /"Turismo, hospitalidade ou experiência editorial"/);
 });
 
-test("10b. Hero and all four chapters (01/03/04, and Hero) carry exactly one real /fotos/ image each; 02/05 carry none — see tests/home-abav-microfix.test.ts for the full mapping", () => {
+test("10b. Hero and chapters 01/02/04 (Quem Somos renumbered to 02 by the client feedback reorder) carry exactly one real /fotos/ image each; 03/05 carry none — see tests/home-abav-microfix.test.ts for the full mapping", () => {
   const home = source("src/routes/index.tsx");
   assert.equal((home.match(/src="\/fotos\//g) ?? []).length, 4);
 });
@@ -308,9 +312,9 @@ test("EditorialImagePlaceholder gains additive tone/fill props without changing 
 // round to promote current-client proof into a real top-level chapter (02).
 // ---------------------------------------------------------------------------
 
-test("HomeCurrentOrganizations accepts an optional index, used to promote it into chapter 02 in the ABAV closure round", () => {
+test("HomeCurrentOrganizations accepts an optional index, used to promote it into a numbered chapter (03, after the client feedback reorder) in the ABAV closure round", () => {
   const component = source("src/components/editorial/HomeCommercialProof.tsx");
   assert.match(component, /index\?: string/);
   const home = source("src/routes/index.tsx");
-  assert.match(home, /<HomeCurrentOrganizations\s+items=\{currentOrganizations\}\s+index="02"/);
+  assert.match(home, /<HomeCurrentOrganizations\s+items=\{currentOrganizations\}\s+index="03"/);
 });

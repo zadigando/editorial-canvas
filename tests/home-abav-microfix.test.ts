@@ -79,10 +79,7 @@ test("Hero: image src is local, never hotlinked/external, and alt text does not 
 // ---------------------------------------------------------------------------
 
 test("01: heading and approved paragraph remain exactly unchanged", () => {
-  const chapter = home.slice(
-    home.indexOf('id="trinta-anos"'),
-    home.indexOf("<HomeCurrentOrganizations"),
-  );
+  const chapter = home.slice(home.indexOf('id="trinta-anos"'), home.indexOf("<CapabilityStrip"));
   assert.match(chapter, /label="30 anos de história"/);
   assert.match(
     chapter,
@@ -95,10 +92,7 @@ test("01: heading and approved paragraph remain exactly unchanged", () => {
 });
 
 test("01: 30-anos-de-historia.jpg renders as the chapter's single supporting photograph", () => {
-  const chapter = home.slice(
-    home.indexOf('id="trinta-anos"'),
-    home.indexOf("<HomeCurrentOrganizations"),
-  );
+  const chapter = home.slice(home.indexOf('id="trinta-anos"'), home.indexOf("<CapabilityStrip"));
   assert.match(chapter, /src="\/fotos\/30-anos-de-historia\.jpg"/);
   assert.equal((chapter.match(/<img\b/g) ?? []).length, 1);
 });
@@ -108,10 +102,11 @@ test('01: the old "Trabalho da MM em ação" placeholder text never returns', ()
 });
 
 // ---------------------------------------------------------------------------
-// 03 — QUEM SOMOS
+// QUEM SOMOS (chapter 03 at the time of this microfix, renumbered to 02 by
+// a later client feedback round)
 // ---------------------------------------------------------------------------
 
-test("03: exact heading/body remain, CTA text and href are unchanged", () => {
+test("Quem Somos: exact heading/body remain, CTA text and href are unchanged", () => {
   const chapter = home.slice(home.indexOf('id="quem-somos-teaser"'), home.indexOf("<LogoMarquee"));
   assert.match(chapter, /Uma equipe para cada necessidade/);
   assert.match(
@@ -122,7 +117,7 @@ test("03: exact heading/body remain, CTA text and href are unchanged", () => {
   assert.match(chapter, /href="\/quem-somos"/);
 });
 
-test("03: quem-somos.jpg renders as restrained supporting media, without restoring Método/Tempo or verbose PeopleHistoryMovement", () => {
+test("Quem Somos: quem-somos.jpg renders as restrained supporting media, without restoring Método/Tempo or verbose PeopleHistoryMovement", () => {
   const chapter = home.slice(home.indexOf('id="quem-somos-teaser"'), home.indexOf("<LogoMarquee"));
   assert.match(chapter, /src="\/fotos\/quem-somos\.jpg"/);
   assert.equal((chapter.match(/<img\b/g) ?? []).length, 1);
@@ -201,15 +196,15 @@ test("Instagram: official URL is exactly https://www.instagram.com/mmeditorial/,
 // STRUCTURE LOCK — ABAV Home closure order/removals must remain intact
 // ---------------------------------------------------------------------------
 
-test("structure: exact ABAV Home closure chapter order remains unchanged", () => {
+test("structure: Home chapter order matches the current (post client-feedback-round) numbering", () => {
   const order = [
     ["<HeroCover", "hero"],
     ['index="01" label="30 anos de história"', "01"],
-    ["<HomeCurrentOrganizations", "02"],
     ["<CapabilityStrip", "frentes de comunicação (unnumbered)"],
     ['label="MM Editorial em números"', "MM em números (unnumbered)"],
-    ['index="03" label="Quem Somos"', "03"],
+    ['index="02" label="Quem Somos"', "02"],
     ["<LogoMarquee", "marcas na trajetória (unnumbered)"],
+    ["<HomeCurrentOrganizations", "03"],
     ['id="novos-capitulos"', "04"],
     ['index="05" label="Contato"', "05"],
   ] as const;
@@ -230,13 +225,14 @@ test("structure: no previously removed Home section returns", () => {
   assert.doesNotMatch(code, /Profundidade/);
 });
 
-test("capabilities: unchanged — exactly the six retained terms", () => {
+test("capabilities: the seven retained terms (Media training added by a later client feedback round) are present", () => {
   const call = home.slice(
     home.indexOf("<CapabilityStrip"),
     home.indexOf("{siteMetrics.length > 0"),
   );
   for (const area of [
     "Assessoria de imprensa",
+    "Media training",
     "Comunicação corporativa",
     "Redes sociais",
     "Eventos",

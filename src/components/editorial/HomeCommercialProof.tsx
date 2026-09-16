@@ -29,8 +29,10 @@ function caseCover(item: PublicCaseItem) {
  * default (só por conveniência de quem chamar sem personalizar); `index`
  * não tem default — fica ausente a menos que explicitamente fornecido.
  *
- * FECHAMENTO ABAV (Marcel): esta prova agora é o capítulo numerado "02 — O
- * Que Estamos Fazendo Agora" (ver routes/index.tsx), com o parágrafo
+ * FECHAMENTO ABAV (Marcel): esta prova agora é o capítulo numerado "03 — O
+ * Que Estamos Fazendo Agora" (ver routes/index.tsx — rodada de feedback do
+ * cliente reposicionou este capítulo após Quem Somos/trajetória; ver
+ * comentário no próprio routes/index.tsx), com o parágrafo
  * exato fornecido pela cliente como `<h2>`. O CTA "Ver clientes" foi
  * removido por pedido explícito — os clientes relevantes já estão
  * visíveis na própria lista. `item.summary` deixou de ser exibido aqui

@@ -179,9 +179,11 @@ test("Home removes historical highlights without deleting CMS records and keeps 
   assert.doesNotMatch(home, /<EditorialStream/);
   assert.doesNotMatch(home, /CasesCuration/);
   assert.match(home, /id="contato"/);
-  // ABAV Home closure round: Home is now HERO (unnumbered) → 01 → 02 →
-  // frentes/números (unnumbered) → 03 → marcas na trajetória (unnumbered)
-  // → 04 (bare chapter-number span, not ThreadRule) → 05. `index="NN"`
+  // Home is now HERO (unnumbered) → 01 → frentes/números (unnumbered) → 02
+  // → marcas na trajetória (unnumbered) → 03 → 04 (bare chapter-number
+  // span, not ThreadRule) → 05 (order updated by a later client feedback
+  // round — see tests/home-abav-closure.test.ts/home-narrative-abav.test.ts
+  // for the current chapter-by-chapter numbering). `index="NN"`
   // (ThreadRule/HomeCurrentOrganizations) only ever reaches "01"/"02"/
   // "03"/"05" — "04" is deliberately NOT a ThreadRule index prop (see the
   // bare chapter-number span check below). What must never regress is a

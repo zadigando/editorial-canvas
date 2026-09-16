@@ -16,6 +16,7 @@ export function ArticleContent({
   byline,
   publishedAt,
   cover,
+  compactTitle,
   ...body
 }: EditorialDocumentRendererProps & {
   title: string;
@@ -23,6 +24,9 @@ export function ArticleContent({
   byline: Article["byline"] | null;
   publishedAt?: string;
   cover?: ArticleCoverImage | null;
+  /** Blog (editorial) detail titles read smaller than Release detail titles —
+   * client feedback (Marcel), Release explicitly kept at the original scale. */
+  compactTitle?: boolean;
 }) {
   const resolvedCover = cover
     ? resolveBodyImage(
@@ -47,8 +51,9 @@ export function ArticleContent({
       h(
         "h1",
         {
-          className:
-            "font-display text-[clamp(2.5rem,7vw,6.5rem)] font-medium leading-[0.98] tracking-[-0.04em] text-balance",
+          className: `font-display font-medium leading-[0.98] tracking-[-0.04em] text-balance ${
+            compactTitle ? "text-[clamp(2.25rem,5vw,4.75rem)]" : "text-[clamp(2.5rem,7vw,6.5rem)]"
+          }`,
         },
         title,
       ),
