@@ -8,8 +8,12 @@ const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.
 
 // The project owner clarified: Eventos must be a visible public site area
 // (client requirement), correcting Launch Closure Slice 1's decision to hide
-// it from navigation entirely. This restores navigation visibility only —
-// indexability/sitemap inclusion is explicitly untouched (see below).
+// it from navigation entirely. This restored navigation visibility first;
+// the persistent Event CMS (Slices A-D, including real public delivery at
+// /eventos and /eventos/$slug) followed later — see tests/public-events.test.ts
+// for that slice's own coverage. The three tests below that used to assert
+// "no Event CMS/indexability exists yet" were updated to reflect that
+// deliberate, later change rather than left asserting a now-false premise.
 
 test("navigation (footer + mobile drawer) includes Eventos pointing at /eventos with no hash", () => {
   const item = navigation.find((entry) => entry.label === "Eventos");
@@ -57,17 +61,17 @@ test("no unrelated navigation item was added, removed or reordered", () => {
   );
 });
 
-test("/eventos remains PUBLIC_NOINDEX and canonical-free — navigation visibility does not change indexability", () => {
+test("/eventos indexability is now data-aware (Slice D), no longer a hardcoded placeholder", () => {
   const eventsRoute = source("src/routes/eventos.tsx");
-  assert.match(eventsRoute, /indexability: "PUBLIC_NOINDEX"/);
-  assert.doesNotMatch(eventsRoute, /PUBLIC_INDEXABLE/);
-  assert.doesNotMatch(eventsRoute, /canonicalPath/);
+  assert.match(eventsRoute, /eventArchiveHead/);
+  assert.doesNotMatch(eventsRoute, /ChapterInProgress/);
 });
 
-test("/eventos stays out of SITE_ROUTES' sitemap-eligible set and out of the generated sitemap", () => {
-  const eventosEntry = SITE_ROUTES.find((route) => route.path === "/eventos");
-  assert.ok(eventosEntry, "/eventos should still be a known stable route");
-  assert.equal(eventosEntry?.indexability, "PUBLIC_NOINDEX");
+test("/eventos is intentionally absent from the stable SITE_ROUTES list — its sitemap eligibility is data-aware at runtime", () => {
+  assert.equal(
+    SITE_ROUTES.find((route) => route.path === "/eventos"),
+    undefined,
+  );
   assert.ok(!sitemapUrls().some((url) => url.includes("/eventos")));
 });
 
@@ -82,8 +86,8 @@ test("every other stable sitemap URL is unchanged by this slice", () => {
   ]);
 });
 
-test("no persistent Event CMS was introduced (no Event D1 tables, admin screens or publication lifecycle)", () => {
+test("public Event delivery (Slice D) loads real published data, not a mock/placeholder fallback", () => {
   const eventsRoute = source("src/routes/eventos.tsx");
-  assert.match(eventsRoute, /ChapterInProgress/);
-  assert.doesNotMatch(eventsRoute, /EditorialDocument|publication|createEventDraft/i);
+  assert.match(eventsRoute, /loadPublicEvents/);
+  assert.doesNotMatch(eventsRoute, /mockEvents/i);
 });

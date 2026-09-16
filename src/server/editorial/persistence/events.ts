@@ -1,12 +1,18 @@
-import type { EventOccurrence, OrganizationReference } from "../../../content/domain/archive.ts";
+import type {
+  Event,
+  EventCoverImage,
+  EventOccurrence,
+  OrganizationReference,
+} from "../../../content/domain/archive.ts";
 import type {
   EventOrganizationSnapshot,
   EventRevisionContent,
 } from "../../../content/domain/event-revision.ts";
 import type { EditorialDocument, EditorialInline } from "../../../content/domain/document.ts";
 import { eventMediaReviewTargets, eventNativeMediaUsages } from "../../../content/event-media.ts";
+import { compareEventOccurrence } from "../../../content/event-occurrence.ts";
 import { contentFingerprint } from "../../../content/fingerprint.ts";
-import { organizationSchema } from "../../../content/validation/archive.ts";
+import { eventSchema, organizationSchema } from "../../../content/validation/archive.ts";
 import { editorialDocumentSchema } from "../../../content/validation/document.ts";
 import type { D1Database, D1PreparedStatement } from "../db/d1-types.ts";
 import { mediaAssetMatchesUsage, mediaReviewFingerprints } from "../media-review.ts";
@@ -14,6 +20,7 @@ import {
   eventDraftMetadataSchema,
   eventDraftRowSchema,
   eventOrganizationSnapshotSchema,
+  eventOrganizationSnapshotsMatch,
   eventRevisionContentSchema,
   type EventDraftMetadata,
   type EventDraftRow,
@@ -25,6 +32,10 @@ import { getMediaAssets } from "./media-assets.ts";
 export const EVENT_ADMIN_LIST_LIMIT = 100;
 export const ARTICLE_EVENT_OPTION_LIMIT = 100;
 export const ARTICLE_EVENT_RELATION_LIMIT = 20;
+/** UI page-size limit for the browsable /eventos archive only — never used
+ * for the sitemap projection (listAllPublicEventPaths), matching Case's
+ * PUBLIC_CASE_LIST_LIMIT discipline exactly. */
+export const PUBLIC_EVENT_LIST_LIMIT = 50;
 
 type DraftDbRow = {
   content_id: string;
@@ -1028,4 +1039,168 @@ export async function withdrawEvent(
   return Number(result[0]?.meta["changes"] ?? 0) === 1
     ? { ok: true, changed: true }
     : lifecycleConflict();
+}
+
+// ============================ PUBLIC READ ============================
+
+export type PublicEvent = {
+  path: string;
+  title: string;
+  summary: string | null;
+  occurrence: EventOccurrence;
+  location: string | null;
+  cover: EventCoverImage | null;
+  organizations: EventOrganizationSnapshot[];
+  document: EditorialDocument;
+  publishedAt: string;
+  updatedAt: string;
+};
+
+export type PublicEventItem = Omit<PublicEvent, "document">;
+
+type PublicEventSelection = {
+  content_id: string;
+  revision_id: string;
+  canonical_path: string;
+  event_json: string;
+  document_json: string;
+  organization_snapshots_json: string;
+  published_at: string;
+  event_id: number;
+  event_at: string;
+};
+
+function corruptEvent(): never {
+  throw new CorruptPersistedDataError("active public Event", null);
+}
+
+async function verifyActiveEventSelections(db: D1Database, ids?: readonly string[]) {
+  const filtered = ids?.length ? `AND content_id IN (${ids.map(() => "?").join(", ")})` : "";
+  const statement = db.prepare(
+    `${publicEventSelection} SELECT content_id FROM checked WHERE (${invalidEventSelection}) ${filtered} LIMIT 1`,
+  );
+  if (await (ids?.length ? statement.bind(...ids) : statement).first()) corruptEvent();
+}
+
+function parsePublicEvent(
+  row: PublicEventSelection,
+  detail: boolean,
+): PublicEvent | PublicEventItem {
+  try {
+    const item = eventSchema.parse(JSON.parse(row.event_json));
+    const organizations = eventOrganizationSnapshotSchema
+      .array()
+      .parse(JSON.parse(row.organization_snapshots_json));
+    if (
+      item.revision.identity.contentId !== row.content_id ||
+      item.revision.identity.revisionId !== row.revision_id ||
+      item.publicUrl?.canonicalPath !== row.canonical_path ||
+      !eventOrganizationSnapshotsMatch(item.organizationRefs, organizations)
+    )
+      corruptEvent();
+    const common = {
+      path: row.canonical_path,
+      title: item.title,
+      summary: item.summary ?? null,
+      occurrence: item.occurrence,
+      location: item.location ?? null,
+      cover: item.cover ?? null,
+      organizations,
+      publishedAt: row.published_at,
+      updatedAt: row.event_at,
+    };
+    if (!detail) return common;
+    return { ...common, document: editorialDocumentSchema.parse(JSON.parse(row.document_json)) };
+  } catch {
+    return corruptEvent();
+  }
+}
+
+const publicEventSelection = `WITH selected AS (
+ SELECT h.content_id, h.revision_id, h.published_at,
+ r.content_id AS revision_content_id, r.event_json, r.document_json,
+ r.organization_snapshots_json,
+ (SELECT MIN(canonical_path) FROM event_canonical_urls u
+  WHERE u.content_id = h.content_id AND is_primary = 1) AS canonical_path,
+ (SELECT COUNT(*) FROM event_canonical_urls u
+  WHERE u.content_id = h.content_id AND is_primary = 1) AS primary_count,
+ (SELECT id FROM event_publication_events e
+  WHERE e.content_id = h.content_id ORDER BY id DESC LIMIT 1) AS event_id,
+ (SELECT operation FROM event_publication_events e
+  WHERE e.content_id = h.content_id ORDER BY id DESC LIMIT 1) AS operation,
+ (SELECT revision_id FROM event_publication_events e
+  WHERE e.content_id = h.content_id ORDER BY id DESC LIMIT 1) AS event_revision,
+ (SELECT occurred_at FROM event_publication_events e
+  WHERE e.content_id = h.content_id ORDER BY id DESC LIMIT 1) AS event_at
+ FROM event_publication_head h
+ LEFT JOIN event_revisions r ON r.revision_id = h.revision_id AND r.content_id = h.content_id
+), checked AS (SELECT *, EXISTS(
+ SELECT 1 FROM event_canonical_urls other WHERE other.content_id <> selected.content_id
+ AND rtrim(other.canonical_path, '/') = rtrim(selected.canonical_path, '/')
+) AS ambiguous FROM selected)`;
+
+const invalidEventSelection = `primary_count <> 1 OR ambiguous
+ OR revision_content_id IS NOT content_id OR operation IS NOT 'publish'
+ OR event_revision IS NOT revision_id OR event_at IS NOT published_at
+ OR CASE WHEN json_valid(event_json) THEN json_extract(event_json, '$.type') END IS NOT 'event'
+ OR CASE WHEN json_valid(event_json) THEN json_extract(event_json, '$.revision.identity.contentId') END IS NOT content_id
+ OR CASE WHEN json_valid(event_json) THEN json_extract(event_json, '$.revision.identity.revisionId') END IS NOT revision_id
+ OR CASE WHEN json_valid(event_json) THEN json_extract(event_json, '$.publicUrl.canonicalPath') END IS NOT canonical_path
+ OR NOT json_valid(document_json) OR NOT json_valid(organization_snapshots_json)`;
+
+export async function listPublicEvents(db: D1Database) {
+  await verifyActiveEventSelections(db);
+  const rows = await db
+    .prepare(
+      `${publicEventSelection} SELECT content_id, revision_id, canonical_path, event_json,
+       organization_snapshots_json, published_at, event_id, event_at, '' AS document_json
+       FROM checked
+       ORDER BY event_id DESC, content_id ASC LIMIT ?`,
+    )
+    .bind(PUBLIC_EVENT_LIST_LIMIT)
+    .all<PublicEventSelection>();
+  if (!rows.success) throw new Error("Unable to list public Events");
+  const items = rows.results.map((row) => parsePublicEvent(row, false) as PublicEventItem);
+  return items.sort(compareEventOccurrence);
+}
+
+/** Sitemap-only projection: every currently public Event canonical path, with
+ * NO archive/UI page-size limit (unlike listPublicEvents's
+ * PUBLIC_EVENT_LIST_LIMIT above, which exists for the browsable /eventos
+ * archive, not for search-engine completeness) — same discipline as
+ * listAllPublicCasePaths. Selects only the path; no event/document/
+ * organization JSON is ever fetched or parsed. */
+export async function listAllPublicEventPaths(db: D1Database): Promise<string[]> {
+  await verifyActiveEventSelections(db);
+  const rows = await db
+    .prepare(
+      `${publicEventSelection} SELECT canonical_path FROM checked ORDER BY canonical_path ASC`,
+    )
+    .all<{ canonical_path: string }>();
+  if (!rows.success) throw new Error("Public Event sitemap projection unavailable");
+  return rows.results.map((row) => row.canonical_path);
+}
+
+export async function readPublicEvent(db: D1Database, path: string) {
+  if (!/^\/eventos\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(path)) return null;
+  await verifyActiveEventSelections(db);
+  const normalized = path.replace(/\/$/, "");
+  const owners = await db
+    .prepare(
+      `SELECT DISTINCT content_id FROM event_canonical_urls
+       WHERE canonical_path IN (?, ?) LIMIT 2`,
+    )
+    .bind(normalized, `${normalized}/`)
+    .all<{ content_id: string }>();
+  if (!owners.success) throw new Error("Public Event read unavailable");
+  if (owners.results.length > 1) corruptEvent();
+  const contentId = owners.results[0]?.content_id;
+  if (!contentId) return null;
+  const row = await db
+    .prepare(`${publicEventSelection} SELECT * FROM checked WHERE content_id = ?`)
+    .bind(contentId)
+    .first<PublicEventSelection>();
+  if (!row) return null;
+  if (row.canonical_path !== normalized) return null;
+  return parsePublicEvent(row, true) as PublicEvent;
 }

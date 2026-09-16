@@ -203,11 +203,12 @@ test("regression: /quem-somos page itself is unchanged by this microfix", () => 
   assert.doesNotMatch(page, /fotos\/quem-somos\.jpg/);
 });
 
-test("regression: Event CMS / /eventos surfaces are unchanged", () => {
+test("regression: Eventos navigation entry is unchanged", () => {
+  // /eventos itself later became real public delivery in Slice D (its own
+  // data-aware indexability — see tests/public-events.test.ts), unrelated
+  // to this Home polish microfix round.
   const site = source("src/config/site.ts");
   assert.match(site, /label: "Eventos", to: "\/eventos"/);
-  const eventos = source("src/routes/eventos.tsx");
-  assert.match(eventos, /PUBLIC_NOINDEX/);
 });
 
 test("regression: no migration files changed — still exactly 0001-0009", () => {

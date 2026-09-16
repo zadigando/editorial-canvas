@@ -265,10 +265,11 @@ test("regression: /quem-somos page itself is unchanged by this microfix", () => 
   assert.doesNotMatch(page, /fotos\/quem-somos\.jpg/);
 });
 
-test("regression: /eventos and Event Admin routes are unchanged", () => {
+test("regression: Eventos navigation and Event Admin routes are unchanged", () => {
+  // /eventos itself later became real public delivery in Slice D (its own
+  // data-aware indexability — see tests/public-events.test.ts), unrelated
+  // to this ABAV Home microfix round.
   assert.match(site, /label: "Eventos", to: "\/eventos"/);
-  const eventos = source("src/routes/eventos.tsx");
-  assert.match(eventos, /PUBLIC_NOINDEX/);
   for (const path of ["src/routes/admin.eventos.tsx", "src/routes/admin.eventos_.$contentId.tsx"]) {
     assert.doesNotThrow(() => source(path));
   }

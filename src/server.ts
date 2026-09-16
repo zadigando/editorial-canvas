@@ -68,6 +68,7 @@ export default {
           const publicEndpoint = pathname === "/api/public-articles";
           const publicOrganizationsEndpoint = pathname === "/api/public-organizations";
           const publicCasesEndpoint = pathname === "/api/public-cases";
+          const publicEventsEndpoint = pathname === "/api/public-events";
           const publicHomeEndpoint = pathname === "/api/public-home";
           // Slice 4A: a raw binary upload/delivery pair, deliberately not
           // createServerFn RPC or SSR — see admin/media-upload.ts's own
@@ -91,24 +92,30 @@ export default {
                 ? await (
                     await import("./server/editorial/public-cases.ts")
                   ).publicCaseResponse(request)
-                : publicHomeEndpoint
+                : publicEventsEndpoint
                   ? await (
-                      await import("./server/editorial/public-home.ts")
-                    ).publicHomeResponse(request)
-                  : mediaUploadEndpoint
+                      await import("./server/editorial/public-events.ts")
+                    ).publicEventResponse(request)
+                  : publicHomeEndpoint
                     ? await (
-                        await import("./server/editorial/admin/media-upload.ts")
-                      ).uploadMediaResponse(request)
-                    : mediaDeliveryEndpoint
+                        await import("./server/editorial/public-home.ts")
+                      ).publicHomeResponse(request)
+                    : mediaUploadEndpoint
                       ? await (
-                          await import("./server/editorial/media-delivery.ts")
-                        ).mediaDeliveryResponse(request)
-                      : sitemapEndpoint
+                          await import("./server/editorial/admin/media-upload.ts")
+                        ).uploadMediaResponse(request)
+                      : mediaDeliveryEndpoint
                         ? await (
-                            await import("./server/editorial/sitemap.ts")
-                          ).sitemapResponse(request)
-                        : await handler.fetch(request, env, ctx);
-          const editorialPage = /^\/(releases|blog|clientes|cases)(?:\/[^/]+)?\/?$/.test(pathname);
+                            await import("./server/editorial/media-delivery.ts")
+                          ).mediaDeliveryResponse(request)
+                        : sitemapEndpoint
+                          ? await (
+                              await import("./server/editorial/sitemap.ts")
+                            ).sitemapResponse(request)
+                          : await handler.fetch(request, env, ctx);
+          const editorialPage = /^\/(releases|blog|clientes|cases|eventos)(?:\/[^/]+)?\/?$/.test(
+            pathname,
+          );
           // Staging builds (VITE_STAGING_MODE=true) must never be indexed,
           // on top of and independent from the admin-only Cache-Control
           // below — same header-rewrite mechanism, just a second reason to

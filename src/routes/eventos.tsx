@@ -1,21 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChapterInProgress } from "@/components/editorial/ChapterInProgress";
-import { buildPageMeta } from "@/seo/meta";
+import { loadPublicEvents } from "../public-events/load";
+import { PublicEventList } from "../public-events/EventPage";
+import { eventArchiveHead } from "../public-events/seo";
 
 export const Route = createFileRoute("/eventos")({
-  head: () => ({
-    // Chapter placeholder, no substantive content yet — noindex, follow
-    // (see src/seo/indexability.ts) until the route carries real events.
-    ...buildPageMeta({
-      title: "Eventos — MM Editorial",
-      description: "Eventos acompanhados e produzidos pela MM Editorial ao lado de seus clientes.",
-      indexability: "PUBLIC_NOINDEX",
-      staging: import.meta.env.VITE_STAGING_MODE === "true",
-    }),
-  }),
+  loader: () => loadPublicEvents(),
+  staleTime: 0,
+  gcTime: 0,
+  head: ({ loaderData }) =>
+    eventArchiveHead(
+      {
+        staging: import.meta.env.VITE_STAGING_MODE === "true",
+        presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
+        development: import.meta.env.DEV,
+      },
+      Boolean(loaderData?.length),
+    ),
   component: EventosPage,
 });
 
 function EventosPage() {
-  return <ChapterInProgress index="04" label="Agenda" title="Eventos" />;
+  return <PublicEventList items={Route.useLoaderData()} />;
 }

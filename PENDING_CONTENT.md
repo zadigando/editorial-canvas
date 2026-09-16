@@ -45,7 +45,7 @@ This document answers one question: **what still needs to happen before the new 
 
 - **Platform engineering is mature and launch-capable for Articles/Releases/Blog, Organizations and Cases.** Each of these content types has a persistent D1-backed draft → revision → publish → withdraw → Trash → Restore → Permanent Delete lifecycle, a protected Admin CMS, and real public routes.
 - **All three "Launch Closure" engineering slices are complete** (navigation/SEO gaps, dynamic sitemap, public date formatting + Portuguese error states — see §8).
-- **Eventos is a required launch content type. Persistence, the application/runtime/Admin server boundary, visible Admin authoring UI, and Trash/Restore/Permanent-Delete UI are all now complete; only public delivery remains.** Slice A (persistent Event D1/lifecycle foundation, locked at `731b5392e9182d91f08bb0734368e51a77256e5f`) is complete; Slice B (application/runtime service composition + Event Admin server boundary + Article/Case eventIds plumbing) is complete; Slice C (visible Event Admin authoring UI — list, create, editor with occurrence/location/Organizations/cover/body, publish/withdraw/history, an honest internal preview, and Article/Case "Eventos relacionados" pickers) is complete; Slice C2 (visible Event Trash/Restore/Permanent-Delete UI, folded into the existing generic Trash page/components alongside Articles/Cases/Organizations) is now also complete. One thing remains open: the public Event archive/detail routes, SEO and sitemap activation (Slice D) — `/eventos` still correctly shows the placeholder. This remaining Eventos work is real engineering backlog, not content filling — see §3.1/§7.
+- **Eventos is a required launch content type. All engineering slices are now complete — persistence, the application/runtime/Admin server boundary, visible Admin authoring UI, Trash/Restore/Permanent-Delete UI, and real public archive/detail delivery with SEO/sitemap integration.** Slice A (persistent Event D1/lifecycle foundation, locked at `731b5392e9182d91f08bb0734368e51a77256e5f`) is complete; Slice B (application/runtime service composition + Event Admin server boundary + Article/Case eventIds plumbing) is complete; Slice C (visible Event Admin authoring UI) is complete; Slice C2 (visible Event Trash/Restore/Permanent-Delete UI) is complete; Slice D (public `/eventos` archive, `/eventos/$slug` detail, data-aware SEO/indexability, and unbounded sitemap integration) is now also complete. **This does not mean Eventos is launch-ready in the content sense**: with zero currently-published Events, the archive correctly renders a real (not placeholder) empty state and stays `noindex` — real, approved Event content still needs to be authored and published before this area is substantively public. See §3.1/§7.
 - **For everything else, the remaining work is predominantly real content, client approvals, the WordPress → new-site migration, and the final production cutover** — not missing CMS functionality. Treat any item below framed as a content/approval/decision/cutover item accordingly, except Eventos (§3.1), which also carries genuine engineering scope.
 
 No completion percentage is given — the remaining work is heterogeneous (content, approvals, a migration operation) and a single number would misrepresent it.
@@ -81,7 +81,7 @@ Only items that can genuinely block replacing WordPress. Grouped by kind, becaus
 | ZF Case | `PENDING CONTENT` | Client explicitly requested ZF as a published Case. Clearest missing commercial content; needs real copy/assets — do not invent results. |
 | Tourism positioning | `READY — CONTENT SPARSE` | ABAV feedback round added a real "Novos capítulos" Home chapter naming tourism/hospitality/gastronomia as new markets, with a careful, non-invented reference to Marcel Vincenti's tourism/travel journalism background (client-confirmed fact, no fabricated employers/projects/years). ABAV Home microfix supplied the chapter's real photograph (`fotos/novos-capitulos.jpg`), resolving the old placeholder. Still needs: a real event/project once one exists. **No generic "Novos Mercados" tab** (explicit client direction) — still respected, this is a narrative chapter, not a tab. |
 | Initial real Release/Blog inventory | `READY — CONTENT SPARSE` | Routes work; not enough real published entries yet for Home/archives to feel like finished editorial output rather than a QA shell. |
-| Eventos — substantive public experience | `PENDING CONTENT` | Client explicitly requires Eventos to exist as a real public area (not just a navigation entry). The product owner has **chosen a persistent Event CMS** as the implementation approach (see §7) — Slice A (persistent D1/lifecycle foundation), Slice B (application/runtime boundary), Slice C (Admin authoring UI) and Slice C2 (Trash/Restore/Permanent-Delete UI) are all complete. Navigation is restored and `CLOSED` (§2); `/eventos` itself is still `ChapterInProgress`, `PUBLIC_NOINDEX` and out of the sitemap until Slice D (public archive/detail routes, SEO/sitemap activation) and real approved content both exist. Do not invent event content, dates or client names merely to fill the page. |
+| Eventos — substantive public experience | `PENDING CONTENT` | Client explicitly requires Eventos to exist as a real public area (not just a navigation entry). The product owner has **chosen a persistent Event CMS** as the implementation approach (see §7) — Slices A/B/C/C2/D (persistence, application/runtime boundary, Admin authoring UI, Trash/Restore/Permanent-Delete UI, and public archive/detail delivery with SEO/sitemap integration) are all complete. Navigation is restored and `CLOSED` (§2); `/eventos` is a real archive and `/eventos/$slug` a real detail route, both correctly data-aware (indexable only once a Event is actually published, `noindex` with zero). Real, approved Event content still needs to be authored and published — do not invent event content, dates or client names merely to fill the page. |
 | Toyota / Assobens trajectory logos | `PENDING CONTENT` | ABAV Home closure round: Marcel asked for these alongside Iveco in the brand-trajectory strip. Neither has a logo asset anywhere in this repository (no file, no filename/text reference) — not added to `historical-brands.ts`. Add only once a real, sourced asset exists; never a placeholder/fabricated mark. |
 
 ### 3.2 Approvals / business / legal
@@ -124,7 +124,7 @@ Meaningfully improves launch quality; each is independently scoped and individua
 | `/cases` (+ detail) | `READY` | FOTON Case is real and published. | ZF Case (§3.1, P0); optional additional Cases + visual enrichment (§4). |
 | `/releases` (+ detail) | `READY — CONTENT SPARSE` | Route and publication flow are real; initial inventory is thin. | Select/migrate a credible initial real Release set from WordPress (§6) — do not blindly copy everything. |
 | `/blog` (+ detail) | `READY — CONTENT SPARSE` | Same infrastructure as Releases (`kind = editorial`); no published entries yet. | Decide initial editorial set and ongoing ownership (§3.2), or keep out of primary navigation if launching empty. |
-| `/eventos` | `READY` (navigation) / `PENDING CONTENT` (page) | Navigation visibility is restored and closed (§2). The route itself is still `ChapterInProgress`, correctly `PUBLIC_NOINDEX`, and correctly out of the sitemap — persistent Event CMS Slices A/B/C/C2 (D1/lifecycle foundation, application/runtime boundary, Admin authoring UI, Trash/Restore/Permanent-Delete UI) are all implemented, but the public archive/detail routes (Slice D) have not started, so no public Event content or routes exist yet. | Client requires a real public Eventos experience before final launch (§3.1) — **this is now a launch requirement, not deferred.** Implementation approach is chosen (§7: persistent Event CMS) — continue with Slice D (public archive/detail), then SEO/sitemap activation once real approved content exists; do not invent content to fill it in the meantime. |
+| `/eventos` (+ `/eventos/$slug`) | `READY` (engineering) / `PENDING CONTENT` (real Events) | Navigation visibility is restored and closed (§2). Persistent Event CMS Slices A/B/C/C2/D (D1/lifecycle foundation, application/runtime boundary, Admin authoring UI, Trash/Restore/Permanent-Delete UI, real public archive/detail delivery with data-aware SEO/sitemap) are all implemented. `/eventos` renders a real archive (a real empty state, never a placeholder, with zero published Events) and `/eventos/$slug` resolves only currently-published Events, `noindex` and 404 otherwise. | Client requires a real public Eventos experience before final launch (§3.1) — the engineering is done; what remains is authoring and publishing real, approved Event content so the area stops being substantively empty. Do not invent content to fill it in the meantime. |
 
 ## 6. Final cutover checklist
 
@@ -166,17 +166,29 @@ pattern every other content type uses), and both `EventList` and `EventEditor` e
 row-level/editor-level "Excluir…" affordance Case already has — no parallel Trash architecture was
 introduced. As part of this pass, Organization's permanent-delete preview UI was also fixed to
 surface `referencedByEventCount` (the server already computed and enforced it as a real blocker;
-the client previously dropped it silently). What's still open: public Event archive/detail routes —
-`/eventos` correctly remains `ChapterInProgress` / `PUBLIC_NOINDEX` / out of the sitemap, and no real
-Event content has been populated. The Admin preview for Event is intentionally an
-internal-review-only screen (not a mockup of the future public page), since that public page
-doesn't exist yet.
+the client previously dropped it silently). **Slice D (public Event archive/detail delivery, SEO
+and sitemap integration) is now also complete:** `/eventos` is a real public archive (currently
+published Events only, partial-date-safe deterministic ordering, an honest empty state — never a
+placeholder or mock fallback) and `/eventos/$slug` a real detail route (published immutable
+revision only, project-native 404 for anything unknown/unpublished/withdrawn/trashed/deleted, no
+draft leakage). Indexability is data-aware: `/eventos` becomes `PUBLIC_INDEXABLE` with a real
+canonical only once at least one Event is currently published, and stays `PUBLIC_NOINDEX`
+otherwise (still true in production today, since no real Event content exists yet) — staging and
+presentation isolation are preserved unconditionally either way. The sitemap gained a matching
+unbounded Event path projection (`listAllPublicEventPaths`, never the archive's UI list limit),
+included only when at least one Event is published, in deterministic position after
+Organizations/Cases/Releases/Blog; a configured-but-broken Event lookup still fails the whole
+sitemap response (no partial 200). Schema.org Event JSON-LD was deliberately NOT added: the
+persisted occurrence model's partial-date precision (year/month/day-only) and free-text location
+cannot honestly satisfy `startDate`/venue expectations without inventing precision that was never
+captured. The Admin preview for Event remains an internal-review-only screen, now genuinely
+distinct from (not a mockup of) the real public page, which exists. What's still open is entirely
+content, not engineering: no real, approved Event has been authored/published yet.
 
-Recommended remaining sequence (none of these are complete yet):
+Recommended remaining sequence:
 
-1. Public Event archive/detail routes (Slice D).
-2. SEO/sitemap activation — only once real, approved public Event content exists.
-3. Content population/migration.
+1. Author and publish real, approved Event content once it exists — the engineering to deliver it
+   publicly (archive, detail, SEO, sitemap) is already complete.
 
 **WhatsApp CTA — `RESOLVED` (ABAV Home microfix):**
 Marcel wanted a prominent WhatsApp CTA on Home's Contact chapter. The ABAV Home closure round

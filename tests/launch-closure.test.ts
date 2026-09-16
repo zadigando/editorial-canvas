@@ -114,20 +114,25 @@ test("Eventos is present in desktop, drawer and footer navigation sources (clien
   assert.match(footer, /navigation\.map/);
 });
 
-test("direct eventos route remains present, PUBLIC_NOINDEX and canonical-free", () => {
+test("direct eventos route remains present", () => {
+  // Slice D later replaced the placeholder with real, data-aware public
+  // delivery — see tests/public-events.test.ts for its own indexability/
+  // canonical coverage.
   const eventsRoute = source("src/routes/eventos.tsx");
   const routeTree = source("src/routeTree.gen.ts");
 
   assert.match(eventsRoute, /createFileRoute\("\/eventos"\)/);
-  assert.match(eventsRoute, /indexability: "PUBLIC_NOINDEX"/);
-  assert.doesNotMatch(eventsRoute, /canonicalPath/);
   assert.match(routeTree, /'\/eventos'/);
 });
 
 test("static sitemap adds only quem-somos and keeps every existing stable route", () => {
+  // /eventos is intentionally absent from SITE_ROUTES since Slice D made
+  // its sitemap eligibility data-aware at runtime (see
+  // server/editorial/sitemap.ts and tests/public-events.test.ts) rather
+  // than a hardcoded stable entry.
   assert.deepEqual(
     SITE_ROUTES.map((route) => route.path),
-    ["/", "/quem-somos", "/clientes", "/cases", "/eventos", "/releases", "/blog"],
+    ["/", "/quem-somos", "/clientes", "/cases", "/releases", "/blog"],
   );
   assert.deepEqual(sitemapUrls(), [
     "https://mmeditorial.com.br/",

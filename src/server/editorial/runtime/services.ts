@@ -112,11 +112,14 @@ import {
   getEventPublicationHead,
   getEventRevision,
   listAdminEvents,
+  listAllPublicEventPaths,
   listEventEvents,
   listEventOptions,
   listEventOrganizationOptions,
   listEventReviewConfirmations,
+  listPublicEvents,
   publishEvent,
+  readPublicEvent,
   saveEventDraft,
   withdrawEvent,
 } from "../persistence/events.ts";
@@ -326,6 +329,11 @@ export type EditorialServices = {
       list: () => ReturnType<typeof listEventOptions>;
       get: (ids: readonly string[]) => ReturnType<typeof getEventOptions>;
     };
+    public: {
+      list: () => ReturnType<typeof listPublicEvents>;
+      get: (path: string) => ReturnType<typeof readPublicEvent>;
+      listAllPaths: () => ReturnType<typeof listAllPublicEventPaths>;
+    };
   };
   adminList: () => ReturnType<typeof listAdminArticles>;
   lifecycle: {
@@ -514,6 +522,11 @@ export function createEditorialServices(db: D1Database): EditorialServices {
       options: {
         list: () => listEventOptions(db),
         get: (ids) => getEventOptions(db, ids),
+      },
+      public: {
+        list: () => listPublicEvents(db),
+        get: (path) => readPublicEvent(db, path),
+        listAllPaths: () => listAllPublicEventPaths(db),
       },
     },
     adminList: () => listAdminArticles(db),

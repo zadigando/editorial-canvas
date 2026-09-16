@@ -5,7 +5,11 @@ import { test } from "node:test";
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const CPF_PATTERN = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/;
 
-const PLACEHOLDER_ROUTES = ["src/routes/eventos.tsx"];
+// /eventos graduated from a PLACEHOLDER_ROUTES entry to a real public
+// archive/detail delivery in Slice D (see tests/public-events.test.ts for
+// its own indexability coverage). No placeholder route remains today, so
+// the placeholder-specific test that used to walk that list was removed;
+// its path stays inline below in the generic content-sanity sweeps.
 
 test("root route wires the real favicon and a global OG image fallback", () => {
   const root = source("src/routes/__root.tsx");
@@ -31,14 +35,6 @@ test("Homepage delegates metadata to the presentation-aware Home SEO contract", 
   assert.match(index, /buildHomeSeo/);
   assert.match(index, /VITE_PRESENTATION_MODE/);
   assert.doesNotMatch(index, /from "@\/seo\/structured-data"|canonicalPath:/);
-});
-
-test("every remaining placeholder route is PUBLIC_NOINDEX with no canonical", () => {
-  for (const path of PLACEHOLDER_ROUTES) {
-    const code = source(path);
-    assert.match(code, /indexability: "PUBLIC_NOINDEX"/, `${path} should be PUBLIC_NOINDEX`);
-    assert.doesNotMatch(code, /canonicalPath/, `${path} must not declare a canonical`);
-  }
 });
 
 test("finished Clients, Cases, Releases and Blog archives delegate environment-aware public metadata", () => {
@@ -72,7 +68,7 @@ test("no CPF pattern in any route file touched by this SEO pass", () => {
     "src/routes/__root.tsx",
     "src/routes/index.tsx",
     "src/routes/clientes.tsx",
-    ...PLACEHOLDER_ROUTES,
+    "src/routes/eventos.tsx",
     "src/routes/releases.tsx",
     "src/routes/releases_.$slug.tsx",
   ]) {
@@ -85,7 +81,7 @@ test("no route file fabricates contacts, social links or current-client claims v
     "src/routes/__root.tsx",
     "src/routes/index.tsx",
     "src/routes/clientes.tsx",
-    ...PLACEHOLDER_ROUTES,
+    "src/routes/eventos.tsx",
     "src/routes/releases.tsx",
   ]) {
     assert.doesNotMatch(source(path), /twitter:site|twitter:creator|sameAs/);

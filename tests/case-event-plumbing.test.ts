@@ -497,19 +497,9 @@ test("Event options exclude new selection of trashed Events, but keep a previous
 // ---------------------------------------------------------------------------
 
 // Was: "no Event Admin UI component/route is added by this slice" (Slice B's
-// own boundary at the time). Visible Event Admin authoring UI is now Slice
-// C's explicit, intentional deliverable — see tests/event-admin-ui.test.ts
-// for its full coverage. This file keeps only what remains true post-Slice C:
-// no PUBLIC Event delivery route exists.
-
-test("public /eventos route remains a non-indexed placeholder", () => {
-  const source = readFileSync(new URL("../src/routes/eventos.tsx", import.meta.url), "utf8");
-  assert.match(source, /ChapterInProgress/);
-  assert.match(source, /PUBLIC_NOINDEX/);
-});
-
-test("sitemap behavior is unchanged: /eventos remains PUBLIC_NOINDEX and no Event detail path is emitted", () => {
-  const source = readFileSync(new URL("../src/seo/sitemap.ts", import.meta.url), "utf8");
-  assert.match(source, /\{\s*path:\s*"\/eventos",\s*indexability:\s*"PUBLIC_NOINDEX"\s*\}/);
-  assert.doesNotMatch(source, /eventos\/\$/);
-});
+// own boundary at the time). Visible Event Admin authoring UI was Slice C's
+// explicit deliverable — see tests/event-admin-ui.test.ts. Public Event
+// delivery (this file's own former boundary) is now Slice D's explicit,
+// intentional deliverable — see tests/public-events.test.ts for its full
+// coverage. Nothing in this file's own plumbing (Case/Article eventIds)
+// changed by that later slice.

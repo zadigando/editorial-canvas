@@ -396,11 +396,13 @@ test("regression: /clientes is untouched — still its own route loading real pu
   assert.match(page, /loadPublicOrganizations/);
 });
 
-test("regression: /eventos indexability/navigation are unchanged", () => {
+test("regression: /eventos navigation entry is unchanged", () => {
+  // /eventos itself later became real public delivery in Slice D (its own
+  // data-aware indexability — see tests/public-events.test.ts), unrelated
+  // to this ABAV Home round; only the nav entry this round could plausibly
+  // have touched is asserted here.
   const site = source("src/config/site.ts");
   assert.match(site, /label: "Eventos", to: "\/eventos"/);
-  const eventos = source("src/routes/eventos.tsx");
-  assert.match(eventos, /PUBLIC_NOINDEX/);
 });
 
 test("regression: Event Admin authoring routes are intact", () => {

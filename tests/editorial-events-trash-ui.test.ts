@@ -330,15 +330,13 @@ test("14: Article and Case Trash source wiring is textually unchanged by this sl
   assert.match(action, /if \(entityType === "case"\) return trashAdminCase/);
 });
 
-test("15,16: /eventos remains ChapterInProgress and PUBLIC_NOINDEX, and no /eventos/$slug public route exists", () => {
-  const eventos = source("src/routes/eventos.tsx");
-  assert.match(eventos, /indexability: "PUBLIC_NOINDEX"/);
-  assert.match(eventos, /<ChapterInProgress index="04" label="Agenda" title="Eventos" \/>/);
-  const routeFiles = readdirSync(new URL("../src/routes/", import.meta.url));
-  assert.ok(
-    !routeFiles.some((file) => /^eventos[._]\$/.test(file) || file === "eventos.$slug.tsx"),
-  );
-});
+// Public /eventos delivery (the ChapterInProgress placeholder and the
+// absence of /eventos/$slug this test used to assert) was Slice D's
+// explicit, intentional deliverable, made after this C2 round — see
+// tests/public-events.test.ts for its full coverage. This C2 slice itself
+// only ever touched Trash/Restore/Permanent-Delete UI, so nothing about
+// that work regressed; the premise this test asserted simply changed on
+// schedule in a later, separate slice.
 
 test("17: Home and /quem-somos remain untouched by this slice", () => {
   const home = source("src/routes/index.tsx");

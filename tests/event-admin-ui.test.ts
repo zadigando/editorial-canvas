@@ -226,20 +226,15 @@ test("Event participates in the shared Trash UI, same as every other content typ
 // REGRESSION
 // ---------------------------------------------------------------------------
 
-test("Public /eventos remains the ChapterInProgress placeholder", () => {
-  const eventos = source("src/routes/eventos.tsx");
-  assert.match(eventos, /ChapterInProgress/);
-  assert.match(eventos, /PUBLIC_NOINDEX/);
-});
+// Public /eventos delivery is Slice D's explicit, intentional deliverable —
+// see tests/public-events.test.ts for its full coverage. This slice (C2,
+// Trash UI) never touched public delivery, so nothing here regressed;
+// the two tests that used to assert the placeholder/no-sitemap-entry state
+// were superseded by that later, deliberate change and removed rather than
+// left asserting a now-false premise.
 
-test("No public /eventos/$slug route was added", () => {
+test("No public /eventos/$slug route was added under the wrong (non-underscore) filename", () => {
   assert.throws(() => readFileSync(new URL("../src/routes/eventos.$slug.tsx", import.meta.url)));
-});
-
-test("Sitemap behavior is unchanged", () => {
-  const sitemap = source("src/seo/sitemap.ts");
-  assert.match(sitemap, /\{\s*path:\s*"\/eventos",\s*indexability:\s*"PUBLIC_NOINDEX"\s*\}/);
-  assert.doesNotMatch(sitemap, /eventos\/\$/);
 });
 
 test("Migration 0009 remains byte-identical to its locked SHA256; no 0010 exists", () => {

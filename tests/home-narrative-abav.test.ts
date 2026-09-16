@@ -270,11 +270,12 @@ test("20. current Organizations still render through their persisted/public path
   assert.doesNotMatch(home, /<EditorialStream/);
 });
 
-test("21. Eventos route/indexability/sitemap behavior is unchanged", () => {
+test("21. Eventos navigation entry is unchanged", () => {
+  // /eventos itself later became real public delivery in Slice D (its own
+  // data-aware indexability — see tests/public-events.test.ts), unrelated
+  // to this ABAV Home narrative round.
   const site = source("src/config/site.ts");
   assert.match(site, /label: "Eventos", to: "\/eventos"/);
-  const eventos = source("src/routes/eventos.tsx");
-  assert.match(eventos, /PUBLIC_NOINDEX/);
 });
 
 test("22. no Event persistence files/migration semantics changed", () => {

@@ -21,27 +21,37 @@ function optionalServices() {
 /**
  * Every currently publicly-deliverable CMS-backed detail URL, in the
  * deterministic group order the task specifies (Organizations, Cases,
- * Releases, editorial Articles), each group internally sorted by path.
- * Reuses only the dedicated, unbounded sitemap projections (never the
- * PUBLIC_LIST_LIMIT/PUBLIC_CASE_LIST_LIMIT/PUBLIC_ORGANIZATION_LIST_LIMIT
- * browsable-archive queries), so this is never capped by a UI page size.
+ * Releases, editorial Articles, Events), each group internally sorted by
+ * path. Reuses only the dedicated, unbounded sitemap projections (never the
+ * PUBLIC_LIST_LIMIT/PUBLIC_CASE_LIST_LIMIT/PUBLIC_ORGANIZATION_LIST_LIMIT/
+ * PUBLIC_EVENT_LIST_LIMIT browsable-archive queries), so this is never
+ * capped by a UI page size.
  *
- * `Promise.all` is deliberate: if ANY of the three lookups throws (a
+ * `Promise.all` is deliberate: if ANY of the five lookups throws (a
  * configured-but-broken D1 binding, corrupt persisted data, etc.), the
  * whole call rejects rather than silently returning a partial sitemap —
  * a partial "200 OK" here would tell search engines the missing URLs
  * genuinely don't exist, which is worse than a loud failure.
+ *
+ * /eventos itself is included alongside its detail paths only when at
+ * least one Event is currently published — see eventArchiveHead's matching
+ * rule. An empty Event inventory contributes nothing here at all, exactly
+ * like every other data-aware archive would if it had zero content.
  */
 async function dynamicUrls(): Promise<string[]> {
   const services = optionalServices();
   if (!services) return [];
-  const [organizations, cases, releases, blog] = await Promise.all([
+  const [organizations, cases, releases, blog, events] = await Promise.all([
     services.organizations.public.listAllPaths(),
     services.cases.public.listAllPaths(),
     services.publicArticles.listAllPaths("release"),
     services.publicArticles.listAllPaths("editorial"),
+    services.events.public.listAllPaths(),
   ]);
-  return [...organizations, ...cases, ...releases, ...blog].map((path) => absoluteUrl(path));
+  const eventPaths = events.length ? ["/eventos", ...events] : [];
+  return [...organizations, ...cases, ...releases, ...blog, ...eventPaths].map((path) =>
+    absoluteUrl(path),
+  );
 }
 
 /**
