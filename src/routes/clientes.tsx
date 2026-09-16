@@ -7,12 +7,15 @@ export const Route = createFileRoute("/clientes")({
   loader: () => loadPublicOrganizations(),
   staleTime: 0,
   gcTime: 0,
-  head: () =>
-    organizationArchiveHead({
-      staging: import.meta.env.VITE_STAGING_MODE === "true",
-      presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
-      development: import.meta.env.DEV,
-    }),
+  head: ({ loaderData }) =>
+    organizationArchiveHead(
+      {
+        staging: import.meta.env.VITE_STAGING_MODE === "true",
+        presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
+        development: import.meta.env.DEV,
+      },
+      Boolean(loaderData?.length),
+    ),
   component: ClientesPage,
 });
 

@@ -177,11 +177,11 @@ test("shared Article detail renders publication context, cover and canonical lon
 });
 
 test("archive SEO is canonical in production and preserves presentation/staging review gates", () => {
-  const release = publicArchiveHead("release", {
-    staging: false,
-    presentation: false,
-    development: false,
-  });
+  const release = publicArchiveHead(
+    "release",
+    { staging: false, presentation: false, development: false },
+    true,
+  );
   assert.ok(
     release.links.some((link) => link.rel === "canonical" && link.href.endsWith("/releases")),
   );
@@ -190,11 +190,11 @@ test("archive SEO is canonical in production and preserves presentation/staging 
       (meta) => "name" in meta && meta.name === "robots" && meta.content.startsWith("index"),
     ),
   );
-  const staging = publicArchiveHead("editorial", {
-    staging: true,
-    presentation: false,
-    development: false,
-  });
+  const staging = publicArchiveHead(
+    "editorial",
+    { staging: true, presentation: false, development: false },
+    true,
+  );
   assert.ok(
     staging.meta.some(
       (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, nofollow",
@@ -202,11 +202,62 @@ test("archive SEO is canonical in production and preserves presentation/staging 
   );
   assert.ok(staging.links.some((link) => link.rel === "canonical" && link.href.endsWith("/blog")));
   for (const gated of [
-    publicArchiveHead("release", { staging: false, presentation: true, development: false }),
-    publicArchiveHead("release", { staging: false, presentation: false, development: true }),
+    publicArchiveHead("release", { staging: false, presentation: true, development: false }, true),
+    publicArchiveHead("release", { staging: false, presentation: false, development: true }, true),
   ])
     assert.equal(
       gated.links.some((link) => link.rel === "canonical"),
       false,
     );
+});
+
+test("Releases/Blog archive SEO is honestly noindex in real production when the archive has zero currently-public items, mirroring Eventos", () => {
+  for (const kind of ["release", "editorial"] as const) {
+    const empty = publicArchiveHead(
+      kind,
+      { staging: false, presentation: false, development: false },
+      false,
+    );
+    assert.equal(
+      empty.links.some((link) => link.rel === "canonical"),
+      false,
+      "an empty archive must not publish a canonical URL",
+    );
+    assert.ok(
+      empty.meta.some(
+        (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, follow",
+      ),
+      "an empty archive must be PUBLIC_NOINDEX in real production",
+    );
+    const populated = publicArchiveHead(
+      kind,
+      { staging: false, presentation: false, development: false },
+      true,
+    );
+    assert.ok(
+      populated.links.some((link) => link.rel === "canonical"),
+      "a populated archive keeps its canonical URL in real production",
+    );
+    // Staging isolation still forces noindex regardless of content.
+    const staging = publicArchiveHead(
+      kind,
+      { staging: true, presentation: false, development: false },
+      true,
+    );
+    assert.ok(
+      staging.meta.some(
+        (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, nofollow",
+      ),
+    );
+    // Presentation review gating still forces noindex regardless of content.
+    const presentation = publicArchiveHead(
+      kind,
+      { staging: false, presentation: true, development: false },
+      true,
+    );
+    assert.equal(
+      presentation.links.some((link) => link.rel === "canonical"),
+      false,
+    );
+  }
 });

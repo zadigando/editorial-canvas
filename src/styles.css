@@ -276,9 +276,9 @@
 /*
  * ABAV Hero responsive hotfix — display-xl itself is deliberately
  * unchanged: it is the shared page-title scale for Cases/Clientes/
- * Releases/Blog/Eventos (ChapterInProgress, CasePage, ArticlePage,
- * OrganizationPage, quem-somos), all short titles inside routes with no
- * viewport-height constraint. The Home Hero headline is a different
+ * Releases/Blog/Eventos (CasePage, ArticlePage, OrganizationPage,
+ * PublicEventList/PublicEventPage, quem-somos), all short titles inside
+ * routes with no viewport-height constraint. The Home Hero headline is a different
  * problem: a long, multi-line marketing sentence ("Comunicação que gera
  * visibilidade, reputação e negócios.") inside a viewport-height-scaled
  * panel. display-xl's `9vw` alone ignores viewport HEIGHT entirely — on a

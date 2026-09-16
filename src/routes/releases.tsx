@@ -21,12 +21,16 @@ export const Route = createFileRoute("/releases")({
   },
   staleTime: 0,
   gcTime: 0,
-  head: () => {
-    const { meta, links } = publicArchiveHead("release", {
-      staging: import.meta.env.VITE_STAGING_MODE === "true",
-      presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
-      development: import.meta.env.DEV,
-    });
+  head: ({ loaderData }) => {
+    const { meta, links } = publicArchiveHead(
+      "release",
+      {
+        staging: import.meta.env.VITE_STAGING_MODE === "true",
+        presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
+        development: import.meta.env.DEV,
+      },
+      Boolean(loaderData?.published.length),
+    );
     return {
       meta,
       links: import.meta.env.DEV ? [...links, { rel: "stylesheet", href: reviewCss }] : links,

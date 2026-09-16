@@ -8,12 +8,16 @@ export const Route = createFileRoute("/blog")({
   loader: () => loadPublicArticles("editorial"),
   staleTime: 0,
   gcTime: 0,
-  head: () =>
-    publicArchiveHead("editorial", {
-      staging: import.meta.env.VITE_STAGING_MODE === "true",
-      presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
-      development: import.meta.env.DEV,
-    }),
+  head: ({ loaderData }) =>
+    publicArchiveHead(
+      "editorial",
+      {
+        staging: import.meta.env.VITE_STAGING_MODE === "true",
+        presentation: import.meta.env.VITE_PRESENTATION_MODE === "true",
+        development: import.meta.env.DEV,
+      },
+      Boolean(loaderData?.length),
+    ),
   component: BlogPage,
 });
 

@@ -253,7 +253,7 @@ Applies to every item in §3/§4, not just to closing them:
 What must be true before DNS/domain cutover (`mmeditorial.com.br` → new application):
 
 - [ ] All P0 content items in §3.1 are resolved or explicitly descoped by the client (Marta/Marcel profiles, ZF Case, tourism positioning, initial Release/Blog inventory).
-- [ ] The substantive Eventos public experience (§3.1) is resolved — real Event content alone is not sufficient: the public Event archive/detail routes and SEO/sitemap activation must be complete (Slices B and C — application/runtime/Admin boundary and visible Admin authoring UI — are already done), in addition to real approved content.
+- [ ] The substantive Eventos public experience (§3.1) is resolved — the engineering side is already done (Slices A/B/C/C2/D: application/runtime/Admin boundary, visible Admin authoring UI, public Event archive/detail routes, content-aware SEO/sitemap activation, and Trash/Restore/Permanent Delete are all complete); what remains is real, approved Event content.
 - [ ] All P0 approvals/decisions in §3.2 are resolved (trajectory brand approval, legal/privacy decision, final copy sign-off, Blog visibility decision).
 - [ ] The full cutover checklist in §6 is complete (URL inventory, redirects live, content migrated, final production build, final-domain infrastructure, production QA, Search Console steps).
 - [ ] No `VITE_PRESENTATION_MODE` / `VITE_STAGING_MODE` flag is set in the final production environment.

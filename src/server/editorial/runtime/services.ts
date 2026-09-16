@@ -286,8 +286,8 @@ export type EditorialServices = {
       listAllPaths: () => ReturnType<typeof listAllPublicOrganizationPaths>;
     };
   };
-  /** No `public`/`publication.publish` public-delivery surface here — Event
-   * public archive/detail delivery is a later slice (see Slice B task scope).
+  /** `public` below is the real Event public archive/detail delivery surface
+   * (Slice D), matching every other content kind's shape exactly.
    * `articleRelations`-equivalent Option query is under `options`, following
    * the "optional/live" Article↔Case shape rather than Case's own
    * `articleRelations` (published-only eligibility) — see events.ts's

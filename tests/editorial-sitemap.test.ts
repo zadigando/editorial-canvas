@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { sitemapResponse } from "../src/server/editorial/sitemap.ts";
 import { sitemapUrls, SITE_ROUTES } from "../src/seo/sitemap.ts";
@@ -9,6 +10,22 @@ import {
   runWithEditorialRuntimeEnv,
 } from "../src/server/editorial/runtime/index.ts";
 import { withEphemeralLocalD1 } from "./helpers/local-d1.ts";
+
+const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("Clientes/Cases/Releases/Blog stable routes are removed and their sitemap entries are data-aware, matching the existing /eventos pattern", () => {
+  const stableRoutes = source("src/seo/sitemap.ts");
+  for (const path of ["/clientes", "/cases", "/releases", "/blog"])
+    assert.doesNotMatch(stableRoutes, new RegExp(`path:\\s*"${path}"`));
+  const runtimeSitemap = source("src/server/editorial/sitemap.ts");
+  assert.match(
+    runtimeSitemap,
+    /organizations\.length \? \["\/clientes", \.\.\.organizations\] : \[\]/,
+  );
+  assert.match(runtimeSitemap, /cases\.length \? \["\/cases", \.\.\.cases\] : \[\]/);
+  assert.match(runtimeSitemap, /releases\.length \? \["\/releases", \.\.\.releases\] : \[\]/);
+  assert.match(runtimeSitemap, /blog\.length \? \["\/blog", \.\.\.blog\] : \[\]/);
+});
 
 // Mirrors tests/editorial-public-home.test.ts's fixture shape exactly —
 // same services composition, same narrative()/now conventions — so this
@@ -392,7 +409,7 @@ test("a withdrawn entity's full history (revisions + publication events) persist
   }
 });
 
-test("the combined sitemap has no duplicate URLs and a fixed group order: stable, then Organizations, Cases, Releases, Blog, each sorted by path", async () => {
+test("the combined sitemap has no duplicate URLs and a fixed group order: stable, then Organizations, Cases, Releases, Blog, each archive path first (once non-empty) followed by its detail paths sorted by path", async () => {
   const f = await fixture();
   try {
     await publishOrganization(f, "org-b");
@@ -412,20 +429,55 @@ test("the combined sitemap has no duplicate URLs and a fixed group order: stable
     const stableSlice = locs.slice(0, stableCount);
     assert.deepEqual(stableSlice, sitemapUrls());
 
-    const organizationsSlice = locs.slice(stableCount, stableCount + 2);
+    // Each group is data-aware: its own archive URL leads the group, only
+    // because the group is non-empty here — exactly like /eventos.
+    const organizationsSlice = locs.slice(stableCount, stableCount + 3);
     assert.deepEqual(organizationsSlice, [
+      absoluteUrl("/clientes"),
       absoluteUrl("/clientes/org-a"),
       absoluteUrl("/clientes/org-b"),
     ]);
-    const casesSlice = locs.slice(stableCount + 2, stableCount + 4);
-    assert.deepEqual(casesSlice, [absoluteUrl("/cases/case-a"), absoluteUrl("/cases/case-b")]);
-    const releasesSlice = locs.slice(stableCount + 4, stableCount + 6);
+    const casesSlice = locs.slice(stableCount + 3, stableCount + 6);
+    assert.deepEqual(casesSlice, [
+      absoluteUrl("/cases"),
+      absoluteUrl("/cases/case-a"),
+      absoluteUrl("/cases/case-b"),
+    ]);
+    const releasesSlice = locs.slice(stableCount + 6, stableCount + 9);
     assert.deepEqual(releasesSlice, [
+      absoluteUrl("/releases"),
       absoluteUrl("/releases/release-a"),
       absoluteUrl("/releases/release-b"),
     ]);
-    const blogSlice = locs.slice(stableCount + 6, stableCount + 8);
-    assert.deepEqual(blogSlice, [absoluteUrl("/blog/blog-a"), absoluteUrl("/blog/blog-b")]);
+    const blogSlice = locs.slice(stableCount + 9, stableCount + 12);
+    assert.deepEqual(blogSlice, [
+      absoluteUrl("/blog"),
+      absoluteUrl("/blog/blog-a"),
+      absoluteUrl("/blog/blog-b"),
+    ]);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("empty Clientes/Cases/Releases/Blog archives are not advertised in the sitemap; each becomes eligible only once it has a currently-public item, mirroring Eventos", async () => {
+  const f = await fixture();
+  try {
+    const emptyLocs = await xmlLocs(f.local.db);
+    for (const archive of ["/clientes", "/cases", "/releases", "/blog"])
+      assert.ok(!emptyLocs.includes(absoluteUrl(archive)), `${archive} must be absent when empty`);
+
+    const org = await publishOrganization(f, "sitemap-org");
+    assert.ok((await xmlLocs(f.local.db)).includes(absoluteUrl("/clientes")));
+
+    await publishedCase(f, "sitemap-case", org.contentId);
+    assert.ok((await xmlLocs(f.local.db)).includes(absoluteUrl("/cases")));
+
+    await article(f, "sitemap-release", "release");
+    assert.ok((await xmlLocs(f.local.db)).includes(absoluteUrl("/releases")));
+
+    await article(f, "sitemap-blog", "editorial");
+    assert.ok((await xmlLocs(f.local.db)).includes(absoluteUrl("/blog")));
   } finally {
     await f.local.close();
   }

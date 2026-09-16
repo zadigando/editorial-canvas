@@ -23,7 +23,9 @@ export const siteConfig = {
     cnpj: "07.242.273/0001-91",
   },
   locale: "pt-BR",
-  /** Domínio definitivo pendente — ver DNS_CUTOVER.md */
+  /** Domínio definitivo pendente — DNS_CUTOVER.md nunca existiu neste
+   * repositório; o checklist real de corte é PENDING_CONTENT.md §6 (Final
+   * cutover checklist). */
   url: "https://mmeditorial.com.br",
   description:
     "Comunicação corporativa com raiz jornalística: estratégia, imprensa e marca para histórias bem contadas, com os sócios sempre por perto.",
@@ -85,10 +87,11 @@ export const navigation = [
  * completa e é quem alimenta o rodapé e o drawer móvel.
  *
  * Eventos é requisito confirmado do cliente: a rota `/eventos` precisa
- * ser uma área pública visível, mesmo enquanto seu conteúdo ainda for
- * `ChapterInProgress`. A rota continua `PUBLIC_NOINDEX` e fora do sitemap
- * até ter conteúdo substantivo — ver PENDING_CONTENT.md — mas o item de
- * navegação propriamente dito não fica condicionado a isso.
+ * ser uma área pública visível mesmo enquanto seu inventário de Eventos
+ * publicados ainda estiver vazio — a rota já é real (Slice D), não mais o
+ * placeholder `ChapterInProgress`. A rota continua `PUBLIC_NOINDEX` e fora
+ * do sitemap até ter pelo menos um Evento publicado — ver PENDING_CONTENT.md
+ * — mas o item de navegação propriamente dito não fica condicionado a isso.
  */
 export const primaryNavigation = [
   { label: "Quem somos", to: "/quem-somos", hash: undefined },

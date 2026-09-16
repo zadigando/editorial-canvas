@@ -607,9 +607,9 @@ test("Case preview is exact-version private, public D1 is optional, and SEO pres
       ),
       [],
     );
-    const archive = caseArchiveHead({ staging: false, presentation: false });
+    const archive = caseArchiveHead({ staging: false, presentation: false }, true);
     assert.ok(archive.links.some((link) => link.href.endsWith("/cases")));
-    const staging = caseArchiveHead({ staging: true, presentation: false });
+    const staging = caseArchiveHead({ staging: true, presentation: false }, true);
     assert.ok(
       staging.meta.some(
         (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, nofollow",
@@ -634,6 +634,39 @@ test("Case preview is exact-version private, public D1 is optional, and SEO pres
   } finally {
     await f.local.close();
   }
+});
+
+test("Cases archive SEO is honestly noindex in real production when zero Cases are currently public, mirroring Eventos", () => {
+  const empty = caseArchiveHead({ staging: false, presentation: false }, false);
+  assert.equal(
+    empty.links.some((link) => link.rel === "canonical"),
+    false,
+    "an empty archive must not publish a canonical URL",
+  );
+  assert.ok(
+    empty.meta.some(
+      (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, follow",
+    ),
+    "an empty archive must be PUBLIC_NOINDEX in real production",
+  );
+  const populated = caseArchiveHead({ staging: false, presentation: false }, true);
+  assert.ok(
+    populated.links.some((link) => link.rel === "canonical" && link.href.endsWith("/cases")),
+  );
+  // Staging isolation still forces noindex regardless of content (same rule
+  // buildPageMeta already applies to every environment, not content-aware).
+  const staging = caseArchiveHead({ staging: true, presentation: false }, true);
+  assert.ok(
+    staging.meta.some(
+      (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, nofollow",
+    ),
+  );
+  // Presentation isolation still forces noindex regardless of content.
+  const presentation = caseArchiveHead({ staging: false, presentation: true }, true);
+  assert.equal(
+    presentation.links.some((link) => link.rel === "canonical"),
+    false,
+  );
 });
 
 test("Case presentation shares native resolver and canonical document renderer", () => {

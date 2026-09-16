@@ -662,7 +662,7 @@ test("Organization preview/public renderer parity, SEO and no-D1 degradation pre
         meta.content === "index, follow, max-image-preview:large",
     ),
   );
-  const staging = organizationArchiveHead({ staging: true, presentation: false });
+  const staging = organizationArchiveHead({ staging: true, presentation: false }, true);
   assert.ok(
     staging.meta.some(
       (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, nofollow",
@@ -674,4 +674,36 @@ test("Organization preview/public renderer parity, SEO and no-D1 degradation pre
     new Request("https://site.example/clientes"),
   );
   assert.deepEqual(absent, []);
+});
+
+test("Clientes archive SEO is honestly noindex in real production when zero Organizations are currently public, mirroring Eventos", () => {
+  const empty = organizationArchiveHead({ staging: false, presentation: false }, false);
+  assert.equal(
+    empty.links.some((link) => link.rel === "canonical"),
+    false,
+    "an empty archive must not publish a canonical URL",
+  );
+  assert.ok(
+    empty.meta.some(
+      (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, follow",
+    ),
+    "an empty archive must be PUBLIC_NOINDEX in real production",
+  );
+  const populated = organizationArchiveHead({ staging: false, presentation: false }, true);
+  assert.ok(
+    populated.links.some((link) => link.rel === "canonical" && link.href.endsWith("/clientes")),
+  );
+  // Staging isolation still forces noindex regardless of content.
+  const staging2 = organizationArchiveHead({ staging: true, presentation: false }, true);
+  assert.ok(
+    staging2.meta.some(
+      (meta) => "name" in meta && meta.name === "robots" && meta.content === "noindex, nofollow",
+    ),
+  );
+  // Presentation isolation still forces noindex regardless of content.
+  const presentation = organizationArchiveHead({ staging: false, presentation: true }, true);
+  assert.equal(
+    presentation.links.some((link) => link.rel === "canonical"),
+    false,
+  );
 });

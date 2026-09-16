@@ -33,10 +33,13 @@ function optionalServices() {
  * a partial "200 OK" here would tell search engines the missing URLs
  * genuinely don't exist, which is worse than a loud failure.
  *
- * /eventos itself is included alongside its detail paths only when at
- * least one Event is currently published — see eventArchiveHead's matching
- * rule. An empty Event inventory contributes nothing here at all, exactly
- * like every other data-aware archive would if it had zero content.
+ * Every archive here — Organizations, Cases, Releases, editorial Articles,
+ * Events — is data-aware: the archive route itself (/clientes, /cases,
+ * /releases, /blog, /eventos) is included alongside its detail paths only
+ * when at least one item of that kind is currently published, matching
+ * each archive's own *ArchiveHead()/publicArchiveHead() indexability rule.
+ * An empty inventory contributes nothing here at all — never an archive
+ * URL search engines would find empty.
  */
 async function dynamicUrls(): Promise<string[]> {
   const services = optionalServices();
@@ -48,9 +51,13 @@ async function dynamicUrls(): Promise<string[]> {
     services.publicArticles.listAllPaths("editorial"),
     services.events.public.listAllPaths(),
   ]);
+  const organizationPaths = organizations.length ? ["/clientes", ...organizations] : [];
+  const casePaths = cases.length ? ["/cases", ...cases] : [];
+  const releasePaths = releases.length ? ["/releases", ...releases] : [];
+  const blogPaths = blog.length ? ["/blog", ...blog] : [];
   const eventPaths = events.length ? ["/eventos", ...events] : [];
-  return [...organizations, ...cases, ...releases, ...blog, ...eventPaths].map((path) =>
-    absoluteUrl(path),
+  return [...organizationPaths, ...casePaths, ...releasePaths, ...blogPaths, ...eventPaths].map(
+    (path) => absoluteUrl(path),
   );
 }
 

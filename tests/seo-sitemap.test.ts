@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildSitemapXml, sitemapUrls, SITE_ROUTES } from "../src/seo/sitemap.ts";
 
-test("Homepage, institutional page and finished editorial archives are sitemap-eligible", () => {
+test("Homepage and institutional page are the only unconditionally sitemap-eligible stable routes", () => {
+  // Clientes/Cases/Releases/Blog/Eventos are all data-aware (like Eventos
+  // always was) and only appear via the runtime dynamic composer once each
+  // has at least one currently-public item — see
+  // tests/editorial-sitemap.test.ts for that behavior.
   assert.deepEqual(sitemapUrls(), [
     "https://mmeditorial.com.br/",
     "https://mmeditorial.com.br/quem-somos",
-    "https://mmeditorial.com.br/clientes",
-    "https://mmeditorial.com.br/cases",
-    "https://mmeditorial.com.br/releases",
-    "https://mmeditorial.com.br/blog",
   ]);
 });
 

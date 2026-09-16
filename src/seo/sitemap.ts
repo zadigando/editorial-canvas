@@ -22,19 +22,16 @@ import { isSitemapEligible, type Indexability } from "./indexability.ts";
 
 export type SitemapRoute = { path: string; indexability: Indexability };
 
-// /eventos is deliberately NOT a stable entry here: unlike every other
-// route above, its indexability is data-aware — it becomes eligible only
-// once at least one Event is currently published (src/public-events/seo.ts's
-// eventArchiveHead). The runtime sitemap composer (server/editorial/
-// sitemap.ts) adds it to the dynamic URL list under that same rule instead
-// of it being unconditionally (non-)listed here.
+// /clientes, /cases, /releases, /blog, /eventos are deliberately NOT stable
+// entries here: each is data-aware, becoming eligible only once at least
+// one item of that kind is currently published (see each archive's own
+// *ArchiveHead()/publicArchiveHead() function). The runtime sitemap
+// composer (server/editorial/sitemap.ts) adds each to the dynamic URL list
+// under that same rule instead of any of them being unconditionally
+// (non-)listed here.
 export const SITE_ROUTES: readonly SitemapRoute[] = [
   { path: "/", indexability: "PUBLIC_INDEXABLE" },
   { path: "/quem-somos", indexability: "PUBLIC_INDEXABLE" },
-  { path: "/clientes", indexability: "PUBLIC_INDEXABLE" },
-  { path: "/cases", indexability: "PUBLIC_INDEXABLE" },
-  { path: "/releases", indexability: "PUBLIC_INDEXABLE" },
-  { path: "/blog", indexability: "PUBLIC_INDEXABLE" },
 ];
 
 export function sitemapUrls(): string[] {

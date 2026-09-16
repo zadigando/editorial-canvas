@@ -4,13 +4,19 @@ import type { PublicCase } from "./contracts.ts";
 
 type Environment = { staging: boolean; presentation: boolean; development?: boolean };
 
-export function caseArchiveHead(environment: Environment) {
+/** Eventos-style content-aware indexability: the archive becomes indexable
+ * only once it is a substantive public area with at least one real,
+ * currently-published Case — never merely because the route exists.
+ * Staging/presentation/development isolation takes priority over that
+ * content-aware rule either way. */
+export function caseArchiveHead(environment: Environment, hasPublicCases: boolean) {
+  const indexable = hasPublicCases && !environment.presentation && !environment.development;
   return buildPageMeta({
     title: "Cases — MM Editorial",
     description: "Repertório de projetos e relações editoriais da MM Editorial.",
-    canonicalPath: "/cases",
-    indexability:
-      environment.presentation || environment.development ? "PUBLIC_NOINDEX" : "PUBLIC_INDEXABLE",
+    ...(indexable
+      ? { indexability: "PUBLIC_INDEXABLE" as const, canonicalPath: "/cases" }
+      : { indexability: "PUBLIC_NOINDEX" as const }),
     staging: environment.staging,
   });
 }

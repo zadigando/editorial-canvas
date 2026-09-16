@@ -18,9 +18,15 @@ const archiveSeo = {
   },
 } as const;
 
+/** Eventos-style content-aware indexability for the normal-production case
+ * only: the archive becomes indexable there just once it has at least one
+ * real, currently-published item — never merely because the route exists.
+ * Development/presentation review gating is unaffected by content and takes
+ * priority either way, exactly as before. */
 export function publicArchiveHead(
   kind: "release" | "editorial",
   options: { staging: boolean; presentation: boolean; development: boolean },
+  hasPublishedItems: boolean,
 ) {
   const seo = archiveSeo[kind];
   if (options.development)
@@ -31,6 +37,13 @@ export function publicArchiveHead(
       staging: options.staging,
     });
   if (options.presentation)
+    return buildPageMeta({
+      title: seo.title,
+      description: seo.description,
+      indexability: "PUBLIC_NOINDEX",
+      staging: options.staging,
+    });
+  if (!hasPublishedItems)
     return buildPageMeta({
       title: seo.title,
       description: seo.description,
