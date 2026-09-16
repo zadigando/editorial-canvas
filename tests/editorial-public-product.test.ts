@@ -275,13 +275,13 @@ test("ArticleContent: Blog H1 scale/leading are unchanged by the cover-width mic
   );
 });
 
-test("Blog archive card titles use the tighter leading-[1.02]; Release archive titles keep leading-[1.06]", () => {
+test("Blog archive card titles use the tighter leading-[0.92]; Release archive titles keep leading-[1.06]", () => {
   const code = source("src/public-editorial/ArticlePage.tsx");
   const blogH2 = code.slice(
     code.indexOf("function BlogStory"),
     code.indexOf("function BlogArchive"),
   );
-  assert.match(blogH2, /leading-\[1\.02\]/);
+  assert.match(blogH2, /leading-\[0\.92\]/);
   assert.doesNotMatch(blogH2, /leading-\[1\.08\]/);
   const releaseH2 = code.slice(
     code.indexOf("function ReleaseArchive"),
