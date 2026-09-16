@@ -45,28 +45,42 @@ export const Route = createFileRoute("/servicos")({
  * escondido atrás do cabeçalho sticky (`h-16`/`md:h-20`, ver Header.tsx)
  * ao navegar direto para `/servicos#<id>`, seja pelo índice desta própria
  * página, seja vindo de outra rota (Home) ou de acesso direto por URL.
+ *
+ * Polish round (visual only, copy/architecture untouched): o H1 usa
+ * `display-lg` (não mais `display-xl`) em uma coluna mais larga
+ * (`max-w-5xl`, não mais `max-w-3xl`) — em telas largas, `display-xl`
+ * (até 8.5rem) dentro de uma coluna de 48rem forçava um bloco muito alto
+ * e estreito (~5 linhas); `display-lg` é o mesmo registro já usado por
+ * títulos de seção fortes no site (ex.: "Uma equipe para cada
+ * necessidade" na Home, o H2 de Contato em /quem-somos), aqui reaproveitado
+ * como H1 de página — ainda a maior tipografia da página, ainda alinhado à
+ * esquerda, só quebrando em 2-3 linhas em vez de 5. O índice de serviços
+ * deixou de usar `editorial-grid` (que distribuía os 10 itens em 4+4+2,
+ * lendo como desbalanceado) por uma grade dedicada `grid-cols-2
+ * lg:grid-cols-5` — sempre 2 colunas/5 linhas em mobile/tablet, 5
+ * colunas/2 linhas em desktop, nunca uma linha órfã.
  */
 function ServicosPage() {
   return (
     <main className="pt-16 md:pt-20">
       <div className="shell">
-        <Reveal className="max-w-3xl">
-          <h1 className="display-xl">As frentes de comunicação da MM Editorial</h1>
+        <Reveal className="max-w-5xl">
+          <h1 className="display-lg">As frentes de comunicação da MM Editorial</h1>
         </Reveal>
       </div>
 
       <nav
         aria-label="Índice de serviços"
-        className="shell mt-10 border-t border-rule pt-6 md:mt-14"
+        className="shell mt-14 border-t border-rule pb-8 pt-8 md:mt-20 md:pb-10 md:pt-10"
       >
-        <ol className="editorial-grid gap-y-4">
+        <ol className="grid grid-cols-2 gap-x-[var(--grid-gutter)] gap-y-5 lg:grid-cols-5 lg:gap-y-6">
           {communicationServices.map((service, index) => (
-            <li key={service.id} className="col-span-4 md:col-span-3 lg:col-span-3">
+            <li key={service.id}>
               <a
                 href={`#${service.id}`}
-                className="thread-hover-row inline-flex items-baseline gap-2 pb-1 text-sm font-semibold"
+                className="thread-hover-row flex items-baseline gap-2 pb-1 text-sm font-semibold"
               >
-                <span aria-hidden className="meta text-brand-accent">
+                <span aria-hidden className="meta shrink-0 text-brand-accent">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 {service.label}

@@ -121,10 +121,62 @@ test("/servicos anchored sections carry a scroll-margin so the sticky header nev
   assert.match(page, /md:scroll-mt-28/);
 });
 
+// ---------------------------------------------------------------------------
+// Visual polish round: wider/calmer H1, deliberate index rhythm, and a
+// dedicated 2/5-column index grid (retiring the 4+4+2 editorial-grid split)
+// — layout only, no copy/architecture change.
+// ---------------------------------------------------------------------------
+
+test("/servicos H1 uses display-lg in a wider column (display-xl/max-w-3xl was too tall and narrow)", () => {
+  const page = source("src/routes/servicos.tsx");
+  const heroBlock = page.slice(page.indexOf('<div className="shell">'), page.indexOf("<nav"));
+  assert.match(heroBlock, /className="max-w-5xl"/);
+  assert.match(heroBlock, /className="display-lg"/);
+  assert.doesNotMatch(heroBlock, /display-xl/);
+  assert.doesNotMatch(heroBlock, /max-w-3xl/);
+});
+
+test("/servicos index uses a dedicated 2/5-column grid, never the 12-column editorial-grid (which produced an unbalanced 4+4+2 split)", () => {
+  const page = source("src/routes/servicos.tsx");
+  const navBlock = page.slice(page.indexOf("<nav"), page.indexOf("</nav>"));
+  assert.match(navBlock, /grid-cols-2/);
+  assert.match(navBlock, /lg:grid-cols-5/);
+  assert.doesNotMatch(navBlock, /editorial-grid/);
+  assert.doesNotMatch(navBlock, /col-span-/);
+});
+
+test("/servicos index carries deliberate vertical rhythm (padding on both sides of the top rule, row gaps, and space before the first section's own rule)", () => {
+  const page = source("src/routes/servicos.tsx");
+  const navBlock = page.slice(page.indexOf("<nav"), page.indexOf("</nav>"));
+  assert.match(navBlock, /border-t border-rule/);
+  assert.match(navBlock, /\bpt-8\b/);
+  assert.match(navBlock, /\bpb-8\b/);
+  assert.match(navBlock, /gap-y-5/);
+});
+
+test("/servicos index labels wrap within their own cell (never truncated), and number/label stay visually connected", () => {
+  const page = source("src/routes/servicos.tsx");
+  const navBlock = page.slice(page.indexOf("<nav"), page.indexOf("</nav>"));
+  assert.doesNotMatch(navBlock, /truncate|text-ellipsis|overflow-hidden|whitespace-nowrap/);
+  assert.match(navBlock, /flex items-baseline gap-2/);
+});
+
 test("/servicos avoids stock photography, fabricated stats and per-service icons — the copy itself is the content", () => {
   const page = source("src/routes/servicos.tsx");
   assert.doesNotMatch(page, /<img\b/);
   assert.doesNotMatch(page, /unsplash|pexels|pixabay/i);
+});
+
+test("/servicos service body sections are untouched by the visual polish round — same structure/spacing, open space preserved for future photos", () => {
+  const page = source("src/routes/servicos.tsx");
+  const bodyBlock = page.slice(page.lastIndexOf("{communicationServices.map"));
+  assert.match(
+    bodyBlock,
+    /className="shell scroll-mt-24 border-t border-rule py-10 md:scroll-mt-28 md:py-14"/,
+  );
+  assert.match(bodyBlock, /className="chapter-marker chapter-number shrink-0 text-brand-accent"/);
+  assert.match(bodyBlock, /className="chapter-marker"/);
+  assert.match(bodyBlock, /className="body-text mt-6 max-w-3xl text-muted-foreground"/);
 });
 
 // ---------------------------------------------------------------------------
