@@ -3,6 +3,7 @@ import { communicationServices } from "@/config/communication-services";
 import { Reveal } from "@/components/editorial/Reveal";
 import { buildServicesSeo } from "@/seo/services";
 import { buildPageMeta } from "@/seo/meta";
+import { cn } from "@/lib/utils";
 
 type PageMeta = ReturnType<typeof buildPageMeta>["meta"];
 
@@ -59,6 +60,25 @@ export const Route = createFileRoute("/servicos")({
  * lendo como desbalanceado) por uma grade dedicada `grid-cols-2
  * lg:grid-cols-5` — sempre 2 colunas/5 linhas em mobile/tablet, 5
  * colunas/2 linhas em desktop, nunca uma linha órfã.
+ *
+ * Photo integration round: as 10 fotos reais da cliente (ver o comentário
+ * de topo de communication-services.ts) entram como o mesmo par
+ * texto+imagem já estabelecido em routes/index.tsx (capítulo 01/Quem
+ * Somos) — `lg:col-span-6` para o texto, `lg:col-span-5` para a imagem,
+ * uma coluna de respiro entre eles — nunca banners em largura total, nunca
+ * cards com sombra/borda arredondada/gradiente. A alternação
+ * ímpar-texto|foto / par-foto|texto em desktop é só posicionamento CSS
+ * (`lg:col-start-*` explícito em cada item do grid) — a ORDEM NO DOM
+ * continua sempre heading → descrição → imagem para todo serviço, então
+ * teclado/leitor de tela nunca veem uma ordem diferente da visual em
+ * mobile/tablet, onde não há alternação (empilhado, foto sempre depois do
+ * texto). Cada imagem usa `loading="lazy"` (nunca as 10 de uma vez) e
+ * `width`/`height` reais (ver `dimensions` em communication-services.ts) —
+ * nunca inventados. Recorte compartilhado `aspect-[8/5]` para as 9 fotos
+ * paisagem (mesma proporção já usada em fotos editoriais de index.tsx/
+ * quem-somos.tsx); a única foto retrato (`comunicacao-interna`) usa
+ * `aspect-[4/5]` em vez disso — forçá-la em 8:5 descartaria a maior parte
+ * do enquadramento vertical (ver `orientation` no tipo compartilhado).
  */
 function ServicosPage() {
   return (
@@ -90,26 +110,61 @@ function ServicosPage() {
         </ol>
       </nav>
 
-      {communicationServices.map((service, index) => (
-        <section
-          key={service.id}
-          id={service.id}
-          aria-labelledby={`${service.id}-heading`}
-          className="shell scroll-mt-24 border-t border-rule py-10 md:scroll-mt-28 md:py-14"
-        >
-          <Reveal>
-            <div className="flex items-baseline gap-4">
-              <span className="chapter-marker chapter-number shrink-0 text-brand-accent">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h2 id={`${service.id}-heading`} className="chapter-marker">
-                {service.label}
-              </h2>
+      {communicationServices.map((service, index) => {
+        // Ímpar (01, 03, ...) = texto | foto; par (02, 04, ...) = foto | texto.
+        // Só troca posição via col-start explícito — a ordem no DOM (texto,
+        // depois imagem) nunca muda, então a alternação é puramente visual.
+        const photoLeadsOnDesktop = index % 2 === 1;
+        return (
+          <section
+            key={service.id}
+            id={service.id}
+            aria-labelledby={`${service.id}-heading`}
+            className="shell scroll-mt-24 border-t border-rule py-10 md:scroll-mt-28 md:py-14"
+          >
+            <div className="editorial-grid">
+              <Reveal
+                className={cn(
+                  "col-span-4 md:col-span-6 lg:col-span-6",
+                  photoLeadsOnDesktop && "lg:col-start-7",
+                )}
+              >
+                <div className="flex items-baseline gap-4">
+                  <span className="chapter-marker chapter-number shrink-0 text-brand-accent">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h2 id={`${service.id}-heading`} className="chapter-marker">
+                    {service.label}
+                  </h2>
+                </div>
+                <p className="body-text mt-6 max-w-3xl text-muted-foreground">
+                  {service.description}
+                </p>
+              </Reveal>
+              <Reveal
+                delay={80}
+                className={cn(
+                  "col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:mt-0",
+                  photoLeadsOnDesktop ? "lg:col-start-1" : "lg:col-start-8",
+                )}
+              >
+                <img
+                  src={service.image.src}
+                  alt={service.image.alt}
+                  width={service.image.dimensions.width}
+                  height={service.image.dimensions.height}
+                  loading="lazy"
+                  decoding="async"
+                  className={cn(
+                    "w-full object-cover",
+                    service.image.orientation === "portrait" ? "aspect-[4/5]" : "aspect-[8/5]",
+                  )}
+                />
+              </Reveal>
             </div>
-            <p className="body-text mt-6 max-w-3xl text-muted-foreground">{service.description}</p>
-          </Reveal>
-        </section>
-      ))}
+          </section>
+        );
+      })}
     </main>
   );
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { communicationServices } from "../src/config/communication-services.ts";
 import { buildServicesSeo, SERVICES_DESCRIPTION, SERVICES_TITLE } from "../src/seo/services.ts";
@@ -161,10 +161,10 @@ test("/servicos index labels wrap within their own cell (never truncated), and n
   assert.match(navBlock, /flex items-baseline gap-2/);
 });
 
-test("/servicos avoids stock photography, fabricated stats and per-service icons — the copy itself is the content", () => {
+test("/servicos avoids stock photography, fabricated stats and per-service icons — real client photos and copy are the only content", () => {
   const page = source("src/routes/servicos.tsx");
-  assert.doesNotMatch(page, /<img\b/);
-  assert.doesNotMatch(page, /unsplash|pexels|pixabay/i);
+  assert.doesNotMatch(page, /unsplash|pexels|pixabay|placeholder\.com|picsum\.photos/i);
+  assert.doesNotMatch(page, /https?:\/\//);
 });
 
 test("/servicos service body sections are untouched by the visual polish round — same structure/spacing, open space preserved for future photos", () => {
@@ -177,6 +177,177 @@ test("/servicos service body sections are untouched by the visual polish round �
   assert.match(bodyBlock, /className="chapter-marker chapter-number shrink-0 text-brand-accent"/);
   assert.match(bodyBlock, /className="chapter-marker"/);
   assert.match(bodyBlock, /className="body-text mt-6 max-w-3xl text-muted-foreground"/);
+});
+
+// ---------------------------------------------------------------------------
+// Photo integration round: the 10 real client photos, one per service,
+// editorial alternating text/photo composition on desktop only.
+// ---------------------------------------------------------------------------
+
+test("every service has an image with a unique, real, local file path — never a stock/remote host", () => {
+  const paths = communicationServices.map((service) => service.image.src);
+  assert.equal(paths.length, 10);
+  assert.equal(new Set(paths).size, paths.length);
+  for (const path of paths) {
+    assert.match(path, /^\/fotos-frentes\/[a-z-]+\.jpg$/);
+  }
+});
+
+test("the exact official service -> image filename mapping is correct (including the intentionally-kept typo/rename exceptions)", () => {
+  const byId = Object.fromEntries(
+    communicationServices.map((service) => [service.id, service.image.src]),
+  );
+  assert.deepEqual(byId, {
+    "assessoria-de-imprensa": "/fotos-frentes/assesoria-imprensa.jpg",
+    "comunicacao-corporativa": "/fotos-frentes/comunicacao-corporativa.jpg",
+    "redes-sociais": "/fotos-frentes/redes-sociais.jpg",
+    eventos: "/fotos-frentes/eventos.jpg",
+    audiovisual: "/fotos-frentes/audiovisual.jpg",
+    "media-training": "/fotos-frentes/media-training.jpg",
+    "seo-copywriting": "/fotos-frentes/seo-writing.jpg",
+    "desenvolvimento-de-sites": "/fotos-frentes/desenvolvimento-sites.jpg",
+    "relacoes-publicas": "/fotos-frentes/relacoes-publicas.jpg",
+    "comunicacao-interna": "/fotos-frentes/comunicacao-interna.jpg",
+  });
+});
+
+test("every service image path resolves to a real file that actually exists under public/, never a nonexistent filename", () => {
+  for (const service of communicationServices) {
+    const diskPath = new URL(`../public${service.image.src}`, import.meta.url);
+    assert.doesNotThrow(
+      () => readFileSync(diskPath),
+      `${service.id} points to a missing file: ${service.image.src}`,
+    );
+  }
+});
+
+test("every service image carries real, non-fabricated intrinsic dimensions matching the actual uploaded file", () => {
+  const knownDimensions: Record<string, { width: number; height: number }> = {
+    "assessoria-de-imprensa": { width: 6000, height: 4000 },
+    "comunicacao-corporativa": { width: 3800, height: 2138 },
+    "redes-sociais": { width: 6000, height: 4000 },
+    eventos: { width: 5473, height: 3654 },
+    audiovisual: { width: 3989, height: 2009 },
+    "media-training": { width: 6720, height: 4402 },
+    "seo-copywriting": { width: 6016, height: 4000 },
+    "desenvolvimento-de-sites": { width: 6000, height: 4000 },
+    "relacoes-publicas": { width: 6720, height: 4480 },
+    "comunicacao-interna": { width: 3648, height: 5472 },
+  };
+  for (const service of communicationServices) {
+    assert.deepEqual(service.image.dimensions, knownDimensions[service.id]);
+  }
+});
+
+test("exactly one service is genuinely portrait-oriented (comunicacao-interna); the other nine are landscape", () => {
+  const portraits = communicationServices.filter(
+    (service) => service.image.orientation === "portrait",
+  );
+  assert.equal(portraits.length, 1);
+  assert.equal(portraits[0]?.id, "comunicacao-interna");
+  const landscapes = communicationServices.filter(
+    (service) => service.image.orientation === "landscape",
+  );
+  assert.equal(landscapes.length, 9);
+});
+
+test("every service image has a real, factual (non-fabricated) alt text — never a generic 'Imagem de <service>' placeholder", () => {
+  for (const service of communicationServices) {
+    assert.ok(service.image.alt.length > 0, `${service.id} has empty alt`);
+    assert.doesNotMatch(
+      service.image.alt,
+      new RegExp(`^Imagem de ${service.label}$`, "i"),
+      `${service.id} alt looks like a lazy generic placeholder`,
+    );
+  }
+});
+
+test("/servicos renders exactly one image per service, sourced from the canonical service.image field — never a second hardcoded mapping", () => {
+  const page = source("src/routes/servicos.tsx");
+  assert.match(page, /src=\{service\.image\.src\}/);
+  assert.match(page, /alt=\{service\.image\.alt\}/);
+  assert.match(page, /width=\{service\.image\.dimensions\.width\}/);
+  assert.match(page, /height=\{service\.image\.dimensions\.height\}/);
+  assert.equal((page.match(/<img\b/g) ?? []).length, 1);
+});
+
+test("images use native lazy loading, not eager-loading all 10 at once", () => {
+  const page = source("src/routes/servicos.tsx");
+  assert.match(page, /loading="lazy"/);
+  assert.doesNotMatch(page, /loading="eager"/);
+});
+
+test("desktop alternation (odd = text|photo, even = photo|text) is pure CSS positioning — DOM order stays heading -> description -> image for every service, and service data order is never touched", () => {
+  const page = source("src/routes/servicos.tsx");
+  const bodyBlock = page.slice(page.lastIndexOf("{communicationServices.map"));
+  // The text Reveal (heading+description) appears before the image Reveal
+  // in source order for every iteration — desktop swap is col-start only.
+  const textAt = bodyBlock.indexOf("chapter-marker chapter-number");
+  const imageAt = bodyBlock.indexOf("<img");
+  assert.ok(textAt > -1 && imageAt > -1 && textAt < imageAt);
+  assert.match(bodyBlock, /photoLeadsOnDesktop = index % 2 === 1/);
+  assert.match(bodyBlock, /lg:col-start-7/);
+  assert.match(bodyBlock, /lg:col-start-1/);
+  assert.match(bodyBlock, /lg:col-start-8/);
+  // No DOM reindexing/reversal of communicationServices for the alternation.
+  assert.doesNotMatch(bodyBlock, /\.reverse\(\)|\.sort\(/);
+});
+
+test("mobile/tablet order is always text before photo — image column only ever gains a top margin (mt-8), never a negative order or reversed DOM position", () => {
+  const page = source("src/routes/servicos.tsx");
+  const bodyBlock = page.slice(page.lastIndexOf("{communicationServices.map"));
+  assert.match(bodyBlock, /col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:mt-0/);
+  assert.doesNotMatch(bodyBlock, /-order-|order-first|order-last/);
+});
+
+test("service copy (labels/descriptions/ids) is unchanged by the photo integration round", () => {
+  assert.deepEqual(
+    communicationServices.map((service) => service.label),
+    [
+      "Assessoria de Imprensa",
+      "Comunicação Corporativa",
+      "Redes Sociais",
+      "Eventos",
+      "Audiovisual",
+      "Media Training",
+      "SEO Copywriting",
+      "Desenvolvimento de Sites",
+      "Relações Públicas",
+      "Comunicação Interna",
+    ],
+  );
+  for (const service of communicationServices) {
+    assert.match(service.description, /MM Editorial/);
+  }
+});
+
+test("images are never added to the Home CapabilityStrip — Home stays a compact teaser", () => {
+  const home = source("src/routes/index.tsx");
+  assert.doesNotMatch(home, /fotos-frentes/);
+  assert.doesNotMatch(home, /service\.image/);
+});
+
+test("the original 10 uploaded JPG files are untouched by this round (same byte size as the concurrent upload commit)", () => {
+  const expectedSizes: Record<string, number> = {
+    "assesoria-imprensa.jpg": 1194643,
+    "audiovisual.jpg": 736308,
+    "comunicacao-corporativa.jpg": 443784,
+    "comunicacao-interna.jpg": 2084435,
+    "desenvolvimento-sites.jpg": 3823547,
+    "eventos.jpg": 2487629,
+    "media-training.jpg": 2720227,
+    "redes-sociais.jpg": 1157050,
+    "relacoes-publicas.jpg": 2289707,
+    "seo-writing.jpg": 1182152,
+  };
+  for (const [filename, expectedSize] of Object.entries(expectedSizes)) {
+    const stats = statSync(new URL(`../public/fotos-frentes/${filename}`, import.meta.url));
+    assert.equal(
+      stats.size,
+      expectedSize,
+      `${filename} size changed — must remain byte-for-byte original`,
+    );
+  }
 });
 
 // ---------------------------------------------------------------------------
