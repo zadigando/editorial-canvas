@@ -54,13 +54,15 @@ function pmUrl(fotoId: number): string {
 }
 
 /**
- * Matches parse-pressmanager.ts's real image-grouping convention exactly
- * (see the existing ZF_STYLE_BODY fixture in tests/release-import.test.ts):
- * the raw-block immediately before the download link is always read as the
- * CREDIT, and the one before THAT (if any) as the DESCRIPTION — so a
- * description-less image must omit the description line entirely (only
- * credit + link), never substitute a placeholder there, or the parser
- * would read the placeholder itself as a non-null description.
+ * Matches parse-pressmanager.ts's real per-image grouping exactly (see the
+ * ZF_STYLE_BODY fixture in tests/release-import.test.ts for the 3-line
+ * shape): each image's metadata is grouped independently, reset at every
+ * download link — description (optional), then credit (optional, only
+ * ever present alongside a description), then the link. A description-less
+ * image omits the description line entirely (never a placeholder there —
+ * the parser would read it as a real description); a credit is only ever
+ * emitted when explicitly requested, so by default this produces the
+ * evidenced 2-line (description + link) shape.
  */
 function releaseBody(options: {
   title: string;
@@ -77,7 +79,7 @@ function releaseBody(options: {
     lines.push("", "Imagens relacionadas");
     for (const image of options.images) {
       if (image.description !== null) lines.push("", image.description);
-      lines.push("", image.credit ?? "Empresa Exemplo");
+      if (image.credit) lines.push("", image.credit);
       lines.push("", `[baixar em alta resolução](${pmUrl(image.fotoId)})`);
     }
   }
@@ -296,6 +298,25 @@ test("related image #1 becomes the proposed cover candidate (batch-specific defa
   assert.match(item.cover!.url, /foto_id=1/);
   assert.equal(item.cover!.altCandidate, "Foto de teste mostrando o produto em uso real no evento");
   assert.equal(item.status, "READY");
+});
+
+test("2-line image metadata (description + link, no separate credit line) produces a READY item with the description as altCandidate — no manual alt override required", async () => {
+  const title = "Empresa Exemplo anuncia novidade número 2";
+  const description = "Caminhão de teste sintético estacionado no pátio da fábrica exemplo";
+  const bundle = makeBundle([
+    makeMessage({ sequence: 1, goldStandardExisting: true }),
+    makeMessage({
+      sequence: 2,
+      subject: title,
+      body: releaseBody({ title, images: [{ fotoId: 1, description }] }),
+    }),
+  ]);
+  const plan = await buildPlanFor(bundle, "a".repeat(64), { ...DUMMY_FACTS, messageCount: 2 });
+  const item = plan.items.find((entry) => entry.sequence === 2)!;
+  assert.equal(item.status, "READY");
+  assert.equal(item.blockedReason, null);
+  assert.equal(item.cover?.altCandidate, description);
+  assert.equal(item.cover?.altOverride, undefined);
 });
 
 test("a cover candidate with no usable source description BLOCKS the item, and the plan never fabricates alt text", async () => {

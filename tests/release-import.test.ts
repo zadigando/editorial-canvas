@@ -444,13 +444,77 @@ test("parser identifies the 'Imagens relacionadas' section and extracts both ima
   assert.equal(parsed.relatedImages[0]?.credit, "Empresa Exemplo");
 });
 
-test("optional image credit is handled: a generic 'Divulgação' credit with no separate description is captured, not fabricated into a fake description", () => {
+test("2-line image metadata (single line + link, no separate credit) puts that line in description, never credit — per-image grouping, not a flat running index", () => {
   const parsed = parsePressRelease(
     IMPRENSA_STYLE_BODY,
     "Empresa Exemplo anuncia novidade número 2",
   );
   assert.equal(parsed.relatedImages.length, 1);
-  assert.equal(parsed.relatedImages[0]?.credit, "Divulgação");
+  assert.equal(parsed.relatedImages[0]?.description, "Divulgação");
+  assert.equal(parsed.relatedImages[0]?.credit, null);
+});
+
+test("an explicit 3-line group (description, credit, link) parses correctly on its own", () => {
+  const body = `IMPRENSA
+
+Empresa Exemplo anuncia novidade número 9
+
+Um parágrafo de corpo qualquer.
+
+Imagens relacionadas
+
+Descrição completa e genuína da foto de teste
+
+Crédito da Empresa
+
+[baixar em alta resolução](https://imagens.pressmanager.net/download?foto_id=9&release_id=1&did=1&envio_id=1&hash=abc)`;
+  const parsed = parsePressRelease(body, "Empresa Exemplo anuncia novidade número 9");
+  assert.equal(parsed.relatedImages.length, 1);
+  assert.equal(
+    parsed.relatedImages[0]?.description,
+    "Descrição completa e genuína da foto de teste",
+  );
+  assert.equal(parsed.relatedImages[0]?.credit, "Crédito da Empresa");
+});
+
+test("mixed image shapes within the SAME message (3-line, then 2-line, then 3-line again) are each grouped correctly — a 2-line image never misaligns a sibling image's description/credit", () => {
+  const body = `IMPRENSA
+
+Empresa Exemplo anuncia novidade número 9
+
+Um parágrafo de corpo qualquer.
+
+Imagens relacionadas
+
+Primeira descrição genuína
+
+Primeiro crédito
+
+[baixar em alta resolução](https://imagens.pressmanager.net/download?foto_id=1&release_id=1&did=1&envio_id=1&hash=abc)
+
+Segunda descrição genuína sem crédito separado
+
+[baixar em alta resolução](https://imagens.pressmanager.net/download?foto_id=2&release_id=1&did=1&envio_id=1&hash=abc)
+
+Terceira descrição genuína
+
+Terceiro crédito
+
+[baixar em alta resolução](https://imagens.pressmanager.net/download?foto_id=3&release_id=1&did=1&envio_id=1&hash=abc)`;
+  const parsed = parsePressRelease(body, "Empresa Exemplo anuncia novidade número 9");
+  assert.equal(parsed.relatedImages.length, 3);
+  assert.equal(parsed.relatedImages[0]?.description, "Primeira descrição genuína");
+  assert.equal(parsed.relatedImages[0]?.credit, "Primeiro crédito");
+  assert.equal(
+    parsed.relatedImages[1]?.description,
+    "Segunda descrição genuína sem crédito separado",
+  );
+  assert.equal(parsed.relatedImages[1]?.credit, null);
+  // The critical regression check: the third (3-line) image must still be
+  // grouped correctly even though the second image only had 2 lines — a
+  // flat running index would misalign this one by one position.
+  assert.equal(parsed.relatedImages[2]?.description, "Terceira descrição genuína");
+  assert.equal(parsed.relatedImages[2]?.credit, "Terceiro crédito");
 });
 
 test("PressManager host is allowlisted — only imagens.pressmanager.net/download URLs are extracted as related images", () => {

@@ -295,26 +295,42 @@ export function parsePressRelease(body: string, canonicalTitle: string): ParsedR
     });
 
   // Related images: authoritative URL list from source.ts's proven
-  // extractor; description/credit attached best-effort from the 3-line
-  // (description, credit, download-link) grouping seen in every sample —
-  // never fabricated when the grouping doesn't line up cleanly.
+  // extractor; description/credit attached from each image's OWN metadata
+  // group, grouped PER-IMAGE (reset at every download link) rather than by
+  // a single flat running index across the whole "Imagens relacionadas"
+  // section — a flat index silently misassigns description<->credit (or
+  // loses the description entirely) the moment any one image's line count
+  // differs from its siblings'. Two evidenced source shapes are
+  // recognized: 3-line (description, credit, link) and 2-line (description,
+  // link — credit is never fabricated for this shape). Anything else (zero
+  // or more than two lines of metadata before the link) is left with both
+  // fields null rather than guessed — never a fragile generalization beyond
+  // these two shapes.
   const authoritativeUrls = pressManagerImageUrls(body);
   const relatedImages: ParsedImageGroup[] = [];
   let urlCursor = 0;
-  for (let index = 0; index < imagesRawBlocks.length; index++) {
-    const block = imagesRawBlocks[index]!;
+  let pendingMetadata: string[] = [];
+  for (const block of imagesRawBlocks) {
     const linkMatch = DOWNLOAD_LINK.exec(block);
-    if (!linkMatch) continue;
+    if (!linkMatch) {
+      pendingMetadata.push(block);
+      continue;
+    }
     const url = linkMatch[1]!;
-    const description = index >= 2 ? (imagesRawBlocks[index - 2] ?? null) : null;
-    const credit = index >= 1 ? (imagesRawBlocks[index - 1] ?? null) : null;
+    const [description, credit]: [string | null, string | null] =
+      pendingMetadata.length === 2
+        ? [pendingMetadata[0]!, pendingMetadata[1]!]
+        : pendingMetadata.length === 1
+          ? [pendingMetadata[0]!, null]
+          : [null, null];
     relatedImages.push({
       order: relatedImages.length + 1,
       url,
       description: description && description !== url ? description : null,
-      credit: credit && DOWNLOAD_LINK.test(credit) ? null : credit,
+      credit,
     });
     urlCursor++;
+    pendingMetadata = [];
   }
   if (urlCursor !== authoritativeUrls.length)
     warnings.push(
