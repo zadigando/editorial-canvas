@@ -43,6 +43,7 @@ import type { D1Database } from "../../../src/server/editorial/db/d1-types.ts";
 import type { R2Bucket } from "../../../src/server/editorial/db/r2-types.ts";
 import { createEditorialServices } from "../../../src/server/editorial/runtime/services.ts";
 import { createUploadMediaHandler } from "../../../src/server/editorial/admin/media-upload.ts";
+import { sniffImageType } from "../../../src/server/editorial/media/sniff.ts";
 import { runWithEditorialRuntimeEnv } from "../../../src/server/editorial/runtime/request-context.ts";
 import type { EditorialActor } from "../../../src/server/editorial/auth/index.ts";
 import type { BaseRequestBody, ApplyOneRequestBody, PostflightRequestBody } from "./protocol.ts";
@@ -158,10 +159,26 @@ function realUploadCoverImage(env: Env) {
   const actor = oneShotActor();
   const uploadHandler = createUploadMediaHandler(async () => actor);
   const runtimeEnv = { EDITORIAL_DB: env.EDITORIAL_DB, EDITORIAL_MEDIA: env.EDITORIAL_MEDIA };
-  return async (bytes: Uint8Array, contentType: string) => {
+  return async (bytes: Uint8Array, _upstreamDeclaredContentType: string) => {
+    // PressManager sometimes declares a non-canonical MIME alias (e.g.
+    // "image/jpg" for real JPEG bytes) — the upstream declared value is
+    // NEVER trusted or string-normalized here. The bytes themselves are
+    // authoritative: sniff them with the same helper the production
+    // upload handler itself uses, and fail closed before ever calling
+    // createUploadMediaHandler if they don't match a supported format.
+    // The handler then independently re-sniffs these same bytes and
+    // checks the declared type against that, so this preserves — never
+    // weakens — that existing security invariant.
+    const sniffedContentType = sniffImageType(bytes);
+    if (!sniffedContentType)
+      return {
+        ok: false as const,
+        reason:
+          "Cover bytes did not sniff as a supported image type (image/jpeg, image/png, image/webp).",
+      };
     const request = new Request("https://release-import.local/api/admin-media-upload", {
       method: "POST",
-      headers: { "content-type": contentType },
+      headers: { "content-type": sniffedContentType },
       body: bytes as BodyInit,
     });
     const response = await runWithEditorialRuntimeEnv(runtimeEnv, () => uploadHandler(request));

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { withLocalMedia } from "./helpers/local-media.ts";
-import { minimalPng } from "./helpers/image-fixtures.ts";
+import { minimalPng, minimalJpeg, plainTextBytes } from "./helpers/image-fixtures.ts";
 import type { SourceBundle, SourceMessage } from "../tools/release-import/contracts.ts";
 import { PRESSMANAGER_IMAGE_HOST } from "../tools/release-import/source.ts";
 import { buildApplyPlan, planSha256 } from "../tools/release-import/prepare.ts";
@@ -610,6 +610,161 @@ test("preflight catches document-fingerprint drift and missing cover alt (plan h
       assert.match(payload.stopReason ?? "", /fingerprint no longer matches/);
     }
   } finally {
+    await fixture.close();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// PressManager MIME normalization — the bytes are authoritative, never the
+// upstream-declared Content-Type (see worker.ts's realUploadCoverImage()).
+// ---------------------------------------------------------------------------
+
+test("apply-one accepts a cover whose upstream Content-Type is the non-canonical alias image/jpg for real JPEG bytes — the bridge derives image/jpeg from the bytes themselves, and production media-upload behavior is not loosened", async () => {
+  const fixture = await withWorkerFixture();
+  const originalFetch = globalThis.fetch;
+  try {
+    const title2 = "Empresa Exemplo anuncia novidade número 2";
+    const jpegBytes = minimalJpeg(5, 4);
+    const bundle = makeBundle([
+      makeMessage({ sequence: 1, goldStandardExisting: true }),
+      makeMessage({
+        sequence: 2,
+        subject: title2,
+        body: releaseBody({
+          title: title2,
+          images: [{ fotoId: 1, description: "Uma descrição válida real" }],
+        }),
+      }),
+    ]);
+    const seq1ContentId = await withSequence1Draft(fixture.services, bundle);
+    const plan = await buildPlanFor(bundle, "a".repeat(64), 2);
+    plan.sequence1.expectedContentId = seq1ContentId;
+    const confirm = planSha256(plan);
+    fixture.env.RELEASE_IMPORT_SOURCE_SHA = "a".repeat(64);
+    fixture.env.RELEASE_IMPORT_PLAN_SHA = confirm;
+
+    // Simulates PressManager's real observed behavior: real JPEG bytes,
+    // declared with the non-canonical MIME alias "image/jpg" (never
+    // "image/jpeg"). The upload handler's own SUPPORTED_IMAGE_MIME_TYPES
+    // check would reject "image/jpg" outright — proving this test would
+    // fail without the fix (the bridge must never forward this declared
+    // value verbatim, and must never string-map "jpg" -> "jpeg" either;
+    // it must derive the type from the bytes).
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === pmUrl(1))
+        return new Response(jpegBytes as unknown as BodyInit, {
+          status: 200,
+          headers: { "content-type": "image/jpg" },
+        });
+      return originalFetch(input as never);
+    }) as typeof fetch;
+
+    const preflightResponse = await fixture.call("/preflight", {
+      sourceBundle: bundle,
+      sourceSha256: "a".repeat(64),
+      batchFacts: { ...DUMMY_FACTS, messageCount: 2 },
+      plan,
+      confirmSha256: confirm,
+      ledger: EMPTY_LEDGER,
+    });
+    const preflight = (await preflightResponse.json()) as PreflightResponseBody;
+    assert.equal(preflight.ok, true);
+    if (!preflight.ok) return;
+
+    const applyResponse = await fixture.call("/apply-one", {
+      sourceBundle: bundle,
+      sourceSha256: "a".repeat(64),
+      batchFacts: { ...DUMMY_FACTS, messageCount: 2 },
+      plan,
+      confirmSha256: confirm,
+      ledger: EMPTY_LEDGER,
+      sequence: 2,
+      sequence1Fingerprint: preflight.sequence1Fingerprint,
+    });
+    const applyResult = (await applyResponse.json()) as ApplyOneResponseBody;
+    assert.equal(applyResult.ok, true);
+    if (!applyResult.ok || applyResult.status !== "applied") return;
+
+    const draft2 = await fixture.services.drafts.get(plan.items[0]!.contentId);
+    assert.ok(draft2);
+    assert.match(draft2!.metadata.cover!.mediaId, /^native-image:[a-f0-9]{64}$/);
+    assert.equal(draft2!.metadata.cover!.sourceDimensions.width, 5);
+    assert.equal(draft2!.metadata.cover!.sourceDimensions.height, 4);
+
+    // Production behavior untouched: the upload handler's own
+    // SUPPORTED_IMAGE_MIME_TYPES allowlist still contains no alias.
+    const { SUPPORTED_IMAGE_MIME_TYPES } = await import("../src/server/editorial/media/sniff.ts");
+    assert.deepEqual(SUPPORTED_IMAGE_MIME_TYPES, ["image/jpeg", "image/png", "image/webp"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await fixture.close();
+  }
+});
+
+test("apply-one fails closed BEFORE calling the upload handler when cover bytes don't sniff as any supported image type, regardless of the declared Content-Type", async () => {
+  const fixture = await withWorkerFixture();
+  const originalFetch = globalThis.fetch;
+  try {
+    const title2 = "Empresa Exemplo anuncia novidade número 2";
+    const garbageBytes = plainTextBytes();
+    const bundle = makeBundle([
+      makeMessage({ sequence: 1, goldStandardExisting: true }),
+      makeMessage({
+        sequence: 2,
+        subject: title2,
+        body: releaseBody({
+          title: title2,
+          images: [{ fotoId: 1, description: "Uma descrição válida real" }],
+        }),
+      }),
+    ]);
+    const seq1ContentId = await withSequence1Draft(fixture.services, bundle);
+    const plan = await buildPlanFor(bundle, "a".repeat(64), 2);
+    plan.sequence1.expectedContentId = seq1ContentId;
+    const confirm = planSha256(plan);
+    fixture.env.RELEASE_IMPORT_SOURCE_SHA = "a".repeat(64);
+    fixture.env.RELEASE_IMPORT_PLAN_SHA = confirm;
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === pmUrl(1))
+        return new Response(garbageBytes as unknown as BodyInit, {
+          status: 200,
+          // Declares a canonical-looking type despite non-image bytes —
+          // proving the declared value is never trusted either way.
+          headers: { "content-type": "image/jpeg" },
+        });
+      return originalFetch(input as never);
+    }) as typeof fetch;
+
+    const preflightResponse = await fixture.call("/preflight", {
+      sourceBundle: bundle,
+      sourceSha256: "a".repeat(64),
+      batchFacts: { ...DUMMY_FACTS, messageCount: 2 },
+      plan,
+      confirmSha256: confirm,
+      ledger: EMPTY_LEDGER,
+    });
+    const preflight = (await preflightResponse.json()) as PreflightResponseBody;
+    assert.equal(preflight.ok, true);
+    if (!preflight.ok) return;
+
+    const applyResponse = await fixture.call("/apply-one", {
+      sourceBundle: bundle,
+      sourceSha256: "a".repeat(64),
+      batchFacts: { ...DUMMY_FACTS, messageCount: 2 },
+      plan,
+      confirmSha256: confirm,
+      ledger: EMPTY_LEDGER,
+      sequence: 2,
+      sequence1Fingerprint: preflight.sequence1Fingerprint,
+    });
+    const applyResult = (await applyResponse.json()) as ApplyOneResponseBody;
+    assert.equal(applyResult.ok, false);
+    assert.equal(await fixture.services.drafts.get(plan.items[0]!.contentId), null);
+  } finally {
+    globalThis.fetch = originalFetch;
     await fixture.close();
   }
 });
