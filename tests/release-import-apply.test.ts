@@ -1412,7 +1412,7 @@ test("runApplyPreflight catches document-fingerprint drift since prepare, withou
 // Import-safety boundary (updated for Phase 2's apply-cli.ts exception)
 // ---------------------------------------------------------------------------
 
-test("only apply-cli.ts and apply-live-cli.ts may VALUE-import server/editorial persistence/admin/runtime/db/wrangler code — every other tools/release-import module (including apply-core.ts) stays provably mutation-incapable via type-only imports at most", () => {
+test("only apply-cli.ts, apply-live-cli.ts and repair-tel-links-cli.ts may VALUE-import server/editorial persistence/admin/runtime/db/wrangler code — every other tools/release-import module (including apply-core.ts and repair-tel-links-core.ts) stays provably mutation-incapable via type-only imports at most", () => {
   const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   const files = readdirSync(new URL("../tools/release-import", import.meta.url)).filter((f) =>
     f.endsWith(".ts"),
@@ -1420,7 +1420,7 @@ test("only apply-cli.ts and apply-live-cli.ts may VALUE-import server/editorial 
   const importLine = /^import[^\n]*from\s+["'][^"']+["'];?$/gm;
   const forbidden = /server\/editorial\/(persistence|admin|runtime|db)|wrangler|d1-types|r2-types/;
   for (const file of files) {
-    if (file === "apply-cli.ts" || file === "apply-live-cli.ts") continue;
+    if (["apply-cli.ts", "apply-live-cli.ts", "repair-tel-links-cli.ts"].includes(file)) continue;
     const content = source(`tools/release-import/${file}`);
     const imports = content.match(importLine) ?? [];
     for (const line of imports) {
@@ -1457,6 +1457,29 @@ test("apply-cli.ts's server/editorial value-imports are limited to the exact rev
     assert.ok(
       allowed.some((mod) => line.includes(mod)),
       `Unexpected server/editorial value-import in apply-cli.ts: ${line}`,
+    );
+  }
+});
+
+test("repair-tel-links-cli.ts's server/editorial value-imports are limited to the exact reviewed set, and it never imports wrangler directly", () => {
+  const content = readFileSync(
+    new URL("../tools/release-import/repair-tel-links-cli.ts", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(content, /from\s+["']wrangler["']/);
+  const importLine = /^import[^\n]*from\s+["'][^"']+["'];?$/gm;
+  const allowed = [
+    "src/server/editorial/db/migrate.ts",
+    "src/server/editorial/db/d1-types.ts",
+    "src/server/editorial/runtime/services.ts",
+  ];
+  const valueImports = (content.match(importLine) ?? []).filter(
+    (line: string) => !/^import\s+type\b/.test(line) && /server\/editorial\//.test(line),
+  );
+  for (const line of valueImports) {
+    assert.ok(
+      allowed.some((mod) => line.includes(mod)),
+      `Unexpected server/editorial value-import in repair-tel-links-cli.ts: ${line}`,
     );
   }
 });

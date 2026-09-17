@@ -12,8 +12,19 @@ export function isDocumentWebUrl(value: string): boolean {
     return false;
   }
 }
+/**
+ * Conservative E.164-shaped `tel:` policy: normalized international form
+ * only (`tel:+<digits>`), never arbitrary URI syntax (no query/fragment/
+ * params, no percent-encoding, no raw national-format digits). The digit
+ * count mirrors E.164's own limit — a leading `+`, first digit 1–9, and at
+ * most 15 digits total — so this never doubles as general phone validation.
+ */
+export function isDocumentTelUrl(value: string): boolean {
+  return clean(value) && /^tel:\+[1-9]\d{0,14}$/.test(value);
+}
 export function isDocumentLinkUrl(value: string): boolean {
   if (isDocumentWebUrl(value)) return true;
+  if (isDocumentTelUrl(value)) return true;
   // Contact addresses only. No arbitrary mail headers or body payloads.
   return clean(value) && /^mailto:[^?&#%<>\s]+@[^?&#%<>\s]+$/i.test(value);
 }

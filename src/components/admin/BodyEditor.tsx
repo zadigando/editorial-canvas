@@ -246,7 +246,9 @@ export function BodyEditor({ initial, disabled, servingOrigin, review, onChange 
       if (selection.current) tr.setSelection(selection.current);
       if (dialog === "link") {
         if (!remove && !isDocumentLinkUrl(url.trim())) {
-          setDialogError("Informe um endereço completo https:// ou um e-mail com mailto:.");
+          setDialogError(
+            "Informe um endereço completo https://, um e-mail com mailto: ou um telefone com tel:+<código do país e número>.",
+          );
           return;
         }
         const { from, to, empty } = tr.selection;
