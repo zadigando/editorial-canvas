@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getPeople } from "@/cms";
+import { getPeople, type Person } from "@/cms";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { Reveal } from "@/components/editorial/Reveal";
 import { SampleTag } from "@/components/editorial/SampleNotice";
@@ -338,43 +338,68 @@ function FramedImage({
 }
 
 /**
- * Retratos reais — dados de `getPeople()`. Ordem deliberadamente
- * invertida em relação à antiga PeopleList embutida no capítulo 03
- * (retrato → nome → função, não função → nome → retrato): é a direção
- * pedida para este momento dedicado ("image first; name directly
- * below; area/function below name"). Sem retrato cadastrado, degrada
- * para o texto sozinho — nenhuma imagem quebrada, nenhum placeholder
- * inventado no caminho de conteúdo real. Não cria uma segunda fonte de
- * dados de pessoas: os mesmos campos de `Person` que qualquer outro
- * consumidor de getPeople() já usa.
+ * Retratos reais — dados de `getPeople()`. Direção "álbum de
+ * figurinhas": unidades compactas, quadradas, centradas como grupo —
+ * nunca dois heróis esticados de meia página cada. `flex-wrap` +
+ * `justify-center` com cada unidade em largura fixa (não fracionária)
+ * é o que impede a dupla atual de esticar só porque só existem duas
+ * pessoas, e o que deixa o sistema escalar sozinho quando mais pessoas
+ * entrarem (naturalmente 3-4 por linha em desktop largo, sem regra fixa
+ * de "N por linha" e sem carrossel). Hierarquia interna de cada unidade
+ * (retrato → nome → função → biografia completa) segue a mesma direção
+ * já estabelecida (retrato primeiro), só mais compacta. Sem retrato
+ * cadastrado, degrada para o texto sozinho — nenhuma imagem quebrada,
+ * nenhum placeholder inventado no caminho de conteúdo real. Não cria
+ * uma segunda fonte de dados de pessoas: os mesmos campos de `Person`
+ * que qualquer outro consumidor de getPeople() já usa; a ORDEM em si
+ * vem inteiramente de `Person.order` (ver mock/index.ts) — nunca
+ * reordenada aqui em JSX.
  */
 function PeopleGrid({ people }: { people: Awaited<ReturnType<typeof getPeople>> }) {
   return (
-    <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-x-10 sm:gap-y-12 lg:gap-x-16">
+    <div className="flex flex-wrap justify-center gap-x-12 gap-y-14">
       {people.map((person) => (
-        <Reveal key={person.id}>
-          {person.portrait ? (
-            <img
-              src={person.portrait.src}
-              alt={person.portrait.alt}
-              loading="lazy"
-              className="aspect-[4/5] w-full object-cover"
-            />
-          ) : null}
-          <h3 className="display-md mt-4">{person.name}</h3>
-          <p className="meta mt-2 text-brand-accent">{person.role}</p>
+        <Reveal key={person.id} className="w-full max-w-[300px]">
+          {person.portrait ? <PersonPortrait portrait={person.portrait} /> : null}
+          <h3 className="display-md mt-6 text-center text-[1.5rem]">{person.name}</h3>
+          <p className="meta mt-2 text-center text-brand-accent">{person.role}</p>
           {(person.fullBio ?? person.shortBio) ? (
-            <p className="body-text mt-3 max-w-md text-muted-foreground">
+            <p className="body-text mt-4 text-left text-muted-foreground">
               {person.fullBio ?? person.shortBio}
             </p>
           ) : null}
           {person.isSampleContent ? (
-            <div className="mt-4">
+            <div className="mt-4 text-center">
               <SampleTag show={person.isSampleContent} />
             </div>
           ) : null}
         </Reveal>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Retrato quadrado com a mesma placa laranja deslocada de `FramedImage`
+ * (ver seu comentário) — família visual única, só num deslocamento bem
+ * mais discreto (6-8px, não 12-16px) proporcional ao retrato compacto
+ * de "figurinha". A placa fica sempre no canto inferior-direito,
+ * independente da coluna: par centrado, não uma composição narrativa
+ * esquerda/direita como as imagens dos capítulos 01-05.
+ */
+function PersonPortrait({ portrait }: { portrait: NonNullable<Person["portrait"]> }) {
+  return (
+    <div className="relative">
+      <span
+        aria-hidden
+        className="absolute -bottom-1.5 -right-1.5 h-full w-full bg-brand md:-bottom-2 md:-right-2"
+      />
+      <img
+        src={portrait.src}
+        alt={portrait.alt}
+        loading="lazy"
+        className="relative aspect-square w-full object-cover"
+      />
     </div>
   );
 }

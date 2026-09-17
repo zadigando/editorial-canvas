@@ -316,17 +316,26 @@ test("quem-somos's real people grid (after the narrative) renders portrait-first
       ? page.indexOf("const REVIEW_PEOPLE_PLACEHOLDERS")
       : undefined,
   );
-  assert.match(peopleGrid, /person\.portrait \? \(/);
-  assert.match(peopleGrid, /src=\{person\.portrait\.src\}/);
-  assert.match(peopleGrid, /alt=\{person\.portrait\.alt\}/);
+  // Portrait rendering itself is extracted into PersonPortrait (the compact
+  // "álbum de figurinhas" square + offset orange plate), called from
+  // PeopleGrid with the exact portrait object off the Person prop — never a
+  // second data source.
+  // Graceful fallback lives in the ternary itself — no portrait, no image,
+  // no broken/placeholder src, just the false branch (null).
+  assert.match(
+    peopleGrid,
+    /person\.portrait \? <PersonPortrait portrait=\{person\.portrait\} \/> : null/,
+  );
+  assert.match(peopleGrid, /function PersonPortrait\(/);
+  const personPortrait = peopleGrid.slice(peopleGrid.indexOf("function PersonPortrait"));
+  assert.match(personPortrait, /src=\{portrait\.src\}/);
+  assert.match(personPortrait, /alt=\{portrait\.alt\}/);
   // Portrait comes before name/role in this dedicated section — the
   // reversed order the task asked for (image first, name, then area).
   assert.match(
     peopleGrid,
-    /person\.portrait \? \([\s\S]*?<h3[\s\S]*?\{person\.name\}[\s\S]*?\{person\.role\}/,
+    /person\.portrait \? <PersonPortrait[\s\S]*?<h3[\s\S]*?\{person\.name\}[\s\S]*?\{person\.role\}/,
   );
-  // Graceful fallback — no image, no broken/placeholder src.
-  assert.match(peopleGrid, /person\.portrait \? \(\s*<img[\s\S]{0,320}?\) : null/);
   // No second data source: same getPeople()-derived people prop, no new
   // fetch/import of person data anywhere in this function.
   assert.doesNotMatch(peopleGrid, /getPeople\(/);
