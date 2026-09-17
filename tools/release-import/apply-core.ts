@@ -96,6 +96,15 @@ function effectiveCoverAlt(item: ApplyPlanItem): string | null {
   return item.cover?.altCandidate ?? null;
 }
 
+/** Pure, independently testable predicate — Phase 1 is image-PLAN only, so
+ * an import-derived document must never carry an inline "image" block
+ * (cover ingestion is the sole image path). Exported so this specific
+ * safety property can be proven directly against a synthetic document,
+ * without needing to coerce buildEditorialDocument() into emitting one. */
+export function documentHasInlineImageBlock(document: EditorialDocument): boolean {
+  return document.blocks.some((block) => block.type === "image");
+}
+
 /**
  * Global preflight — every check here must pass before a single draft is
  * created (requirement #3/#4: "Do not create a single draft before all
@@ -146,6 +155,155 @@ async function checkSequence1Preflight(
   return null;
 }
 
+/** Outcome of the per-item, mutation-free checks both `runApply()` and
+ * `runApplyPreflight()` share — the ONE place resumability/fingerprint/
+ * inline-image/cover-alt logic lives, so a live `--preflight-only` run can
+ * prove exactly what a real apply would do without duplicating (and
+ * risking drift from) that logic. Never touches the network, R2, or the
+ * ledger file beyond a read. */
+export type ItemPreflightOutcome =
+  | { status: "skip" }
+  | { status: "ready"; document: EditorialDocument; alt: string | null }
+  | { status: "stop"; reason: string };
+
+/**
+ * Everything requirements #9/#11/#12/#13 (and the resumability checks
+ * requirement #10 in the task's original numbering) need, proven for one
+ * plan item WITHOUT ever fetching a PressManager image, calling
+ * uploadCoverImage, creating a draft, or writing the ledger. `runApply()`
+ * reuses this verbatim for the mutation path so the two callers can never
+ * drift apart.
+ */
+async function checkItemPreflight(
+  bundle: SourceBundle,
+  services: ApplyServices,
+  ledgerPath: string,
+  item: ApplyPlanItem,
+): Promise<ItemPreflightOutcome> {
+  const message = bundle.messages.find((candidate) => candidate.sequence === item.sequence);
+  if (!message)
+    return {
+      status: "stop",
+      reason: `Sequence ${item.sequence} is in the plan but missing from the source bundle.`,
+    };
+
+  // --- Idempotency / resume: ledger vs. live-state agreement ---
+  const ledger: Ledger = loadLedger(ledgerPath);
+  const existingEntry = findLedgerEntry(ledger, item.sequence);
+  if (existingEntry) {
+    const draft = await services.drafts.get(existingEntry.contentId);
+    if (draft && draft.contentId === item.contentId) return { status: "skip" };
+    return {
+      status: "stop",
+      reason: `Ledger records sequence ${item.sequence} as applied, but the CMS state does not confirm it — manual investigation required before continuing.`,
+    };
+  }
+  const unexpectedExisting = await services.drafts.get(item.contentId);
+  if (unexpectedExisting)
+    return {
+      status: "stop",
+      reason: `A draft already exists at sequence ${item.sequence}'s deterministic contentId, but no ledger entry recorded it — refusing to overwrite or duplicate.`,
+    };
+
+  // --- Re-derive and fingerprint-verify the document (never trust a body
+  //     blob sitting in the plan file — there isn't one) ---
+  const parsed = parsePressRelease(message.body, item.title);
+  let document: EditorialDocument;
+  try {
+    document = buildEditorialDocument(parsed.bodyBlocks, []);
+  } catch (error) {
+    return {
+      status: "stop",
+      reason: `Sequence ${item.sequence} failed to re-build its document at apply time: ${error instanceof Error ? error.message : String(error)}.`,
+    };
+  }
+  const fingerprint = await contentFingerprint(document);
+  if (fingerprint !== item.documentFingerprint)
+    return {
+      status: "stop",
+      reason: `Sequence ${item.sequence}'s re-derived document fingerprint no longer matches the approved plan — the source or parser changed since prepare.`,
+    };
+
+  // --- No inline image block may ever appear in an import-derived document
+  //     (Phase 1 is image-PLAN only; cover ingestion is the sole image
+  //     path) — a defensive proof, not just an assumption about
+  //     buildEditorialDocument's current behavior. ---
+  if (documentHasInlineImageBlock(document))
+    return {
+      status: "stop",
+      reason: `Sequence ${item.sequence}'s re-derived document contains an inline image block — only the cover path may carry an image.`,
+    };
+
+  // --- Cover alt text must be usable now, without fetching anything ---
+  let alt: string | null = null;
+  if (item.cover) {
+    alt = effectiveCoverAlt(item);
+    if (!alt)
+      return {
+        status: "stop",
+        reason: `Sequence ${item.sequence}'s cover has no usable alt text even after preflight — refusing to fabricate one.`,
+      };
+  }
+
+  return { status: "ready", document, alt };
+}
+
+export type ApplyPreflightResult =
+  | { ok: false; stage: "preflight"; reason: string }
+  | {
+      ok: true;
+      readySequences: number[];
+      skippedSequences: number[];
+      stoppedAtSequence: number | null;
+      stopReason: string | null;
+    };
+
+/**
+ * Read-only counterpart to `runApply()` — proves every global and per-item
+ * safety check (requirements #1-#13) without ever fetching a PressManager
+ * image, calling `uploadCoverImage`, creating a draft, or writing the
+ * ledger. Backs `apply-live-cli.ts --preflight-only`. Shares
+ * `runPreflight`/`checkSequence1Preflight`/`checkItemPreflight` verbatim
+ * with `runApply()` — there is no second copy of this logic to drift.
+ */
+export async function runApplyPreflight(options: ApplyRunOptions): Promise<ApplyPreflightResult> {
+  const preflightReason = runPreflight(options);
+  if (preflightReason) return { ok: false, stage: "preflight", reason: preflightReason };
+
+  const sequence1Reason = await checkSequence1Preflight(options.services, options.plan.sequence1);
+  if (sequence1Reason) return { ok: false, stage: "preflight", reason: sequence1Reason };
+
+  const { bundle, plan, services, ledgerPath } = options;
+  const readySequences: number[] = [];
+  const skippedSequences: number[] = [];
+  const items = [...plan.items].sort((a, b) => a.sequence - b.sequence);
+
+  for (const item of items) {
+    const outcome = await checkItemPreflight(bundle, services, ledgerPath, item);
+    if (outcome.status === "stop")
+      return {
+        ok: true,
+        readySequences,
+        skippedSequences,
+        stoppedAtSequence: item.sequence,
+        stopReason: outcome.reason,
+      };
+    if (outcome.status === "skip") {
+      skippedSequences.push(item.sequence);
+      continue;
+    }
+    readySequences.push(item.sequence);
+  }
+
+  return {
+    ok: true,
+    readySequences,
+    skippedSequences,
+    stoppedAtSequence: null,
+    stopReason: null,
+  };
+}
+
 /**
  * Sequential, resumable apply — never one giant transaction (requirement
  * #11). Stops at the first failure and reports exactly where; everything
@@ -166,82 +324,25 @@ export async function runApply(options: ApplyRunOptions): Promise<ApplyRunResult
   const items = [...plan.items].sort((a, b) => a.sequence - b.sequence);
 
   for (const item of items) {
-    const message = bundle.messages.find((candidate) => candidate.sequence === item.sequence);
-    if (!message)
+    const outcome = await checkItemPreflight(bundle, services, ledgerPath, item);
+    if (outcome.status === "stop")
       return {
         ok: true,
         appliedSequences,
         skippedSequences,
         stoppedAtSequence: item.sequence,
-        stopReason: `Sequence ${item.sequence} is in the plan but missing from the source bundle.`,
+        stopReason: outcome.reason,
       };
-
-    // --- Idempotency / resume (requirement #10) ---
-    const ledger: Ledger = loadLedger(ledgerPath);
-    const existingEntry = findLedgerEntry(ledger, item.sequence);
-    if (existingEntry) {
-      const draft = await services.drafts.get(existingEntry.contentId);
-      if (draft && draft.contentId === item.contentId) {
-        skippedSequences.push(item.sequence);
-        continue;
-      }
-      return {
-        ok: true,
-        appliedSequences,
-        skippedSequences,
-        stoppedAtSequence: item.sequence,
-        stopReason: `Ledger records sequence ${item.sequence} as applied, but the CMS state does not confirm it — manual investigation required before continuing.`,
-      };
+    if (outcome.status === "skip") {
+      skippedSequences.push(item.sequence);
+      continue;
     }
-    const unexpectedExisting = await services.drafts.get(item.contentId);
-    if (unexpectedExisting) {
-      return {
-        ok: true,
-        appliedSequences,
-        skippedSequences,
-        stoppedAtSequence: item.sequence,
-        stopReason: `A draft already exists at sequence ${item.sequence}'s deterministic contentId, but no ledger entry recorded it — refusing to overwrite or duplicate.`,
-      };
-    }
-
-    // --- Re-derive and fingerprint-verify the document (never trust a
-    //     body blob sitting in the plan file — there isn't one) ---
-    const parsed = parsePressRelease(message.body, item.title);
-    let document: EditorialDocument;
-    try {
-      document = buildEditorialDocument(parsed.bodyBlocks, []);
-    } catch (error) {
-      return {
-        ok: true,
-        appliedSequences,
-        skippedSequences,
-        stoppedAtSequence: item.sequence,
-        stopReason: `Sequence ${item.sequence} failed to re-build its document at apply time: ${error instanceof Error ? error.message : String(error)}.`,
-      };
-    }
-    const fingerprint = await contentFingerprint(document);
-    if (fingerprint !== item.documentFingerprint) {
-      return {
-        ok: true,
-        appliedSequences,
-        skippedSequences,
-        stoppedAtSequence: item.sequence,
-        stopReason: `Sequence ${item.sequence}'s re-derived document fingerprint no longer matches the approved plan — the source or parser changed since prepare.`,
-      };
-    }
+    const { document, alt } = outcome;
+    const message = bundle.messages.find((candidate) => candidate.sequence === item.sequence)!;
 
     // --- Cover ingestion (requirement #6/#7/#8) ---
     let cover: ArticleCoverImage | undefined;
     if (item.cover) {
-      const alt = effectiveCoverAlt(item);
-      if (!alt)
-        return {
-          ok: true,
-          appliedSequences,
-          skippedSequences,
-          stoppedAtSequence: item.sequence,
-          stopReason: `Sequence ${item.sequence}'s cover has no usable alt text even after preflight — refusing to fabricate one.`,
-        };
       const fetchResult = await fetchPressManagerImage(item.cover.url, fetchImpl);
       if (!fetchResult.ok)
         return {
@@ -262,7 +363,9 @@ export async function runApply(options: ApplyRunOptions): Promise<ApplyRunResult
         };
       cover = {
         mediaId: uploadResult.mediaId,
-        alt,
+        // checkItemPreflight() only returns "ready" with alt: null when
+        // item.cover is absent — guaranteed non-null here.
+        alt: alt!,
         sourceDimensions: { width: uploadResult.width, height: uploadResult.height },
       };
     }

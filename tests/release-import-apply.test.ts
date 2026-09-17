@@ -26,6 +26,8 @@ import {
 } from "../tools/release-import/apply-contracts.ts";
 import {
   runApply,
+  runApplyPreflight,
+  documentHasInlineImageBlock,
   type ApplyServices,
   type UploadCoverImage,
   type UploadCoverImageResult,
@@ -1138,6 +1140,275 @@ test("a failure on sequence N prevents sequence N+1 from ever being attempted", 
 });
 
 // ---------------------------------------------------------------------------
+// apply-core: runApplyPreflight() — the read-only counterpart backing
+// apply-live-cli.ts's --preflight-only, proven to share checkItemPreflight
+// with runApply() rather than duplicating any of its logic.
+// ---------------------------------------------------------------------------
+
+test("documentHasInlineImageBlock flags a document containing an image block, and is false for one that doesn't", () => {
+  assert.equal(
+    documentHasInlineImageBlock({
+      version: 2,
+      blocks: [{ type: "paragraph", content: [{ type: "text", text: "x" }] }],
+    }),
+    false,
+  );
+  assert.equal(
+    documentHasInlineImageBlock({
+      version: 2,
+      blocks: [
+        {
+          type: "image",
+          media: {
+            kind: "native",
+            mediaId: "m1",
+            alt: "x",
+            sourceDimensions: { width: 1, height: 1 },
+          },
+        },
+      ],
+    } as unknown as Parameters<typeof documentHasInlineImageBlock>[0]),
+    true,
+  );
+});
+
+test("runApplyPreflight cannot reach image fetch/upload, cannot create drafts, and cannot write the ledger — a successful preflight performs zero mutations", async () => {
+  const fixture = await withApplyFixture();
+  try {
+    const title2 = "Empresa Exemplo anuncia novidade número 2";
+    const title3 = "Empresa Exemplo anuncia novidade número 3";
+    const bundle = makeBundle([
+      makeMessage({ sequence: 1, goldStandardExisting: true }),
+      makeMessage({
+        sequence: 2,
+        subject: title2,
+        body: releaseBody({
+          title: title2,
+          images: [{ fotoId: 1, description: "Uma foto de teste real com descrição de verdade" }],
+        }),
+      }),
+      makeMessage({ sequence: 3, subject: title3, body: releaseBody({ title: title3 }) }),
+    ]);
+    const seq1ContentId = await withSequence1Draft(fixture, bundle);
+    const plan = await buildPlanFor(bundle, "a".repeat(64), { ...DUMMY_FACTS, messageCount: 3 });
+    plan.sequence1.expectedContentId = seq1ContentId;
+    const confirm = planSha256(plan);
+    const { path: ledgerPath, dir } = tmpLedgerPath();
+    const { services, createCalls } = countingServices(fixture.services);
+
+    let fetchCalls = 0;
+    const fetchImpl: FetchImpl = (async () => {
+      fetchCalls++;
+      throw new Error("fetchPressManagerImage must never be invoked during --preflight-only");
+    }) as unknown as FetchImpl;
+    let uploadCalls = 0;
+    const uploadCoverImage: UploadCoverImage = async () => {
+      uploadCalls++;
+      throw new Error("uploadCoverImage must never be invoked during --preflight-only");
+    };
+
+    const result = await runApplyPreflight({
+      bundle,
+      sourceSha256: "a".repeat(64),
+      batchFacts: { ...DUMMY_FACTS, messageCount: 3 },
+      plan,
+      confirmSha256: confirm,
+      services,
+      actorId: "test",
+      now: () => "2026-02-02T00:00:00.000Z",
+      uploadCoverImage,
+      fetchImpl,
+      ledgerPath,
+    });
+
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.deepEqual(result.readySequences, [2, 3]);
+      assert.equal(result.stoppedAtSequence, null);
+    }
+    assert.equal(fetchCalls, 0);
+    assert.equal(uploadCalls, 0);
+    assert.equal(createCalls.length, 0);
+    assert.equal(await fixture.fullServices.drafts.get(plan.items[0]!.contentId), null);
+    assert.equal(await fixture.fullServices.drafts.get(plan.items[1]!.contentId), null);
+    assert.throws(() => readFileSync(ledgerPath, "utf8"), /ENOENT/);
+
+    // Proof of parity: the exact same options handed to the real runApply()
+    // now succeed identically — the preflight predicted reality correctly.
+    const applyResult = await runApply({
+      bundle,
+      sourceSha256: "a".repeat(64),
+      batchFacts: { ...DUMMY_FACTS, messageCount: 3 },
+      plan,
+      confirmSha256: confirm,
+      services: fixture.services,
+      actorId: "test",
+      now: () => "2026-02-02T00:00:00.000Z",
+      uploadCoverImage: fixture.uploadCoverImage,
+      fetchImpl: fakeFetch({ [pmUrl(1)]: () => imageResponse(minimalPng(4, 3), "image/png") }),
+      ledgerPath,
+    });
+    assert.equal(applyResult.ok, true);
+    if (applyResult.ok) assert.deepEqual(applyResult.appliedSequences, [2, 3]);
+
+    rmSync(dir, { recursive: true, force: true });
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("runApplyPreflight catches an unexpected deterministic-contentId collision without ever calling drafts.create", async () => {
+  const fixture = await withApplyFixture();
+  try {
+    const title2 = "Empresa Exemplo anuncia novidade número 2";
+    const bundle = makeBundle([
+      makeMessage({ sequence: 1, goldStandardExisting: true }),
+      makeMessage({ sequence: 2, subject: title2, body: releaseBody({ title: title2 }) }),
+    ]);
+    const seq1ContentId = await withSequence1Draft(fixture, bundle);
+    const plan = await buildPlanFor(bundle, "a".repeat(64), { ...DUMMY_FACTS, messageCount: 2 });
+    plan.sequence1.expectedContentId = seq1ContentId;
+
+    await fixture.fullServices.drafts.create({
+      contentId: plan.items[0]!.contentId,
+      kind: "release",
+      metadata: {
+        title: "Some other title",
+        organizationRefs: [],
+        caseIds: [],
+        eventIds: [],
+        taxonomyRefs: [],
+      },
+      document: {
+        version: 2,
+        blocks: [{ type: "paragraph", content: [{ type: "text", text: "x" }] }],
+      },
+      now: "2025-06-01T00:00:00.000Z",
+    });
+
+    const confirm = planSha256(plan);
+    const { path: ledgerPath, dir } = tmpLedgerPath();
+    const { services, createCalls } = countingServices(fixture.services);
+    const result = await runApplyPreflight({
+      bundle,
+      sourceSha256: "a".repeat(64),
+      batchFacts: { ...DUMMY_FACTS, messageCount: 2 },
+      plan,
+      confirmSha256: confirm,
+      services,
+      actorId: "test",
+      now: () => "2026-02-02T00:00:00.000Z",
+      uploadCoverImage: fixture.uploadCoverImage,
+      ledgerPath,
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.deepEqual(result.readySequences, []);
+      assert.equal(result.stoppedAtSequence, 2);
+      assert.match(result.stopReason ?? "", /no ledger entry recorded it/);
+    }
+    assert.equal(createCalls.length, 0);
+    rmSync(dir, { recursive: true, force: true });
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("runApplyPreflight validates ledger/live-state agreement — a ledger entry whose recorded contentId has no matching live draft STOPS with zero mutation", async () => {
+  const fixture = await withApplyFixture();
+  try {
+    const title2 = "Empresa Exemplo anuncia novidade número 2";
+    const bundle = makeBundle([
+      makeMessage({ sequence: 1, goldStandardExisting: true }),
+      makeMessage({ sequence: 2, subject: title2, body: releaseBody({ title: title2 }) }),
+    ]);
+    const seq1ContentId = await withSequence1Draft(fixture, bundle);
+    const plan = await buildPlanFor(bundle, "a".repeat(64), { ...DUMMY_FACTS, messageCount: 2 });
+    plan.sequence1.expectedContentId = seq1ContentId;
+    const confirm = planSha256(plan);
+    const { path: ledgerPath, dir } = tmpLedgerPath();
+
+    // Ledger claims sequence 2 was already applied, but no such draft
+    // actually exists live — a manual-investigation-required disagreement.
+    appendLedgerEntry(ledgerPath, {
+      sequence: 2,
+      contentId: "a-contentId-that-was-never-actually-created",
+      hashedGmailMessageId: hashGmailMessageId(bundle.messages[1]!.gmailMessageId),
+      planSha256: confirm,
+      createdAt: "2025-06-01T00:00:00.000Z",
+      documentFingerprint: plan.items[0]!.documentFingerprint,
+      coverMediaId: null,
+    });
+
+    const { services, createCalls } = countingServices(fixture.services);
+    const result = await runApplyPreflight({
+      bundle,
+      sourceSha256: "a".repeat(64),
+      batchFacts: { ...DUMMY_FACTS, messageCount: 2 },
+      plan,
+      confirmSha256: confirm,
+      services,
+      actorId: "test",
+      now: () => "2026-02-02T00:00:00.000Z",
+      uploadCoverImage: fixture.uploadCoverImage,
+      ledgerPath,
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.stoppedAtSequence, 2);
+      assert.match(result.stopReason ?? "", /CMS state does not confirm it/);
+    }
+    assert.equal(createCalls.length, 0);
+    rmSync(dir, { recursive: true, force: true });
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("runApplyPreflight catches document-fingerprint drift since prepare, without ever calling drafts.create", async () => {
+  const fixture = await withApplyFixture();
+  try {
+    const title2 = "Empresa Exemplo anuncia novidade número 2";
+    const bundle = makeBundle([
+      makeMessage({ sequence: 1, goldStandardExisting: true }),
+      makeMessage({ sequence: 2, subject: title2, body: releaseBody({ title: title2 }) }),
+    ]);
+    const seq1ContentId = await withSequence1Draft(fixture, bundle);
+    const plan = await buildPlanFor(bundle, "a".repeat(64), { ...DUMMY_FACTS, messageCount: 2 });
+    plan.sequence1.expectedContentId = seq1ContentId;
+    // Tamper with the recorded fingerprint as if the source/parser drifted
+    // since prepare — never re-sign the plan, so this proves the check
+    // fires even though --confirm still matches the (now-stale) plan SHA.
+    plan.items[0]!.documentFingerprint = "0".repeat(64);
+    const confirm = planSha256(plan);
+    const { path: ledgerPath, dir } = tmpLedgerPath();
+    const { services, createCalls } = countingServices(fixture.services);
+
+    const result = await runApplyPreflight({
+      bundle,
+      sourceSha256: "a".repeat(64),
+      batchFacts: { ...DUMMY_FACTS, messageCount: 2 },
+      plan,
+      confirmSha256: confirm,
+      services,
+      actorId: "test",
+      now: () => "2026-02-02T00:00:00.000Z",
+      uploadCoverImage: fixture.uploadCoverImage,
+      ledgerPath,
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.stoppedAtSequence, 2);
+      assert.match(result.stopReason ?? "", /fingerprint no longer matches/);
+    }
+    assert.equal(createCalls.length, 0);
+    rmSync(dir, { recursive: true, force: true });
+  } finally {
+    await fixture.close();
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Import-safety boundary (updated for Phase 2's apply-cli.ts exception)
 // ---------------------------------------------------------------------------
 
@@ -1246,6 +1517,34 @@ test("apply-live-cli.ts refuses any account id other than the one approved produ
     accountCheckIndex < platformProxyCallIndex,
     "account-id validation must happen before getPlatformProxy is ever called",
   );
+});
+
+test("apply-live-cli.ts's --preflight-only branch calls runApplyPreflight and returns before createUploadMediaHandler is ever constructed", () => {
+  const content = readFileSync(
+    new URL("../tools/release-import/apply-live-cli.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(content, /runApplyPreflight/);
+  const preflightBranchIndex = content.indexOf("if (preflightOnly)");
+  const preflightBranchReturnIndex = content.indexOf("return;", preflightBranchIndex);
+  // Search for the CALL site only, after the preflight-only branch's own
+  // return — the file's top-of-file doc comment mentions
+  // createUploadMediaHandler by name too, so a plain first-match indexOf
+  // would find that instead.
+  const uploadHandlerConstructionIndex = content.indexOf(
+    "createUploadMediaHandler(",
+    preflightBranchReturnIndex,
+  );
+  assert.ok(preflightBranchIndex >= 0, "expected an `if (preflightOnly)` branch");
+  assert.ok(preflightBranchReturnIndex >= 0, "expected the preflight-only branch to return early");
+  assert.ok(
+    uploadHandlerConstructionIndex > preflightBranchReturnIndex,
+    "createUploadMediaHandler must be constructed only AFTER the preflight-only branch has already returned",
+  );
+  // The stub handed to runApplyPreflight() throws if ever invoked — a
+  // second, defense-in-depth proof that the boundary holds even if the
+  // shared checkItemPreflight() logic ever regressed.
+  assert.match(content, /uploadCoverImage must never be invoked in --preflight-only mode/);
 });
 
 test("apply-live-cli's temp Wrangler config points ONLY at the approved D1/R2 resources, with both bindings marked remote:true", async () => {

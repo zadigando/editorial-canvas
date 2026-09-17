@@ -19,6 +19,22 @@
  *     --account-id 7c8a4be2dabda94421a2b5c324182209 \
  *     --plan <private-plan.json> --confirm <canonical-plan-sha256> \
  *     --ledger <path> [--batch mm-editorial-sept-2026]
+ *
+ * `--preflight-only` connects to the SAME remote bindings but calls
+ * apply-core.ts's `runApplyPreflight()` instead of `runApply()` — every
+ * global/per-item safety check (source SHA, plan SHA, batch facts,
+ * sequence set, BLOCKED items, sequence-1 identity, per-sequence
+ * ledger/live-state agreement, fingerprint drift, inline-image absence,
+ * cover alt text) runs and is reported, but the run stops before ever
+ * fetching a PressManager image, calling uploadCoverImage, creating a
+ * draft, or writing the ledger — see the boundary proof in this file's
+ * `main()` below (no createUploadMediaHandler/runWithEditorialRuntimeEnv
+ * call exists on this path at all).
+ *
+ *   npm run releases:import:apply:live -- <source-bundle.json> \
+ *     --account-id 7c8a4be2dabda94421a2b5c324182209 \
+ *     --plan <private-plan.json> --confirm <canonical-plan-sha256> \
+ *     --ledger <path> --preflight-only [--batch mm-editorial-sept-2026]
  */
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,7 +44,7 @@ import { getPlatformProxy } from "wrangler";
 import { loadSourceBundle, SourceBundleError } from "./source.ts";
 import { loadMmEditorialSept2026Batch } from "./batch-contract.ts";
 import { loadApplyPlan, ApplyPlanError } from "./apply-contracts.ts";
-import { runApply, type UploadCoverImageResult } from "./apply-core.ts";
+import { runApply, runApplyPreflight, type UploadCoverImageResult } from "./apply-core.ts";
 import type { D1Database } from "../../src/server/editorial/db/d1-types.ts";
 import type { R2Bucket } from "../../src/server/editorial/db/r2-types.ts";
 import { createEditorialServices } from "../../src/server/editorial/runtime/services.ts";
@@ -81,15 +97,17 @@ function parseArgs(argv: readonly string[]) {
   let confirm: string | null = null;
   let batch: string | null = null;
   let ledger: string | null = null;
+  let preflightOnly = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--account-id") accountId = argv[++i] ?? null;
     else if (argv[i] === "--plan") plan = argv[++i] ?? null;
     else if (argv[i] === "--confirm") confirm = argv[++i] ?? null;
     else if (argv[i] === "--batch") batch = argv[++i] ?? null;
     else if (argv[i] === "--ledger") ledger = argv[++i] ?? null;
+    else if (argv[i] === "--preflight-only") preflightOnly = true;
     else positionals.push(argv[i]!);
   }
-  return { sourcePath: positionals[0], accountId, plan, confirm, batch, ledger };
+  return { sourcePath: positionals[0], accountId, plan, confirm, batch, ledger, preflightOnly };
 }
 
 /** A trusted, self-asserted live-operator actor — never a real Cloudflare
@@ -105,7 +123,7 @@ function liveImportActor(): EditorialActor {
 }
 
 const USAGE =
-  "Usage: releases:import:apply:live -- <source-bundle.json> --account-id 7c8a4be2dabda94421a2b5c324182209 --plan <private-plan.json> --confirm <canonical-plan-sha256> --ledger <path> [--batch mm-editorial-sept-2026]";
+  "Usage: releases:import:apply:live -- <source-bundle.json> --account-id 7c8a4be2dabda94421a2b5c324182209 --plan <private-plan.json> --confirm <canonical-plan-sha256> --ledger <path> [--preflight-only] [--batch mm-editorial-sept-2026]";
 
 const {
   sourcePath,
@@ -114,6 +132,7 @@ const {
   confirm,
   batch,
   ledger,
+  preflightOnly,
 } = parseArgs(process.argv.slice(2));
 
 // Only run when executed directly (`node apply-live-cli.ts ...`) — never as
@@ -167,8 +186,58 @@ async function main() {
     const env = proxy.env;
 
     const actor = liveImportActor();
-    const uploadHandler = createUploadMediaHandler(async () => actor);
     const services = createEditorialServices(env.EDITORIAL_DB);
+
+    if (preflightOnly) {
+      // Deliberately NO createUploadMediaHandler/runWithEditorialRuntimeEnv
+      // call anywhere on this path — the upload path is never constructed,
+      // not merely "not called", so there is nothing here that could reach
+      // R2 or PressManager even by accident. uploadCoverImage is a
+      // hard-fail stub: runApplyPreflight() never invokes it, and if that
+      // ever regressed this throws instead of silently mutating anything.
+      const result = await runApplyPreflight({
+        bundle,
+        sourceSha256: sha256,
+        batchFacts: facts,
+        plan,
+        confirmSha256: confirm,
+        services,
+        actorId: actor.id,
+        now: () => new Date().toISOString(),
+        ledgerPath,
+        uploadCoverImage: async () => {
+          throw new Error(
+            "uploadCoverImage must never be invoked in --preflight-only mode — this is a mutation boundary violation.",
+          );
+        },
+      });
+
+      console.log(
+        "MM EDITORIAL — RELEASE IMPORT PREFLIGHT (LIVE, READ-ONLY — remote mm-editorial-production)",
+      );
+      console.log("=".repeat(70));
+      if (!result.ok) {
+        console.error(`Preflight FAILED: ${result.reason}`);
+        process.exitCode = 1;
+      } else {
+        console.log(
+          `Ready to apply: ${result.readySequences.length} (${result.readySequences.join(", ") || "none"})`,
+        );
+        console.log(
+          `Already applied (skip on real run): ${result.skippedSequences.length} (${result.skippedSequences.join(", ") || "none"})`,
+        );
+        if (result.stoppedAtSequence !== null) {
+          console.error(`WOULD STOP at sequence ${result.stoppedAtSequence}: ${result.stopReason}`);
+          process.exitCode = 1;
+        } else {
+          console.log("All plan items would proceed with no stop condition.");
+        }
+      }
+      console.log(`Ledger (read-only): ${ledgerPath}`);
+      return;
+    }
+
+    const uploadHandler = createUploadMediaHandler(async () => actor);
 
     const result = await runApply({
       bundle,
