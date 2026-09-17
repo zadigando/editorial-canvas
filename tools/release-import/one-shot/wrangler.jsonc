@@ -1,0 +1,32 @@
+{
+  // TEMPORARY, disposable Worker config — NOT the real mm-editorial app.
+  // Deploy/delete lifecycle is entirely manual and operator-driven; nothing
+  // in this repo automatically deploys or deletes this Worker. See
+  // client-cli.ts and this directory's worker.ts for the actual bridge.
+  "name": "mm-editorial-release-import-once",
+  "main": "worker.ts",
+  "account_id": "7c8a4be2dabda94421a2b5c324182209",
+  "compatibility_date": "2026-09-13",
+  // nodejs_compat is required because apply-core.ts's identity.ts uses
+  // node:crypto's createHash — the same flag the main application Worker
+  // already relies on (see .output/server/wrangler.json).
+  "compatibility_flags": ["nodejs_compat"],
+  // workers.dev only — no custom domain/zone, ever.
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "EDITORIAL_DB",
+      "database_name": "mm-editorial-production",
+      "database_id": "2b7740a3-4e23-478c-bedb-e59b66ee186e",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "EDITORIAL_MEDIA",
+      "bucket_name": "mm-editorial-production-media",
+    },
+  ],
+  // No routes, no triggers, no cron, no migrations, no secrets/vars here —
+  // RELEASE_IMPORT_TOKEN / RELEASE_IMPORT_PLAN_SHA / RELEASE_IMPORT_SOURCE_SHA
+  // are set with `wrangler secret put` at deploy time, never tracked.
+}

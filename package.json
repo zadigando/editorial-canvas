@@ -17,6 +17,9 @@
     "releases:import:prepare": "node --experimental-strip-types tools/release-import/prepare-cli.ts",
     "releases:import:apply:local": "node --experimental-strip-types tools/release-import/apply-cli.ts",
     "releases:import:apply:live": "node --experimental-strip-types tools/release-import/apply-live-cli.ts",
+    "releases:import:one-shot:preflight": "node --experimental-strip-types tools/release-import/one-shot/client-cli.ts preflight",
+    "releases:import:one-shot:apply": "node --experimental-strip-types tools/release-import/one-shot/client-cli.ts apply",
+    "releases:import:one-shot:postflight": "node --experimental-strip-types tools/release-import/one-shot/client-cli.ts postflight",
     "db:migrate:local": "node --experimental-strip-types tools/editorial-db/migrate-local.ts",
     "db:reset:local": "node -e \"require('node:fs').rmSync('.wrangler/mm-editorial-d1-local',{recursive:true,force:true})\""
   },
