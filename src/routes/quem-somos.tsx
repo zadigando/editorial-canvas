@@ -363,7 +363,7 @@ function PeopleGrid({ people }: { people: Awaited<ReturnType<typeof getPeople>> 
           {person.portrait ? (
             <PersonPortrait
               portrait={person.portrait}
-              objectPosition={person.id === "person-mauro-cassane" ? "center 35%" : undefined}
+              {...(person.id === "person-mauro-cassane" ? { objectPosition: "center 35%" } : {})}
             />
           ) : null}
           <h3 className="display-md mt-6 text-center text-[1.5rem]">{person.name}</h3>
