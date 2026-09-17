@@ -34,6 +34,9 @@ export function formatHumanReport(report: DryRunReport): string {
     lines.push("  Diff:");
     for (const line of report.goldStandardDiff.diff) lines.push(`    - ${line}`);
   }
+  lines.push(
+    `Mapping state: ${report.mappingState}${report.mappingState === "GOLD_CONFIRMED" ? " — future candidates with a clean duplicate check and no image review needs may become READY" : " — no future candidate can become READY this run"}`,
+  );
   lines.push("");
   for (const item of report.items) {
     lines.push(`[${String(item.sequence).padStart(2, "0")}] ${item.status} — ${item.subject}`);

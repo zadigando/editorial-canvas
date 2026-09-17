@@ -6,29 +6,107 @@ import type {
   EditorialInline,
 } from "../../src/content/domain/document.ts";
 import type { ParsedBodyBlock } from "./parse-pressmanager.ts";
+import { PRESSMANAGER_IMAGE_HOST } from "./source.ts";
 
-/** Splits a plain-text line on markdown `[text](url)` links, producing the
- * same EditorialInline shape the hand-authored editor already emits — never
- * a bespoke inline model. An invalid/unsafe href is NOT silently dropped
- * (that would lose source wording); it falls back to plain text and the
- * caller records a warning instead. */
-export function textToInlines(text: string, warn: (message: string) => void): EditorialInline[] {
-  const inlines: EditorialInline[] = [];
+const UNSUBSCRIBE_HOST = "unsubscribe.pressmanager.net";
+
+type Segment =
+  { kind: "text"; text: string } | { kind: "link"; href: string; label: string; raw: string };
+
+/** Splits on markdown `[label](https://...)` links only. */
+function splitMarkdownLinks(text: string): Segment[] {
+  const segments: Segment[] = [];
   const linkPattern = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
   let cursor = 0;
   for (const match of text.matchAll(linkPattern)) {
     const [full, label, href] = match;
     const start = match.index!;
-    if (start > cursor) inlines.push({ type: "text", text: text.slice(cursor, start) });
-    if (isDocumentLinkUrl(href!)) {
-      inlines.push({ type: "link", href: href!, children: [{ type: "text", text: label! }] });
-    } else {
-      warn(`Link "${href}" is not an allowed document link URL — kept as plain text.`);
-      inlines.push({ type: "text", text: full! });
-    }
+    if (start > cursor) segments.push({ kind: "text", text: text.slice(cursor, start) });
+    segments.push({ kind: "link", href: href!, label: label!, raw: full! });
     cursor = start + full!.length;
   }
-  if (cursor < text.length) inlines.push({ type: "text", text: text.slice(cursor) });
+  if (cursor < text.length) segments.push({ kind: "text", text: text.slice(cursor) });
+  return segments.length ? segments : [{ kind: "text", text }];
+}
+
+/** Strips trailing sentence punctuation (.,;:!?)]}'") from a greedily
+ * matched bare URL, restoring one closing paren if the URL itself contains
+ * an unmatched opening one — a common real-world case (e.g. a Wikipedia-
+ * style URL) this simple heuristic would otherwise mis-trim. */
+function stripTrailingPunctuation(url: string): { url: string; trailing: string } {
+  const match = /^(.*?)([.,;:!?)\]}'"]*)$/.exec(url);
+  if (!match) return { url, trailing: "" };
+  let core = match[1] ?? url;
+  let trailing = match[2] ?? "";
+  while (
+    trailing.startsWith(")") &&
+    (core.match(/\(/g)?.length ?? 0) > (core.match(/\)/g)?.length ?? 0)
+  ) {
+    core += ")";
+    trailing = trailing.slice(1);
+  }
+  return { url: core, trailing };
+}
+
+/** Splits a plain-text (non-markdown-link) segment on bare `https://...`
+ * URLs — the real bundle represents legitimate editorial links (Instagram,
+ * YouTube, Spotify, Google Drive, ordinary web pages) this way rather than
+ * as markdown. PressManager download/unsubscribe hosts are deliberately
+ * left as plain, unlinked text here regardless of context: those must never
+ * become canonical body links even if one were ever found outside the
+ * dedicated images/footer sections this parser already excludes. */
+function splitBareUrls(text: string): Segment[] {
+  const segments: Segment[] = [];
+  const barePattern = /https?:\/\/\S+/g;
+  let cursor = 0;
+  for (const match of text.matchAll(barePattern)) {
+    const raw = match[0]!;
+    const start = match.index!;
+    const { url, trailing } = stripTrailingPunctuation(raw);
+    let hostname: string | null = null;
+    try {
+      hostname = new URL(url).hostname;
+    } catch {
+      hostname = null;
+    }
+    if (hostname === PRESSMANAGER_IMAGE_HOST || hostname === UNSUBSCRIBE_HOST) continue;
+    if (start > cursor) segments.push({ kind: "text", text: text.slice(cursor, start) });
+    segments.push({ kind: "link", href: url, label: url, raw: url });
+    if (trailing) segments.push({ kind: "text", text: trailing });
+    cursor = start + raw.length;
+  }
+  if (cursor < text.length) segments.push({ kind: "text", text: text.slice(cursor) });
+  return segments.length ? segments : [{ kind: "text", text }];
+}
+
+/** Splits a plain-text line on markdown `[text](url)` links AND bare
+ * `https://...` URLs, producing the same EditorialInline shape the
+ * hand-authored editor already emits — never a bespoke inline model. An
+ * invalid/unsafe href is NOT silently dropped (that would lose source
+ * wording); it falls back to plain text (the exact original substring) and
+ * the caller records a warning instead. */
+export function textToInlines(text: string, warn: (message: string) => void): EditorialInline[] {
+  const markdownSegments = splitMarkdownLinks(text);
+  const allSegments = markdownSegments.flatMap((segment) =>
+    segment.kind === "link" ? [segment] : splitBareUrls(segment.text),
+  );
+  const inlines: EditorialInline[] = [];
+  for (const segment of allSegments) {
+    if (segment.kind === "text") {
+      if (segment.text) inlines.push({ type: "text", text: segment.text });
+      continue;
+    }
+    if (isDocumentLinkUrl(segment.href)) {
+      inlines.push({
+        type: "link",
+        href: segment.href,
+        children: [{ type: "text", text: segment.label }],
+      });
+    } else {
+      warn(`Link "${segment.href}" is not an allowed document link URL — kept as plain text.`);
+      inlines.push({ type: "text", text: segment.raw });
+    }
+  }
   return inlines.length ? inlines : [{ type: "text", text }];
 }
 

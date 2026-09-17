@@ -27,6 +27,7 @@ dist-ssr
 # source bundle and any report generated from it are private, local-only
 # input/output — never tracked, wherever they happen to sit in the tree.
 mm-release-import-source.json
+mm-cms-snapshot.json
 .content-release-import/
 
 # Editor directories and files

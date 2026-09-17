@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { MappingState } from "./compare-gold.ts";
 
 /**
  * Shape of the local JSON bundle supplied out-of-band by the user (a Gmail
@@ -106,6 +107,10 @@ export type DryRunReport = {
     reason: string;
     diff?: string[];
   };
+  /** GOLD_CONFIRMED/GOLD_REVIEW_REQUIRED/GOLD_BLOCKED — see compare-gold.ts's
+   * deriveMappingState(). This single global state gates whether ANY future
+   * candidate can ever become READY (see build-plan.ts). */
+  mappingState: MappingState;
   items: DryRunItem[];
   totals: DryRunTotals;
 };

@@ -56,12 +56,19 @@ function looksLikeProse(block: string): boolean {
   return /[.!?][""')]?$/.test(block.trim());
 }
 
-/** Conservative heading candidate check — "prefer paragraph + warning over
- * inventing structure" whenever any signal is ambiguous. Only fires for a
- * short, punctuation-free standalone line that has more body content after
- * it (never the release's last block, which is far more likely to be a
- * trailing sentence fragment than a genuine section title). */
-function looksLikeHeading(block: string, hasMoreBodyAfter: boolean): boolean {
+/**
+ * Heading-candidate SIGNAL only — never a promotion decision. Review of the
+ * real batch showed this shape (short, punctuation-free, more content
+ * after) is far too common in ordinary prose fragments (datelines,
+ * fragments split by the source's own line breaks) to safely auto-promote
+ * to a real H2 without a confirmed gold-standard pattern behind it. Per
+ * "prefer paragraph + warning over inventing structure": every block stays
+ * `kind: "paragraph"` in the actual output (see the loop below) — this
+ * function only decides whether a warning is worth emitting for human/gold
+ * review. Structure detection can be safely re-enabled once a real pattern
+ * is proven against the gold standard (see compare-gold.ts).
+ */
+function isHeadingCandidateSignal(block: string, hasMoreBodyAfter: boolean): boolean {
   if (!hasMoreBodyAfter) return false;
   if (block.length > 90) return false;
   if (/[.!?:;,]$/.test(block)) return false;
@@ -164,21 +171,21 @@ export function parsePressRelease(body: string, canonicalTitle: string): ParsedR
     }
   }
 
-  // Body prose -> heading/paragraph blocks, with a deck-bullet list first
-  // when present. Heading detection only ever looks at consecutive body
-  // blocks — never at contacts/images/boilerplate/footer content.
+  // Body prose -> paragraph blocks, with a deck-bullet list first when
+  // present. Every body-prose block stays a paragraph — see
+  // isHeadingCandidateSignal's doc comment for why heading auto-promotion
+  // is disabled until a real pattern is gold-standard confirmed; a
+  // candidate line only ever earns a warning, never a structural change.
   const bodyBlocks: ParsedBodyBlock[] = [];
   if (deckBulletItems.length) bodyBlocks.push({ kind: "bullet-list", items: deckBulletItems });
   for (let index = 0; index < bodyProse.length; index++) {
     const block = bodyProse[index]!;
     const hasMoreAfter = index < bodyProse.length - 1;
-    if (looksLikeHeading(block, hasMoreAfter)) {
-      bodyBlocks.push({ kind: "heading", text: block });
-    } else {
-      if (block.length <= 90 && !/[.!?:;,]$/.test(block) && hasMoreAfter)
-        warnings.push(`Ambiguous heading candidate kept as paragraph: "${block.slice(0, 60)}..."`);
-      bodyBlocks.push({ kind: "paragraph", text: block });
-    }
+    if (isHeadingCandidateSignal(block, hasMoreAfter))
+      warnings.push(
+        `Unconfirmed heading candidate kept as paragraph (no gold-standard-proven heading pattern yet): "${block.slice(0, 60)}..."`,
+      );
+    bodyBlocks.push({ kind: "paragraph", text: block });
   }
 
   // Related images: authoritative URL list from source.ts's proven
