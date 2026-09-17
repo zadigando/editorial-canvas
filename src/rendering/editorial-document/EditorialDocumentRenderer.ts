@@ -55,6 +55,7 @@ function renderBlock(
   index: number,
   mediaResolver: EditorialMediaResolver,
   renderUnavailableMedia: EditorialDocumentRendererProps["renderUnavailableMedia"],
+  isFirstHeading: boolean,
 ): ReactElement {
   switch (block.type) {
     case "paragraph":
@@ -62,7 +63,11 @@ function renderBlock(
     case "heading": {
       const tag = ({ 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const)[block.level];
       if (!tag) throw new Error("Invalid editorial body heading");
-      return h(tag, { key: index }, renderInlines(block.content));
+      return h(
+        tag,
+        { key: index, className: isFirstHeading ? "mm-first-heading" : undefined },
+        renderInlines(block.content),
+      );
     }
     case "unordered-list":
       return h(
@@ -130,11 +135,15 @@ export function EditorialDocumentRenderer({
   // renderer doesn't recognize at all still fails closed, exactly as before.
   if (document.version !== 1 && document.version !== 2)
     throw new Error("Unsupported editorial document version");
+  // The first semantic heading — wherever it actually falls among paragraphs/
+  // images/lists — reads with a smaller top gap than later ones; never
+  // assumed to be the first rendered block.
+  const firstHeadingIndex = document.blocks.findIndex((block) => block.type === "heading");
   return h(
     "div",
     { className: "mm-document" },
     document.blocks.map((block, index) =>
-      renderBlock(block, index, mediaResolver, renderUnavailableMedia),
+      renderBlock(block, index, mediaResolver, renderUnavailableMedia, index === firstHeadingIndex),
     ),
   );
 }

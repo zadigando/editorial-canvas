@@ -170,7 +170,7 @@ test("shared Article detail renders publication context, cover and canonical lon
   assert.match(html, /alt="Equipe da MM durante uma entrevista"/);
   assert.match(html, /alt="Bastidor da produção"/);
   assert.match(html, /<figcaption>Registro da equipe em ação.<\/figcaption>/);
-  assert.match(html, /<h2>Contexto<\/h2>/);
+  assert.match(html, /<h2 class="mm-first-heading">Contexto<\/h2>/);
   assert.match(html, /<blockquote>/);
   assert.match(html, /href="https:\/\/example.com\/prova"/);
   assert.match(source("src/public-editorial/ArticlePage.tsx"), /Voltar para \{copy\.title\}/);

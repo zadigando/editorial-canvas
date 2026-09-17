@@ -18,19 +18,32 @@
   line-height: 1.12;
   letter-spacing: -0.025em;
   text-wrap: balance;
-  margin-block: 2em 0.7em;
+  margin-block-end: 0.7em;
 }
+/* Top spacing is set in rem, not em: em here would resolve against each
+   heading's own font-size (itself em-scaled off .mm-document), compounding
+   multiplicatively instead of giving each level a fixed, predictable gap. */
 .mm-document h2 {
   font-size: 2em;
+  margin-block-start: 2rem;
 }
 .mm-document h3 {
   font-size: 1.55em;
+  margin-block-start: 1.75rem;
 }
 .mm-document h4 {
   font-size: 1.25em;
+  margin-block-start: 1.5rem;
 }
 .mm-document :is(h5, h6) {
   font-size: 1em;
+  margin-block-start: 1.25rem;
+}
+/* The true first semantic heading (computed in JS, since CSS can't express
+   "first of any of these tags across interleaved siblings") opens with less
+   top space than headings that follow body content. */
+.mm-document .mm-first-heading {
+  margin-block-start: 0.5rem;
 }
 .mm-document :is(strong) {
   font-weight: 700;

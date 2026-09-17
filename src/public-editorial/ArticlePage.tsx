@@ -12,7 +12,7 @@ const archiveCopy = {
     label: "Newsroom",
     title: "Releases",
     intro:
-      "Notícias, comunicados e pautas produzidas com rigor jornalístico para circular com clareza.",
+      "Notícias, comunicados e pautas produzidas com rigor jornalístico para conquistar espaço e relevância na imprensa.",
     empty: "Ainda não há releases publicados.",
   },
   editorial: {

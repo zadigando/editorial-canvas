@@ -324,7 +324,7 @@ test("preview uses the real renderer and a saved version, never unsaved text or 
     );
     assert.ok(article.includes(body));
     for (const markup of [
-      "<h2>Subtítulo</h2>",
+      '<h2 class="mm-first-heading">Subtítulo</h2>',
       "<strong>",
       "<em>",
       "<blockquote>",

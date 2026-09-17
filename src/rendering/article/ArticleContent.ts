@@ -43,7 +43,7 @@ export function ArticleContent({
     { className: "break-words py-10 md:py-16" },
     h(
       "header",
-      { className: "max-w-[980px] border-b border-rule pb-10 md:pb-14" },
+      { className: "mx-auto max-w-[980px] border-b border-rule pb-10 md:pb-14" },
       h(
         "h1",
         {

@@ -133,7 +133,7 @@ test("first publish, immutable public read, preview, update, no-op, history, wit
       );
     assert.equal(render(updated.document), render(changed));
     for (const markup of [
-      "<h2>",
+      '<h2 class="mm-first-heading">',
       "<h3>",
       "<strong>",
       "<em>",
