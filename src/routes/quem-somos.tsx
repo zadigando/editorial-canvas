@@ -359,8 +359,13 @@ function PeopleGrid({ people }: { people: Awaited<ReturnType<typeof getPeople>> 
   return (
     <div className="flex flex-wrap justify-center gap-x-12 gap-y-14">
       {people.map((person) => (
-        <Reveal key={person.id} className="w-full max-w-[300px]">
-          {person.portrait ? <PersonPortrait portrait={person.portrait} /> : null}
+        <Reveal key={person.id} className="w-full max-w-[420px]">
+          {person.portrait ? (
+            <PersonPortrait
+              portrait={person.portrait}
+              objectPosition={person.id === "person-mauro-cassane" ? "center 35%" : undefined}
+            />
+          ) : null}
           <h3 className="display-md mt-6 text-center text-[1.5rem]">{person.name}</h3>
           <p className="meta mt-2 text-center text-brand-accent">{person.role}</p>
           {(person.fullBio ?? person.shortBio) ? (
@@ -387,9 +392,15 @@ function PeopleGrid({ people }: { people: Awaited<ReturnType<typeof getPeople>> 
  * independente da coluna: par centrado, não uma composição narrativa
  * esquerda/direita como as imagens dos capítulos 01-05.
  */
-function PersonPortrait({ portrait }: { portrait: NonNullable<Person["portrait"]> }) {
+function PersonPortrait({
+  portrait,
+  objectPosition,
+}: {
+  portrait: NonNullable<Person["portrait"]>;
+  objectPosition?: string;
+}) {
   return (
-    <div className="relative">
+    <div className="relative mx-auto w-full max-w-[300px]">
       <span
         aria-hidden
         className="absolute -bottom-1.5 -right-1.5 h-full w-full bg-brand md:-bottom-2 md:-right-2"
@@ -398,6 +409,7 @@ function PersonPortrait({ portrait }: { portrait: NonNullable<Person["portrait"]
         src={portrait.src}
         alt={portrait.alt}
         loading="lazy"
+        style={objectPosition ? { objectPosition } : undefined}
         className="relative aspect-square w-full object-cover"
       />
     </div>
