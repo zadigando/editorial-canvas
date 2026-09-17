@@ -21,9 +21,14 @@ const now = "2026-09-04T12:00:00Z";
 async function synthetic(
   status: DocumentRevisionArtifact["normalizationStatus"] = "complete",
   image = false,
+  summary = "Synthetic test-only summary.",
+  kind: "release" | "editorial" = "release",
 ) {
   const a = article("synthetic-production-test");
-  a.summary = "Synthetic test-only summary.";
+  // Mirrors the real schema: an empty/absent summary is genuinely absent,
+  // never an empty-string value (see articleDraftMetadataSchema's `text.optional()`).
+  if (summary) a.summary = summary;
+  a.kind = kind;
   a.revision.authorization = {
     ...a.revision.identity,
     approvedAt: "2026-09-01T12:00:00Z",
@@ -237,6 +242,25 @@ test("native publication date requires verified evidence, not authorization time
     await assessArticleProduction(input, { ...options, seoEvidence: undefined }),
     "SEO_INPUT_MISSING",
   );
+});
+test("empty summary no longer blocks production; SEO excerpt derives from canonical body text", async () => {
+  const { input, options } = await synthetic("complete", false, "");
+  const r = await assessArticleProduction(input, options);
+  assert.equal(r.state, "READY");
+  assert.equal(r.value.seoInput.excerpt, "Synthetic body.");
+});
+test("non-empty summary still drives the SEO excerpt unchanged", async () => {
+  const { input, options } = await synthetic();
+  const r = await assessArticleProduction(input, options);
+  assert.equal(r.state, "READY");
+  assert.equal(r.value.seoInput.excerpt, "Synthetic test-only summary.");
+});
+test("optional-summary behavior is identical for release and editorial kinds", async () => {
+  const { input, options } = await synthetic("complete", false, "", "editorial");
+  const r = await assessArticleProduction(input, options);
+  assert.equal(r.state, "READY");
+  assert.equal(r.value.seoInput.excerpt, "Synthetic body.");
+  assert.equal(articleJsonLd(r.value.seoInput)["@type"], "Article");
 });
 test("SEO evidence belongs to assembly; invalid modified dates are not fabricated or repaired", async () => {
   const { input, options } = await synthetic();

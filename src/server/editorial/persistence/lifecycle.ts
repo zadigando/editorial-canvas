@@ -86,11 +86,11 @@ export async function publishSavedDraft(
     if (!current) throw new Error("Published revision missing");
     if (await matchesDraft(draft, current)) return { ok: true, changed: false };
   }
-  if (!draft.metadata.summary?.trim() || !draft.document.blocks.length)
+  if (!draft.document.blocks.length)
     return {
       ok: false,
       reason: "blocked",
-      message: "Preencha o resumo e o corpo, salve e tente publicar novamente.",
+      message: "Preencha o corpo, salve e tente publicar novamente.",
     };
   const reserved = await getCanonicalPath(db, id);
   const path = reserved ?? proposedArticlePath(draft.kind, draft.metadata.title);

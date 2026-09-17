@@ -364,6 +364,54 @@ test("v1 legacy-safe text publishes without conversion and Blog is discoverable 
   }
 });
 
+test("optional summary: empty summary does not block publication; a truly empty document still blocks with a body-only message", async () => {
+  const f = await fixture();
+  try {
+    await f.create("sem-resumo");
+    assert.ok(
+      value(
+        await f.run(() =>
+          admin.save({
+            id: "sem-resumo",
+            expectedVersion: 1,
+            title: "sem-resumo",
+            summary: "",
+            document,
+          }),
+        ),
+      ).saved,
+    );
+    assert.equal((await f.services.drafts.get("sem-resumo"))?.metadata.summary, undefined);
+    const published = value(
+      await f.run(() => admin.publish({ id: "sem-resumo", expectedVersion: 2 })),
+    );
+    assert.deepEqual(published, { ok: true, changed: true });
+    const publicResult = (await f.publicRun(() => publicArticle("/releases/sem-resumo")))!;
+    assert.equal(publicResult.summary, "");
+
+    await f.services.drafts.create({
+      contentId: "vazio",
+      kind: "release",
+      now,
+      document: { version: 2, blocks: [] },
+      metadata: {
+        title: "vazio",
+        organizationRefs: [],
+        caseIds: [],
+        eventIds: [],
+        taxonomyRefs: [],
+      },
+    });
+    const blocked = value(await f.run(() => admin.publish({ id: "vazio", expectedVersion: 1 })));
+    if (blocked.ok) throw new Error("expected empty document to block publication");
+    assert.equal(blocked.reason, "blocked");
+    assert.doesNotMatch(blocked.message, /resumo/i);
+    assert.match(blocked.message, /corpo/i);
+  } finally {
+    await f.local.close();
+  }
+});
+
 test("no D1 keeps public reads optional; broken configured D1 is an error, not an empty collection", async () => {
   assert.deepEqual(await runWithEditorialRuntimeEnv({}, () => publicArticles("release")), []);
   assert.equal(

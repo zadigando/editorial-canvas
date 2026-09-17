@@ -5,6 +5,7 @@ import { timestampSchema } from "../content/validation/revision.ts";
 import type { AssemblyDiagnostic } from "../content/domain/article-revision.ts";
 import type { ArticleSeoInput } from "../seo/article-seo.ts";
 import { buildArticleMeta, articleJsonLd } from "../seo/article-seo.ts";
+import { deriveArticleSeoExcerpt } from "../content/article-excerpt.ts";
 
 /** A reviewed, exact-assembly decision; a legacy/review path alone is not a decision. */
 export const productionUrlSchema = z.discriminatedUnion("state", [
@@ -136,9 +137,9 @@ export async function assessArticleProduction(
       const supplied = extra?.success ? extra.data : undefined;
       const datePublished = original ?? supplied?.datePublished;
       const dateModified = supplied?.dateModified;
-      if (!article.summary?.trim() || !datePublished) {
+      if (!datePublished) {
         evidence.seo = "missing";
-        add("SEO_INPUT_MISSING", !article.summary?.trim() ? "article.summary" : "datePublished");
+        add("SEO_INPUT_MISSING", "datePublished");
       } else if (
         (original && supplied?.datePublished && original !== supplied.datePublished) ||
         !timestampSchema.safeParse(datePublished).success ||
@@ -154,7 +155,11 @@ export async function assessArticleProduction(
         seoFields = {
           kind: article.kind,
           title: article.title,
-          excerpt: article.summary,
+          excerpt: deriveArticleSeoExcerpt({
+            summary: article.summary,
+            document: delivery.assembly.value.body.document,
+            title: article.title,
+          }),
           datePublished,
           ...(dateModified ? { dateModified } : {}),
           ...(article.byline && article.byline.kind !== "none" ? { author: article.byline } : {}),

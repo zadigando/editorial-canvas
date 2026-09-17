@@ -1,6 +1,7 @@
 import { articleJsonLd, buildArticleMeta } from "../seo/article-seo.ts";
 import { buildPageMeta } from "../seo/meta.ts";
 import { robotsContent } from "../seo/indexability.ts";
+import { deriveArticleSeoExcerpt } from "../content/article-excerpt.ts";
 import type { PublicArticle } from "./contracts.ts";
 
 const archiveSeo = {
@@ -72,10 +73,15 @@ export function publicArticleHead(
           height: article.cover.sourceDimensions.height,
         }
       : undefined;
+  const excerpt = deriveArticleSeoExcerpt({
+    summary: article.summary,
+    document: article.document,
+    title: article.title,
+  });
   const seo = buildArticleMeta({
     kind: article.kind,
     title: article.title,
-    excerpt: article.summary,
+    excerpt,
     canonicalPath: article.path,
     datePublished: article.publishedAt,
     // A publication event is not an editorial edit date. Do not invent dateModified.
@@ -96,7 +102,7 @@ export function publicArticleHead(
       "script:ld+json": articleJsonLd({
         kind: article.kind,
         title: article.title,
-        excerpt: article.summary,
+        excerpt,
         canonicalPath: article.path,
         datePublished: article.publishedAt,
         ...(article.byline && article.byline.kind !== "none" ? { author: article.byline } : {}),
