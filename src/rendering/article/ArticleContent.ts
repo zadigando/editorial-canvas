@@ -2,7 +2,6 @@ import { createElement as h } from "react";
 import type { Article } from "../../content/domain/archive.ts";
 import type { ArticleCoverImage } from "../../content/domain/archive.ts";
 import { formatDate } from "../../lib/format.ts";
-import { cn } from "../../lib/utils.ts";
 import { resolveBodyImage } from "../editorial-document/media.ts";
 import {
   EditorialDocumentRenderer,
@@ -17,7 +16,6 @@ export function ArticleContent({
   byline,
   publishedAt,
   cover,
-  compactTitle,
   ...body
 }: EditorialDocumentRendererProps & {
   title: string;
@@ -25,9 +23,6 @@ export function ArticleContent({
   byline: Article["byline"] | null;
   publishedAt?: string;
   cover?: ArticleCoverImage | null;
-  /** Blog (editorial) detail titles read smaller than Release detail titles —
-   * client feedback (Marcel), Release explicitly kept at the original scale. */
-  compactTitle?: boolean;
 }) {
   const resolvedCover = cover
     ? resolveBodyImage(
@@ -52,9 +47,8 @@ export function ArticleContent({
       h(
         "h1",
         {
-          className: `font-display font-medium leading-[0.98] tracking-[-0.04em] text-balance ${
-            compactTitle ? "text-[clamp(2.25rem,5vw,4.75rem)]" : "text-[clamp(2.5rem,7vw,6.5rem)]"
-          }`,
+          className:
+            "font-display font-medium leading-[0.98] tracking-[-0.04em] text-balance text-[clamp(2.25rem,5vw,4.75rem)]",
         },
         title,
       ),
@@ -81,10 +75,7 @@ export function ArticleContent({
       ? h(
           "figure",
           {
-            className: cn(
-              "my-10 border-b border-rule pb-10 md:my-14 md:pb-14",
-              compactTitle && "mx-auto max-w-[880px]",
-            ),
+            className: "mx-auto my-10 max-w-[880px] border-b border-rule pb-10 md:my-14 md:pb-14",
           },
           resolvedCover?.media
             ? h("img", {

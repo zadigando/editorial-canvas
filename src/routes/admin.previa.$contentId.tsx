@@ -68,7 +68,6 @@ function Preview() {
             summary={result.data.summary}
             byline={result.data.byline}
             cover={result.data.cover}
-            compactTitle={result.data.kind === "editorial"}
             document={result.data.document}
             mediaResolver={
               result.data.servingOrigin

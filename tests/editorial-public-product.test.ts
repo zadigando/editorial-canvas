@@ -177,12 +177,13 @@ test("shared Article detail renders publication context, cover and canonical lon
 });
 
 // ---------------------------------------------------------------------------
-// Client feedback (Marcel): Blog article detail titles read smaller than
-// Release detail titles — a scoped ArticleContent prop, never a global
-// typography change (see ArticleContent.ts/ArticlePage.tsx).
+// Client feedback (Marcel): Release detail title and cover read too large on
+// laptop viewports. Release detail now shares the same compact proportions
+// Blog detail already used — one presentation, not a per-kind prop (see
+// ArticleContent.ts/ArticlePage.tsx).
 // ---------------------------------------------------------------------------
 
-test("ArticleContent: Blog (editorial) detail renders the smaller compact H1 scale; Release keeps the original scale", () => {
+test("ArticleContent: Release and Blog detail titles share the same compact H1 scale", () => {
   const renderTitle = (kind: "release" | "editorial") => {
     const article: PublicArticle = { ...item({ kind }), relatedCases: [], byline: null };
     return renderToStaticMarkup(
@@ -192,7 +193,6 @@ test("ArticleContent: Blog (editorial) detail renders the smaller compact H1 sca
         byline: article.byline,
         publishedAt: article.publishedAt,
         cover: null,
-        compactTitle: article.kind === "editorial",
         document: textDocument,
         mediaResolver: () => null,
         renderUnavailableMedia: () => "Imagem indisponível",
@@ -201,29 +201,18 @@ test("ArticleContent: Blog (editorial) detail renders the smaller compact H1 sca
   };
   const releaseHtml = renderTitle("release");
   const blogHtml = renderTitle("editorial");
-  assert.match(releaseHtml, /<h1[^>]*class="[^"]*clamp\(2\.5rem,7vw,6\.5rem\)[^"]*"/);
-  assert.doesNotMatch(releaseHtml, /clamp\(2\.25rem,5vw,4\.75rem\)/);
-  assert.match(blogHtml, /<h1[^>]*class="[^"]*clamp\(2\.25rem,5vw,4\.75rem\)[^"]*"/);
-  assert.doesNotMatch(blogHtml, /clamp\(2\.5rem,7vw,6\.5rem\)/);
-});
-
-test("ArticlePage/admin preview wire compactTitle from the article's real kind, never a hardcoded value", () => {
-  assert.match(
-    source("src/public-editorial/ArticlePage.tsx"),
-    /compactTitle=\{article\.kind === "editorial"\}/,
-  );
-  assert.match(
-    source("src/routes/admin.previa.$contentId.tsx"),
-    /compactTitle=\{result\.data\.kind === "editorial"\}/,
-  );
+  for (const html of [releaseHtml, blogHtml]) {
+    assert.match(html, /<h1[^>]*class="[^"]*clamp\(2\.25rem,5vw,4\.75rem\)[^"]*"/);
+    assert.doesNotMatch(html, /clamp\(2\.5rem,7vw,6\.5rem\)/);
+  }
 });
 
 // ---------------------------------------------------------------------------
-// Blog visual microfix: smaller detail cover (Blog only), tighter archive
+// Release/Blog visual microfix: shared compact detail cover, tighter archive
 // card title line-height (Blog only) — see ArticleContent.ts/ArticlePage.tsx.
 // ---------------------------------------------------------------------------
 
-test("ArticleContent: Blog detail cover is constrained to max-w-[880px] and centered; Release cover keeps its current full-width treatment", () => {
+test("ArticleContent: Release and Blog detail covers share the same centered max-w-[880px] treatment", () => {
   const renderCover = (kind: "release" | "editorial") => {
     const article: PublicArticle = {
       ...item({ kind }),
@@ -238,7 +227,6 @@ test("ArticleContent: Blog detail cover is constrained to max-w-[880px] and cent
         byline: article.byline,
         publishedAt: article.publishedAt,
         cover: article.cover ?? null,
-        compactTitle: article.kind === "editorial",
         document: textDocument,
         mediaResolver: createNativeMediaResolver(article.servingOrigin!),
         renderUnavailableMedia: () => "Imagem indisponível",
@@ -248,22 +236,21 @@ test("ArticleContent: Blog detail cover is constrained to max-w-[880px] and cent
   const releaseHtml = renderCover("release");
   const blogHtml = renderCover("editorial");
   const figureClass = (html: string) => html.match(/<figure class="([^"]*)"/)?.[1] ?? "";
-  assert.doesNotMatch(figureClass(releaseHtml), /max-w-\[880px\]/);
-  assert.match(figureClass(blogHtml), /mx-auto/);
-  assert.match(figureClass(blogHtml), /max-w-\[880px\]/);
-  // Both still render the same img markup — no aspect-ratio/height change.
-  assert.match(blogHtml, /<img[^>]*class="h-auto w-full object-cover"/);
-  assert.match(releaseHtml, /<img[^>]*class="h-auto w-full object-cover"/);
+  for (const html of [releaseHtml, blogHtml]) {
+    assert.match(figureClass(html), /mx-auto/);
+    assert.match(figureClass(html), /max-w-\[880px\]/);
+    // Same img markup — no aspect-ratio/height change.
+    assert.match(html, /<img[^>]*class="h-auto w-full object-cover"/);
+  }
 });
 
-test("ArticleContent: Blog H1 scale/leading are unchanged by the cover-width microfix", () => {
+test("ArticleContent: H1 scale/leading are unchanged by the cover-width microfix", () => {
   const html = renderToStaticMarkup(
     createElement(ArticleContent, {
       title: "Título de teste",
       summary: "",
       byline: null,
       cover: null,
-      compactTitle: true,
       document: textDocument,
       mediaResolver: () => null,
       renderUnavailableMedia: () => "Imagem indisponível",
