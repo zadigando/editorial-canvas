@@ -23,6 +23,12 @@ dist-ssr
 # Read-only migration probe: untrusted raw staging and generated reports
 .content-probe/
 
+# Release import dry-run (tools/release-import/): the real Gmail-derived
+# source bundle and any report generated from it are private, local-only
+# input/output — never tracked, wherever they happen to sit in the tree.
+mm-release-import-source.json
+.content-release-import/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
