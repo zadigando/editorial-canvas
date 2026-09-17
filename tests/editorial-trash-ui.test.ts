@@ -66,7 +66,8 @@ test("live publication situations preserve row blocking and use editor guidance 
     /const controlDisabled = disabled \|\| busy \|\| \(placement === "row" && publicationBlocked\)/,
   );
   assert.match(action, /const rowGuidance = publicationBlocked \? withdrawFirstMessage/);
-  assert.match(action, /const editorGuidance = disabledMessage/);
+  assert.doesNotMatch(action, /const editorGuidance = disabledMessage/);
+  assert.doesNotMatch(action, /trash-guidance-/);
   assert.doesNotMatch(
     action,
     /placement === "editor"[\s\S]*?\{withdrawFirstMessage\}[\s\S]*?<\/div>/,

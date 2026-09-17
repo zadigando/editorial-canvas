@@ -178,7 +178,6 @@ export function TrashAction({
         : [];
   const controlDisabled = disabled || busy || (placement === "row" && publicationBlocked);
   const rowGuidance = publicationBlocked ? withdrawFirstMessage : disabledMessage;
-  const editorGuidance = disabledMessage;
 
   return (
     <>
@@ -205,23 +204,9 @@ export function TrashAction({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
-        <div className="flex max-w-56 flex-col items-start gap-1">
-          <AdminButton
-            disabled={controlDisabled}
-            aria-describedby={editorGuidance ? `trash-guidance-${id}` : undefined}
-            onClick={requestTrash}
-          >
-            Excluir…
-          </AdminButton>
-          {editorGuidance ? (
-            <span
-              id={`trash-guidance-${id}`}
-              className="text-xs leading-snug text-muted-foreground"
-            >
-              {editorGuidance}
-            </span>
-          ) : null}
-        </div>
+        <AdminButton disabled={controlDisabled} onClick={requestTrash}>
+          Excluir…
+        </AdminButton>
       )}
 
       <AlertDialog open={publicationInfoOpen} onOpenChange={setPublicationInfoOpen}>
