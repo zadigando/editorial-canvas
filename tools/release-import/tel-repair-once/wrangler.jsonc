@@ -1,0 +1,28 @@
+{
+  // TEMPORARY, disposable Worker config — NOT the real mm-editorial app.
+  // Deploy/delete lifecycle is entirely manual and operator-driven; nothing
+  // in this repo automatically deploys or deletes this Worker. See
+  // README.md, client-cli.ts and this directory's worker.ts for the actual
+  // bridge and its intended operator flow.
+  "name": "mm-editorial-release-tel-repair-once",
+  "main": "worker.ts",
+  "account_id": "7c8a4be2dabda94421a2b5c324182209",
+  "compatibility_date": "2026-09-17",
+  // nodejs_compat matches the main mm-editorial Worker's own flag (see
+  // .wrangler/production.jsonc) — required by the shared
+  // server/editorial persistence layer this bridge reuses unmodified.
+  "compatibility_flags": ["nodejs_compat"],
+  // workers.dev only — no custom domain/zone, ever.
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "EDITORIAL_DB",
+      "database_name": "mm-editorial-production",
+      "database_id": "2b7740a3-4e23-478c-bedb-e59b66ee186e",
+    },
+  ],
+  // Deliberately NO r2_buckets entry — this repair never touches media.
+  // No routes, no triggers, no cron, no migrations, no secrets/vars here —
+  // RELEASE_TEL_REPAIR_TOKEN is set with `wrangler secret put` at deploy
+  // time, never tracked.
+}
