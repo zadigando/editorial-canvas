@@ -20,7 +20,7 @@ const archiveCopy = {
     label: "Pensamento",
     title: "Blog",
     intro:
-      "Análises e perspectivas sobre comunicação, imprensa, reputação e os mercados em movimento.",
+      "Perspectivas sobre comunicação, reputação, imprensa e as transformações que impactam marcas e negócios.",
     empty: "Ainda não há artigos publicados no blog.",
   },
 } as const;
