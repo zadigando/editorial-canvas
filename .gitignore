@@ -26,9 +26,15 @@ dist-ssr
 # Release import dry-run (tools/release-import/): the real Gmail-derived
 # source bundle and any report generated from it are private, local-only
 # input/output — never tracked, wherever they happen to sit in the tree.
+# Phase 2's private apply plan and resumability ledger live under the same
+# .content-release-import/ directory (and by explicit filename fallback
+# below) — never real body/contact content, but still local-only, never
+# committed.
 mm-release-import-source.json
 mm-cms-snapshot.json
 .content-release-import/
+release-import-apply-plan*.json
+release-import-ledger*.json
 
 # Editor directories and files
 .vscode/*

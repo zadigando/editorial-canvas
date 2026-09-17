@@ -33,30 +33,54 @@ export const unavailableDuplicateLookup: DuplicateLookup = async () => "unavaila
 export const normalizeTitleForCompare = (title: string) =>
   title.trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
 
+/**
+ * Pure per-image accessibility heuristic, shared between the Phase 1
+ * dry-run image plan (below) and Phase 2's apply-plan cover-candidate
+ * assessment (prepare.ts) — extracted so the two never drift apart. A null
+ * `description` is a DIFFERENT, stronger signal than a present-but-flagged
+ * one (generic/duplicate/too-short) — see prepare.ts's cover-blocking rule,
+ * which treats only the former as "no usable alt at all".
+ */
+export function assessImageAccessibility(
+  description: string | null,
+  canonicalTitle: string,
+): { accessibilityReview: "ok" | "review-required"; accessibilityReason: string | null } {
+  const normalizedTitle = normalizeTitleForCompare(canonicalTitle);
+  if (!description)
+    return {
+      accessibilityReview: "review-required",
+      accessibilityReason: "No description captured for this image.",
+    };
+  if (/^divulga[cç][aã]o$/i.test(description))
+    return {
+      accessibilityReview: "review-required",
+      accessibilityReason: "Description is a generic 'Divulgação' label, not a real description.",
+    };
+  if (normalizeTitleForCompare(description) === normalizedTitle)
+    return {
+      accessibilityReview: "review-required",
+      accessibilityReason:
+        "Description is identical to the Release title — not a genuine per-photo description.",
+    };
+  if (description.length < 15)
+    return {
+      accessibilityReview: "review-required",
+      accessibilityReason: "Description is too short/incomplete to serve as alt text.",
+    };
+  return { accessibilityReview: "ok", accessibilityReason: null };
+}
+
 function assessImagePlan(
   parsedImages: ReturnType<typeof parsePressRelease>["relatedImages"],
   canonicalTitle: string,
   coverRuleConfirmed: boolean,
 ): ImagePlan {
-  const normalizedTitle = normalizeTitleForCompare(canonicalTitle);
   const images = parsedImages.map((image) => {
     const description = image.description?.trim() || null;
-    let accessibilityReview: "ok" | "review-required" = "ok";
-    let accessibilityReason: string | null = null;
-    if (!description) {
-      accessibilityReview = "review-required";
-      accessibilityReason = "No description captured for this image.";
-    } else if (/^divulga[cç][aã]o$/i.test(description)) {
-      accessibilityReview = "review-required";
-      accessibilityReason = "Description is a generic 'Divulgação' label, not a real description.";
-    } else if (normalizeTitleForCompare(description) === normalizedTitle) {
-      accessibilityReview = "review-required";
-      accessibilityReason =
-        "Description is identical to the Release title — not a genuine per-photo description.";
-    } else if (description.length < 15) {
-      accessibilityReview = "review-required";
-      accessibilityReason = "Description is too short/incomplete to serve as alt text.";
-    }
+    const { accessibilityReview, accessibilityReason } = assessImageAccessibility(
+      description,
+      canonicalTitle,
+    );
     return {
       order: image.order,
       url: image.url,

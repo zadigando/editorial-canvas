@@ -14,6 +14,8 @@
     "typecheck": "tsc --noEmit && tsc --project tsconfig.tests.json",
     "content:probe": "node --experimental-strip-types tools/wordpress-probe/cli.ts",
     "releases:import:plan": "node --experimental-strip-types tools/release-import/cli.ts",
+    "releases:import:prepare": "node --experimental-strip-types tools/release-import/prepare-cli.ts",
+    "releases:import:apply:local": "node --experimental-strip-types tools/release-import/apply-cli.ts",
     "db:migrate:local": "node --experimental-strip-types tools/editorial-db/migrate-local.ts",
     "db:reset:local": "node -e \"require('node:fs').rmSync('.wrangler/mm-editorial-d1-local',{recursive:true,force:true})\""
   },

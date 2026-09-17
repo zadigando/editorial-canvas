@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1373,22 +1373,19 @@ test("toGoldStandardActual projects a snapshot release into the identity-free co
 // Isolation / mutation-safety
 // ---------------------------------------------------------------------------
 
-test("dry-run tooling cannot invoke any mutation service — no module under tools/release-import IMPORTS server persistence/admin/D1/R2 code", () => {
-  const files = readdirSync(new URL("../tools/release-import", import.meta.url)).filter((f) =>
-    f.endsWith(".ts"),
-  );
-  const importLine = /^import[^\n]*from\s+["'][^"']+["'];?$/gm;
-  for (const file of files) {
-    const content = source(`tools/release-import/${file}`);
-    const imports = content.match(importLine) ?? [];
-    for (const line of imports)
-      assert.doesNotMatch(
-        line,
-        /server\/editorial\/(persistence|admin|runtime|db)|wrangler|d1-types|r2-types/,
-        `${file} must not import any D1/R2/persistence/admin module: ${line}`,
-      );
-  }
-});
+// The blanket "no module under tools/release-import imports server
+// persistence/admin/D1/R2 code" check that used to live here was Phase 1's
+// dry-run-only invariant. Phase 2 deliberately introduces exactly one
+// mutation-capable module (apply-cli.ts, wiring the real
+// createEditorialServices/createUploadMediaHandler for LOCAL D1/R2 execution
+// — see tools/release-import/apply-cli.ts's own doc comment) and one
+// orchestration module that stays mutation-incapable by construction
+// (apply-core.ts, which only ever TYPE-imports those same modules). The two
+// precise, updated versions of this safety net now live in
+// tests/release-import-apply.test.ts: one confirms every file except
+// apply-cli.ts has zero VALUE-imports of server/editorial persistence/
+// admin/runtime/db/wrangler code; the other confirms apply-cli.ts's own
+// value-imports are limited to the exact reviewed set.
 
 test("a synthetic complete-batch report computes totals correctly (source count, gold count, future candidates, image totals, multi-image count)", async () => {
   const bundle = makeBundle([
