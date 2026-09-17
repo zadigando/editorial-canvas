@@ -113,7 +113,10 @@ for (const [index, channel] of channels.entries()) {
       channel === "development" ? 4 : channel === "presentation" ? 3 : 0,
     );
     assert.equal((await provider.getHomeProofModules()).length, channel === "public" ? 0 : 1);
-    assert.equal((await provider.getPeople()).length, 0);
+    // Marcel Vincenti and Mauro Cassane are real, enabled, publication-approved
+    // Person records (never isSampleContent/isPresentationContent) — visible
+    // across every channel, same as any other approved real content.
+    assert.equal((await provider.getPeople()).length, 2);
     const stream = await cms.buildHomeStream();
     assert.equal(stream.length, channel === "public" ? 0 : 3);
     assert.ok(stream.every((item) => !item.isSampleContent));
@@ -217,10 +220,10 @@ for (const channel of channels) {
 }
 
 test("CURRENT: unrelated sample-only content stays development-only even though trajectory brands are now presentation-visible", async () => {
-  // Same real dataset the suite above already exercises (mockPeople/
-  // mockClients are isSampleContent, never isPresentationContent) —
-  // proves this change did not loosen the unrelated isSampleContent gate
-  // for anything else in the CMS.
+  // Same real dataset the suite above already exercises (mockClients is
+  // isSampleContent, never isPresentationContent) — proves this change did
+  // not loosen the unrelated isSampleContent gate for anything else in the
+  // CMS.
   const presentation = loadCurrentCms("presentation").provider;
   assert.equal((await presentation.getClients()).length, 0);
   const development = loadCurrentCms("development").provider;

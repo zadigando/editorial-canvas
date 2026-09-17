@@ -11,33 +11,50 @@ import { mockSiteMetrics } from "../src/cms/mock/metrics.ts";
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 // ---------------------------------------------------------------------------
-// HYBRID METRICS — once "30+ anos de experiência" became the first real,
-// client-confirmed SiteMetric, the old binary (real metrics only, or full
-// preview only, never both) made the other three preview categories vanish
-// from presentation review entirely. These tests protect the hybrid
-// architecture that restores them alongside the real value, without
-// duplicating "Anos de experiência" and without leaking preview text into
-// production. Source-string assertions are this codebase's established
-// technique (see visual-closure.test.ts, presentation-integrity.test.ts) —
+// HYBRID METRICS — "30+ anos de experiência" was the first real,
+// client-confirmed SiteMetric; the client has since approved a complete
+// four-metric set ("Quem somos + MM em números" round), fully replacing the
+// old partial/pending state. These tests protect the hybrid architecture
+// (still exercised below zero/partial real-metric counts) and confirm no
+// preview placeholder remains once the full approved set is present.
+// Source-string assertions are this codebase's established technique (see
+// visual-closure.test.ts, presentation-integrity.test.ts) —
 // remainingPreviewCategories itself is pure logic, imported and exercised
 // directly, the same convention metrics-preview.ts already documents.
 // ---------------------------------------------------------------------------
 
-test("1/8. the 30+ metric remains the real, approved SiteMetric — unchanged by this round", () => {
-  assert.equal(mockSiteMetrics.length, 1);
-  const metric = mockSiteMetrics[0];
-  assert.equal(metric.id, "mm-experience-years");
-  assert.equal(metric.value, 30);
-  assert.equal(metric.suffix, "+");
-  assert.equal(metric.label, "anos de experiência em comunicação");
-  assert.equal(metric.status, "published");
-  assert.equal(metric.publicationApproved, true);
+test("1/8. the four client-approved metrics are exactly as supplied, in order", () => {
+  assert.equal(mockSiteMetrics.length, 4);
+  const [years, clients, stories, contractLength] = mockSiteMetrics;
+  assert.equal(years.id, "mm-experience-years");
+  assert.equal(years.prefix, "+ de ");
+  assert.equal(years.value, 30);
+  assert.equal(years.suffix, " anos");
+  assert.equal(years.label, "atuando no mercado");
+  assert.equal(clients.id, "mm-clients-served");
+  assert.equal(clients.prefix, "+ de ");
+  assert.equal(clients.value, 100);
+  assert.equal(clients.suffix, undefined);
+  assert.equal(clients.label, "clientes atendidos");
+  assert.equal(stories.id, "mm-stories-generated");
+  assert.equal(stories.prefix, "+ de ");
+  assert.equal(stories.value, 10000);
+  assert.equal(stories.suffix, undefined);
+  assert.equal(stories.label, "matérias geradas");
+  assert.equal(contractLength.id, "mm-average-contract-length");
+  assert.equal(contractLength.prefix, "+ de ");
+  assert.equal(contractLength.value, 5);
+  assert.equal(contractLength.suffix, " anos");
+  assert.equal(contractLength.label, "é a média dos nossos contratos com os clientes");
+  for (const metric of mockSiteMetrics) {
+    assert.equal(metric.status, "published");
+    assert.equal(metric.publicationApproved, true);
+  }
 });
 
-test("3/4. remainingPreviewCategories excludes 'Anos de experiência' (filled by the real 30+ metric) and returns exactly the other three, in order", () => {
+test("3/4. remainingPreviewCategories returns no remaining categories once the complete four-metric approved set is present", () => {
   const remaining = remainingPreviewCategories(mockSiteMetrics);
-  assert.deepEqual(remaining, ["Clientes atendidos", "Histórias publicadas", "Setores atendidos"]);
-  assert.ok(!remaining.includes("Anos de experiência"));
+  assert.deepEqual(remaining, []);
 });
 
 test("remainingPreviewCategories returns all four categories when no real metric fills any of them", () => {
@@ -106,4 +123,49 @@ test("9. no fake numeric value was introduced for the pending preview slots — 
   assert.match(extraSlotsBlock, /METRIC_PREVIEW_PENDING_LABEL/);
   assert.doesNotMatch(extraSlotsBlock, />\s*0\s*</);
   assert.equal(METRIC_PREVIEW_PENDING_LABEL, "Dado em validação");
+});
+
+// ---------------------------------------------------------------------------
+// CLIENT CONTENT INTEGRATION — "MM em números" round: number formatting,
+// prefix/suffix rendering and the slower counter duration. MetricCounter
+// itself uses useEffect/requestAnimationFrame/useInView (real browser APIs),
+// so — consistent with this file's own established technique — these are
+// source-string assertions against the reachable function body, not a jsdom
+// render.
+// ---------------------------------------------------------------------------
+
+test("MetricCounter formats every displayed value with Intl.NumberFormat('pt-BR'), not manual string replacement, for both the final and animated intermediate values", () => {
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  assert.match(strip, /new Intl\.NumberFormat\("pt-BR"\)/);
+  assert.doesNotMatch(strip, /\.replace\(\s*\/\\d/);
+  const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  // The same formatter call wraps `display` (state updated every animation
+  // frame in tick()), so intermediate frames are formatted identically to
+  // the final value — no separate/duplicated formatting path.
+  assert.match(counterBody, /ptBRNumberFormat\.format\(display\)/);
+  assert.doesNotMatch(counterBody, /\{display\}/);
+});
+
+test("MetricCounter renders an optional prefix before the formatted value, and the value/suffix are otherwise unchanged", () => {
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  assert.match(
+    counterBody,
+    /\{item\.prefix \?\? ""\}\s*\{ptBRNumberFormat\.format\(display\)\}\s*\{item\.suffix \?\? ""\}/,
+  );
+});
+
+test("MetricCounter's counter duration is 1800ms (slower, more noticeable per client feedback), still one-time on viewport entry with reduced-motion resolving immediately", () => {
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  assert.match(counterBody, /const duration = 1800;/);
+  assert.doesNotMatch(counterBody, /1200/);
+  // Unchanged behavior this round must not regress: reduced-motion still
+  // resolves straight to the final value, and the effect is still gated by
+  // startedRef so it only ever runs once per mount.
+  assert.match(
+    counterBody,
+    /if \(prefersReducedMotion\(\)\) \{\s*setDisplay\(item\.value\);\s*return;\s*\}/,
+  );
+  assert.match(counterBody, /if \(!inView \|\| startedRef\.current\) return;/);
 });

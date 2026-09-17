@@ -350,7 +350,7 @@ function FramedImage({
  */
 function PeopleGrid({ people }: { people: Awaited<ReturnType<typeof getPeople>> }) {
   return (
-    <div className="grid grid-cols-1 gap-10 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-12 lg:gap-x-8">
+    <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-x-10 sm:gap-y-12 lg:gap-x-16">
       {people.map((person) => (
         <Reveal key={person.id}>
           {person.portrait ? (
@@ -363,8 +363,10 @@ function PeopleGrid({ people }: { people: Awaited<ReturnType<typeof getPeople>> 
           ) : null}
           <h3 className="display-md mt-4">{person.name}</h3>
           <p className="meta mt-2 text-brand-accent">{person.role}</p>
-          {person.shortBio ? (
-            <p className="body-text mt-3 max-w-sm text-muted-foreground">{person.shortBio}</p>
+          {(person.fullBio ?? person.shortBio) ? (
+            <p className="body-text mt-3 max-w-md text-muted-foreground">
+              {person.fullBio ?? person.shortBio}
+            </p>
           ) : null}
           {person.isSampleContent ? (
             <div className="mt-4">

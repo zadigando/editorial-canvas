@@ -176,5 +176,45 @@ export const mockPosts: Post[] = [
   },
 ];
 
-/** Equipe: nenhum nome ou retrato inventado. Seção fica oculta até configuração. */
-export const mockPeople: Person[] = [];
+/**
+ * Equipe: conteúdo real fornecido e aprovado pela cliente (rodada "Quem
+ * somos + MM Editorial em números"). Biografias preservadas exatamente como
+ * fornecidas, sem resumo/reescrita — apenas `fullBio` é usado (fonte única
+ * por pessoa; nenhum texto duplicado em `shortBio`). Retratos reais em
+ * `public/fotos-quem-somos/`, reaproveitados como já existiam no
+ * repositório, nunca renomeados/recomprimidos.
+ */
+export const mockPeople: Person[] = [
+  {
+    id: "person-marcel-vincenti",
+    name: "Marcel Vincenti",
+    role: "Gerente de Conteúdo",
+    fullBio:
+      "Jornalista e profissional de comunicação com 24 anos de experiência, Marcel Vincenti é Gerente de Conteúdo da MM Editorial. Ao longo da carreira, atuou em empresas e projetos de comunicação ligados a grandes marcas e multinacionais, como Toyota e Iveco, unindo visão estratégica, experiência editorial e conhecimento de diferentes mercados. Durante 18 anos, dedicou-se também ao jornalismo de turismo, produzindo reportagens para grandes veículos de comunicação, como o UOL. Seu trabalho foi reconhecido com dois Prêmios Europa de Comunicação, em 2010 e 2023, além de ter sido eleito, em 2021 e 2022, um dos três melhores jornalistas de Turismo e Hotelaria do Brasil pelo Prêmio Especialistas.",
+    portrait: {
+      src: "/fotos-quem-somos/marcel-vicentini.jpg",
+      alt: "Retrato de Marcel Vincenti, homem de cabelo curto e barba castanhos, vestindo camisa azul-marinho, fotografado em ambiente interno com luz natural.",
+      width: 400,
+      height: 400,
+    },
+    order: 1,
+    publicationApproved: true,
+    enabled: true,
+  },
+  {
+    id: "person-mauro-cassane",
+    name: "Mauro Cassane",
+    role: "Sócio",
+    fullBio:
+      "Mauro Cassane é jornalista graduado pela Fundação Cásper Líbero com pós-graduação em Comunicação Corporativa. Iniciou sua carreira em 1984 na Rádio Jovem Pan, atuou como repórter na Revista O Carreteiro e trabalhou por 13 anos como Assessor de Imprensa da Scania, responsável pela comunicação em empresa em toda América do Sul. Foi editor de publicações customizadas na AutoData e gerente de Comunicação da Toyota do Brasil. Desde 2004, está à frente da MM Editorial, onde aplica sua ampla experiência no setor automotivo e na comunicação estratégica para produzir conteúdos especializados de alto impacto, liderando projetos editoriais e corporativos de referência.",
+    portrait: {
+      src: "/fotos-quem-somos/mauro-cassane.jpg",
+      alt: "Retrato de Mauro Cassane, homem calvo com barba grisalha, vestindo camisa xadrez preta e branca, fotografado com fundo escuro.",
+      width: 853,
+      height: 1280,
+    },
+    order: 2,
+    publicationApproved: true,
+    enabled: true,
+  },
+];

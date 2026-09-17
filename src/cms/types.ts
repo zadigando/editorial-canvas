@@ -263,6 +263,8 @@ export type SiteMetric = {
   isSampleContent?: boolean;
   isPresentationContent?: boolean;
   label: string;
+  /** Texto fixo antes do valor numérico animado (ex.: "+ de "). Nunca parte do `value`. */
+  prefix?: string;
   value: number;
   suffix?: string;
   order?: number;

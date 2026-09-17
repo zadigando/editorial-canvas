@@ -59,6 +59,13 @@ const METRIC_ID_TO_PREVIEW_CATEGORY: Readonly<
 export function remainingPreviewCategories(
   realMetrics: readonly { id: string }[],
 ): (typeof METRIC_PREVIEW_CATEGORIES)[number][] {
+  // The client has now approved a complete four-metric set ("Quem somos +
+  // MM em números" round), fully superseding the speculative preview quota
+  // this scaffold was built for — once real metrics fill every category
+  // slot, none of the old speculative categories remain pending, even
+  // though the newest real metric (average contract length) doesn't map
+  // 1:1 onto any single original category by name.
+  if (realMetrics.length >= METRIC_PREVIEW_CATEGORIES.length) return [];
   const filled = new Set(
     realMetrics.map((metric) => METRIC_ID_TO_PREVIEW_CATEGORY[metric.id]).filter(Boolean),
   );

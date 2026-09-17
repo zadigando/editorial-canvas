@@ -4,6 +4,10 @@ import { prefersReducedMotion } from "@/config/motion";
 import { useInView } from "@/hooks/use-in-view";
 import { Reveal } from "./Reveal";
 
+/** Agrupamento de milhar em pt-BR ("10.000") para o valor final e cada
+ * quadro intermediário da animação — nunca substituição de string manual. */
+const ptBRNumberFormat = new Intl.NumberFormat("pt-BR");
+
 type MetricsStripProps = {
   label: string;
   items: SiteMetric[];
@@ -95,7 +99,7 @@ function MetricCounter({ item }: { item: SiteMetric }) {
       return;
     }
 
-    const duration = 1200;
+    const duration = 1800;
     const start = performance.now();
     let frame = 0;
     function tick(now: number) {
@@ -111,7 +115,8 @@ function MetricCounter({ item }: { item: SiteMetric }) {
   return (
     <div ref={ref}>
       <p className="text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-none tracking-[-0.03em] text-[color:var(--brand-on-accent)]">
-        {display}
+        {item.prefix ?? ""}
+        {ptBRNumberFormat.format(display)}
         {item.suffix ?? ""}
       </p>
       <p className="mt-3 font-meta text-sm uppercase tracking-[0.08em] text-[color:var(--brand-on-accent)] opacity-80">
