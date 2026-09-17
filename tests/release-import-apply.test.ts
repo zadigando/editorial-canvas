@@ -1141,7 +1141,7 @@ test("a failure on sequence N prevents sequence N+1 from ever being attempted", 
 // Import-safety boundary (updated for Phase 2's apply-cli.ts exception)
 // ---------------------------------------------------------------------------
 
-test("only apply-cli.ts may VALUE-import server/editorial persistence/admin/runtime/db/wrangler code — every other tools/release-import module (including apply-core.ts) stays provably mutation-incapable via type-only imports at most", () => {
+test("only apply-cli.ts and apply-live-cli.ts may VALUE-import server/editorial persistence/admin/runtime/db/wrangler code — every other tools/release-import module (including apply-core.ts) stays provably mutation-incapable via type-only imports at most", () => {
   const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   const files = readdirSync(new URL("../tools/release-import", import.meta.url)).filter((f) =>
     f.endsWith(".ts"),
@@ -1149,7 +1149,7 @@ test("only apply-cli.ts may VALUE-import server/editorial persistence/admin/runt
   const importLine = /^import[^\n]*from\s+["'][^"']+["'];?$/gm;
   const forbidden = /server\/editorial\/(persistence|admin|runtime|db)|wrangler|d1-types|r2-types/;
   for (const file of files) {
-    if (file === "apply-cli.ts") continue;
+    if (file === "apply-cli.ts" || file === "apply-live-cli.ts") continue;
     const content = source(`tools/release-import/${file}`);
     const imports = content.match(importLine) ?? [];
     for (const line of imports) {
@@ -1188,4 +1188,91 @@ test("apply-cli.ts's server/editorial value-imports are limited to the exact rev
       `Unexpected server/editorial value-import in apply-cli.ts: ${line}`,
     );
   }
+});
+
+// ---------------------------------------------------------------------------
+// Live runner (apply-live-cli.ts) — separate from the local runner, and
+// scoped to exactly one Cloudflare account/D1/R2 triplet.
+// ---------------------------------------------------------------------------
+
+test("apply-live-cli.ts is a distinct module from apply-cli.ts, imports wrangler's getPlatformProxy (not apply-cli.ts's Miniflare), and its server/editorial value-imports are limited to the exact reviewed set", () => {
+  const liveContent = readFileSync(
+    new URL("../tools/release-import/apply-live-cli.ts", import.meta.url),
+    "utf8",
+  );
+  const localContent = readFileSync(
+    new URL("../tools/release-import/apply-cli.ts", import.meta.url),
+    "utf8",
+  );
+  assert.notEqual(liveContent, localContent);
+  assert.match(liveContent, /from\s+["']wrangler["']/);
+  assert.match(liveContent, /getPlatformProxy/);
+  assert.doesNotMatch(liveContent, /\bnew Miniflare\b/);
+  assert.doesNotMatch(liveContent, /from\s+["']miniflare["']/);
+
+  const importLine = /^import[^\n]*from\s+["'][^"']+["'];?$/gm;
+  const allowed = [
+    "src/server/editorial/db/d1-types.ts",
+    "src/server/editorial/db/r2-types.ts",
+    "src/server/editorial/runtime/services.ts",
+    "src/server/editorial/admin/media-upload.ts",
+    "src/server/editorial/runtime/request-context.ts",
+    "src/server/editorial/auth/index.ts",
+  ];
+  const valueImports = (liveContent.match(importLine) ?? []).filter(
+    (line: string) => !/^import\s+type\b/.test(line) && /server\/editorial\//.test(line),
+  );
+  for (const line of valueImports) {
+    assert.ok(
+      allowed.some((mod) => line.includes(mod)),
+      `Unexpected server/editorial value-import in apply-live-cli.ts: ${line}`,
+    );
+  }
+  // migrate.ts is deliberately NOT in the allowed set: the live runner never
+  // runs migrations (or any raw SQL) against production D1.
+  assert.doesNotMatch(liveContent, /server\/editorial\/db\/migrate\.ts/);
+});
+
+test("apply-live-cli.ts refuses any account id other than the one approved production account, before ever calling getPlatformProxy", () => {
+  const content = readFileSync(
+    new URL("../tools/release-import/apply-live-cli.ts", import.meta.url),
+    "utf8",
+  );
+  const accountCheckIndex = content.indexOf("accountId !== REQUIRED_ACCOUNT_ID");
+  const platformProxyCallIndex = content.indexOf("await getPlatformProxy");
+  assert.ok(accountCheckIndex >= 0, "expected an explicit account-id equality check");
+  assert.ok(platformProxyCallIndex >= 0, "expected a getPlatformProxy call");
+  assert.ok(
+    accountCheckIndex < platformProxyCallIndex,
+    "account-id validation must happen before getPlatformProxy is ever called",
+  );
+});
+
+test("apply-live-cli's temp Wrangler config points ONLY at the approved D1/R2 resources, with both bindings marked remote:true", async () => {
+  const { buildLiveWranglerConfig, REQUIRED_ACCOUNT_ID } =
+    await import("../tools/release-import/apply-live-cli.ts");
+  const config = buildLiveWranglerConfig(REQUIRED_ACCOUNT_ID);
+  assert.equal(config.account_id, "7c8a4be2dabda94421a2b5c324182209");
+  assert.equal(config.d1_databases.length, 1);
+  assert.equal(config.r2_buckets.length, 1);
+  assert.equal(config.d1_databases[0]!.binding, "EDITORIAL_DB");
+  assert.equal(config.d1_databases[0]!.database_name, "mm-editorial-production");
+  assert.equal(config.d1_databases[0]!.database_id, "2b7740a3-4e23-478c-bedb-e59b66ee186e");
+  assert.equal(config.d1_databases[0]!.remote, true);
+  assert.equal(config.r2_buckets[0]!.binding, "EDITORIAL_MEDIA");
+  assert.equal(config.r2_buckets[0]!.bucket_name, "mm-editorial-production-media");
+  assert.equal(config.r2_buckets[0]!.remote, true);
+  // No credentials/tokens ever belong in this config.
+  assert.doesNotMatch(JSON.stringify(config), /token|secret|api[_-]?key/i);
+});
+
+test("apply-live-cli.ts contains no deploy command/path and never calls a publication lifecycle method", () => {
+  const content = readFileSync(
+    new URL("../tools/release-import/apply-live-cli.ts", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(content, /\bwrangler\s+deploy\b/);
+  assert.doesNotMatch(content, /["']deploy["']/);
+  assert.doesNotMatch(content, /\.publish\s*\(/);
+  assert.doesNotMatch(content, /lifecycle/);
 });

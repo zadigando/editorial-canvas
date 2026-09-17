@@ -16,6 +16,7 @@
     "releases:import:plan": "node --experimental-strip-types tools/release-import/cli.ts",
     "releases:import:prepare": "node --experimental-strip-types tools/release-import/prepare-cli.ts",
     "releases:import:apply:local": "node --experimental-strip-types tools/release-import/apply-cli.ts",
+    "releases:import:apply:live": "node --experimental-strip-types tools/release-import/apply-live-cli.ts",
     "db:migrate:local": "node --experimental-strip-types tools/editorial-db/migrate-local.ts",
     "db:reset:local": "node -e \"require('node:fs').rmSync('.wrangler/mm-editorial-d1-local',{recursive:true,force:true})\""
   },
@@ -108,6 +109,7 @@
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "8.1.5"
+    "vite": "8.1.5",
+    "wrangler": "^4.133.0"
   }
 }
