@@ -7,7 +7,18 @@ import type {
 } from "./contracts.ts";
 import { parsePressRelease } from "./parse-pressmanager.ts";
 import { buildEditorialDocument } from "./build-document.ts";
-import type { MappingState } from "./compare-gold.ts";
+import type { TemplateMappingStates } from "./compare-gold.ts";
+import type { SourceTemplate } from "./parse-pressmanager.ts";
+
+/** Default used when no template-aware mapping state is supplied at all
+ * (e.g. no CMS snapshot) — mirrors the old single-GOLD_BLOCKED default for
+ * zf-wire, while imprensa-wire/bare are always UNVALIDATED_TEMPLATE
+ * regardless of whether a snapshot is supplied (see FIX 6). */
+export const UNMAPPED_TEMPLATE_STATES: TemplateMappingStates = {
+  "zf-wire": "GOLD_BLOCKED",
+  "imprensa-wire": "UNVALIDATED_TEMPLATE",
+  bare: "UNVALIDATED_TEMPLATE",
+};
 
 /** Returns the existing release match if any, or the literal string
  * "unavailable" when the lookup mechanism (a real CMS snapshot) was not
@@ -58,7 +69,11 @@ function assessImagePlan(
   return {
     totalCount: images.length,
     images,
-    coverCandidateOrder: images.length ? 1 : null,
+    // FIX 7: the gold standard has NO cover, so "image #1 = cover" is
+    // unproven — unlike Phase 1.1's coverDecisionBasis label alone, no
+    // concrete candidate order is ever set unless the rule is actually
+    // gold-standard confirmed (evaluateCoverEvidence in compare-gold.ts).
+    coverCandidateOrder: images.length && coverRuleConfirmed ? 1 : null,
     coverDecisionBasis: !images.length
       ? "none"
       : coverRuleConfirmed
@@ -68,7 +83,7 @@ function assessImagePlan(
       images.length > 1
         ? coverRuleConfirmed
           ? "Additional related images beyond the confirmed cover are not otherwise used by Phase 1 — future handling still requires review."
-          : "REVIEW REQUIRED — additional related images beyond the proposed cover have no confirmed treatment (cover selection itself is not gold-standard confirmed)."
+          : "REVIEW REQUIRED — no confirmed cover-selection rule exists for this batch; every related image (including #1) requires manual review before any could be used as cover."
         : "n/a — single image only.",
   };
 }
@@ -76,7 +91,7 @@ function assessImagePlan(
 export async function buildDryRunItem(
   message: SourceMessage,
   findExisting: DuplicateLookup,
-  mappingState: MappingState,
+  templateMappingStates: TemplateMappingStates,
   coverRuleConfirmed: boolean,
 ): Promise<DryRunItem> {
   const canonicalTitle = message.subject.trim();
@@ -123,12 +138,21 @@ export async function buildDryRunItem(
   const boilerplatePolicy = parsed.companyBoilerplate.length
     ? `Heuristic: "${parsed.companyBoilerplate.map((section) => section.heading).join(", ")}" excluded from body (unconfirmed against gold standard — no CMS snapshot supplied, or mapping not yet confirmed).`
     : "No company boilerplate ('Sobre ...') section detected.";
-  const contactPolicy = parsed.pressContactLines.length
-    ? `Heuristic: ${parsed.pressContactLines.length} press-contact line(s) excluded from body (unconfirmed against gold standard — no CMS snapshot supplied, or mapping not yet confirmed).`
+  // FIX 1: contacts are retained body CONTENT, never excluded — this policy
+  // string now describes the formatting applied, not an exclusion.
+  const contactRowCounts = parsed.pressContactRows.reduce(
+    (counts, row) => ({ ...counts, [row.kind]: counts[row.kind] + 1 }),
+    { marker: 0, company: 0, person: 0, phone: 0 },
+  );
+  const contactPolicy = parsed.pressContactRows.length
+    ? `${parsed.pressContactRows.length} press-contact row(s) preserved in the body (${contactRowCounts.marker} marker, ${contactRowCounts.company} company label, ${contactRowCounts.person} person/email, ${contactRowCounts.phone} phone) — marker/company rows bold, person rows keep plain text with any bare email linked as mailto:, phone rows kept as plain unlinked text.`
     : "No press-contact section detected.";
 
   const organizationTaxonomyDecision =
     "Left empty for future manual/derived association — no Organization/taxonomy creation or inference performed in Phase 1.";
+
+  const template: SourceTemplate = parsed.template;
+  const templateMappingState = templateMappingStates[template];
 
   let status: DryRunStatus;
   let duplicateFinding: DryRunItem["duplicateFinding"];
@@ -163,12 +187,16 @@ export async function buildDryRunItem(
         reason: "No existing Release found with this exact title.",
         matches: [],
       };
-      // READY requires ALL of: a confirmed gold-standard mapping, a
-      // completed (clean) duplicate check, no blocking parser/document
-      // error, and no outstanding per-image editorial/accessibility review
-      // — never fabricated from a subset of these.
+      // READY requires ALL of: THIS ITEM'S OWN TEMPLATE having a confirmed
+      // gold-standard mapping (FIX 6 — an imprensa-wire/bare candidate can
+      // never become READY merely because the unrelated zf-wire template
+      // was confirmed), a completed (clean) duplicate check, no blocking
+      // parser/document error, and no outstanding per-image editorial/
+      // accessibility review — never fabricated from a subset of these.
       status =
-        mappingState === "GOLD_CONFIRMED" && !anyImageNeedsReview ? "READY" : "REVIEW_REQUIRED";
+        templateMappingState === "GOLD_CONFIRMED" && !anyImageNeedsReview
+          ? "READY"
+          : "REVIEW_REQUIRED";
     }
   }
   if (errors.length && status !== "BLOCKED") status = "BLOCKED";
@@ -179,6 +207,8 @@ export async function buildDryRunItem(
     subject: message.subject,
     status,
     canonicalTitle,
+    template,
+    templateMappingState,
     summaryDecision: { summary: "", basis: "locked-empty-no-source-summary" },
     documentBlockCount: document?.blocks.length ?? 0,
     structuralNotes,
@@ -195,11 +225,13 @@ export async function buildDryRunItem(
 export async function buildDryRunItems(
   bundle: SourceBundle,
   findExisting: DuplicateLookup = unavailableDuplicateLookup,
-  mappingState: MappingState = "GOLD_BLOCKED",
+  templateMappingStates: TemplateMappingStates = UNMAPPED_TEMPLATE_STATES,
   coverRuleConfirmed = false,
 ): Promise<DryRunItem[]> {
   const items: DryRunItem[] = [];
   for (const message of bundle.messages)
-    items.push(await buildDryRunItem(message, findExisting, mappingState, coverRuleConfirmed));
+    items.push(
+      await buildDryRunItem(message, findExisting, templateMappingStates, coverRuleConfirmed),
+    );
   return items;
 }

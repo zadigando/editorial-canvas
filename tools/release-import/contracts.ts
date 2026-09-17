@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { MappingState } from "./compare-gold.ts";
+import type { MappingState, TemplateMappingStates } from "./compare-gold.ts";
+import type { SourceTemplate } from "./parse-pressmanager.ts";
 
 /**
  * Shape of the local JSON bundle supplied out-of-band by the user (a Gmail
@@ -66,6 +67,13 @@ export type DryRunItem = {
   subject: string;
   status: DryRunStatus;
   canonicalTitle: string;
+  /** FIX 5: explicit, machine-readable wire-template classification — see
+   * classifyTemplate() in parse-pressmanager.ts. */
+  template: SourceTemplate;
+  /** FIX 6: this item's OWN template's mapping readiness — the value that
+   * actually gates its status below, never the single batch-wide
+   * mappingState on DryRunReport. */
+  templateMappingState: TemplateMappingStates[SourceTemplate];
   summaryDecision: { summary: ""; basis: "locked-empty-no-source-summary" };
   documentBlockCount: number;
   structuralNotes: string[];
@@ -88,6 +96,9 @@ export type DryRunTotals = {
   duplicateCount: number;
   totalRelatedImages: number;
   multiImageReleaseCount: number;
+  /** FIX 5/6: per-template message counts across the whole batch — e.g. how
+   * many sequences are zf-wire vs imprensa-wire vs bare. */
+  byTemplate: Record<SourceTemplate, number>;
 };
 
 export type DryRunReport = {
@@ -107,10 +118,16 @@ export type DryRunReport = {
     reason: string;
     diff?: string[];
   };
-  /** GOLD_CONFIRMED/GOLD_REVIEW_REQUIRED/GOLD_BLOCKED — see compare-gold.ts's
-   * deriveMappingState(). This single global state gates whether ANY future
-   * candidate can ever become READY (see build-plan.ts). */
+  /** GOLD_CONFIRMED/GOLD_REVIEW_REQUIRED/GOLD_BLOCKED for the sequence-1 ZF
+   * gold comparison specifically — kept for backward-compatible top-level
+   * reporting. Individual items are gated by their OWN template's state in
+   * templateMappingStates below (see build-plan.ts), never by this single
+   * value alone. */
   mappingState: MappingState;
+  /** FIX 6: per-template mapping readiness — see deriveTemplateMappingStates
+   * in compare-gold.ts. Only "zf-wire" can ever be GOLD_CONFIRMED in this
+   * batch; "imprensa-wire"/"bare" are always UNVALIDATED_TEMPLATE. */
+  templateMappingStates: TemplateMappingStates;
   items: DryRunItem[];
   totals: DryRunTotals;
 };

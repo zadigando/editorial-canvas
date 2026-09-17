@@ -8,6 +8,7 @@ import { parsePressRelease } from "./parse-pressmanager.ts";
 import {
   compareToGoldStandard,
   deriveMappingState,
+  deriveTemplateMappingStates,
   evaluateCoverEvidence,
 } from "./compare-gold.ts";
 import {
@@ -116,12 +117,16 @@ if (!sourcePath) {
     // "no snapshot supplied" message compareToGoldStandard defaults to.
     if (cmsSnapshot && !goldActual && cmsWarnings.length) goldStandardDiff.reason = cmsWarnings[0]!;
     const mappingState = deriveMappingState(goldStandardDiff);
+    // FIX 6: template-aware readiness — only zf-wire inherits the real gold
+    // comparison outcome above; imprensa-wire/bare stay UNVALIDATED_TEMPLATE
+    // regardless, since this batch has no gold standard for either.
+    const templateMappingStates = deriveTemplateMappingStates(goldStandardDiff);
     const coverEvidence = evaluateCoverEvidence(goldActual, goldParsed.relatedImages);
 
     const items = await buildDryRunItems(
       bundle,
       findExisting,
-      mappingState,
+      templateMappingStates,
       coverEvidence.ruleConfirmed,
     );
     // The gold item's own image-plan cover basis reflects the same evidence
@@ -144,6 +149,7 @@ if (!sourcePath) {
       },
       goldStandardDiff,
       mappingState,
+      templateMappingStates,
       items,
       totals: computeTotals(items),
     };

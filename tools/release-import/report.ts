@@ -11,6 +11,11 @@ export function computeTotals(items: readonly DryRunItem[]): DryRunTotals {
     duplicateCount: items.filter((item) => item.status === "DUPLICATE").length,
     totalRelatedImages: items.reduce((sum, item) => sum + item.images.totalCount, 0),
     multiImageReleaseCount: items.filter((item) => item.images.totalCount > 1).length,
+    byTemplate: {
+      "zf-wire": items.filter((item) => item.template === "zf-wire").length,
+      "imprensa-wire": items.filter((item) => item.template === "imprensa-wire").length,
+      bare: items.filter((item) => item.template === "bare").length,
+    },
   };
 }
 
@@ -35,13 +40,20 @@ export function formatHumanReport(report: DryRunReport): string {
     for (const line of report.goldStandardDiff.diff) lines.push(`    - ${line}`);
   }
   lines.push(
-    `Mapping state: ${report.mappingState}${report.mappingState === "GOLD_CONFIRMED" ? " — future candidates with a clean duplicate check and no image review needs may become READY" : " — no future candidate can become READY this run"}`,
+    `Mapping state (zf-wire gold comparison): ${report.mappingState}${report.mappingState === "GOLD_CONFIRMED" ? " — future zf-wire candidates with a clean duplicate check and no image review needs may become READY" : " — no zf-wire candidate can become READY this run"}`,
+  );
+  lines.push("Template-aware mapping states (FIX 6 — per-template, never a single global gate):");
+  for (const template of ["zf-wire", "imprensa-wire", "bare"] as const)
+    lines.push(`  ${template}: ${report.templateMappingStates[template]}`);
+  lines.push(
+    `Template distribution: zf-wire=${report.totals.byTemplate["zf-wire"]} imprensa-wire=${report.totals.byTemplate["imprensa-wire"]} bare=${report.totals.byTemplate.bare}`,
   );
   lines.push("");
   for (const item of report.items) {
     lines.push(`[${String(item.sequence).padStart(2, "0")}] ${item.status} — ${item.subject}`);
     lines.push(`  gmailMessageId: ${item.gmailMessageId}`);
     lines.push(`  canonicalTitle: ${item.canonicalTitle}`);
+    lines.push(`  template: ${item.template} (templateMappingState=${item.templateMappingState})`);
     lines.push(`  summary: "" (${item.summaryDecision.basis})`);
     lines.push(`  documentBlockCount: ${item.documentBlockCount}`);
     for (const note of item.structuralNotes) lines.push(`  structural: ${note}`);

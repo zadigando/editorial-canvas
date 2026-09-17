@@ -79,16 +79,40 @@ function splitBareUrls(text: string): Segment[] {
   return segments.length ? segments : [{ kind: "text", text }];
 }
 
-/** Splits a plain-text line on markdown `[text](url)` links AND bare
- * `https://...` URLs, producing the same EditorialInline shape the
- * hand-authored editor already emits — never a bespoke inline model. An
- * invalid/unsafe href is NOT silently dropped (that would lose source
- * wording); it falls back to plain text (the exact original substring) and
- * the caller records a warning instead. */
+/** Splits a plain-text segment on bare email addresses (no leading `mailto:`
+ * in the source — that never occurs in this batch) and turns each into a
+ * `mailto:` link segment. FIX 4: visible text stays the exact original
+ * address (never lowercased, never given query params); only a
+ * proper-shaped `local@domain.tld` substring qualifies, so an arbitrary
+ * "@"-containing word (e.g. a social handle) is never converted. */
+function splitBareEmails(text: string): Segment[] {
+  const segments: Segment[] = [];
+  const emailPattern = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+  let cursor = 0;
+  for (const match of text.matchAll(emailPattern)) {
+    const raw = match[0]!;
+    const start = match.index!;
+    if (start > cursor) segments.push({ kind: "text", text: text.slice(cursor, start) });
+    segments.push({ kind: "link", href: `mailto:${raw}`, label: raw, raw });
+    cursor = start + raw.length;
+  }
+  if (cursor < text.length) segments.push({ kind: "text", text: text.slice(cursor) });
+  return segments.length ? segments : [{ kind: "text", text }];
+}
+
+/** Splits a plain-text line on markdown `[text](url)` links, bare
+ * `https://...` URLs, AND bare email addresses (FIX 4), producing the same
+ * EditorialInline shape the hand-authored editor already emits — never a
+ * bespoke inline model. An invalid/unsafe href is NOT silently dropped (that
+ * would lose source wording); it falls back to plain text (the exact
+ * original substring) and the caller records a warning instead. */
 export function textToInlines(text: string, warn: (message: string) => void): EditorialInline[] {
   const markdownSegments = splitMarkdownLinks(text);
-  const allSegments = markdownSegments.flatMap((segment) =>
+  const urlSegments = markdownSegments.flatMap((segment) =>
     segment.kind === "link" ? [segment] : splitBareUrls(segment.text),
+  );
+  const allSegments = urlSegments.flatMap((segment) =>
+    segment.kind === "link" ? [segment] : splitBareEmails(segment.text),
   );
   const inlines: EditorialInline[] = [];
   for (const segment of allSegments) {
@@ -122,15 +146,26 @@ export function buildEditorialDocument(
   warnings: string[],
 ): EditorialDocument {
   const warn = (message: string) => warnings.push(message);
+  // FIX 3: strong-wrapping uses ONLY the existing canonical "strong" inline
+  // node — the whole paragraph/list-item's inline content becomes the sole
+  // child of one strong node, never a second document model or per-word
+  // bolding.
+  const strongWrap = (inlines: EditorialInline[]): EditorialInline[] => [
+    { type: "strong", children: inlines },
+  ];
   const blocks: EditorialBlockV2[] = bodyBlocks.map((block) => {
     if (block.kind === "heading")
       return { type: "heading", level: 2, content: textToInlines(block.text, warn) };
     if (block.kind === "bullet-list")
       return {
         type: "unordered-list",
-        items: block.items.map((item) => textToInlines(item, warn)),
+        items: block.items.map((item) => {
+          const inlines = textToInlines(item, warn);
+          return block.strong ? strongWrap(inlines) : inlines;
+        }),
       };
-    return { type: "paragraph", content: textToInlines(block.text, warn) };
+    const inlines = textToInlines(block.text, warn);
+    return { type: "paragraph", content: block.strong ? strongWrap(inlines) : inlines };
   });
   const document: EditorialDocument = { version: 2, blocks };
   const result = editorialDocumentSchema.safeParse(document);

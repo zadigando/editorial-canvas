@@ -26,8 +26,10 @@ import { computeTotals } from "../tools/release-import/report.ts";
 import {
   compareToGoldStandard,
   deriveMappingState,
+  deriveTemplateMappingStates,
   evaluateCoverEvidence,
   type GoldStandardActual,
+  type TemplateMappingStates,
 } from "../tools/release-import/compare-gold.ts";
 import {
   cmsSnapshotSchema,
@@ -75,6 +77,25 @@ function makeBundle(messages: SourceMessage[]): SourceBundle {
     messages,
   };
 }
+
+// FIX 6: readiness is per-template — these fixed states are the only shapes
+// callers ever pass: "imprensa-wire"/"bare" NEVER become GOLD_CONFIRMED in
+// this batch, no matter what zf-wire's own state is.
+const ZF_CONFIRMED_STATES: TemplateMappingStates = {
+  "zf-wire": "GOLD_CONFIRMED",
+  "imprensa-wire": "UNVALIDATED_TEMPLATE",
+  bare: "UNVALIDATED_TEMPLATE",
+};
+const ZF_REVIEW_REQUIRED_STATES: TemplateMappingStates = {
+  "zf-wire": "GOLD_REVIEW_REQUIRED",
+  "imprensa-wire": "UNVALIDATED_TEMPLATE",
+  bare: "UNVALIDATED_TEMPLATE",
+};
+const ZF_BLOCKED_STATES: TemplateMappingStates = {
+  "zf-wire": "GOLD_BLOCKED",
+  "imprensa-wire": "UNVALIDATED_TEMPLATE",
+  bare: "UNVALIDATED_TEMPLATE",
+};
 
 const ZF_STYLE_BODY = `PRESSE-INFORMATION
 
@@ -145,6 +166,33 @@ const NO_IMAGE_BODY = `Empresa Exemplo anuncia novidade número 3
 Texto corrido sem nenhuma imagem relacionada da PressManager. Veja também [nosso site](https://www.example.com/institucional) para mais detalhes.
 
 Uma foto no Google Drive não deve virar imagem: [ver imagem](https://drive.google.com/file/d/xyz)`;
+
+// FIX 2: a zf-wire body whose contact section is single-newline-compact
+// (marker + every fact on its own line within ONE blank-line-separated
+// block) rather than each fact being its own block — mirrors the real
+// batch's sequence 17 shape.
+const ZF_STYLE_BODY_COMPACT_CONTACTS = `PRESSE-INFORMATION
+
+PRESS RELEASE
+
+10/01/2026
+
+Empresa Exemplo anuncia novidade número 4
+
+Texto corrido de teste para validar o formato compacto da seção de contatos.
+
+Contatos com a imprensa:
+Empresa Exemplo
+Fulano de Tal - fulano@example.com
++55 11 90000-0000
+
+Imagens relacionadas
+
+Foto de teste mostrando o produto em uso real durante o evento
+
+Empresa Exemplo
+
+[baixar em alta resolução](https://imagens.pressmanager.net/download?foto_id=7&release_id=4&did=1&envio_id=1&hash=abc)`;
 
 function goldDocument(): EditorialDocument {
   return {
@@ -326,7 +374,29 @@ test("parser identifies introductory/deck bullets as a bullet-list block, in sou
   ]);
 });
 
-test("heading auto-promotion is disabled — a short, punctuation-free standalone line stays a paragraph, with a warning instead", () => {
+// ---------------------------------------------------------------------------
+// FIX 3(A)(B)(C): zf-wire-only strong formatting for deck bullets, the lede
+// paragraph, and confirmed heading-shaped lines — never generalized to an
+// unvalidated template.
+// ---------------------------------------------------------------------------
+
+test("FIX 3(A): for the zf-wire template, deck-bullet list items are marked strong (block stays unordered-list)", () => {
+  const parsed = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
+  const bulletBlock = parsed.bodyBlocks.find((block) => block.kind === "bullet-list");
+  assert.ok(bulletBlock && bulletBlock.kind === "bullet-list");
+  assert.equal(bulletBlock.strong, true);
+});
+
+test("FIX 3(B): for the zf-wire template, the first (lede) body paragraph is marked strong; later ordinary paragraphs are not", () => {
+  const parsed = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
+  const paragraphs = parsed.bodyBlocks.filter((block) => block.kind === "paragraph");
+  const lede = paragraphs[0];
+  assert.ok(lede && lede.kind === "paragraph");
+  assert.match(lede.text, /^Cidade Exemplo\./);
+  assert.equal(lede.strong, true);
+});
+
+test("FIX 3(C): a confirmed zf-wire heading-candidate line stays a paragraph block, marked strong, with no 'unconfirmed' warning", () => {
   const parsed = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
   const headingBlocks = parsed.bodyBlocks.filter((block) => block.kind === "heading");
   assert.equal(headingBlocks.length, 0);
@@ -334,10 +404,30 @@ test("heading auto-promotion is disabled — a short, punctuation-free standalon
     (block) => block.kind === "paragraph" && block.text === "Seção de Teste",
   );
   assert.ok(sectionParagraph, "'Seção de Teste' must survive as a paragraph, wording unchanged");
+  assert.ok(sectionParagraph && sectionParagraph.kind === "paragraph");
+  assert.equal((sectionParagraph as { strong?: boolean }).strong, true);
   assert.ok(
-    parsed.warnings.some((warning) => warning.includes("Unconfirmed heading candidate")),
-    "an unconfirmed heading candidate must still be warned about",
+    !parsed.warnings.some((warning) => warning.includes("Unconfirmed heading candidate")),
+    "the zf-wire heading-candidate pattern is now gold-confirmed/deterministic — no 'unconfirmed' warning expected",
   );
+});
+
+test("FIX 3(C): outside the zf-wire template, a heading-candidate line stays a paragraph, is NOT strong, and still gets an 'unconfirmed' warning — never auto-applied to unvalidated templates", () => {
+  const body = `IMPRENSA
+
+Empresa Exemplo anuncia novidade número 2
+
+Seção de Teste
+
+Um parágrafo de corpo qualquer para validar que o sinal de heading não é aplicado fora do template zf-wire.`;
+  const parsed = parsePressRelease(body, "Empresa Exemplo anuncia novidade número 2");
+  assert.equal(parsed.template, "imprensa-wire");
+  const sectionParagraph = parsed.bodyBlocks.find(
+    (block) => block.kind === "paragraph" && block.text === "Seção de Teste",
+  );
+  assert.ok(sectionParagraph && sectionParagraph.kind === "paragraph");
+  assert.notEqual(sectionParagraph.strong, true);
+  assert.ok(parsed.warnings.some((warning) => warning.includes("Unconfirmed heading candidate")));
 });
 
 test("parser identifies the 'Imagens relacionadas' section and extracts both images with description/credit, preserving source order", () => {
@@ -371,6 +461,152 @@ test("PressManager host is allowlisted — only imagens.pressmanager.net/downloa
 test("arbitrary web links (own site, Google Drive) are never treated as related images", () => {
   const parsed = parsePressRelease(NO_IMAGE_BODY, "Empresa Exemplo anuncia novidade número 3");
   assert.equal(parsed.relatedImages.length, 0);
+});
+
+// ---------------------------------------------------------------------------
+// FIX 5: explicit, machine-readable template classification
+// ---------------------------------------------------------------------------
+
+test("FIX 5: template classification distinguishes zf-wire, imprensa-wire and bare from the recognized preamble alone", () => {
+  const zf = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
+  assert.equal(zf.template, "zf-wire");
+  const imprensa = parsePressRelease(
+    IMPRENSA_STYLE_BODY,
+    "Empresa Exemplo anuncia novidade número 2",
+  );
+  assert.equal(imprensa.template, "imprensa-wire");
+  const bare = parsePressRelease(NO_IMAGE_BODY, "Empresa Exemplo anuncia novidade número 3");
+  assert.equal(bare.template, "bare");
+});
+
+// ---------------------------------------------------------------------------
+// FIX 1 + FIX 2 + FIX 4: press-contact section is retained body content,
+// never excluded — marker/company rows bold, person rows plain with a
+// mailto: link on the bare email, phone rows plain and unlinked. Both the
+// double-newline (most ZF messages) and single-newline-compact (sequence
+// 17) source shapes must parse identically.
+// ---------------------------------------------------------------------------
+
+test("FIX 1: 'Contatos de imprensa:' section is retained in the body, never excluded", () => {
+  const parsed = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
+  assert.equal(parsed.pressContactRows.length, 4);
+  assert.deepEqual(
+    parsed.pressContactRows.map((row) => row.kind),
+    ["marker", "company", "person", "phone"],
+  );
+});
+
+test("FIX 1: marker and company-label contact rows become bold paragraphs in the built body", () => {
+  const parsed = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
+  const markerBlock = parsed.bodyBlocks.find(
+    (block) => block.kind === "paragraph" && block.text === "Contatos de imprensa:",
+  );
+  assert.ok(markerBlock && markerBlock.kind === "paragraph");
+  assert.equal(markerBlock.strong, true);
+  const companyBlock = parsed.bodyBlocks.find(
+    (block) => block.kind === "paragraph" && block.text === "Empresa Exemplo",
+  );
+  assert.ok(companyBlock && companyBlock.kind === "paragraph");
+  assert.equal(companyBlock.strong, true);
+});
+
+test("FIX 1 + FIX 4: a person/email contact row stays a plain (non-strong) paragraph, with the exact surrounding wording preserved, and the bare email becomes a mailto: link", () => {
+  const parsed = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
+  const personBlock = parsed.bodyBlocks.find(
+    (block) => block.kind === "paragraph" && block.text.includes("fulano@example.com"),
+  );
+  assert.ok(personBlock && personBlock.kind === "paragraph");
+  assert.notEqual(personBlock.strong, true);
+  assert.equal(personBlock.text, "Fulano de Tal - fulano@example.com");
+  const warnings: string[] = [];
+  const inlines = textToInlines(personBlock.text, (m) => warnings.push(m));
+  const link = inlines.find((node) => node.type === "link");
+  assert.ok(link && link.type === "link");
+  assert.equal(link.href, "mailto:fulano@example.com");
+  assert.equal((link.children[0] as { text: string }).text, "fulano@example.com");
+  const flattened = inlines
+    .map((node) =>
+      node.type === "text" ? node.text : node.type === "link" ? "fulano@example.com" : "",
+    )
+    .join("");
+  assert.equal(flattened, "Fulano de Tal - fulano@example.com");
+});
+
+test("FIX 1: a phone contact row stays a plain, unlinked paragraph — never fabricated into a link, never bold", () => {
+  const parsed = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
+  const phoneBlock = parsed.bodyBlocks.find(
+    (block) => block.kind === "paragraph" && block.text === "Tel: +55 11 90000-0000",
+  );
+  assert.ok(phoneBlock && phoneBlock.kind === "paragraph");
+  assert.notEqual(phoneBlock.strong, true);
+  const warnings: string[] = [];
+  const inlines = textToInlines(phoneBlock.text, (m) => warnings.push(m));
+  assert.equal(
+    inlines.some((node) => node.type === "link"),
+    false,
+  );
+});
+
+test("FIX 1: contact-section parsing stops correctly at 'Imagens relacionadas' — image content never leaks into pressContactRows", () => {
+  const parsed = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
+  const serializedContacts = JSON.stringify(parsed.pressContactRows);
+  assert.doesNotMatch(serializedContacts, /pressmanager\.net/);
+  assert.doesNotMatch(serializedContacts, /Foto de teste/);
+  assert.equal(parsed.relatedImages.length, 2);
+});
+
+test("FIX 1: 'Sobre ...' boilerplate stays excluded from the body even though contacts are now retained", () => {
+  const parsed = parsePressRelease(ZF_STYLE_BODY, "Empresa Exemplo anuncia novidade número 1");
+  assert.equal(parsed.companyBoilerplate.length, 1);
+  assert.equal(parsed.companyBoilerplate[0]?.heading, "Sobre a Empresa Exemplo");
+  const serializedBody = JSON.stringify(parsed.bodyBlocks);
+  assert.doesNotMatch(serializedBody, /companhia fictícia criada apenas para fins de teste/);
+});
+
+test("FIX 2: singular contact-marker variants ('Contato de imprensa:' / 'Contato com a imprensa:') are recognized", () => {
+  for (const marker of ["Contato de imprensa:", "Contato com a imprensa:"]) {
+    const body = `Empresa Exemplo anuncia novidade número 5
+
+Um parágrafo de corpo qualquer.
+
+${marker}
+
+Empresa Exemplo
+
+Fulano de Tal - fulano@example.com`;
+    const parsed = parsePressRelease(body, "Empresa Exemplo anuncia novidade número 5");
+    const markerBlock = parsed.pressContactRows.find((row) => row.kind === "marker");
+    assert.ok(markerBlock, `marker variant "${marker}" must be recognized`);
+    assert.equal(markerBlock!.text, marker);
+  }
+});
+
+test("FIX 2: 'Contatos com a imprensa:' (plural, 'com a' variant) is recognized identically to 'Contatos de imprensa:'", () => {
+  const parsed = parsePressRelease(
+    ZF_STYLE_BODY_COMPACT_CONTACTS,
+    "Empresa Exemplo anuncia novidade número 4",
+  );
+  assert.equal(parsed.pressContactRows[0]?.kind, "marker");
+  assert.equal(parsed.pressContactRows[0]?.text, "Contatos com a imprensa:");
+});
+
+test("FIX 2: a single-newline-compact contact section (marker + every fact on its own line, no blank lines) parses identically to the double-newline shape", () => {
+  const parsed = parsePressRelease(
+    ZF_STYLE_BODY_COMPACT_CONTACTS,
+    "Empresa Exemplo anuncia novidade número 4",
+  );
+  assert.deepEqual(
+    parsed.pressContactRows.map((row) => ({ kind: row.kind, text: row.text })),
+    [
+      { kind: "marker", text: "Contatos com a imprensa:" },
+      { kind: "company", text: "Empresa Exemplo" },
+      { kind: "person", text: "Fulano de Tal - fulano@example.com" },
+      { kind: "phone", text: "+55 11 90000-0000" },
+    ],
+  );
+  // Parsing must still stop correctly at "Imagens relacionadas" even though
+  // the compact contact block has no blank line before the marker.
+  assert.equal(parsed.relatedImages.length, 1);
 });
 
 // ---------------------------------------------------------------------------
@@ -566,43 +802,166 @@ test("organization/taxonomy mismatch is detected", () => {
   assert.ok(result.diff?.some((line) => line.startsWith("taxonomyRefs:")));
 });
 
+test("a synthetic ZF-equivalent gold comparison achieves zero semantic diff once the predicted document is built with the new strong/mailto/contact formatting", () => {
+  const title = "Empresa Exemplo anuncia novidade número 1";
+  const parsed = parsePressRelease(ZF_STYLE_BODY, title);
+  const warnings: string[] = [];
+  const predictedDocument = buildEditorialDocument(parsed.bodyBlocks, warnings);
+  // A hand-authored "gold" document mirroring exactly what a manually
+  // entered Release for this synthetic ZF-shaped body should look like:
+  // deck bullets strong, lede strong, the heading-shaped line strong,
+  // contacts retained with marker/company bold and the email linked.
+  const strong = (text: string) => ({
+    type: "paragraph" as const,
+    content: [{ type: "strong" as const, children: [{ type: "text" as const, text }] }],
+  });
+  const plain = (text: string) => ({
+    type: "paragraph" as const,
+    content: [{ type: "text" as const, text }],
+  });
+  const goldActual = baseGoldActual({
+    title,
+    document: {
+      version: 2,
+      blocks: [
+        {
+          type: "unordered-list",
+          items: [
+            [
+              {
+                type: "strong",
+                children: [{ type: "text", text: "Primeiro destaque em formato de marcador" }],
+              },
+            ],
+            [
+              {
+                type: "strong",
+                children: [{ type: "text", text: "Segundo destaque em formato de marcador" }],
+              },
+            ],
+          ],
+        },
+        strong(
+          "Cidade Exemplo. A Empresa Exemplo anunciou hoje uma novidade de teste para validar o conversor determinístico deste importador.",
+        ),
+        strong("Seção de Teste"),
+        plain(
+          "Um parágrafo dentro de uma seção nomeada, usado apenas para validar que uma linha curta sem pontuação final ainda vira parágrafo.",
+        ),
+        strong("Contatos de imprensa:"),
+        strong("Empresa Exemplo"),
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Fulano de Tal - " },
+            {
+              type: "link",
+              href: "mailto:fulano@example.com",
+              children: [{ type: "text", text: "fulano@example.com" }],
+            },
+          ],
+        },
+        plain("Tel: +55 11 90000-0000"),
+      ],
+    },
+  });
+  const result = compareToGoldStandard(
+    { title, summary: "", document: predictedDocument },
+    goldActual,
+  );
+  assert.deepEqual(result.diff, []);
+  assert.equal(deriveMappingState(result), "GOLD_CONFIRMED");
+});
+
+// ---------------------------------------------------------------------------
+// FIX 6: template-aware mapping readiness — a confirmed zf-wire gold
+// comparison never confirms imprensa-wire or bare.
+// ---------------------------------------------------------------------------
+
+test("FIX 6: a confirmed zf-wire gold comparison does NOT confirm imprensa-wire or bare — both stay UNVALIDATED_TEMPLATE", () => {
+  const cleanComparison = { performed: true, reason: "ok", diff: [] as string[] };
+  const states = deriveTemplateMappingStates(cleanComparison);
+  assert.equal(states["zf-wire"], "GOLD_CONFIRMED");
+  assert.equal(states["imprensa-wire"], "UNVALIDATED_TEMPLATE");
+  assert.equal(states["bare"], "UNVALIDATED_TEMPLATE");
+});
+
+test("FIX 6: imprensa-wire/bare candidates stay REVIEW_REQUIRED even when zf-wire's gold mapping is GOLD_CONFIRMED", async () => {
+  const imprensaBundle = makeBundle([makeMessage({ sequence: 1, body: IMPRENSA_STYLE_BODY })]);
+  const imprensaItem = await buildDryRunItem(
+    imprensaBundle.messages[0]!,
+    async () => null,
+    ZF_CONFIRMED_STATES,
+    false,
+  );
+  assert.equal(imprensaItem.template, "imprensa-wire");
+  assert.equal(imprensaItem.templateMappingState, "UNVALIDATED_TEMPLATE");
+  assert.notEqual(imprensaItem.status, "READY");
+
+  const bareBundle = makeBundle([makeMessage({ sequence: 1, body: NO_IMAGE_BODY })]);
+  const bareItem = await buildDryRunItem(
+    bareBundle.messages[0]!,
+    async () => null,
+    ZF_CONFIRMED_STATES,
+    false,
+  );
+  assert.equal(bareItem.template, "bare");
+  assert.equal(bareItem.templateMappingState, "UNVALIDATED_TEMPLATE");
+  assert.notEqual(bareItem.status, "READY");
+});
+
 // ---------------------------------------------------------------------------
 // Readiness rules (Fix 2)
 // ---------------------------------------------------------------------------
 
 test("gold-not-performed prevents READY — a clean duplicate check alone is never enough", async () => {
-  const bundle = makeBundle([makeMessage({ sequence: 1, body: NO_IMAGE_BODY })]);
+  const bundle = makeBundle([makeMessage({ sequence: 1, body: ZF_STYLE_BODY })]);
   const cleanLookup: DuplicateLookup = async () => null;
-  const item = await buildDryRunItem(bundle.messages[0]!, cleanLookup, "GOLD_BLOCKED", false);
+  const item = await buildDryRunItem(bundle.messages[0]!, cleanLookup, ZF_BLOCKED_STATES, false);
   assert.notEqual(item.status, "READY");
   assert.equal(item.status, "REVIEW_REQUIRED");
 });
 
 test("gold-with-diff prevents READY", async () => {
-  const bundle = makeBundle([makeMessage({ sequence: 1, body: NO_IMAGE_BODY })]);
+  const bundle = makeBundle([makeMessage({ sequence: 1, body: ZF_STYLE_BODY })]);
   const cleanLookup: DuplicateLookup = async () => null;
   const item = await buildDryRunItem(
     bundle.messages[0]!,
     cleanLookup,
-    "GOLD_REVIEW_REQUIRED",
+    ZF_REVIEW_REQUIRED_STATES,
     false,
   );
   assert.notEqual(item.status, "READY");
 });
 
-test("clean gold + completed duplicate check + no image review needs allows readiness", async () => {
-  const bundle = makeBundle([makeMessage({ sequence: 1, body: NO_IMAGE_BODY })]);
+test("clean gold + completed duplicate check + no image review needs allows readiness (zf-wire candidate, zf-wire template confirmed)", async () => {
+  const bundle = makeBundle([makeMessage({ sequence: 1, body: ZF_STYLE_BODY })]);
   const cleanLookup: DuplicateLookup = async () => null;
-  const item = await buildDryRunItem(bundle.messages[0]!, cleanLookup, "GOLD_CONFIRMED", false);
+  const item = await buildDryRunItem(bundle.messages[0]!, cleanLookup, ZF_CONFIRMED_STATES, false);
+  assert.equal(item.template, "zf-wire");
   assert.equal(item.status, "READY");
 });
 
-test("clean gold but an image still needing accessibility review keeps the item REVIEW_REQUIRED, never READY", async () => {
-  // IMPRENSA_STYLE_BODY's one image has only a generic "Divulgação" credit
-  // and no real description — a genuine accessibility-review case.
-  const bundle = makeBundle([makeMessage({ sequence: 1, body: IMPRENSA_STYLE_BODY })]);
+test("clean confirmed zf-wire gold but an image still needing accessibility review keeps the item REVIEW_REQUIRED, never READY", async () => {
+  const body = `PRESSE-INFORMATION
+
+PRESS RELEASE
+
+10/01/2026
+
+Empresa Exemplo anuncia novidade número 1
+
+Um único parágrafo de corpo para este teste sintético.
+
+Imagens relacionadas
+
+Divulgação
+
+[baixar em alta resolução](https://imagens.pressmanager.net/download?foto_id=9&release_id=1&did=1&envio_id=1&hash=zzz)`;
+  const bundle = makeBundle([makeMessage({ sequence: 1, body })]);
   const cleanLookup: DuplicateLookup = async () => null;
-  const item = await buildDryRunItem(bundle.messages[0]!, cleanLookup, "GOLD_CONFIRMED", false);
+  const item = await buildDryRunItem(bundle.messages[0]!, cleanLookup, ZF_CONFIRMED_STATES, false);
+  assert.equal(item.template, "zf-wire");
   assert.equal(
     item.images.images.some((image) => image.accessibilityReview === "review-required"),
     true,
@@ -611,11 +970,11 @@ test("clean gold but an image still needing accessibility review keeps the item 
 });
 
 test("when a working duplicate lookup finds an existing title, the item is marked DUPLICATE, never READY, regardless of mapping state", async () => {
-  const bundle = makeBundle([makeMessage({ sequence: 1, body: NO_IMAGE_BODY })]);
+  const bundle = makeBundle([makeMessage({ sequence: 1, body: ZF_STYLE_BODY })]);
   const item = await buildDryRunItem(
     bundle.messages[0]!,
     async () => ({ contentId: "existing-1", title: bundle.messages[0]!.subject }),
-    "GOLD_CONFIRMED",
+    ZF_CONFIRMED_STATES,
     false,
   );
   assert.equal(item.status, "DUPLICATE");
@@ -623,11 +982,11 @@ test("when a working duplicate lookup finds an existing title, the item is marke
 });
 
 test("when the duplicate lookup itself is unavailable, the item is BLOCKED regardless of mapping state", async () => {
-  const bundle = makeBundle([makeMessage({ sequence: 1, body: NO_IMAGE_BODY })]);
+  const bundle = makeBundle([makeMessage({ sequence: 1, body: ZF_STYLE_BODY })]);
   const item = await buildDryRunItem(
     bundle.messages[0]!,
     unavailableDuplicateLookup,
-    "GOLD_CONFIRMED",
+    ZF_CONFIRMED_STATES,
     false,
   );
   assert.equal(item.status, "BLOCKED");
@@ -639,7 +998,12 @@ test("item at sequence 1 is the sole GOLD_EXISTING item; sequences 2-N are never
     makeMessage({ sequence: 2, body: IMPRENSA_STYLE_BODY }),
     makeMessage({ sequence: 3, body: NO_IMAGE_BODY }),
   ]);
-  const items = await buildDryRunItems(bundle, unavailableDuplicateLookup, "GOLD_BLOCKED", false);
+  const items = await buildDryRunItems(
+    bundle,
+    unavailableDuplicateLookup,
+    ZF_BLOCKED_STATES,
+    false,
+  );
   const goldItems = items.filter((item) => item.status === "GOLD_EXISTING");
   assert.equal(goldItems.length, 1);
   assert.equal(goldItems[0]?.sequence, 1);
@@ -670,7 +1034,7 @@ Divulgação
   const item = await buildDryRunItem(
     bundle.messages[0]!,
     async () => null,
-    "GOLD_CONFIRMED",
+    ZF_CONFIRMED_STATES,
     false,
   );
   assert.equal(item.images.totalCount, 1);
@@ -685,7 +1049,12 @@ test("no rights confirmation is ever fabricated in a dry-run item — the contra
   const bundle = makeBundle([
     makeMessage({ sequence: 1, goldStandardExisting: true, body: ZF_STYLE_BODY }),
   ]);
-  const items = await buildDryRunItems(bundle, unavailableDuplicateLookup, "GOLD_BLOCKED", false);
+  const items = await buildDryRunItems(
+    bundle,
+    unavailableDuplicateLookup,
+    ZF_BLOCKED_STATES,
+    false,
+  );
   assert.doesNotMatch(JSON.stringify(items), /rightsConfirmed/i);
 });
 
@@ -693,7 +1062,12 @@ test("no accessibility confirmation is ever fabricated — every image only ever
   const bundle = makeBundle([
     makeMessage({ sequence: 1, goldStandardExisting: true, body: ZF_STYLE_BODY }),
   ]);
-  const items = await buildDryRunItems(bundle, unavailableDuplicateLookup, "GOLD_BLOCKED", false);
+  const items = await buildDryRunItems(
+    bundle,
+    unavailableDuplicateLookup,
+    ZF_BLOCKED_STATES,
+    false,
+  );
   for (const image of items[0]?.images.images ?? []) {
     assert.ok(["ok", "review-required"].includes(image.accessibilityReview));
   }
@@ -704,7 +1078,12 @@ test("external PressManager images never become fake canonical native-image medi
   const bundle = makeBundle([
     makeMessage({ sequence: 1, goldStandardExisting: true, body: ZF_STYLE_BODY }),
   ]);
-  const items = await buildDryRunItems(bundle, unavailableDuplicateLookup, "GOLD_BLOCKED", false);
+  const items = await buildDryRunItems(
+    bundle,
+    unavailableDuplicateLookup,
+    ZF_BLOCKED_STATES,
+    false,
+  );
   const serialized = JSON.stringify(items);
   assert.doesNotMatch(serialized, /native-image:/);
   assert.match(serialized, /imagens\.pressmanager\.net/);
@@ -770,14 +1149,14 @@ test("coverDecisionBasis is only ever 'gold-standard-confirmed' when the caller 
   const confirmedItem = await buildDryRunItem(
     withImages.messages[0]!,
     async () => null,
-    "GOLD_CONFIRMED",
+    ZF_CONFIRMED_STATES,
     true,
   );
   assert.equal(confirmedItem.images.coverDecisionBasis, "gold-standard-confirmed");
   const unconfirmedItem = await buildDryRunItem(
     withImages.messages[0]!,
     async () => null,
-    "GOLD_CONFIRMED",
+    ZF_CONFIRMED_STATES,
     false,
   );
   assert.equal(unconfirmedItem.images.coverDecisionBasis, "unconfirmed-heuristic");
@@ -785,10 +1164,30 @@ test("coverDecisionBasis is only ever 'gold-standard-confirmed' when the caller 
   const noImagesItem = await buildDryRunItem(
     noImages.messages[0]!,
     async () => null,
-    "GOLD_CONFIRMED",
+    ZF_CONFIRMED_STATES,
     true,
   );
   assert.equal(noImagesItem.images.coverDecisionBasis, "none");
+});
+
+test("FIX 7: when cover selection is unconfirmed, NO concrete cover candidate is ever set, even though images are present", async () => {
+  const withImages = makeBundle([makeMessage({ sequence: 1, body: ZF_STYLE_BODY })]);
+  const unconfirmedItem = await buildDryRunItem(
+    withImages.messages[0]!,
+    async () => null,
+    ZF_CONFIRMED_STATES,
+    false,
+  );
+  assert.equal(unconfirmedItem.images.totalCount > 0, true);
+  assert.equal(unconfirmedItem.images.coverCandidateOrder, null);
+
+  const confirmedItem = await buildDryRunItem(
+    withImages.messages[0]!,
+    async () => null,
+    ZF_CONFIRMED_STATES,
+    true,
+  );
+  assert.equal(confirmedItem.images.coverCandidateOrder, 1);
 });
 
 // ---------------------------------------------------------------------------
@@ -997,7 +1396,12 @@ test("a synthetic complete-batch report computes totals correctly (source count,
     makeMessage({ sequence: 2, body: IMPRENSA_STYLE_BODY }), // 1 image
     makeMessage({ sequence: 3, body: NO_IMAGE_BODY }), // 0 images
   ]);
-  const items = await buildDryRunItems(bundle, unavailableDuplicateLookup, "GOLD_BLOCKED", false);
+  const items = await buildDryRunItems(
+    bundle,
+    unavailableDuplicateLookup,
+    ZF_BLOCKED_STATES,
+    false,
+  );
   const totals = computeTotals(items);
   assert.equal(totals.sourceCount, 3);
   assert.equal(totals.goldCount, 1);
@@ -1007,6 +1411,7 @@ test("a synthetic complete-batch report computes totals correctly (source count,
   assert.equal(totals.blockedCount, 2);
   assert.equal(totals.readyCount, 0);
   assert.equal(totals.duplicateCount, 0);
+  assert.deepEqual(totals.byTemplate, { "zf-wire": 1, "imprensa-wire": 1, bare: 1 });
 });
 
 test("mm-release-import-source.json, mm-cms-snapshot.json and the .content-release-import/ report directory are protected by .gitignore", () => {

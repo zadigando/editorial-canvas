@@ -3,7 +3,7 @@ import type {
   EditorialDocument,
   EditorialInline,
 } from "../../src/content/domain/document.ts";
-import type { ParsedImageGroup } from "./parse-pressmanager.ts";
+import type { ParsedImageGroup, SourceTemplate } from "./parse-pressmanager.ts";
 
 const normalizeForEvidenceCompare = (text: string) =>
   text.trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
@@ -62,6 +62,31 @@ export type MappingState = "GOLD_CONFIRMED" | "GOLD_REVIEW_REQUIRED" | "GOLD_BLO
 export function deriveMappingState(comparison: GoldStandardComparison): MappingState {
   if (!comparison.performed) return "GOLD_BLOCKED";
   return comparison.diff && comparison.diff.length > 0 ? "GOLD_REVIEW_REQUIRED" : "GOLD_CONFIRMED";
+}
+
+/**
+ * FIX 6: mapping readiness is per-template, not one single global state.
+ * "zf-wire" is the only template with a manually-entered gold standard in
+ * this batch (sequence 1) — it inherits the real comparison outcome above,
+ * so it (and only it) can ever reach GOLD_CONFIRMED. "imprensa-wire" and
+ * "bare" have no gold standard of their own at all — they are always
+ * UNVALIDATED_TEMPLATE, a state distinct from GOLD_BLOCKED (which means "a
+ * gold comparison exists for this template but could not run") precisely so
+ * a future template's own gold confirmation is never accidentally implied
+ * by ZF's. Never widened by a passing ZF comparison alone.
+ */
+export type TemplateMappingState =
+  "GOLD_CONFIRMED" | "GOLD_REVIEW_REQUIRED" | "GOLD_BLOCKED" | "UNVALIDATED_TEMPLATE";
+export type TemplateMappingStates = Record<SourceTemplate, TemplateMappingState>;
+
+export function deriveTemplateMappingStates(
+  zfWireComparison: GoldStandardComparison,
+): TemplateMappingStates {
+  return {
+    "zf-wire": deriveMappingState(zfWireComparison),
+    "imprensa-wire": "UNVALIDATED_TEMPLATE",
+    bare: "UNVALIDATED_TEMPLATE",
+  };
 }
 
 function normalizeInline(node: EditorialInline): unknown {

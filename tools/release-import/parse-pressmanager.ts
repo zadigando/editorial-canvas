@@ -7,7 +7,16 @@ import { pressManagerImageUrls, suspiciousImageHostWarnings } from "./source.ts"
  * boilerplate — never rendered as body content. */
 const PREAMBLE_TOKENS = new Set(["presse-information", "press release", "imprensa"]);
 const DATE_LINE = /^\d{2}\/\d{2}\/\d{4}$/;
-const CONTACTS_MARKER = /^contatos?\s+de\s+imprensa:?$/i;
+/** Line-level (not whole-block) marker — matches the marker whether it is
+ * its own blank-line-separated block (most ZF messages) or the first line of
+ * a block whose remaining lines are single-newline-separated contact rows
+ * (e.g. sequence 17's compact shape) — see the contact-section handling in
+ * the main loop below. Covers all 4 variants seen in the batch: singular/
+ * plural "contato(s)" x "de imprensa"/"com a imprensa", optional colon. */
+const CONTACTS_MARKER_LINE = /^contatos?\s+(?:de|com\s+a)\s+imprensa:?$/i;
+/** A retained contact row that is a phone number, with or without a "Tel:"
+ * label — never itself turned into a link (see Fix 4/classifyContactLine). */
+const PHONE_LINE = /^(?:tel\.?:?\s*)?\+?\d[\d\s()-]{5,}$/i;
 const IMAGES_MARKER = /^imagens\s+relacionadas$/i;
 const SOBRE_MARKER = /^sobre\s+/i;
 const DOWNLOAD_LINK = /\[baixar em alta resolu[cç][aã]o\]\((https?:\/\/[^)\s]+)\)/i;
@@ -22,15 +31,56 @@ export type ParsedImageGroup = {
 
 export type ParsedBodyBlock =
   | { kind: "heading"; text: string }
-  | { kind: "paragraph"; text: string }
-  | { kind: "bullet-list"; items: string[] };
+  | { kind: "paragraph"; text: string; strong?: boolean }
+  | { kind: "bullet-list"; items: string[]; strong?: boolean };
+
+/** A single retained press-contact row, classified so build-plan.ts/
+ * build-document.ts can apply Fix 1's formatting rules without re-parsing
+ * text. "marker"/"company" rows render as bold paragraphs; "person" rows
+ * render as plain paragraphs with any bare email linked as mailto: (see
+ * textToInlines in build-document.ts); "phone" rows render as plain,
+ * unlinked paragraphs. Classification never rewrites the row's own text. */
+export type ContactRow =
+  | { kind: "marker"; text: string }
+  | { kind: "company"; text: string }
+  | { kind: "person"; text: string }
+  | { kind: "phone"; text: string };
+
+/** Explicit, machine-readable wire-template classification (Fix 5) — derived
+ * only from the recognized leading preamble token(s), never from title/body
+ * content, so company identity is never inferred from wording. Only
+ * "zf-wire" has a manually-entered gold standard in this batch (sequence 1);
+ * "imprensa-wire" and "bare" stay unvalidated template families (see
+ * TemplateMappingState in compare-gold.ts) until a future gold standard
+ * confirms one of them too. */
+export type SourceTemplate = "zf-wire" | "imprensa-wire" | "bare";
+
+export function classifyTemplate(preambleTokensFound: readonly string[]): SourceTemplate {
+  const normalized = preambleTokensFound.map(normalizeForCompare);
+  if (normalized.includes("presse-information") || normalized.includes("press release"))
+    return "zf-wire";
+  if (normalized.includes("imprensa")) return "imprensa-wire";
+  return "bare";
+}
+
+/** Classifies one already-marker-stripped contact line. Order matters: an
+ * "@" is definitive for a person/email row even if it also happens to
+ * contain digits; a phone row never contains "@". Everything else short
+ * that reaches here is a bare company label ("ZF", "MM Editorial"). Never
+ * alters the line's text. */
+function classifyContactLine(text: string): ContactRow {
+  if (text.includes("@")) return { kind: "person", text };
+  if (PHONE_LINE.test(text)) return { kind: "phone", text };
+  return { kind: "company", text };
+}
 
 export type ParsedRelease = {
+  template: SourceTemplate;
   preambleTokensFound: string[];
   dateLineFound: string | null;
   titleEchoRemoved: boolean;
   bodyBlocks: ParsedBodyBlock[];
-  pressContactLines: string[];
+  pressContactRows: ContactRow[];
   companyBoilerplate: { heading: string; paragraphs: string[] }[];
   relatedImages: ParsedImageGroup[];
   footerLines: string[];
@@ -119,7 +169,7 @@ export function parsePressRelease(body: string, canonicalTitle: string): ParsedR
   type Mode = "body" | "contacts" | "images" | "boilerplate" | "footer";
   let mode: Mode = "body";
   const bodyProse: string[] = [];
-  const pressContactLines: string[] = [];
+  const pressContactRows: ContactRow[] = [];
   const companyBoilerplate: { heading: string; paragraphs: string[] }[] = [];
   let currentBoilerplate: { heading: string; paragraphs: string[] } | null = null;
   const imagesRawBlocks: string[] = [];
@@ -135,7 +185,22 @@ export function parsePressRelease(body: string, canonicalTitle: string): ParsedR
       mode = "footer";
       continue;
     }
-    if (CONTACTS_MARKER.test(block)) {
+    // A contact section can appear either as one marker per blank-line-
+    // separated block, with each subsequent fact its own block (most ZF
+    // messages — handled by the "contacts" case below, one block per
+    // iteration), or as a single block whose marker is the first line and
+    // every following fact is single-newline-separated within THAT SAME
+    // block (sequence 17's compact shape). Splitting this block by single
+    // newlines first, unconditionally, handles both shapes with one path.
+    const firstLine = block.split("\n")[0]!.trim();
+    if (CONTACTS_MARKER_LINE.test(firstLine)) {
+      pressContactRows.push({ kind: "marker", text: firstLine });
+      const embeddedLines = block
+        .split("\n")
+        .slice(1)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      for (const line of embeddedLines) pressContactRows.push(classifyContactLine(line));
       mode = "contacts";
       continue;
     }
@@ -156,9 +221,18 @@ export function parsePressRelease(body: string, canonicalTitle: string): ParsedR
       case "body":
         bodyProse.push(block);
         break;
-      case "contacts":
-        pressContactLines.push(block);
+      case "contacts": {
+        // Almost always a single already-separated line by this point
+        // (double-newline shape); splitting on "\n" here too keeps this
+        // path correct even if a later block in a future template embeds
+        // more than one contact row without a blank line between them.
+        const lines = block
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean);
+        for (const line of lines) pressContactRows.push(classifyContactLine(line));
         break;
+      }
       case "images":
         imagesRawBlocks.push(block);
         break;
@@ -171,22 +245,54 @@ export function parsePressRelease(body: string, canonicalTitle: string): ParsedR
     }
   }
 
+  const template = classifyTemplate(preambleTokensFound);
+
   // Body prose -> paragraph blocks, with a deck-bullet list first when
   // present. Every body-prose block stays a paragraph — see
   // isHeadingCandidateSignal's doc comment for why heading auto-promotion
   // is disabled until a real pattern is gold-standard confirmed; a
   // candidate line only ever earns a warning, never a structural change.
+  //
+  // For the gold-confirmed "zf-wire" template only (never generalized to
+  // imprensa-wire/bare — see classifyTemplate/SourceTemplate above), three
+  // additional formatting facts are now deterministic, proven against the
+  // manually-entered gold standard: the deck bullets and the first ("lede")
+  // paragraph are entirely bold, and the two heading-shaped lines that
+  // isHeadingCandidateSignal already detects stay paragraph blocks (never
+  // promoted to a heading block) but are also entirely bold.
   const bodyBlocks: ParsedBodyBlock[] = [];
-  if (deckBulletItems.length) bodyBlocks.push({ kind: "bullet-list", items: deckBulletItems });
+  if (deckBulletItems.length)
+    bodyBlocks.push({
+      kind: "bullet-list",
+      items: deckBulletItems,
+      strong: template === "zf-wire",
+    });
   for (let index = 0; index < bodyProse.length; index++) {
     const block = bodyProse[index]!;
     const hasMoreAfter = index < bodyProse.length - 1;
-    if (isHeadingCandidateSignal(block, hasMoreAfter))
+    const isHeadingCandidate = isHeadingCandidateSignal(block, hasMoreAfter);
+    if (isHeadingCandidate && template !== "zf-wire")
       warnings.push(
         `Unconfirmed heading candidate kept as paragraph (no gold-standard-proven heading pattern yet): "${block.slice(0, 60)}..."`,
       );
-    bodyBlocks.push({ kind: "paragraph", text: block });
+    const isZfLede = template === "zf-wire" && index === 0;
+    const isZfHeadingLine = template === "zf-wire" && isHeadingCandidate;
+    bodyBlocks.push({ kind: "paragraph", text: block, strong: isZfLede || isZfHeadingLine });
   }
+
+  // Press-contact section — FIX 1: contacts are retained body content, never
+  // excluded. Marker/company-label rows are bold paragraphs; person rows
+  // stay plain (their bare email becomes a mailto: link — see
+  // textToInlines in build-document.ts); phone rows stay plain, unlinked
+  // text. Appended after body prose, matching the gold standard's block
+  // order (contacts come after the article body, before the excluded
+  // "Sobre ..." boilerplate).
+  for (const row of pressContactRows)
+    bodyBlocks.push({
+      kind: "paragraph",
+      text: row.text,
+      strong: row.kind === "marker" || row.kind === "company",
+    });
 
   // Related images: authoritative URL list from source.ts's proven
   // extractor; description/credit attached best-effort from the 3-line
@@ -238,11 +344,12 @@ export function parsePressRelease(body: string, canonicalTitle: string): ParsedR
   }
 
   return {
+    template,
     preambleTokensFound,
     dateLineFound,
     titleEchoRemoved,
     bodyBlocks,
-    pressContactLines,
+    pressContactRows,
     companyBoilerplate,
     relatedImages,
     footerLines,
