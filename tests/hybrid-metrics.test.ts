@@ -146,13 +146,51 @@ test("MetricCounter formats every displayed value with Intl.NumberFormat('pt-BR'
   assert.doesNotMatch(counterBody, /\{display\}/);
 });
 
-test("MetricCounter renders an optional prefix before the formatted value, and the value/suffix are otherwise unchanged", () => {
+test("MetricCounter renders prefix, value and suffix as three separate spans in order, so the number alone can carry the high-impact scale", () => {
   const strip = source("src/components/editorial/MetricsStrip.tsx");
   const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  // Order preserved — prefix, then the formatted number, then suffix —
+  // but each is now its own conditionally-rendered span rather than one
+  // flat text run, which is what lets the number alone use the large scale.
   assert.match(
     counterBody,
-    /\{item\.prefix \?\? ""\}\s*\{ptBRNumberFormat\.format\(display\)\}\s*\{item\.suffix \?\? ""\}/,
+    /item\.prefix \? \([\s\S]*?\{item\.prefix\}[\s\S]*?\) : null[\s\S]*?\{ptBRNumberFormat\.format\(display\)\}[\s\S]*?item\.suffix \? \([\s\S]*?\{item\.suffix\}[\s\S]*?\) : null/,
   );
+  // The large/high-impact scale lands only on the number's own span — the
+  // prefix/suffix spans use a substantially smaller, non-bold size, so the
+  // number is the only headline-scale element.
+  const valueSpanStart = counterBody.lastIndexOf(
+    "<span",
+    counterBody.indexOf("ptBRNumberFormat.format(display)"),
+  );
+  const valueSpanOpenTag = counterBody.slice(
+    valueSpanStart,
+    counterBody.indexOf(">", valueSpanStart) + 1,
+  );
+  assert.match(valueSpanOpenTag, /text-\[clamp\(1\.875rem,6vw,4\.5rem\)\] font-bold/);
+  assert.doesNotMatch(
+    counterBody,
+    /text-\[clamp\(1\.875rem,6vw,4\.5rem\)\][^"]*"[^>]*>\s*\{item\.prefix\}/,
+  );
+  assert.doesNotMatch(
+    counterBody,
+    /text-\[clamp\(1\.875rem,6vw,4\.5rem\)\][^"]*"[^>]*>\s*\{item\.suffix\}/,
+  );
+});
+
+test("MetricCounter's value row never wraps (prefix, number and suffix always stay on one line) and the mobile-only clamp floor trim doesn't touch the desktop/tablet ceiling", () => {
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  const rowOpenTag = counterBody.slice(
+    counterBody.indexOf("<p className="),
+    counterBody.indexOf(">", counterBody.indexOf("<p className=")) + 1,
+  );
+  assert.match(rowOpenTag, /\bflex\b/);
+  assert.doesNotMatch(rowOpenTag, /flex-wrap/);
+  // Only the clamp's floor moved (2.5rem -> 1.875rem); the 6vw scaling and
+  // the 4.5rem ceiling — what actually renders at tablet/desktop widths —
+  // are byte-for-byte unchanged.
+  assert.match(counterBody, /6vw,4\.5rem\)/);
 });
 
 test("MetricCounter's counter duration is 1800ms (slower, more noticeable per client feedback), still one-time on viewport entry with reduced-motion resolving immediately", () => {

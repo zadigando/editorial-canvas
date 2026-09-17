@@ -114,10 +114,29 @@ function MetricCounter({ item }: { item: SiteMetric }) {
 
   return (
     <div ref={ref}>
-      <p className="text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-none tracking-[-0.03em] text-[color:var(--brand-on-accent)]">
-        {item.prefix ?? ""}
-        {ptBRNumberFormat.format(display)}
-        {item.suffix ?? ""}
+      {/* The number is the only high-impact element — prefix/suffix are
+          plain contextual words ("+ de", "anos"), never a second headline
+          fighting it for attention. A baseline-aligned, non-wrapping flex
+          row keeps "+ de", "10.000" and "anos" together on one line at
+          every width — never breaking between the prefix and the number,
+          nor between the number and its suffix. The clamp's floor (used
+          only below ~667px — desktop's 6vw/4.5rem ceiling is untouched)
+          is trimmed just enough that the widest value ("+ de 10.000")
+          still fits its mobile column without wrapping or overflowing. */}
+      <p className="flex items-baseline gap-x-2 text-[color:var(--brand-on-accent)]">
+        {item.prefix ? (
+          <span className="text-base font-medium tracking-[-0.01em] opacity-80 md:text-xl">
+            {item.prefix}
+          </span>
+        ) : null}
+        <span className="text-[clamp(1.875rem,6vw,4.5rem)] font-bold leading-none tracking-[-0.03em]">
+          {ptBRNumberFormat.format(display)}
+        </span>
+        {item.suffix ? (
+          <span className="text-base font-medium tracking-[-0.01em] opacity-80 md:text-xl">
+            {item.suffix}
+          </span>
+        ) : null}
       </p>
       <p className="mt-3 font-meta text-sm uppercase tracking-[0.08em] text-[color:var(--brand-on-accent)] opacity-80">
         {item.label}

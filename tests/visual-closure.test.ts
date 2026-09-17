@@ -512,9 +512,11 @@ test("MetricsPreview's pending value and category labels use stronger, display-s
   // both files — preview and real component represent the same hierarchy.
   assert.match(previewJsx, /mt-3 font-meta text-sm uppercase tracking-\[0\.08em\]/);
   assert.match(stripJsx, /mt-3 font-meta text-sm uppercase tracking-\[0\.08em\]/);
-  // The real numeric value itself is untouched — it was already the
-  // strongest element.
-  assert.match(stripJsx, /text-\[clamp\(2\.5rem,6vw,4\.5rem\)\] font-bold/);
+  // The numeric value's desktop/ceiling scale is untouched (6vw/4.5rem —
+  // it was already the strongest element); only its mobile floor was
+  // trimmed later (2.5rem -> 1.875rem) so the widest value ("+ de
+  // 10.000") still fits one line on a narrow phone without wrapping.
+  assert.match(stripJsx, /text-\[clamp\(1\.875rem,6vw,4\.5rem\)\] font-bold/);
 });
 
 test("Header conversion CTA opens the official configured mailto, not an in-page anchor, on desktop and mobile", () => {
