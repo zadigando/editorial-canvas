@@ -1,4 +1,5 @@
 import type { MMRelationshipProfile, OrganizationLogoImage } from "../content/domain/archive.ts";
+import type { EditorialDocument } from "../content/domain/document.ts";
 import type { AdminResult, EditorialSituation } from "./contracts.ts";
 
 export type OrganizationListItem = {
@@ -23,6 +24,9 @@ export type OrganizationDraftView = OrganizationListItem & {
   slug: string;
   slugLocked: boolean;
   mmRelationship: MMRelationshipProfile;
+  /** Canonical long-form EditorialDocument body — the current SAVED DRAFT,
+   * never the published revision. See content/validation/organization-body.ts. */
+  body: EditorialDocument;
   logo: OrganizationLogoImage | null;
   logoReview: { mediaId: string; rightsConfirmed: boolean; accessibilityConfirmed: boolean } | null;
   publicPath: string;

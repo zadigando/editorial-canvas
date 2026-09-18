@@ -1,12 +1,12 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
-import type { PublicOrganization } from "./contracts.ts";
+import type { PublicOrganization, PublicOrganizationItem } from "./contracts.ts";
 
 export const loadPublicOrganizations = createIsomorphicFn()
-  .server(async (): Promise<PublicOrganization[]> => {
+  .server(async (): Promise<PublicOrganizationItem[]> => {
     const { publicOrganizations } = await import("../server/editorial/public-organizations.ts");
     return publicOrganizations();
   })
-  .client(async (): Promise<PublicOrganization[]> => {
+  .client(async (): Promise<PublicOrganizationItem[]> => {
     const response = await fetch("/api/public-organizations", { cache: "no-store" });
     if (!response.ok) throw new Error("Não foi possível carregar os clientes.");
     return response.json();

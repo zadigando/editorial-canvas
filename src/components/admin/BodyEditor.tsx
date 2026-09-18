@@ -21,16 +21,57 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import "prosemirror-view/style/prosemirror.css";
 import "./body-editor.css";
 
+/** The smallest clean generalization needed to share this editor between
+ * Article/Case/Event bodies (media-capable) and Organization bodies
+ * (text-only for this slice, per content/validation/organization-body.ts) —
+ * a capability flag rather than scattered per-caller branches. Server-side
+ * validation is always the real gate; this only keeps the UI from offering
+ * controls the caller cannot legitimately save. */
+export type BodyEditorCapabilities = { media: boolean };
+/** Caller-facing copy. Every existing caller (Article/Case/Event) keeps its
+ * exact current wording untouched — these are only the defaults, and any
+ * caller that omits `copy` gets byte-for-byte the same strings as before
+ * this generalization. */
+export type BodyEditorCopy = {
+  sectionLabel: string;
+  fieldLabel: string;
+  toolbarLabel: string;
+  textboxLabel: string;
+  helperText: string;
+};
+const defaultCapabilities: BodyEditorCapabilities = { media: true };
+const defaultCopy: BodyEditorCopy = {
+  sectionLabel: "Escrita do artigo",
+  fieldLabel: "Corpo",
+  toolbarLabel: "Formatação do artigo",
+  textboxLabel: "Corpo do artigo",
+  helperText:
+    "Cole seu texto mantendo a formatação básica. Imagens aceitam JPEG, PNG ou WebP de até 10 MB; descrição e legenda pertencem somente a este artigo.",
+};
+
 type Props = {
   initial: EditorialDocument;
   disabled: boolean;
   servingOrigin: string;
   review: readonly MediaReviewChoice[];
   onChange: (document: EditorialDocument, seed?: MediaReviewChoice) => void;
+  capabilities?: BodyEditorCapabilities;
+  copy?: Partial<BodyEditorCopy>;
 };
 type ImageSelection = { pos: number | null; media: AnyEditorialMediaReference };
 
-export function BodyEditor({ initial, disabled, servingOrigin, review, onChange }: Props) {
+export function BodyEditor({
+  initial,
+  disabled,
+  servingOrigin,
+  review,
+  onChange,
+  capabilities = defaultCapabilities,
+  copy,
+}: Props) {
+  const resolvedCopy = { ...defaultCopy, ...copy };
+  const copyRef = useRef(resolvedCopy);
+  copyRef.current = resolvedCopy;
   const mount = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const callback = useRef(onChange);
@@ -89,7 +130,7 @@ export function BodyEditor({ initial, disabled, servingOrigin, review, onChange 
       }),
       attributes: {
         role: "textbox",
-        "aria-label": "Corpo do artigo",
+        "aria-label": copyRef.current.textboxLabel,
         "aria-multiline": "true",
         spellcheck: "true",
         lang: "pt-BR",
@@ -275,54 +316,58 @@ export function BodyEditor({ initial, disabled, servingOrigin, review, onChange 
     "h-10 max-w-full border border-rule bg-background px-2 text-sm disabled:opacity-50";
   const editingDisabled = disabled || uploading;
   return (
-    <section aria-label="Escrita do artigo" className="body-editor">
+    <section aria-label={resolvedCopy.sectionLabel} className="body-editor">
       <label className="mb-3 block text-sm font-semibold" onClick={() => editor.current?.focus()}>
-        Corpo
+        {resolvedCopy.fieldLabel}
       </label>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        className="sr-only"
-        aria-label="Selecionar imagem"
-        disabled={editingDisabled}
-        onChange={async (event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (!file || !editor.current || disabled || uploadInFlight.current) return;
-          selection.current = editor.current.state.selection;
-          uploadInFlight.current = true;
-          setUploading(true);
-          setUploadProgress(0);
-          try {
-            const result = await uploadNativeImage(file, setUploadProgress);
-            setImage({
-              pos: null,
-              media: {
-                role: "body",
-                source: "native",
-                mediaId: result.mediaId,
-                alt: "",
-                caption: [],
-                sourceDimensions: { width: result.width, height: result.height },
-              },
-            });
-            setAlt("");
-            setDecorative(false);
-            setRightsConfirmed(false);
-            setAccessibilityConfirmed(false);
-            setDialogError("");
-            setDialog("image");
-          } catch (cause) {
-            setNotice(cause instanceof Error ? cause.message : "Não foi possível enviar a imagem.");
-          } finally {
-            uploadInFlight.current = false;
-            setUploading(false);
-            setUploadProgress(null);
-          }
-        }}
-      />
-      <div role="toolbar" aria-label="Formatação do artigo" className="body-toolbar">
+      {capabilities.media && (
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          aria-label="Selecionar imagem"
+          disabled={editingDisabled}
+          onChange={async (event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (!file || !editor.current || disabled || uploadInFlight.current) return;
+            selection.current = editor.current.state.selection;
+            uploadInFlight.current = true;
+            setUploading(true);
+            setUploadProgress(0);
+            try {
+              const result = await uploadNativeImage(file, setUploadProgress);
+              setImage({
+                pos: null,
+                media: {
+                  role: "body",
+                  source: "native",
+                  mediaId: result.mediaId,
+                  alt: "",
+                  caption: [],
+                  sourceDimensions: { width: result.width, height: result.height },
+                },
+              });
+              setAlt("");
+              setDecorative(false);
+              setRightsConfirmed(false);
+              setAccessibilityConfirmed(false);
+              setDialogError("");
+              setDialog("image");
+            } catch (cause) {
+              setNotice(
+                cause instanceof Error ? cause.message : "Não foi possível enviar a imagem.",
+              );
+            } finally {
+              uploadInFlight.current = false;
+              setUploading(false);
+              setUploadProgress(null);
+            }
+          }}
+        />
+      )}
+      <div role="toolbar" aria-label={resolvedCopy.toolbarLabel} className="body-toolbar">
         <select
           aria-label="Formato do parágrafo"
           value={format}
@@ -425,12 +470,12 @@ export function BodyEditor({ initial, disabled, servingOrigin, review, onChange 
           <option value="" disabled>
             Inserir
           </option>
-          <option value="image">Imagem</option>
-          <option value="youtube">YouTube</option>
+          {capabilities.media && <option value="image">Imagem</option>}
+          {capabilities.media && <option value="youtube">YouTube</option>}
           <option value="rule">Separador</option>
         </select>
       </div>
-      {uploading && (
+      {capabilities.media && uploading && (
         <p role="status" className="border-b border-rule px-4 py-3 text-sm">
           Enviando imagem{uploadProgress === null ? "…" : `… ${uploadProgress}%`}
         </p>
@@ -445,8 +490,7 @@ export function BodyEditor({ initial, disabled, servingOrigin, review, onChange 
       )}
       <div ref={mount} />
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Cole seu texto mantendo a formatação básica. Imagens aceitam JPEG, PNG ou WebP de até 10 MB;
-        descrição e legenda pertencem somente a este artigo.
+        {resolvedCopy.helperText}
       </p>
       <Dialog
         open={dialog !== null}

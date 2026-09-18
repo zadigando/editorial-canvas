@@ -1,9 +1,21 @@
 import { ThreadRule } from "../components/editorial/EditorialThread";
 import { formatPartialDate } from "../lib/format";
 import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
-import type { PublicOrganization } from "./contracts";
+import { EditorialDocumentRenderer } from "../rendering/editorial-document/EditorialDocumentRenderer";
+import type { PublicOrganization, PublicOrganizationItem } from "./contracts";
 
-function logoUrl(item: PublicOrganization) {
+/** Organization bodies cannot contain media in this slice (see
+ * content/validation/organization-body.ts) — this resolver never has a real
+ * asset to look up. If a media node somehow reached this renderer despite
+ * that server-side validation, failing closed (never resolving) is exactly
+ * the same "unavailable" presentation the renderer already has for any
+ * other unresolvable reference — never an invented/usable image path. */
+const noMediaResolver = () => null;
+function renderUnavailableOrganizationMedia() {
+  return null;
+}
+
+function logoUrl(item: PublicOrganizationItem) {
   if (!item.logo || !item.servingOrigin) return null;
   return createNativeMediaResolver(item.servingOrigin)({
     role: "body",
@@ -15,7 +27,7 @@ function logoUrl(item: PublicOrganization) {
   })?.src;
 }
 
-function relationshipLabel(item: PublicOrganization) {
+function relationshipLabel(item: PublicOrganizationItem) {
   if (item.mmRelationship?.status === "current") return "Cliente atual";
   if (item.mmRelationship?.status === "historical") return "Relação histórica";
   return null;
@@ -30,7 +42,7 @@ function relationshipLabel(item: PublicOrganization) {
  * safely render — same posture as ArticlePage.tsx's PublicationDate: omit
  * that value rather than show a raw ISO string or invent a fallback.
  */
-function periodLabel(item: PublicOrganization) {
+function periodLabel(item: PublicOrganizationItem) {
   const period =
     item.mmRelationship?.status !== "unclassified" ? item.mmRelationship?.period : null;
   if (!period) return null;
@@ -41,7 +53,7 @@ function periodLabel(item: PublicOrganization) {
   return end ? `Até ${end}` : null;
 }
 
-function OrganizationCard({ item }: { item: PublicOrganization }) {
+function OrganizationCard({ item }: { item: PublicOrganizationItem }) {
   const logo = logoUrl(item);
   const relationship = relationshipLabel(item);
   return (
@@ -87,7 +99,7 @@ function OrganizationCard({ item }: { item: PublicOrganization }) {
   );
 }
 
-function Group({ title, items }: { title: string; items: PublicOrganization[] }) {
+function Group({ title, items }: { title: string; items: PublicOrganizationItem[] }) {
   if (!items.length) return null;
   return (
     <section className="mt-16 md:mt-24" aria-labelledby={`group-${title}`}>
@@ -106,7 +118,7 @@ function Group({ title, items }: { title: string; items: PublicOrganization[] })
   );
 }
 
-export function PublicOrganizationList({ items }: { items: PublicOrganization[] }) {
+export function PublicOrganizationList({ items }: { items: PublicOrganizationItem[] }) {
   const current = items.filter((item) => item.mmRelationship?.status === "current");
   const historical = items.filter((item) => item.mmRelationship?.status === "historical");
   const neutral = items.filter(
@@ -184,6 +196,15 @@ export function PublicOrganizationPage({ organization }: { organization: PublicO
           )}
         </div>
       </article>
+      {organization.body.blocks.length ? (
+        <div className="mx-auto mt-12 max-w-[760px] md:mt-16">
+          <EditorialDocumentRenderer
+            document={organization.body}
+            mediaResolver={noMediaResolver}
+            renderUnavailableMedia={renderUnavailableOrganizationMedia}
+          />
+        </div>
+      ) : null}
     </main>
   );
 }

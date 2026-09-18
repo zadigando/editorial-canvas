@@ -56,6 +56,10 @@ function Preview() {
           sector: result.data.sector || null,
           mmRelationship: result.data.mmRelationship,
           logo: result.data.logo,
+          // Preview already saves before opening — this is the current
+          // SAVED DRAFT body, never the previously published revision, so
+          // an unpublished body change is visible here before publication.
+          body: result.data.body,
           publishedAt: result.data.savedAt,
           updatedAt: result.data.savedAt,
           ...(result.data.servingOrigin ? { servingOrigin: result.data.servingOrigin } : {}),

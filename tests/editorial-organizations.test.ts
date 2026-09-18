@@ -639,6 +639,7 @@ test("Organization preview/public renderer parity, SEO and no-D1 degradation pre
       alt: "Logotipo ACME",
       sourceDimensions: { width: 400, height: 200 },
     },
+    body: { version: 2 as const, blocks: [] },
     publishedAt: "2026-09-10T12:00:00Z",
     updatedAt: "2026-09-10T12:00:00Z",
     servingOrigin: "https://site.example",

@@ -1,6 +1,6 @@
 import type { StreamItem } from "../cms/types.ts";
 import type { PublicCaseItem } from "../public-cases/contracts.ts";
-import type { PublicOrganization } from "../public-organizations/contracts.ts";
+import type { PublicOrganizationItem } from "../public-organizations/contracts.ts";
 
 export const HOME_CURRENT_ORGANIZATIONS_LIMIT = 12;
 export const HOME_CASES_LIMIT = 3;
@@ -12,7 +12,7 @@ export const HOME_CASES_LIMIT = 3;
 export const HOME_ARTICLES_LIMIT = 3;
 
 export type PublicHomeProjection = {
-  currentOrganizations: PublicOrganization[];
+  currentOrganizations: PublicOrganizationItem[];
   cases: PublicCaseItem[];
   articles: StreamItem[];
 };

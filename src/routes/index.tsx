@@ -20,7 +20,7 @@ import { buildHomeSeo } from "@/seo/home";
 import { createNativeMediaResolver } from "@/rendering/editorial-document/resolve-native-media";
 import { recoverPublicHome } from "@/public-home/compose";
 import { loadPublicHome } from "@/public-home/load";
-import type { PublicOrganization } from "@/public-organizations/contracts";
+import type { PublicOrganizationItem } from "@/public-organizations/contracts";
 
 type PageMeta = ReturnType<typeof import("@/seo/meta").buildPageMeta>["meta"];
 
@@ -70,7 +70,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-function organizationLogoAsset(item: PublicOrganization) {
+function organizationLogoAsset(item: PublicOrganizationItem) {
   if (!item.logo || !item.servingOrigin) return null;
   const resolved = createNativeMediaResolver(item.servingOrigin)({
     role: "body",

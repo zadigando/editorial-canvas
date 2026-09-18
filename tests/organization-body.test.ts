@@ -407,12 +407,17 @@ test("18. public Organization LIST behavior remains unchanged and does not requi
     const item = list.find((entry) => entry.path === "/clientes/cliente-public-list");
     assert.ok(item);
     assert.ok(!("body" in item), "public list projection must not expose the long-form body");
+    // Slice 1A's own foundation-only boundary deliberately left the DETAIL
+    // read body-free too — see this file's original comment ("the next
+    // slice will separately wire the single Organization DETAIL read to
+    // its body"). Slice 1B is exactly that wiring: the detail read now
+    // does expose body (from the published immutable revision), while the
+    // list projection above remains untouched. See
+    // tests/organization-body-authoring.test.ts for Slice 1B's own
+    // list-vs-detail body-exposure coverage.
     const detail = await services.organizations.public.get("/clientes/cliente-public-list");
     assert.ok(detail);
-    assert.ok(
-      !("body" in detail!),
-      "public detail read in this slice must not expose the body either",
-    );
+    assert.ok("body" in detail!, "public detail read now exposes the published revision's body");
   } finally {
     await local.close();
   }

@@ -6,6 +6,7 @@ import type {
   OrganizationSaveOutcome,
 } from "../../../admin/organization-contracts.ts";
 import { contentFingerprint } from "../../../content/fingerprint.ts";
+import { organizationBodySchema } from "../../../content/validation/organization-body.ts";
 import { opaqueIdSchema } from "../../../content/validation/revision.ts";
 import { requireEditorialContext, EditorialAuthorizationError } from "../auth/index.ts";
 import { EditorialAuthenticationError } from "../auth/access-jwt.ts";
@@ -46,6 +47,11 @@ const saveInput = z
     relationshipStatus: z.enum(["unclassified", "current", "historical"]),
     periodStart: z.string().trim().max(10),
     periodEnd: z.string().trim().max(10),
+    // Omitted entirely (undefined) => the draft's existing body is
+    // preserved untouched, never reset to empty — see saveOrganizationDraft.
+    // Always validated by the real Slice 1A schema here at the admin
+    // boundary, never trusted from client-only restrictions in the UI.
+    body: organizationBodySchema.optional(),
     logo: organizationLogoSchema.nullable(),
     logoReview: z
       .object({
@@ -149,6 +155,7 @@ async function present(draft: OrganizationDraftRow, services: EditorialServices)
     slug: draft.metadata.slug,
     slugLocked: !!(await services.organizations.urls.get(draft.contentId)),
     mmRelationship: draft.metadata.mmRelationship,
+    body: draft.body,
     logo: draft.metadata.logo ?? null,
     logoReview,
     situation,
@@ -298,6 +305,7 @@ export function createOrganizationAdminOperations(
           contentId: values.id,
           expectedVersion: values.expectedVersion,
           metadata,
+          ...(values.body !== undefined ? { body: values.body } : {}),
           confirmations: await organizationReviewWrites(
             metadata,
             values.logoReview,

@@ -1,5 +1,5 @@
 import type { PublicCaseItem } from "../../public-cases/contracts.ts";
-import type { PublicOrganization } from "../../public-organizations/contracts.ts";
+import type { PublicOrganizationItem } from "../../public-organizations/contracts.ts";
 import { createNativeMediaResolver } from "../../rendering/editorial-document/resolve-native-media.ts";
 import { ThreadRule } from "./EditorialThread";
 import { Reveal } from "./Reveal";
@@ -45,7 +45,7 @@ export function HomeCurrentOrganizations({
   label = "O que estamos fazendo agora",
   lead = "Relações em movimento, acompanhadas de perto pela MM Editorial.",
 }: {
-  items: PublicOrganization[];
+  items: PublicOrganizationItem[];
   index?: string;
   label?: string;
   lead?: string;

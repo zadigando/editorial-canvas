@@ -9,6 +9,7 @@ import {
 } from "../ui/alert-dialog";
 import { Textarea } from "../ui/textarea";
 import { AdminButton, Situation } from "./common";
+import { BodyEditor } from "./BodyEditor";
 import { OrganizationLogoEditor } from "./OrganizationLogoEditor";
 import type { OrganizationDraftView } from "../../admin/organization-contracts";
 import {
@@ -41,6 +42,8 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
   );
   const [logo, setLogo] = useState(initial.logo);
   const [logoReview, setLogoReview] = useState(initial.logoReview);
+  const [body, setBody] = useState(initial.body);
+  const [bodyInitial] = useState(initial.body);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState("");
@@ -57,6 +60,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     periodEnd,
     logo,
     logoReview,
+    body,
   };
   const savedSnapshot = {
     name: saved.name,
@@ -74,6 +78,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
         : (saved.mmRelationship.period?.end ?? ""),
     logo: saved.logo,
     logoReview: saved.logoReview,
+    body: saved.body,
   };
   const dirty = JSON.stringify(snapshot) !== JSON.stringify(savedSnapshot);
   const blocker = useBlocker({
@@ -106,6 +111,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
           periodEnd: status === "current" ? "" : periodEnd,
           logo,
           logoReview,
+          body,
         },
       });
       if (!result.ok) {
@@ -144,6 +150,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     );
     setLogo(next.logo);
     setLogoReview(next.logoReview);
+    setBody(next.body);
     setConflict(false);
   }
 
@@ -426,6 +433,24 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
             setLogoReview(nextReview);
           }}
         />
+        <div className="mt-8">
+          <BodyEditor
+            initial={bodyInitial}
+            disabled={busy}
+            servingOrigin={saved.servingOrigin ?? ""}
+            review={[]}
+            capabilities={{ media: false }}
+            copy={{
+              sectionLabel: "Conteúdo da página",
+              fieldLabel: "Conteúdo da página",
+              toolbarLabel: "Formatação do conteúdo",
+              textboxLabel: "Conteúdo da página do cliente",
+              helperText:
+                "Cole seu texto mantendo a formatação básica. Este conteúdo pertence somente à página deste cliente.",
+            }}
+            onChange={(nextBody) => setBody(nextBody)}
+          />
+        </div>
       </form>
       <details className="mx-auto mb-10 max-w-[850px] border-y border-rule py-4">
         <summary className="cursor-pointer text-sm font-semibold">Histórico de publicação</summary>

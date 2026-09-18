@@ -9,10 +9,10 @@ import {
   type PublicHomeProjection,
 } from "./contracts.ts";
 import type { PublicCaseItem } from "../public-cases/contracts.ts";
-import type { PublicOrganization } from "../public-organizations/contracts.ts";
+import type { PublicOrganizationItem } from "../public-organizations/contracts.ts";
 
 type HomeSources = {
-  organizations: PublicOrganization[];
+  organizations: PublicOrganizationItem[];
   cases: PublicCaseItem[];
   articles: PublicArticleItem[];
 };

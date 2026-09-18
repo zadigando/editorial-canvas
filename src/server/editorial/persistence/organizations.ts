@@ -641,7 +641,10 @@ export async function withdrawOrganization(
     : lifecycleConflict();
 }
 
-export type PublicOrganization = {
+/** List-projection shape only — never the long-form body. Used by the
+ * lightweight /clientes archive and the sitemap. See PublicOrganization
+ * below for the detail-read shape that DOES carry the body. */
+export type PublicOrganizationItem = {
   path: string;
   name: string;
   summary: string | null;
@@ -652,14 +655,22 @@ export type PublicOrganization = {
   updatedAt: string;
 };
 
+/** Single-Organization DETAIL read shape — the currently selected
+ * PUBLISHED IMMUTABLE REVISION's own body snapshot, never the mutable
+ * draft. A body-only draft save that is never published cannot change
+ * this: it only reads organization_revisions (via readPublicOrganization
+ * below), which a save never writes to — only publishOrganization does. */
+export type PublicOrganization = PublicOrganizationItem & { body: EditorialDocument };
+
 type PublicRow = {
   canonical_path: string;
   organization_json: string;
   published_at: string;
   event_at: string;
 };
+type PublicDetailRow = PublicRow & { body_json: string };
 
-function parsePublic(row: PublicRow): PublicOrganization {
+function parsePublic(row: PublicRow): PublicOrganizationItem {
   try {
     const organization = organizationSchema.parse(JSON.parse(row.organization_json));
     if (organization.publicUrl?.canonicalPath !== row.canonical_path)
@@ -679,16 +690,39 @@ function parsePublic(row: PublicRow): PublicOrganization {
   }
 }
 
-const publicSelection = `SELECT u.canonical_path, r.organization_json, h.published_at,
-  (SELECT occurred_at FROM organization_publication_events e
-   WHERE e.content_id = h.content_id ORDER BY id DESC LIMIT 1) AS event_at
-  FROM organization_publication_head h
+/** Fails closed like every other corrupt-persisted-data path in this file —
+ * an active published revision whose body_json cannot be validated by the
+ * same organizationBodySchema every write already went through is an
+ * integrity error, never a silent fallback to the mutable draft or to an
+ * empty body. */
+function parsePublicDetail(row: PublicDetailRow): PublicOrganization {
+  const item = parsePublic(row);
+  try {
+    return { ...item, body: organizationBodySchema.parse(JSON.parse(row.body_json)) };
+  } catch (cause) {
+    throw new CorruptPersistedDataError("public organization detail", cause);
+  }
+}
+
+const publicJoin = `FROM organization_publication_head h
   JOIN organization_revisions r ON r.revision_id = h.revision_id AND r.content_id = h.content_id
   JOIN organization_canonical_urls u ON u.content_id = h.content_id AND u.is_primary = 1
   WHERE EXISTS (
     SELECT 1 FROM organization_publication_events e WHERE e.content_id = h.content_id
     AND e.revision_id = h.revision_id AND e.operation = 'publish'
   )`;
+const publicEventAt = `(SELECT occurred_at FROM organization_publication_events e
+   WHERE e.content_id = h.content_id ORDER BY id DESC LIMIT 1) AS event_at`;
+/** List projection — never selects body_json. Used unmodified by
+ * listPublicOrganizations/listAllPublicOrganizationPaths so the /clientes
+ * archive and sitemap stay lightweight, per product requirement. */
+const publicSelection = `SELECT u.canonical_path, r.organization_json, h.published_at,
+  ${publicEventAt} ${publicJoin}`;
+/** Detail-specific projection — the only query in this file that selects
+ * body_json. Shares the identical JOIN/WHERE as publicSelection above
+ * (never a hand-duplicated copy), only the SELECT list differs. */
+const publicDetailSelection = `SELECT u.canonical_path, r.organization_json, r.body_json,
+  h.published_at, ${publicEventAt} ${publicJoin}`;
 
 async function assertPublicOrganizationIntegrity(db: D1Database) {
   const corrupt = await db
@@ -750,10 +784,10 @@ export async function readPublicOrganization(db: D1Database, path: string) {
   await assertPublicOrganizationIntegrity(db);
   const normalized = path.endsWith("/") ? path.slice(0, -1) : path;
   const row = await db
-    .prepare(`${publicSelection} AND u.canonical_path = ? LIMIT 1`)
+    .prepare(`${publicDetailSelection} AND u.canonical_path = ? LIMIT 1`)
     .bind(normalized)
-    .first<PublicRow>();
-  if (row) return parsePublic(row);
+    .first<PublicDetailRow>();
+  if (row) return parsePublicDetail(row);
   const reserved = await db
     .prepare(
       `SELECT u.content_id, h.content_id AS active_content_id
