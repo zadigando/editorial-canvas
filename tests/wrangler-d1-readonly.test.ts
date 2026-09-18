@@ -7,6 +7,7 @@ import {
   parseWranglerD1Json,
   createReadOnlyD1Database,
   assertLocalWranglerVersion,
+  assertReadOnlySql,
   ReadOnlyD1ViolationError,
   WranglerD1TransportError,
   REQUIRED_WRANGLER_VERSION,
@@ -259,4 +260,216 @@ test("assertLocalWranglerVersion rejects a mismatched local Wrangler version", a
     stderr: "",
   });
   await assert.doesNotReject(assertLocalWranglerVersion(correctVersionRunner, "wrangler"));
+});
+
+// --- D3A.3: SQL-level read-only guard, independent of caller discipline ---
+
+function countingRunner(stdout: string): { runner: ProcessRunner; callCount: () => number } {
+  let calls = 0;
+  const runner: ProcessRunner = async () => {
+    calls++;
+    return { stdout, stderr: "" };
+  };
+  return { runner, callCount: () => calls };
+}
+
+// 1. SELECT through .all() still executes.
+test("assertReadOnlySql allows a plain SELECT", () => {
+  assert.doesNotThrow(() => assertReadOnlySql("SELECT * FROM drafts WHERE content_id = ?"));
+});
+
+test("a SELECT via .all() still executes through the runner", async () => {
+  const { runner, callCount } = countingRunner(
+    JSON.stringify([{ results: [{ id: 1 }], success: true, meta: {} }]),
+  );
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+  });
+  const result = await db.prepare("SELECT * FROM drafts WHERE content_id = ?").bind("c1").all();
+  assert.deepEqual(result.results, [{ id: 1 }]);
+  assert.equal(callCount(), 1);
+});
+
+// 2. SELECT through .first() still executes.
+test("a SELECT via .first() still executes through the runner", async () => {
+  const { runner, callCount } = countingRunner(
+    JSON.stringify([{ results: [{ id: 1 }], success: true, meta: {} }]),
+  );
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+  });
+  const row = await db.prepare("WITH x AS (SELECT 1) SELECT * FROM x").first();
+  assert.deepEqual(row, { id: 1 });
+  assert.equal(callCount(), 1);
+});
+
+// 3. DELETE via .all() is rejected before runner invocation.
+test("assertReadOnlySql rejects a bare DELETE", () => {
+  assert.throws(
+    () => assertReadOnlySql("DELETE FROM drafts WHERE content_id = ?"),
+    ReadOnlyD1ViolationError,
+  );
+});
+
+test("DELETE via .all() is rejected and never reaches the process runner", async () => {
+  const { runner, callCount } = countingRunner(
+    JSON.stringify([{ results: [], success: true, meta: {} }]),
+  );
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+  });
+  await assert.rejects(
+    db.prepare("DELETE FROM drafts WHERE content_id = ?").bind("c1").all(),
+    ReadOnlyD1ViolationError,
+  );
+  assert.equal(callCount(), 0);
+});
+
+// 4. UPDATE via .first() is rejected before runner invocation.
+test("UPDATE via .first() is rejected and never reaches the process runner", async () => {
+  const { runner, callCount } = countingRunner(
+    JSON.stringify([{ results: [], success: true, meta: {} }]),
+  );
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+  });
+  await assert.rejects(
+    db.prepare("UPDATE drafts SET metadata_json = ? WHERE content_id = ?").bind("{}", "c1").first(),
+    ReadOnlyD1ViolationError,
+  );
+  assert.equal(callCount(), 0);
+});
+
+// 5/6. WITH ... DELETE / WITH ... UPDATE rejected — not merely the first keyword.
+test("assertReadOnlySql rejects mutation after a leading WITH clause", () => {
+  assert.throws(
+    () =>
+      assertReadOnlySql(
+        "WITH x AS (SELECT 1) DELETE FROM drafts WHERE content_id IN (SELECT * FROM x)",
+      ),
+    ReadOnlyD1ViolationError,
+  );
+  assert.throws(
+    () => assertReadOnlySql("WITH x AS (SELECT 1) UPDATE drafts SET metadata_json = '{}'"),
+    ReadOnlyD1ViolationError,
+  );
+});
+
+// 7. INSERT/REPLACE/CREATE/DROP/ALTER/PRAGMA are rejected.
+test("assertReadOnlySql rejects every forbidden mutation/control keyword", () => {
+  const statements = [
+    "INSERT INTO drafts (content_id) VALUES (?)",
+    "REPLACE INTO drafts (content_id) VALUES (?)",
+    "CREATE TABLE evil (id INTEGER)",
+    "DROP TABLE drafts",
+    "ALTER TABLE drafts ADD COLUMN evil TEXT",
+    "PRAGMA writable_schema = 1",
+    "VACUUM",
+    "ATTACH DATABASE 'x.db' AS x",
+    "DETACH DATABASE x",
+    "BEGIN TRANSACTION",
+    "COMMIT",
+    "ROLLBACK",
+    "SAVEPOINT sp1",
+    "RELEASE sp1",
+    "ANALYZE drafts",
+    "REINDEX drafts",
+  ];
+  for (const sql of statements) {
+    assert.throws(
+      () => assertReadOnlySql(sql),
+      ReadOnlyD1ViolationError,
+      `expected rejection for: ${sql}`,
+    );
+  }
+});
+
+// 8. forbidden words inside quoted strings do NOT trigger.
+test("assertReadOnlySql ignores forbidden keywords inside quoted strings", () => {
+  assert.doesNotThrow(() =>
+    assertReadOnlySql("SELECT * FROM drafts WHERE title = 'please DELETE this later'"),
+  );
+  assert.doesNotThrow(() =>
+    assertReadOnlySql(`SELECT * FROM drafts WHERE title = "an UPDATE story"`),
+  );
+});
+
+// 9. forbidden words inside comments do NOT trigger.
+test("assertReadOnlySql ignores forbidden keywords inside comments", () => {
+  assert.doesNotThrow(() =>
+    assertReadOnlySql("SELECT * FROM drafts -- DROP TABLE drafts\nWHERE content_id = ?"),
+  );
+  assert.doesNotThrow(() =>
+    assertReadOnlySql("SELECT * FROM drafts /* DELETE everything */ WHERE content_id = ?"),
+  );
+});
+
+// 10. words such as updated_at do NOT trigger UPDATE.
+test("assertReadOnlySql does not match forbidden keywords as substrings of identifiers", () => {
+  assert.doesNotThrow(() => assertReadOnlySql("SELECT updated_at, created_by FROM drafts"));
+  assert.doesNotThrow(() => assertReadOnlySql("SELECT * FROM drafts ORDER BY inserted_at"));
+});
+
+// 11. semicolon / multi-statement SQL is rejected.
+test("assertReadOnlySql rejects a semicolon outside quotes/comments", () => {
+  assert.throws(() => assertReadOnlySql("SELECT 1; DELETE FROM drafts"), ReadOnlyD1ViolationError);
+  assert.throws(() => assertReadOnlySql("SELECT 1;"), ReadOnlyD1ViolationError);
+});
+
+// 12. semicolon inside a quoted string is allowed.
+test("assertReadOnlySql allows a semicolon inside a quoted string", () => {
+  assert.doesNotThrow(() => assertReadOnlySql("SELECT * FROM drafts WHERE title = 'a; b; c'"));
+});
+
+// 13. unterminated quote/comment states are rejected.
+test("assertReadOnlySql rejects unterminated quotes, brackets, and block comments", () => {
+  assert.throws(
+    () => assertReadOnlySql("SELECT * FROM drafts WHERE title = 'unterminated"),
+    ReadOnlyD1ViolationError,
+  );
+  assert.throws(
+    () => assertReadOnlySql('SELECT * FROM drafts WHERE title = "unterminated'),
+    ReadOnlyD1ViolationError,
+  );
+  assert.throws(() => assertReadOnlySql("SELECT * FROM `unterminated"), ReadOnlyD1ViolationError);
+  assert.throws(() => assertReadOnlySql("SELECT * FROM [unterminated"), ReadOnlyD1ViolationError);
+  assert.throws(
+    () => assertReadOnlySql("SELECT * FROM drafts /* unterminated"),
+    ReadOnlyD1ViolationError,
+  );
+});
+
+// 14. rejected SQL causes zero process-runner calls (malformed SQL case).
+test("malformed SQL is rejected before ever reaching the process runner", async () => {
+  const { runner, callCount } = countingRunner(
+    JSON.stringify([{ results: [], success: true, meta: {} }]),
+  );
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+  });
+  await assert.rejects(
+    db.prepare("SELECT * FROM drafts WHERE title = 'unterminated").all(),
+    ReadOnlyD1ViolationError,
+  );
+  assert.equal(callCount(), 0);
 });

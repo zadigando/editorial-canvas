@@ -10,6 +10,11 @@
  * exercises (prepare().bind().first()/.first(column)/.all()) — mutation
  * entry points (`run`, `batch`, `exec`) throw loudly rather than no-op,
  * so a future write path can never silently believe it succeeded here.
+ * The read-only guarantee does not rely on caller discipline alone:
+ * `assertReadOnlySql` inspects the actual SQL text of every `.all()`/
+ * `.first()` call (including after a leading `WITH` clause) and rejects
+ * mutation/control keywords, multiple statements, and malformed/
+ * unterminated SQL BEFORE that SQL is compiled or sent to Wrangler.
  */
 import { execFile } from "node:child_process";
 import path from "node:path";
@@ -26,8 +31,8 @@ export const PRODUCTION_D1_CONFIG_PATH = ".wrangler/production-d1.jsonc";
 const DEFAULT_TIMEOUT_MS = 30_000;
 
 export class ReadOnlyD1ViolationError extends Error {
-  constructor(method: string) {
-    super(`READ-ONLY violation: ${method}() is not permitted on this read-only D1 transport.`);
+  constructor(detail: string) {
+    super(`READ-ONLY violation: ${detail}`);
     this.name = "ReadOnlyD1ViolationError";
   }
 }
@@ -225,6 +230,149 @@ export function compileD1Sql(sql: string, values: readonly unknown[]): string {
 }
 
 /* ------------------------------------------------------------------ */
+/* SQL-level read-only guard — independent of caller discipline.      */
+/* ------------------------------------------------------------------ */
+
+const FORBIDDEN_SQL_KEYWORDS = new Set([
+  "INSERT",
+  "UPDATE",
+  "DELETE",
+  "REPLACE",
+  "CREATE",
+  "DROP",
+  "ALTER",
+  "VACUUM",
+  "ATTACH",
+  "DETACH",
+  "PRAGMA",
+  "BEGIN",
+  "COMMIT",
+  "END",
+  "ROLLBACK",
+  "SAVEPOINT",
+  "RELEASE",
+  "ANALYZE",
+  "REINDEX",
+]);
+
+function isIdentStart(ch: string | undefined): boolean {
+  return ch !== undefined && /[A-Za-z_]/.test(ch);
+}
+
+function isIdentChar(ch: string | undefined): boolean {
+  return ch !== undefined && /[A-Za-z0-9_]/.test(ch);
+}
+
+/**
+ * Fails closed on any SQL that is not a single, well-formed, mutation-free
+ * statement — independent of which method eventually executes it. Walks the
+ * SQL with the same quote/identifier/comment-tracking discipline as
+ * `compileD1Sql`, but (a) rejects any standalone mutation/control keyword
+ * token found outside quotes/comments (including after a leading `WITH`
+ * clause — this is not a "check only the first keyword" test), (b) rejects
+ * any semicolon outside quotes/comments (no multi-statement SQL), and
+ * (c) rejects SQL left in an unterminated quote/bracket/comment state
+ * rather than guessing at intent. Never sends rejected SQL to the process
+ * runner — this runs before compilation and before any subprocess call.
+ */
+export function assertReadOnlySql(sql: string): void {
+  const n = sql.length;
+  let i = 0;
+
+  while (i < n) {
+    const ch = sql[i];
+
+    if (ch === "'" || ch === '"' || ch === "`") {
+      const quote = ch;
+      i++;
+      let closed = false;
+      while (i < n) {
+        if (sql[i] === quote) {
+          if (sql[i + 1] === quote) {
+            i += 2;
+            continue;
+          }
+          i++;
+          closed = true;
+          break;
+        }
+        i++;
+      }
+      if (!closed) {
+        throw new ReadOnlyD1ViolationError(
+          `unterminated ${quote === "'" ? "string literal" : "quoted identifier"} in SQL — refusing malformed SQL.`,
+        );
+      }
+      continue;
+    }
+
+    if (ch === "[") {
+      i++;
+      let closed = false;
+      while (i < n) {
+        if (sql[i] === "]") {
+          i++;
+          closed = true;
+          break;
+        }
+        i++;
+      }
+      if (!closed) {
+        throw new ReadOnlyD1ViolationError(
+          "unterminated bracket identifier in SQL — refusing malformed SQL.",
+        );
+      }
+      continue;
+    }
+
+    if (ch === "-" && sql[i + 1] === "-") {
+      while (i < n && sql[i] !== "\n") i++;
+      continue;
+    }
+
+    if (ch === "/" && sql[i + 1] === "*") {
+      i += 2;
+      let closed = false;
+      while (i < n) {
+        if (sql[i] === "*" && sql[i + 1] === "/") {
+          i += 2;
+          closed = true;
+          break;
+        }
+        i++;
+      }
+      if (!closed) {
+        throw new ReadOnlyD1ViolationError(
+          "unterminated block comment in SQL — refusing malformed SQL.",
+        );
+      }
+      continue;
+    }
+
+    if (ch === ";") {
+      throw new ReadOnlyD1ViolationError(
+        "multiple statements (semicolon outside a quoted string) are not permitted in read-only SQL.",
+      );
+    }
+
+    if (isIdentStart(ch)) {
+      const start = i;
+      i++;
+      while (i < n && isIdentChar(sql[i])) i++;
+      const token = sql.slice(start, i).toUpperCase();
+      if (FORBIDDEN_SQL_KEYWORDS.has(token)) {
+        throw new ReadOnlyD1ViolationError(
+          `mutation/control keyword "${token}" is not permitted in read-only SQL.`,
+        );
+      }
+      continue;
+    }
+
+    i++;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Wrangler JSON -> D1Result                                          */
 /* ------------------------------------------------------------------ */
 
@@ -335,13 +483,15 @@ function createReadOnlyPreparedStatement(
       return createReadOnlyPreparedStatement(options, sql, values);
     },
     async run<T = Record<string, unknown>>(): Promise<D1Result<T>> {
-      throw new ReadOnlyD1ViolationError("run");
+      throw new ReadOnlyD1ViolationError("run() is not permitted on this read-only D1 transport.");
     },
     async all<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+      assertReadOnlySql(sql);
       const compiled = compileD1Sql(sql, boundValues);
       return (await runReadOnlyQuery(options, compiled)) as D1Result<T>;
     },
     async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
+      assertReadOnlySql(sql);
       const compiled = compileD1Sql(sql, boundValues);
       const result = await runReadOnlyQuery(options, compiled);
       const row = result.results[0];
@@ -361,10 +511,12 @@ export function createReadOnlyD1Database(options: ReadOnlyD1Options): D1Database
       return createReadOnlyPreparedStatement(options, query);
     },
     async batch<T = Record<string, unknown>>(): Promise<D1Result<T>[]> {
-      throw new ReadOnlyD1ViolationError("batch");
+      throw new ReadOnlyD1ViolationError(
+        "batch() is not permitted on this read-only D1 transport.",
+      );
     },
     async exec(): Promise<{ count: number; duration: number }> {
-      throw new ReadOnlyD1ViolationError("exec");
+      throw new ReadOnlyD1ViolationError("exec() is not permitted on this read-only D1 transport.");
     },
   };
 }
