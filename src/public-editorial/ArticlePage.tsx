@@ -112,7 +112,7 @@ function EmptyArchive({ kind }: { kind: "release" | "editorial" }) {
   );
 }
 
-function ReleaseArchive({ items }: { items: PublicArticleItem[] }) {
+function ReleaseArchive({ items, startIndex }: { items: PublicArticleItem[]; startIndex: number }) {
   return (
     <ol className="mt-16 border-t border-foreground md:mt-24">
       {items.map((item, index) => {
@@ -122,7 +122,7 @@ function ReleaseArchive({ items }: { items: PublicArticleItem[] }) {
             <article className="grid gap-x-8 gap-y-6 md:grid-cols-[5rem_minmax(0,1fr)] lg:grid-cols-[6rem_minmax(0,1fr)_minmax(260px,30vw)]">
               <div className="flex items-baseline justify-between gap-4 md:block">
                 <span className="chapter-number text-brand-accent">
-                  {String(index + 1).padStart(2, "0")}
+                  {String(startIndex + index + 1).padStart(2, "0")}
                 </span>
                 <p className="meta mt-3 md:mt-5">
                   <PublicationDate value={item.publishedAt} />
@@ -167,6 +167,60 @@ function ReleaseArchive({ items }: { items: PublicArticleItem[] }) {
         );
       })}
     </ol>
+  );
+}
+
+/** Restrained editorial pagination — real hrefs (SSR/keyboard/back-forward
+ * all work natively, same as every other link in this file), current page
+ * distinguished the same way the header's active nav item already is (an
+ * orange underline, not a filled/rounded SaaS pill — see Header.tsx's own
+ * activeProps comment). Page 1 always links to the clean `/releases`, never
+ * `/releases?page=1`. Absent entirely when there is only one page. */
+function ReleasesPagination({ page, totalPages }: { page: number; totalPages: number }) {
+  if (totalPages <= 1) return null;
+  const href = (n: number) => (n === 1 ? "/releases" : `/releases?page=${n}`);
+  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+  return (
+    <nav
+      aria-label="Paginação do arquivo de releases"
+      className="mt-16 flex flex-wrap items-center justify-between gap-6 border-t border-foreground pt-8 md:mt-24"
+    >
+      {page > 1 ? (
+        <a href={href(page - 1)} className="thread-hover-row text-sm font-semibold">
+          ← Anterior
+        </a>
+      ) : (
+        <span aria-hidden className="text-sm font-semibold text-muted-foreground/40">
+          ← Anterior
+        </span>
+      )}
+      <ol className="flex flex-wrap items-center gap-1">
+        {pages.map((n) => (
+          <li key={n}>
+            <a
+              href={href(n)}
+              aria-current={n === page ? "page" : undefined}
+              className={cn(
+                "meta inline-flex h-8 min-w-8 items-center justify-center border-b-2 border-transparent px-2 transition-colors",
+                n === page ? "text-foreground" : "text-muted-foreground hover:text-brand-accent",
+              )}
+              style={n === page ? { borderBottomColor: "var(--brand-accent)" } : undefined}
+            >
+              {n}
+            </a>
+          </li>
+        ))}
+      </ol>
+      {page < totalPages ? (
+        <a href={href(page + 1)} className="thread-hover-row text-sm font-semibold">
+          Próxima →
+        </a>
+      ) : (
+        <span aria-hidden className="text-sm font-semibold text-muted-foreground/40">
+          Próxima →
+        </span>
+      )}
+    </nav>
   );
 }
 
@@ -254,9 +308,13 @@ function BlogArchive({ items }: { items: PublicArticleItem[] }) {
 export function PublicArticleList({
   items,
   kind,
+  pagination,
 }: {
   items: PublicArticleItem[];
   kind: "release" | "editorial";
+  /** Release-archive-only server-side pagination info. Absent for Blog,
+   * which keeps rendering exactly as before — see routes/blog.tsx. */
+  pagination?: { page: number; totalPages: number; startIndex: number };
 }) {
   return (
     <main className="shell pb-20 pt-12 md:pb-28 md:pt-20">
@@ -264,7 +322,12 @@ export function PublicArticleList({
       {!items.length ? (
         <EmptyArchive kind={kind} />
       ) : kind === "release" ? (
-        <ReleaseArchive items={items} />
+        <>
+          <ReleaseArchive items={items} startIndex={pagination?.startIndex ?? 0} />
+          {pagination ? (
+            <ReleasesPagination page={pagination.page} totalPages={pagination.totalPages} />
+          ) : null}
+        </>
       ) : (
         <BlogArchive items={items} />
       )}

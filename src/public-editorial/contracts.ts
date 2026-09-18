@@ -31,3 +31,16 @@ export type PublicArticle = {
   updatedAt: string;
 };
 export type PublicArticleItem = Omit<PublicArticle, "document" | "byline" | "relatedCases">;
+
+/** A bounded archive page — real server-side pagination, never a full list
+ * sliced client-side. `page`/`total`/`totalPages` describe the archive as a
+ * whole; `items` is only the requested page's rows. `pageSize` is always
+ * server/route-owned (see server/editorial/public.ts) — never accepted as
+ * browser input. */
+export type PublicArticlesPage = {
+  items: PublicArticleItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+};

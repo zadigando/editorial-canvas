@@ -4,7 +4,11 @@ import { documentBindingSchema } from "../../../content/validation/article-revis
 import { articleSchema } from "../../../content/validation/archive.ts";
 import { articleMetadataFingerprint, contentFingerprint } from "../../../content/fingerprint.ts";
 import { CorruptPersistedDataError } from "./errors.ts";
-import type { PublicArticle, PublicArticleItem } from "../../../public-editorial/contracts.ts";
+import type {
+  PublicArticle,
+  PublicArticleItem,
+  PublicArticlesPage,
+} from "../../../public-editorial/contracts.ts";
 import { getPublicCasesForArticle } from "./cases.ts";
 
 export const PUBLIC_LIST_LIMIT = 50;
@@ -171,6 +175,55 @@ export async function listAllPublicArticlePaths(
     .all<{ canonical_path: string }>();
   if (!rows.success) throw new Error("Public sitemap projection unavailable");
   return rows.results.map((row) => row.canonical_path);
+}
+
+/** Bounded archive PAGE: real server-side pagination, not listPublicArticles
+ * plus a slice. Exactly three statements regardless of page size — the
+ * shared verifyActiveSelections(db) integrity guard, a COUNT for the total
+ * (so the caller/route can compute totalPages and normalize out-of-range
+ * pages), and a single LIMIT/OFFSET metadata projection for the requested
+ * page — sharing the identical `selection`/`checked` relational guard and
+ * summary()/corrupt() validation as listPublicArticles above — no
+ * body/revision reconstruction, no N+1 read per row. `page` is 1-based and
+ * assumed already validated as a positive integer by the caller (the route's
+ * validateSearch); this function does not clamp it — an out-of-range page
+ * simply yields an empty `items` array (OFFSET past the end), and it is the
+ * caller's job to redirect based on the returned totalPages, per the
+ * separation between "this page has no rows" and "the archive is empty".
+ * `pageSize` is always route/boundary-owned — this function never reads it
+ * from browser input. */
+export async function listPublicArticlesPage(
+  db: D1Database,
+  kind: "release" | "editorial",
+  page: number,
+  pageSize: number,
+): Promise<PublicArticlesPage> {
+  await verifyActiveSelections(db);
+  const countRow = await db
+    .prepare(`${selection} SELECT COUNT(*) AS total FROM checked WHERE registered_kind = ?`)
+    .bind(kind)
+    .first<{ total: number }>();
+  const total = countRow?.total ?? 0;
+  const totalPages = total === 0 ? 0 : Math.ceil(total / pageSize);
+  const offset = Math.max((page - 1) * pageSize, 0);
+  const rows = await db
+    .prepare(
+      `${selection} SELECT * FROM checked WHERE registered_kind = ? ORDER BY event_id DESC, content_id ASC LIMIT ? OFFSET ?`,
+    )
+    .bind(kind, pageSize, offset)
+    .all<Selection>();
+  if (!rows.success) throw new Error("Public list unavailable");
+  const items = await Promise.all(
+    rows.results.map(async (row) => {
+      const { byline: _byline, ...item } = await summary(row);
+      if (
+        !new RegExp(`^/${kind === "release" ? "releases" : "blog"}/[a-z0-9-]+/?$`).test(item.path)
+      )
+        corrupt();
+      return item;
+    }),
+  );
+  return { items, page, pageSize, total, totalPages };
 }
 
 /** Combined Home projection: causal order spans Release and Blog because both

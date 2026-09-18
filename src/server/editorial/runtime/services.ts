@@ -3,6 +3,7 @@ import { publishSavedDraft, withdrawSavedDraft } from "../persistence/lifecycle.
 import {
   readPublicArticle,
   listPublicArticles,
+  listPublicArticlesPage,
   listRecentPublicArticles,
   listAllPublicArticlePaths,
 } from "../persistence/public-read.ts";
@@ -353,6 +354,11 @@ export type EditorialServices = {
   publicArticles: {
     get: (path: string) => ReturnType<typeof readPublicArticle>;
     list: (kind: "release" | "editorial") => ReturnType<typeof listPublicArticles>;
+    listPage: (
+      kind: "release" | "editorial",
+      page: number,
+      pageSize: number,
+    ) => ReturnType<typeof listPublicArticlesPage>;
     listRecent: (limit: number) => ReturnType<typeof listRecentPublicArticles>;
     listAllPaths: (kind: "release" | "editorial") => ReturnType<typeof listAllPublicArticlePaths>;
   };
@@ -537,6 +543,7 @@ export function createEditorialServices(db: D1Database): EditorialServices {
     publicArticles: {
       get: (path) => readPublicArticle(db, path),
       list: (kind) => listPublicArticles(db, kind),
+      listPage: (kind, page, pageSize) => listPublicArticlesPage(db, kind, page, pageSize),
       listRecent: (limit) => listRecentPublicArticles(db, limit),
       listAllPaths: (kind) => listAllPublicArticlePaths(db, kind),
     },
