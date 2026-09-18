@@ -90,12 +90,21 @@ export function publicArticleHead(
     document: article.document,
     title: article.title,
   });
+  // The canonical editorial date, when it exists, is the truthful public
+  // publication date — never both it and the technical CMS timestamp. It is
+  // a calendar-only YYYY-MM-DD value, so article:published_time (a
+  // datetime-only Open Graph tag) is omitted for it rather than fabricating
+  // a synthetic time-of-day; datePublished in JSON-LD accepts it truthfully
+  // either way (schema.org's datePublished allows Date or DateTime).
+  const datePublished = article.editorialDate ?? article.publishedAt;
+  const datePublishedIsDateTime = !article.editorialDate;
   const seo = buildArticleMeta({
     kind: article.kind,
     title: article.title,
     excerpt,
     canonicalPath: article.path,
-    datePublished: article.publishedAt,
+    datePublished,
+    datePublishedIsDateTime,
     // A publication event is not an editorial edit date. Do not invent dateModified.
     ...(article.byline && article.byline.kind !== "none" ? { author: article.byline } : {}),
     ...(cover ? { cover } : {}),
@@ -116,7 +125,8 @@ export function publicArticleHead(
         title: article.title,
         excerpt,
         canonicalPath: article.path,
-        datePublished: article.publishedAt,
+        datePublished,
+        datePublishedIsDateTime,
         ...(article.byline && article.byline.kind !== "none" ? { author: article.byline } : {}),
         ...(cover ? { cover } : {}),
         ...(cover ? { mediaOrigin: article.servingOrigin } : {}),

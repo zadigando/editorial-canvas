@@ -1,5 +1,6 @@
 import type { StreamItem } from "../cms/types.ts";
 import type { PublicArticleItem } from "../public-editorial/contracts.ts";
+import { publicArticleDate } from "../lib/format.ts";
 import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media.ts";
 import {
   EMPTY_PUBLIC_HOME_PROJECTION,
@@ -44,7 +45,10 @@ function articleStreamItem(item: PublicArticleItem): StreamItem {
     href: item.path,
     summary: item.summary || undefined,
     cover: articleCover(item),
-    date: item.updatedAt,
+    // editorialDate when set, otherwise publishedAt (first CMS publish) —
+    // never updatedAt/latest republish time, which would make a republished
+    // Article falsely look editorially new on Home.
+    date: publicArticleDate(item),
     category: item.kind === "release" ? "Release" : "Artigo",
     variant: "standard",
     order: 0,

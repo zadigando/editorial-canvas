@@ -18,6 +18,7 @@ const minimalInput: ArticleSeoInput = {
   excerpt: "Resumo verificado do artigo.",
   canonicalPath: "/releases/exemplo-verificado",
   datePublished: "2026-09-01T19:04:00Z",
+  datePublishedIsDateTime: true,
 };
 
 test("release kind maps to NewsArticle; editorial kind maps to Article", () => {

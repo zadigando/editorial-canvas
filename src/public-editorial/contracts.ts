@@ -27,8 +27,20 @@ export type PublicArticle = {
   relatedCases: ArticleRelatedCase[];
   /** Current application origin, supplied only by the request boundary. */
   servingOrigin?: string;
+  /** First CMS publication timestamp — a technical/audit fact, not editorial
+   * metadata. Kept for backward compatibility and as the fallback public
+   * display/chronology date when editorialDate is absent. */
   publishedAt: string;
+  /** Latest CMS publish action — technical/audit only. Never used to drive
+   * public chronology or the displayed date: a republish must not make an
+   * Article look editorially new. */
   updatedAt: string;
+  /** Canonical editorial date (YYYY-MM-DD) from the selected published
+   * revision's Article.editorialDate, or null when unset. Distinct from
+   * publishedAt/updatedAt above — see content/domain/archive.ts. Drives
+   * public chronology/display/SEO when present; publishedAt remains the
+   * truthful fallback otherwise. */
+  editorialDate: string | null;
 };
 export type PublicArticleItem = Omit<PublicArticle, "document" | "byline" | "relatedCases">;
 

@@ -102,6 +102,24 @@ export function formatCalendarDate(value?: string | null): string | undefined {
   return shortFormatter.format(date);
 }
 
+/**
+ * The public visible/chronological Article date: editorialDate when the
+ * selected published revision has one, otherwise the existing publishedAt
+ * (first CMS publish) fallback. Never updatedAt — republishing must not make
+ * an Article look editorially new. The returned string is safe to hand to
+ * formatDate() unchanged: a validated YYYY-MM-DD value and a full ISO
+ * timestamp both format identically through formatDate's existing
+ * UTC-consistent parse+format (a date-only string's calendar day is
+ * spec-guaranteed UTC-interpreted; dateFormatter already renders in
+ * timeZone: "UTC" to match, exactly as it already does for publishedAt).
+ */
+export function publicArticleDate(article: {
+  editorialDate?: string | null;
+  publishedAt: string;
+}): string {
+  return article.editorialDate ?? article.publishedAt;
+}
+
 export function isUpcoming(iso?: string) {
   if (!iso) return false;
   const date = new Date(iso);

@@ -28,7 +28,12 @@ const selection = `WITH selected AS (
  LEFT JOIN articles a ON a.content_id = h.content_id
 ), checked AS (SELECT *,
  EXISTS(SELECT 1 FROM canonical_urls other WHERE other.content_id <> selected.content_id
- AND rtrim(other.canonical_path, '/') = rtrim(selected.canonical_path, '/')) AS ambiguous
+ AND rtrim(other.canonical_path, '/') = rtrim(selected.canonical_path, '/')) AS ambiguous,
+ -- Effective public editorial chronology: the canonical editorial date when
+ -- set, otherwise the calendar day of first CMS publication. Never the
+ -- latest republish time (published_at/updatedAt) — a republish must not
+ -- make an old Article look editorially new. No fabricated time-of-day.
+ COALESCE(editorial_date, substr(first_published, 1, 10)) AS effective_date
  FROM selected)`;
 // Cheap relational integrity guard across ALL active heads, even beyond the page.
 // It returns at most one row and never transfers a document body.
@@ -39,12 +44,14 @@ const invalid = `primary_count <> 1 OR ambiguous OR revision_content_id IS NOT c
  OR CASE WHEN json_valid(article_json) THEN json_extract(article_json, '$.revision.identity.revisionId') END IS NOT revision_id
  OR CASE WHEN json_valid(article_json) THEN json_extract(article_json, '$.kind') END IS NOT registered_kind
  OR CASE WHEN json_valid(binding_json) THEN json_extract(binding_json, '$.identity.contentId') END IS NOT content_id
- OR CASE WHEN json_valid(binding_json) THEN json_extract(binding_json, '$.identity.revisionId') END IS NOT revision_id`;
+ OR CASE WHEN json_valid(binding_json) THEN json_extract(binding_json, '$.identity.revisionId') END IS NOT revision_id
+ OR editorial_date IS NOT CASE WHEN json_valid(article_json) THEN json_extract(article_json, '$.editorialDate') END`;
 type Selection = {
   content_id: string;
   revision_id: string;
   assembly_id: string;
   published_at: string;
+  editorial_date: string | null;
   canonical_path: string;
   first_published: string;
   article_json: string;
@@ -81,6 +88,10 @@ async function summary(
       cover: article.cover ?? null,
       publishedAt: row.first_published,
       updatedAt: row.published_at,
+      // Trusted directly: the `invalid` integrity guard above already
+      // fails closed if this denormalized projection ever disagrees with
+      // the selected immutable revision's own Article.editorialDate.
+      editorialDate: row.editorial_date,
     };
   } catch {
     return corrupt();
@@ -136,7 +147,7 @@ export async function listPublicArticles(
   await verifyActiveSelections(db);
   const rows = await db
     .prepare(
-      `${selection} SELECT * FROM checked WHERE registered_kind = ? ORDER BY event_id DESC, content_id ASC LIMIT ?`,
+      `${selection} SELECT * FROM checked WHERE registered_kind = ? ORDER BY effective_date DESC, event_id DESC, content_id ASC LIMIT ?`,
     )
     .bind(kind, PUBLIC_LIST_LIMIT)
     .all<Selection>();
@@ -208,7 +219,7 @@ export async function listPublicArticlesPage(
   const offset = Math.max((page - 1) * pageSize, 0);
   const rows = await db
     .prepare(
-      `${selection} SELECT * FROM checked WHERE registered_kind = ? ORDER BY event_id DESC, content_id ASC LIMIT ? OFFSET ?`,
+      `${selection} SELECT * FROM checked WHERE registered_kind = ? ORDER BY effective_date DESC, event_id DESC, content_id ASC LIMIT ? OFFSET ?`,
     )
     .bind(kind, pageSize, offset)
     .all<Selection>();
@@ -239,7 +250,7 @@ export async function listRecentPublicArticles(
     .prepare(
       `${selection} SELECT * FROM checked
        WHERE registered_kind IN ('release', 'editorial')
-       ORDER BY event_id DESC, content_id ASC LIMIT ?`,
+       ORDER BY effective_date DESC, event_id DESC, content_id ASC LIMIT ?`,
     )
     .bind(limit)
     .all<Selection>();

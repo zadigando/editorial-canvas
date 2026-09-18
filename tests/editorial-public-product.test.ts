@@ -92,13 +92,17 @@ const item = (overrides: Partial<PublicArticleItem> = {}): PublicArticleItem => 
   servingOrigin: "https://site-atual.example",
   publishedAt: "2026-09-10T12:00:00Z",
   updatedAt: "2026-09-10T12:00:00Z",
+  editorialDate: null,
   ...overrides,
 });
 
 test("Release archive implements dated cover and no-cover rows without a parallel data source", () => {
   const code = source("src/public-editorial/ArticlePage.tsx");
   assert.match(code, /function ReleaseArchive/);
-  assert.match(code, /PublicationDate value=\{item\.publishedAt\}/);
+  // Editorial Date Slice C: the visible date now routes through
+  // publicArticleDate(item) (editorialDate ?? publishedAt), not a bare
+  // item.publishedAt reference — see src/lib/format.ts.
+  assert.match(code, /PublicationDate value=\{publicArticleDate\(item\)\}/);
   assert.match(code, /alt=\{item\.cover\.alt\}/);
   assert.match(code, /!cover && "lg:col-span-2/);
   assert.match(code, /href=\{item\.path\}/);

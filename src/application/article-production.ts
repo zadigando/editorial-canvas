@@ -167,6 +167,12 @@ export async function assessArticleProduction(
             title: article.title,
           }),
           datePublished,
+          // This admission-time value is always a verified timestampSchema-
+          // checked ISO datetime (see the safeParse above) — never the
+          // calendar-only public editorialDate, which plays no role in this
+          // pre-existing admission flow (Slice A/C deliberately leave it
+          // untouched; see article-production.ts's own doc comment).
+          datePublishedIsDateTime: true,
           ...(dateModified ? { dateModified } : {}),
           ...(article.byline && article.byline.kind !== "none" ? { author: article.byline } : {}),
         };

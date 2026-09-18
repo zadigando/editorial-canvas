@@ -2,7 +2,7 @@ import { ArticleContent } from "../rendering/article/ArticleContent";
 import type { PublicArticle, PublicArticleItem } from "./contracts";
 import { ThreadRule } from "../components/editorial/EditorialThread";
 import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
-import { formatDate } from "../lib/format";
+import { formatDate, publicArticleDate } from "../lib/format";
 import { cn } from "../lib/utils";
 import { RelatedCases } from "./RelatedCases";
 
@@ -69,6 +69,7 @@ export function PublicArticlePage({ article }: { article: PublicArticle }) {
           summary={article.summary}
           byline={article.byline}
           publishedAt={article.publishedAt}
+          editorialDate={article.editorialDate}
           cover={article.cover ?? null}
           document={article.document}
           mediaResolver={mediaResolver}
@@ -125,7 +126,7 @@ function ReleaseArchive({ items, startIndex }: { items: PublicArticleItem[]; sta
                   {String(startIndex + index + 1).padStart(2, "0")}
                 </span>
                 <p className="meta mt-3 md:mt-5">
-                  <PublicationDate value={item.publishedAt} />
+                  <PublicationDate value={publicArticleDate(item)} />
                 </p>
               </div>
               <div className={cn("min-w-0", !cover && "lg:col-span-2 lg:max-w-4xl")}>
@@ -260,7 +261,7 @@ function BlogStory({ item, lead = false }: { item: PublicArticleItem; lead?: boo
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <span className="meta text-brand-accent">Artigo</span>
           <span className="meta">
-            <PublicationDate value={item.publishedAt} />
+            <PublicationDate value={publicArticleDate(item)} />
           </span>
         </div>
         <h2

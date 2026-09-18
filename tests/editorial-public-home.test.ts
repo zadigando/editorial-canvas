@@ -298,6 +298,7 @@ function publicArticle(path: string, updatedAt: string, kind: "release" | "edito
     summary: "Resumo",
     publishedAt: updatedAt,
     updatedAt,
+    editorialDate: null,
     servingOrigin: "https://site.example",
   } satisfies PublicArticleItem;
 }

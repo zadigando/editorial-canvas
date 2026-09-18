@@ -12,6 +12,7 @@ const article: PublicArticle = {
   relatedCases: [],
   publishedAt: "2026-09-09T12:00:00Z",
   updatedAt: "2026-09-09T12:00:00Z",
+  editorialDate: null,
 };
 test("empty summary: SEO description/OG/Twitter use the source-derived excerpt; the article's own summary stays empty", () => {
   const emptySummaryArticle: PublicArticle = {

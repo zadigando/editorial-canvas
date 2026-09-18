@@ -1,7 +1,7 @@
 import { createElement as h } from "react";
 import type { Article } from "../../content/domain/archive.ts";
 import type { ArticleCoverImage } from "../../content/domain/archive.ts";
-import { formatDate } from "../../lib/format.ts";
+import { formatDate, publicArticleDate } from "../../lib/format.ts";
 import { resolveBodyImage } from "../editorial-document/media.ts";
 import {
   EditorialDocumentRenderer,
@@ -15,15 +15,27 @@ export function ArticleContent({
   summary,
   byline,
   publishedAt,
+  editorialDate,
   cover,
   ...body
 }: EditorialDocumentRendererProps & {
   title: string;
   summary: string;
   byline: Article["byline"] | null;
+  /** Technical CMS timestamp (first publish) — kept as its own prop for
+   * callers that only have it (e.g. admin preview never sets it at all
+   * today, since drafts have none). See editorialDate below for the
+   * canonical public display/chronology date. */
   publishedAt?: string;
+  /** Canonical editorial date (YYYY-MM-DD) from the public contract, when
+   * present. Combined with publishedAt below into the single displayed
+   * date — never both shown. */
+  editorialDate?: string | null;
   cover?: ArticleCoverImage | null;
 }) {
+  const displayDate = publishedAt
+    ? publicArticleDate({ publishedAt, ...(editorialDate !== undefined ? { editorialDate } : {}) })
+    : undefined;
   const resolvedCover = cover
     ? resolveBodyImage(
         {
@@ -55,15 +67,15 @@ export function ArticleContent({
       summary
         ? h("p", { className: "lede mt-7 max-w-3xl text-muted-foreground md:mt-9" }, summary)
         : null,
-      publishedAt || (byline && byline.kind !== "none")
+      displayDate || (byline && byline.kind !== "none")
         ? h(
             "div",
             {
               className:
                 "mt-8 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t border-rule pt-4 text-sm md:mt-10",
             },
-            publishedAt && formatDate(publishedAt)
-              ? h("time", { dateTime: publishedAt, className: "meta" }, formatDate(publishedAt))
+            displayDate && formatDate(displayDate)
+              ? h("time", { dateTime: displayDate, className: "meta" }, formatDate(displayDate))
               : null,
             byline && byline.kind !== "none"
               ? h("p", { className: "font-medium" }, `Por ${byline.name}`)

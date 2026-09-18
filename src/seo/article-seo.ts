@@ -46,8 +46,18 @@ export type ArticleSeoInput = {
   excerpt: string;
   /** Path only (e.g. "/releases/my-slug"); absolute URLs are built here. */
   canonicalPath: string;
-  /** ISO datetime of the original/verified publication. */
+  /** The verified public publication date — either a full ISO datetime (the
+   * existing first-CMS-publish fallback) or, when a canonical editorial date
+   * exists, a bare YYYY-MM-DD calendar date. Schema.org's `datePublished`
+   * accepts either shape truthfully, so this feeds articleJsonLd() directly
+   * regardless of which one it is. */
   datePublished: string;
+  /** True only when datePublished above is a genuine ISO datetime — gates
+   * article:published_time (buildArticleMeta below), which is a
+   * datetime-only Open Graph tag. False for a calendar-only editorial date:
+   * that tag is omitted rather than fabricating a synthetic time-of-day
+   * (e.g. "T00:00:00Z"). Never both a date and a fabricated datetime. */
+  datePublishedIsDateTime: boolean;
   /** ISO datetime — only when a genuine, verified edit date exists. */
   dateModified?: string;
   cover?: ArticleSeoCover;
@@ -67,10 +77,11 @@ export function buildArticleMeta(input: ArticleSeoInput) {
     { property: "og:description", content: input.excerpt },
     { property: "og:type", content: "article" },
     { property: "og:url", content: canonical },
-    { property: "article:published_time", content: input.datePublished },
     { name: "twitter:title", content: input.title },
     { name: "twitter:description", content: input.excerpt },
   ];
+  if (input.datePublishedIsDateTime)
+    meta.push({ property: "article:published_time", content: input.datePublished });
   if (input.dateModified)
     meta.push({ property: "article:modified_time", content: input.dateModified });
   if (input.cover) {
