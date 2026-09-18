@@ -39,6 +39,28 @@ export class ReadOnlyD1ViolationError extends Error {
 
 export class WranglerD1TransportError extends Error {}
 
+/** The Wrangler subprocess itself failed to run to completion (non-zero
+ * exit, killed, or timed out) — retryable, since this has been observed to
+ * be transient remote-transport behavior against the same query/database. */
+export class WranglerProcessError extends WranglerD1TransportError {
+  constructor(message: string) {
+    super(message);
+    this.name = "WranglerProcessError";
+  }
+}
+
+/** The subprocess exited cleanly but its stdout could not be parsed as JSON
+ * at all — retryable for the same reason as WranglerProcessError. A valid
+ * JSON response with an unexpected shape or `success !== true` is a
+ * DIFFERENT, non-retryable failure (plain WranglerD1TransportError) —
+ * only "stdout wasn't JSON" is transient transport noise. */
+export class WranglerMalformedJsonError extends WranglerD1TransportError {
+  constructor(message: string) {
+    super(message);
+    this.name = "WranglerMalformedJsonError";
+  }
+}
+
 /** Injectable process runner — the real implementation execFile's the
  * local Wrangler binary; tests inject a fake to avoid any real Cloudflare
  * access. */
@@ -58,14 +80,14 @@ export const execFileProcessRunner: ProcessRunner = (command, args, { timeoutMs,
         if (error) {
           if (error.killed || error.signal) {
             reject(
-              new WranglerD1TransportError(
+              new WranglerProcessError(
                 `Wrangler subprocess timed out after ${timeoutMs}ms (or was killed).`,
               ),
             );
             return;
           }
           reject(
-            new WranglerD1TransportError(
+            new WranglerProcessError(
               `Wrangler subprocess failed: ${safeStderrSummary(stderr) || error.message}`,
             ),
           );
@@ -381,7 +403,9 @@ export function parseWranglerD1Json(stdout: string): D1Result {
   try {
     parsed = JSON.parse(stdout);
   } catch {
-    throw new WranglerD1TransportError("Wrangler stdout was not valid JSON.");
+    throw new WranglerMalformedJsonError(
+      `Wrangler stdout was not valid JSON (${stdout.length} bytes).`,
+    );
   }
   if (!Array.isArray(parsed)) {
     throw new WranglerD1TransportError("Expected a top-level JSON array from Wrangler.");
@@ -437,6 +461,25 @@ export async function assertLocalWranglerVersion(
 /* Read-only D1 database                                              */
 /* ------------------------------------------------------------------ */
 
+/** Injectable delay — the real implementation sleeps via setTimeout; tests
+ * inject a no-op/instant fake so the retry policy is exercised without
+ * slowing the suite. */
+export type DelayFn = (ms: number) => Promise<void>;
+
+export const realDelay: DelayFn = (ms) =>
+  new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+
+/** Bounded, deterministic retry policy for D3A.4: at most 3 total attempts
+ * per read query, with a 250ms delay before the 2nd attempt and a 500ms
+ * delay before the 3rd — no randomness/jitter. Only transient transport
+ * failures (WranglerProcessError) and non-JSON stdout
+ * (WranglerMalformedJsonError) are retried; every other error (SQL guard
+ * rejections, compiler/bind errors, valid-JSON semantic errors such as
+ * success !== true or an unexpected result shape) propagates on the first
+ * attempt. */
+export const MAX_QUERY_ATTEMPTS = 3;
+const RETRY_DELAYS_MS: readonly number[] = [250, 500];
+
 export type ReadOnlyD1Options = {
   readonly wranglerBinPath: string;
   readonly configPath: string;
@@ -444,9 +487,14 @@ export type ReadOnlyD1Options = {
   readonly accountId: string;
   readonly timeoutMs?: number;
   readonly runner?: ProcessRunner;
+  readonly delay?: DelayFn;
 };
 
-async function runReadOnlyQuery(
+function isRetryableQueryError(error: unknown): boolean {
+  return error instanceof WranglerProcessError || error instanceof WranglerMalformedJsonError;
+}
+
+async function runReadOnlyQueryOnce(
   options: ReadOnlyD1Options,
   compiledSql: string,
 ): Promise<D1Result> {
@@ -471,6 +519,39 @@ async function runReadOnlyQuery(
     },
   );
   return parseWranglerD1Json(stdout);
+}
+
+/**
+ * Wraps `runReadOnlyQueryOnce` with the bounded retry policy above. Never
+ * sends the SQL text itself in any diagnostic — only safe metadata already
+ * present on the classified error (a bounded stderr summary or a stdout
+ * byte length), plus attempt count and failure category.
+ */
+async function runReadOnlyQuery(
+  options: ReadOnlyD1Options,
+  compiledSql: string,
+): Promise<D1Result> {
+  const delay = options.delay ?? realDelay;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= MAX_QUERY_ATTEMPTS; attempt++) {
+    try {
+      return await runReadOnlyQueryOnce(options, compiledSql);
+    } catch (error) {
+      if (!isRetryableQueryError(error)) throw error;
+      lastError = error;
+      if (attempt < MAX_QUERY_ATTEMPTS) {
+        await delay(RETRY_DELAYS_MS[attempt - 1] ?? 0);
+      }
+    }
+  }
+
+  const category =
+    lastError instanceof WranglerMalformedJsonError ? "malformed-json" : "process-failure";
+  const detail = lastError instanceof Error ? lastError.message : String(lastError);
+  throw new WranglerD1TransportError(
+    `Wrangler remote D1 read failed after ${MAX_QUERY_ATTEMPTS} attempts (category: ${category}): ${detail}`,
+  );
 }
 
 function createReadOnlyPreparedStatement(
@@ -543,5 +624,6 @@ export async function createProductionReadOnlyD1(
     accountId: overrides?.accountId ?? PRODUCTION_ACCOUNT_ID,
     timeoutMs: overrides?.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     runner,
+    ...(overrides?.delay !== undefined ? { delay: overrides.delay } : {}),
   });
 }

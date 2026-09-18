@@ -10,10 +10,13 @@ import {
   assertReadOnlySql,
   ReadOnlyD1ViolationError,
   WranglerD1TransportError,
+  WranglerProcessError,
   REQUIRED_WRANGLER_VERSION,
+  MAX_QUERY_ATTEMPTS,
   PRODUCTION_ACCOUNT_ID,
   PRODUCTION_DATABASE_NAME,
   type ProcessRunner,
+  type DelayFn,
 } from "../tools/release-import/wrangler-d1-readonly.ts";
 
 // 1. string bind escapes apostrophes correctly.
@@ -472,4 +475,268 @@ test("malformed SQL is rejected before ever reaching the process runner", async 
     ReadOnlyD1ViolationError,
   );
   assert.equal(callCount(), 0);
+});
+
+// --- D3A.4: bounded retry for transient Wrangler remote read failures ---
+
+function noDelay(): { delay: DelayFn; delays: number[] } {
+  const delays: number[] = [];
+  return {
+    delay: async (ms: number) => {
+      delays.push(ms);
+    },
+    delays,
+  };
+}
+
+function sequencedRunner(
+  results: ReadonlyArray<{ stdout: string } | { throwProcessError: true }>,
+): { runner: ProcessRunner; callCount: () => number } {
+  let calls = 0;
+  const runner: ProcessRunner = async () => {
+    const outcome = results[calls];
+    calls++;
+    if (outcome === undefined) throw new Error("sequencedRunner: ran out of scripted outcomes");
+    if ("throwProcessError" in outcome) {
+      throw new WranglerProcessError("Wrangler subprocess failed: simulated non-zero exit");
+    }
+    return { stdout: outcome.stdout, stderr: "" };
+  };
+  return { runner, callCount: () => calls };
+}
+
+const VALID_STDOUT = JSON.stringify([{ results: [{ id: 1 }], success: true, meta: {} }]);
+
+// 1. first attempt succeeds -> exactly 1 runner call.
+test("a first-attempt success makes exactly one runner call", async () => {
+  const { runner, callCount } = sequencedRunner([{ stdout: VALID_STDOUT }]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  const result = await db.prepare("SELECT 1").all();
+  assert.deepEqual(result.results, [{ id: 1 }]);
+  assert.equal(callCount(), 1);
+  assert.deepEqual(delays, []);
+});
+
+// 2. subprocess fails once, second succeeds -> result returned, 2 calls.
+test("one transient subprocess failure is retried and the result is returned", async () => {
+  const { runner, callCount } = sequencedRunner([
+    { throwProcessError: true },
+    { stdout: VALID_STDOUT },
+  ]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  const result = await db.prepare("SELECT 1").all();
+  assert.deepEqual(result.results, [{ id: 1 }]);
+  assert.equal(callCount(), 2);
+  assert.deepEqual(delays, [250]);
+});
+
+// 3. malformed JSON once, second succeeds -> result returned, 2 calls.
+test("one transient malformed-JSON response is retried and the result is returned", async () => {
+  const { runner, callCount } = sequencedRunner([
+    { stdout: "not json at all" },
+    { stdout: VALID_STDOUT },
+  ]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  const row = await db.prepare("SELECT 1").first();
+  assert.deepEqual(row, { id: 1 });
+  assert.equal(callCount(), 2);
+  assert.deepEqual(delays, [250]);
+});
+
+// 4. two transient failures, third succeeds -> result returned, 3 calls.
+test("two transient failures followed by success returns the result on the third attempt", async () => {
+  const { runner, callCount } = sequencedRunner([
+    { throwProcessError: true },
+    { stdout: "still not json" },
+    { stdout: VALID_STDOUT },
+  ]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  const result = await db.prepare("SELECT 1").all();
+  assert.deepEqual(result.results, [{ id: 1 }]);
+  assert.equal(callCount(), 3);
+  assert.deepEqual(delays, [250, 500]);
+});
+
+// 5. three subprocess failures -> final failure, exactly 3 calls.
+test("three consecutive subprocess failures fail closed after exactly 3 attempts", async () => {
+  const { runner, callCount } = sequencedRunner([
+    { throwProcessError: true },
+    { throwProcessError: true },
+    { throwProcessError: true },
+  ]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  await assert.rejects(db.prepare("SELECT 1").all(), WranglerD1TransportError);
+  assert.equal(callCount(), MAX_QUERY_ATTEMPTS);
+  assert.deepEqual(delays, [250, 500]);
+});
+
+// 6. three malformed JSON responses -> final failure, exactly 3 calls.
+test("three consecutive malformed-JSON responses fail closed after exactly 3 attempts", async () => {
+  const { runner, callCount } = sequencedRunner([
+    { stdout: "nope" },
+    { stdout: "still nope" },
+    { stdout: "nope again" },
+  ]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  await assert.rejects(db.prepare("SELECT 1").all(), WranglerD1TransportError);
+  assert.equal(callCount(), MAX_QUERY_ATTEMPTS);
+  assert.deepEqual(delays, [250, 500]);
+});
+
+// 7. success:false valid JSON -> NO retry, exactly 1 call.
+test("a valid JSON response with success !== true is NOT retried", async () => {
+  const { runner, callCount } = sequencedRunner([
+    { stdout: JSON.stringify([{ results: [], success: false, meta: {} }]) },
+    { stdout: VALID_STDOUT },
+  ]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  await assert.rejects(db.prepare("SELECT 1").all(), WranglerD1TransportError);
+  assert.equal(callCount(), 1);
+  assert.deepEqual(delays, []);
+});
+
+// 8. wrong valid JSON result shape -> NO retry, exactly 1 call.
+test("a valid JSON response with an unexpected result shape is NOT retried", async () => {
+  const { runner, callCount } = sequencedRunner([
+    { stdout: JSON.stringify({ results: [] }) },
+    { stdout: VALID_STDOUT },
+  ]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  await assert.rejects(db.prepare("SELECT 1").all(), WranglerD1TransportError);
+  assert.equal(callCount(), 1);
+  assert.deepEqual(delays, []);
+});
+
+// 9. read-only SQL rejection -> zero runner calls.
+test("a read-only SQL rejection makes zero runner calls and is never retried", async () => {
+  const { runner, callCount } = sequencedRunner([{ stdout: VALID_STDOUT }]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  await assert.rejects(
+    db.prepare("DELETE FROM drafts WHERE content_id = ?").bind("c1").all(),
+    ReadOnlyD1ViolationError,
+  );
+  assert.equal(callCount(), 0);
+  assert.deepEqual(delays, []);
+});
+
+// 10. bind/compiler failure -> zero runner calls.
+test("a bind/compiler failure makes zero runner calls and is never retried", async () => {
+  const { runner, callCount } = sequencedRunner([{ stdout: VALID_STDOUT }]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  await assert.rejects(db.prepare("SELECT ?, ?").bind("only-one").all(), WranglerD1TransportError);
+  assert.equal(callCount(), 0);
+  assert.deepEqual(delays, []);
+});
+
+// 11. retry delay is bounded/deterministic and injectable — asserted via the
+// exact captured delay sequence above ([250], [250, 500]) rather than real
+// timers, so the suite is not slowed down.
+test("the retry delay sequence is exactly 250ms then 500ms, with no third delay", async () => {
+  const { runner } = sequencedRunner([
+    { throwProcessError: true },
+    { throwProcessError: true },
+    { throwProcessError: true },
+  ]);
+  const { delay, delays } = noDelay();
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    runner,
+    delay,
+  });
+  await assert.rejects(db.prepare("SELECT 1").all());
+  assert.deepEqual(delays, [250, 500]);
+});
+
+// 12. local Wrangler version check is not retried by query retry logic.
+test("assertLocalWranglerVersion makes exactly one runner call even when it fails, independent of query retry logic", async () => {
+  let calls = 0;
+  const runner: ProcessRunner = async () => {
+    calls++;
+    return { stdout: "4.0.0\n", stderr: "" };
+  };
+  await assert.rejects(assertLocalWranglerVersion(runner, "wrangler"), WranglerD1TransportError);
+  assert.equal(calls, 1);
 });
