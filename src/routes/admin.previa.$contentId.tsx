@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { loadAdminPreview } from "../admin/functions";
 import { previewMessage } from "../admin/preview";
 import { defaultFilters } from "../admin/contracts";
+import { formatCalendarDate } from "../lib/format";
 import { ArticleContent } from "../rendering/article/ArticleContent";
 import { AdminLoading, AdminFailure } from "../components/admin/common";
 import "../rendering/editorial-document/editorial-document.css";
@@ -58,6 +59,11 @@ function Preview() {
       </aside>
       {result.ok ? (
         <>
+          {result.data.editorialDate && (
+            <p className="mb-5 text-sm text-muted-foreground">
+              Data editorial: {formatCalendarDate(result.data.editorialDate)}
+            </p>
+          )}
           {!result.data.document.blocks.length && (
             <p className="text-sm text-muted-foreground">
               O corpo deste rascunho ainda está vazio.

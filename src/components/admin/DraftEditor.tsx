@@ -40,6 +40,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
   const [bodyInitial, setBodyInitial] = useState(initial.document);
   const [byline, setByline] = useState(initial.byline);
   const [cover, setCover] = useState(initial.cover);
+  const [editorialDate, setEditorialDate] = useState(initial.editorialDate);
   const [caseIds, setCaseIds] = useState(initial.caseIds);
   const [caseToAdd, setCaseToAdd] = useState("");
   const [eventIds, setEventIds] = useState(initial.eventIds);
@@ -62,6 +63,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
     JSON.stringify(document) !== JSON.stringify(saved.document) ||
     JSON.stringify(byline) !== JSON.stringify(saved.byline) ||
     JSON.stringify(cover) !== JSON.stringify(saved.cover) ||
+    editorialDate !== saved.editorialDate ||
     JSON.stringify(caseIds) !== JSON.stringify(saved.caseIds) ||
     JSON.stringify(eventIds) !== JSON.stringify(saved.eventIds) ||
     JSON.stringify(mediaReview) !== JSON.stringify(saved.mediaReview);
@@ -96,6 +98,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
           document,
           byline,
           cover,
+          editorialDate,
           caseIds,
           eventIds,
           mediaReview: mediaReview.map(
@@ -124,6 +127,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setDocument(result.data.draft.document);
       setByline(result.data.draft.byline);
       setCover(result.data.draft.cover);
+      setEditorialDate(result.data.draft.editorialDate);
       setCaseIds(result.data.draft.caseIds);
       setEventIds(result.data.draft.eventIds);
       setMediaReview(result.data.draft.mediaReview);
@@ -240,6 +244,7 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
       setBodyInitial(result.data.document);
       setByline(result.data.byline);
       setCover(result.data.cover);
+      setEditorialDate(result.data.editorialDate);
       setCaseIds(result.data.caseIds);
       setEventIds(result.data.eventIds);
       setMediaReview(result.data.mediaReview);
@@ -415,6 +420,23 @@ export function DraftEditor({ initial, filters }: { initial: DraftView; filters:
             maxLength={5000}
             rows={5}
             className="resize-y rounded-none border-rule bg-background p-4 text-base leading-relaxed shadow-none md:text-base"
+          />
+        </div>
+        <div className="mt-8">
+          <label htmlFor="draft-editorial-date" className="mb-3 block text-sm font-semibold">
+            Data editorial <span className="font-normal text-muted-foreground">(opcional)</span>
+          </label>
+          <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
+            Data em que este conteúdo foi originalmente publicado ou divulgado — não é a data em que
+            foi salvo neste CMS.
+          </p>
+          <input
+            id="draft-editorial-date"
+            type="date"
+            value={editorialDate ?? ""}
+            disabled={busy}
+            onChange={(event) => setEditorialDate(event.target.value || null)}
+            className="min-h-11 block w-full max-w-[220px] border border-rule bg-background px-3 text-sm"
           />
         </div>
         <div className="mt-8">

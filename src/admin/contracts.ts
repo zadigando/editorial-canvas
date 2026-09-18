@@ -50,6 +50,10 @@ export type DraftView = ContentItem & {
   document: EditorialDocument;
   byline: NonNullable<Article["byline"]> | null;
   cover: ArticleCoverImage | null;
+  /** Canonical Article.editorialDate (YYYY-MM-DD), from the saved draft
+   * metadata — never derived, never defaulted to today. See
+   * content/domain/archive.ts for the field's meaning. */
+  editorialDate: string | null;
   caseIds: string[];
   caseOptions: ArticleCaseOption[];
   eventIds: string[];

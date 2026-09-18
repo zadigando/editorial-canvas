@@ -45,6 +45,7 @@ const saveInput = z
     document: editorialDocumentSchema.optional(),
     byline: articleDraftMetadataSchema.shape.byline.nullable(),
     cover: articleDraftMetadataSchema.shape.cover.nullable().optional(),
+    editorialDate: articleDraftMetadataSchema.shape.editorialDate.nullable(),
     caseIds: z
       .array(opaqueIdSchema)
       .max(20)
@@ -287,6 +288,7 @@ async function presentDraft(
     document: draft.document,
     byline: draft.metadata.byline ?? null,
     cover: draft.metadata.cover ?? null,
+    editorialDate: draft.metadata.editorialDate ?? null,
     caseIds: draft.metadata.caseIds,
     caseOptions,
     eventIds: draft.metadata.eventIds,
@@ -511,6 +513,8 @@ export function createAdminOperations(
         else if (values.byline !== undefined) metadata.byline = values.byline;
         if (values.cover === null) delete metadata.cover;
         else if (values.cover !== undefined) metadata.cover = values.cover;
+        if (values.editorialDate === null) delete metadata.editorialDate;
+        else if (values.editorialDate !== undefined) metadata.editorialDate = values.editorialDate;
         const nextDocument = values.document ?? current.document;
         await preserveMediaReferences(
           current.document,
