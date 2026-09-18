@@ -1099,3 +1099,33 @@ test("editorial-date-backfill-live-cli's temp Wrangler config points ONLY at the
   );
   assert.doesNotMatch(JSON.stringify(config), /token|secret|api[_-]?key/i);
 });
+
+test("editorial-date-backfill-live-cli.ts's loadBatchIdentity candidate list includes apply-ledger.json first, matching the reviewed release-importer precedence", () => {
+  const content = readFileSync(
+    new URL("../tools/release-import/editorial-date-backfill-live-cli.ts", import.meta.url),
+    "utf8",
+  );
+  const callStart = content.indexOf("loadBatchIdentity([");
+  assert.ok(callStart >= 0, "expected a loadBatchIdentity([...]) call");
+  const callEnd = content.indexOf("]);", callStart);
+  assert.ok(callEnd >= 0, "expected the loadBatchIdentity call to close with ]);");
+  const callSource = content.slice(callStart, callEnd);
+
+  const expectedOrder = [
+    ".content-release-import/apply-ledger.json",
+    ".content-release-import/final-phase1-report.json",
+    ".content-release-import/gold-validation-report.json",
+    ".content-release-import/report.json",
+  ];
+  const foundIndices = expectedOrder.map((candidate) => callSource.indexOf(candidate));
+  for (const [index, candidate] of expectedOrder.entries())
+    assert.ok(
+      foundIndices[index]! >= 0,
+      `loadBatchIdentity's candidate list is missing "${candidate}"`,
+    );
+  for (let i = 1; i < foundIndices.length; i++)
+    assert.ok(
+      foundIndices[i]! > foundIndices[i - 1]!,
+      `loadBatchIdentity's candidate list order is wrong: expected ${expectedOrder.join(" -> ")}`,
+    );
+});

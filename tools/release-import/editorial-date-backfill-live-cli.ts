@@ -191,6 +191,7 @@ async function main() {
   let batchIdentity;
   try {
     batchIdentity = loadBatchIdentity([
+      resolve(".content-release-import/apply-ledger.json"),
       resolve(".content-release-import/final-phase1-report.json"),
       resolve(".content-release-import/gold-validation-report.json"),
       resolve(".content-release-import/report.json"),
