@@ -11,6 +11,7 @@ import { Textarea } from "../ui/textarea";
 import { AdminButton, Situation } from "./common";
 import { BodyEditor } from "./BodyEditor";
 import { OrganizationLogoEditor } from "./OrganizationLogoEditor";
+import { OrganizationHighlightsEditor } from "./OrganizationHighlightsEditor";
 import type { OrganizationDraftView } from "../../admin/organization-contracts";
 import {
   openAdminOrganization,
@@ -42,6 +43,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
   );
   const [logo, setLogo] = useState(initial.logo);
   const [logoReview, setLogoReview] = useState(initial.logoReview);
+  const [highlights, setHighlights] = useState(initial.highlights);
   const [body, setBody] = useState(initial.body);
   const [bodyInitial] = useState(initial.body);
   const [busy, setBusy] = useState(false);
@@ -60,6 +62,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     periodEnd,
     logo,
     logoReview,
+    highlights,
     body,
   };
   const savedSnapshot = {
@@ -78,6 +81,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
         : (saved.mmRelationship.period?.end ?? ""),
     logo: saved.logo,
     logoReview: saved.logoReview,
+    highlights: saved.highlights,
     body: saved.body,
   };
   const dirty = JSON.stringify(snapshot) !== JSON.stringify(savedSnapshot);
@@ -111,6 +115,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
           periodEnd: status === "current" ? "" : periodEnd,
           logo,
           logoReview,
+          highlights,
           body,
         },
       });
@@ -150,6 +155,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     );
     setLogo(next.logo);
     setLogoReview(next.logoReview);
+    setHighlights(next.highlights);
     setBody(next.body);
     setConflict(false);
   }
@@ -432,6 +438,12 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
             setLogo(nextLogo);
             setLogoReview(nextReview);
           }}
+        />
+        <OrganizationHighlightsEditor
+          highlights={highlights}
+          servingOrigin={saved.servingOrigin ?? ""}
+          disabled={busy}
+          onChange={setHighlights}
         />
         <div className="mt-8">
           <BodyEditor

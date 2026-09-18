@@ -24,6 +24,7 @@ import {
 } from "../persistence/organizations.ts";
 import {
   organizationDraftMetadataSchema,
+  organizationHighlightsSchema,
   organizationLogoSchema,
   type OrganizationDraftRow,
   type OrganizationDraftMetadata,
@@ -61,6 +62,7 @@ const saveInput = z
       })
       .strict()
       .nullable(),
+    highlights: organizationHighlightsSchema,
   })
   .strict();
 
@@ -158,6 +160,7 @@ async function present(draft: OrganizationDraftRow, services: EditorialServices)
     body: draft.body,
     logo: draft.metadata.logo ?? null,
     logoReview,
+    highlights: draft.metadata.highlights ?? [],
     situation,
     lastActivity:
       lastEvent && Date.parse(lastEvent) > Date.parse(draft.updatedAt)
@@ -285,6 +288,16 @@ export function createOrganizationAdminOperations(
         if (!current || current.trashedAt !== null) throw new OrganizationNotFoundError();
         if (current.version !== values.expectedVersion) return { saved: false, conflict: true };
         const reserved = await services.organizations.urls.get(values.id);
+        // Highlights have no separate author-facing accessibility-description
+        // field: the visible card title is the link's accessible name (see
+        // OrganizationHighlightsEditor.tsx and the public card's alt=""), so
+        // the internal thumbnail.alt the native-image contract still requires
+        // is always derived here from the trimmed title — never trusted from
+        // the client, which no longer even offers a way to set it separately.
+        const normalizedHighlights = values.highlights.map((item) => ({
+          ...item,
+          thumbnail: { ...item.thumbnail, alt: item.title.trim() },
+        }));
         const metadata = organizationDraftMetadataSchema.parse({
           name: values.name,
           ...(values.summary ? { summary: values.summary } : {}),
@@ -292,6 +305,7 @@ export function createOrganizationAdminOperations(
           slug: reserved ? current.metadata.slug : values.slug,
           mmRelationship: relationship(values),
           ...(values.logo ? { logo: values.logo } : {}),
+          ...(normalizedHighlights.length ? { highlights: normalizedHighlights } : {}),
         });
         const usage = organizationLogoUsage(metadata);
         if (usage) {
@@ -300,6 +314,20 @@ export function createOrganizationAdminOperations(
             throw new OrganizationMediaError();
           if (values.logoReview?.mediaId !== usage.mediaId) throw new OrganizationMediaError();
         } else if (values.logoReview) throw new OrganizationMediaError();
+        // Highlight thumbnails reuse the same genuine-asset check as the logo
+        // (structural validity only — no rights/accessibility review gate is
+        // introduced for highlights).
+        for (const [index, highlight] of metadata.highlights?.entries() ?? []) {
+          const asset = await services.mediaAssets.get(highlight.thumbnail.mediaId);
+          const thumbnailUsage = {
+            target: `organization.highlights.${index}`,
+            mediaId: highlight.thumbnail.mediaId,
+            alt: highlight.thumbnail.alt,
+            sourceDimensions: highlight.thumbnail.sourceDimensions,
+          };
+          if (!mediaAssetMatchesUsage(asset ?? undefined, thumbnailUsage))
+            throw new OrganizationMediaError();
+        }
         const now = new Date().toISOString();
         const result = await services.organizations.drafts.save({
           contentId: values.id,

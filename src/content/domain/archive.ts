@@ -46,6 +46,18 @@ export type EventCoverImage = {
   alt: string;
   sourceDimensions: { width: number; height: number };
 };
+/** A single "Destaque do trabalho" — title + author-managed thumbnail +
+ * external destination. Never embedded rich media: the destination always
+ * renders as a clickable card linking out, never a player/iframe/embed. */
+export type OrganizationHighlight = {
+  title: string;
+  thumbnail: {
+    mediaId: string;
+    alt: string;
+    sourceDimensions: { width: number; height: number };
+  };
+  url: string;
+};
 
 type ArchiveRecord = {
   revision: RevisionCandidate;
@@ -60,6 +72,8 @@ export type Organization = ArchiveRecord & {
   sector?: string | undefined;
   logo?: OrganizationLogoImage | undefined;
   mmRelationship?: MMRelationshipProfile | undefined;
+  /** Optional, ordered. Public order matches this array order exactly. */
+  highlights?: OrganizationHighlight[] | undefined;
 };
 export type Article = ArchiveRecord & {
   type: "article";

@@ -11,6 +11,7 @@ import { organizationBodySchema } from "../../../content/validation/organization
 import { opaqueIdSchema, timestampSchema } from "../../../content/validation/revision.ts";
 
 export const organizationLogoSchema = organizationSchema.shape.logo.unwrap();
+export const organizationHighlightsSchema = organizationSchema.shape.highlights.unwrap();
 export const organizationRelationshipSchema = mmRelationshipProfileSchema;
 
 export const organizationDraftMetadataSchema = z
@@ -25,6 +26,7 @@ export const organizationDraftMetadataSchema = z
       .max(120),
     mmRelationship: organizationRelationshipSchema,
     logo: organizationLogoSchema.optional(),
+    highlights: organizationHighlightsSchema.optional(),
   })
   .strict();
 

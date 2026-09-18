@@ -326,6 +326,7 @@ export async function buildOrganizationRevision(
     ...(draft.metadata.sector ? { sector: draft.metadata.sector } : {}),
     mmRelationship: draft.metadata.mmRelationship,
     ...(draft.metadata.logo ? { logo: draft.metadata.logo } : {}),
+    ...(draft.metadata.highlights ? { highlights: draft.metadata.highlights } : {}),
     publicUrl: { canonicalPath, slug: draft.metadata.slug },
     revision: {
       identity,
@@ -651,6 +652,7 @@ export type PublicOrganizationItem = {
   sector: string | null;
   mmRelationship: NonNullable<Organization["mmRelationship"]>;
   logo: NonNullable<Organization["logo"]> | null;
+  highlights: NonNullable<Organization["highlights"]> | null;
   publishedAt: string;
   updatedAt: string;
 };
@@ -682,6 +684,7 @@ function parsePublic(row: PublicRow): PublicOrganizationItem {
       sector: organization.sector ?? null,
       mmRelationship: organization.mmRelationship ?? { status: "unclassified" },
       logo: organization.logo ?? null,
+      highlights: organization.highlights ?? null,
       publishedAt: row.published_at,
       updatedAt: row.event_at,
     };

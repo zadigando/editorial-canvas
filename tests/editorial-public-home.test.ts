@@ -313,6 +313,7 @@ test("Home composition has explicit small limits and caps articles to HOME_ARTIC
       sector: null,
       mmRelationship: { status: "current" as const, source: { system: "native" as const } },
       logo: null,
+      highlights: null,
       publishedAt: now,
       updatedAt: now,
     }),

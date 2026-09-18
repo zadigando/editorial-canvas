@@ -7,7 +7,7 @@ import type {
   PublicUrl,
   TaxonomyTerm,
 } from "../domain/archive.ts";
-import { opaqueIdSchema, provenanceSchema, revisionCandidateSchema } from "./revision.ts";
+import { httpUrl, opaqueIdSchema, provenanceSchema, revisionCandidateSchema } from "./revision.ts";
 
 const text = z.string().trim().min(1);
 const day = z.string().date();
@@ -96,6 +96,29 @@ export const organizationReferenceSchema = z
     role: z.enum(["operation-client", "mentioned", "partner"]),
   })
   .strict();
+/** One "Destaque do trabalho" card — title, author-managed thumbnail (the
+ * existing native-image media contract, never scraped/fetched from `url`)
+ * and an external destination. Never a description, embed, or platform
+ * metadata — see domain/archive.ts's OrganizationHighlight for the full
+ * scope guard. */
+export const organizationHighlightSchema = z
+  .object({
+    title: text,
+    thumbnail: z
+      .object({
+        mediaId: z.string().regex(/^native-image:[a-f0-9]{64}$/),
+        alt: text,
+        sourceDimensions: z
+          .object({
+            width: z.number().int().positive().safe(),
+            height: z.number().int().positive().safe(),
+          })
+          .strict(),
+      })
+      .strict(),
+    url: httpUrl,
+  })
+  .strict();
 const taxonomyKind = z.enum(["sector", "topic", "tag"]);
 export const taxonomyTermSchema = z
   .object({ id: opaqueIdSchema, kind: taxonomyKind, label: text })
@@ -126,6 +149,7 @@ export const organizationSchema = z
       .strict()
       .optional(),
     mmRelationship: mmRelationshipProfileSchema.optional(),
+    highlights: z.array(organizationHighlightSchema).optional(),
   })
   .strict() satisfies z.ZodType<Organization>;
 export const articleSchema = z

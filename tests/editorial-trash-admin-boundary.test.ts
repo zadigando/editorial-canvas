@@ -351,6 +351,7 @@ test("active lists and every normal Article/Case/Organization entry point refuse
           periodEnd: "",
           logo: null,
           logoReview: null,
+          highlights: [],
         }),
       ),
     ];

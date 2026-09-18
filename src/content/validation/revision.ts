@@ -5,7 +5,7 @@ export const opaqueIdSchema = z
   .string()
   .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/, "Expected an opaque ID, not a URL or slug path");
 export const timestampSchema = z.string().datetime({ offset: true });
-const httpUrl = z
+export const httpUrl = z
   .string()
   .url()
   .refine((value) => /^https?:\/\//.test(value), "Expected an HTTP(S) URL");

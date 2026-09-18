@@ -1,4 +1,8 @@
-import type { MMRelationshipProfile, OrganizationLogoImage } from "../content/domain/archive.ts";
+import type {
+  MMRelationshipProfile,
+  OrganizationHighlight,
+  OrganizationLogoImage,
+} from "../content/domain/archive.ts";
 import type { EditorialDocument } from "../content/domain/document.ts";
 import type { AdminResult, EditorialSituation } from "./contracts.ts";
 
@@ -29,6 +33,7 @@ export type OrganizationDraftView = OrganizationListItem & {
   body: EditorialDocument;
   logo: OrganizationLogoImage | null;
   logoReview: { mediaId: string; rightsConfirmed: boolean; accessibilityConfirmed: boolean } | null;
+  highlights: OrganizationHighlight[];
   publicPath: string;
   servingOrigin: string | null;
   history: OrganizationHistoryItem[];

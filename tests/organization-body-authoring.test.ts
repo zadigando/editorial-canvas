@@ -5,15 +5,20 @@ import type { AdminResult } from "../src/admin/contracts.ts";
 import type { OrganizationDraftView } from "../src/admin/organization-contracts.ts";
 import type { EditorialDocument } from "../src/content/domain/document.ts";
 import { createOrganizationAdminOperations } from "../src/server/editorial/admin/organization-operations.ts";
+import { createMediaAsset } from "../src/server/editorial/persistence/media-assets.ts";
 import {
   createEditorialServices,
   runWithEditorialRuntimeEnv,
 } from "../src/server/editorial/runtime/index.ts";
+import { publicOrganization } from "../src/server/editorial/public-organizations.ts";
 import { withEphemeralLocalD1 } from "./helpers/local-d1.ts";
 import { accessRequest, authEnv, signAccess, testAuth } from "./helpers/access-auth.ts";
 
 const admin = createOrganizationAdminOperations(testAuth.requireEditorialContext);
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const actorId = `cloudflare-access:${authEnv.EDITORIAL_ACCESS_ISSUER}#test-subject-a`;
+const managedId = `native-image:${"c".repeat(64)}`;
+const secondManagedId = `native-image:${"d".repeat(64)}`;
 
 function value<T>(result: AdminResult<T>): T {
   assert.ok(result.ok, JSON.stringify(result));
@@ -91,6 +96,7 @@ function saveInput(draft: OrganizationDraftView, overrides: Record<string, unkno
     periodEnd: "",
     logo: null,
     logoReview: null,
+    highlights: [],
     ...overrides,
   };
 }
@@ -383,4 +389,461 @@ test("5. OrganizationEditor's dirty-detection snapshot includes body", () => {
   );
   const matches = snapshotBlock.match(/\bbody\b/g) ?? [];
   assert.ok(matches.length >= 2, "body must appear in both snapshot and savedSnapshot");
+});
+
+// ---------------------------------------------------------------------------
+// "Destaques do trabalho" — optional, ordered highlight cards (title +
+// author-managed thumbnail + external link). 15 enumerated scenarios.
+// ---------------------------------------------------------------------------
+
+async function registerAsset(f: Awaited<ReturnType<typeof fixture>>, mediaId: string, width = 400) {
+  return createMediaAsset(f.local.db, {
+    mediaId,
+    objectKey: `native/${mediaId.slice("native-image:".length)}`,
+    contentHash: mediaId.slice("native-image:".length),
+    mimeType: "image/png",
+    byteSize: 123,
+    width,
+    height: 200,
+    uploadedBy: actorId,
+    now: "2026-09-10T12:00:00Z",
+  });
+}
+
+// thumbnail.alt is always derived from the (trimmed) title — matching the
+// server's own normalization (see organization-operations.ts's save()) now
+// that there is no separate author-facing accessibility-description field.
+function highlight(
+  mediaId: string,
+  overrides: { title?: string; url?: string; thumbnail?: Record<string, unknown> } = {},
+) {
+  const title = overrides.title ?? "Matéria no portal";
+  return {
+    title,
+    url: overrides.url ?? "https://exemplo.com/materia",
+    thumbnail: {
+      mediaId,
+      sourceDimensions: { width: 400, height: 200 },
+      ...overrides.thumbnail,
+      alt: title.trim(),
+    },
+  };
+}
+
+test("Destaque 1. an existing Organization saved with no highlights round-trips exactly as before (field never materialized)", async () => {
+  const f = await fixture();
+  try {
+    const created = value(await f.run(() => admin.create({ name: "Sem destaques" })));
+    assert.deepEqual(created.highlights, []);
+    const result = value(await f.run(() => admin.save(saveInput(created, { body: textBodyA }))));
+    assert.ok(result.saved);
+    assert.deepEqual(result.saved ? result.draft.highlights : null, []);
+    const stored = await f.services.organizations.drafts.get(created.id);
+    assert.equal(stored && "highlights" in stored.metadata, false);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 2. a published Organization revision predating this feature (no highlights key at all) still parses and serves publicly", async () => {
+  const f = await fixture();
+  try {
+    const created = value(await f.run(() => admin.create({ name: "Legado" })));
+    const saved = value(await f.run(() => admin.save(saveInput(created, { body: textBodyA }))));
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    const published = value(
+      await f.run(() => admin.publish({ id: created.id, expectedVersion: saved.draft.version })),
+    );
+    assert.ok(published.ok);
+    const reopened = value(await f.run(() => admin.open({ id: created.id })));
+    const item = await f.publicRun(() => publicOrganization(reopened.publicPath));
+    assert.ok(item);
+    assert.equal(item?.highlights, null);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 3. a single highlight survives save → publish → public read", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Com Destaque" })));
+    const saved = value(
+      await f.run(() => admin.save(saveInput(created, { highlights: [highlight(managedId)] }))),
+    );
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    const published = value(
+      await f.run(() => admin.publish({ id: created.id, expectedVersion: saved.draft.version })),
+    );
+    assert.ok(published.ok);
+    const item = await f.publicRun(() => publicOrganization(saved.draft.publicPath));
+    assert.deepEqual(item?.highlights, [highlight(managedId)]);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 4/11. multiple highlights preserve their authored order through save, reopen and the public projection", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId, 400);
+    await registerAsset(f, secondManagedId, 500);
+    const thirdId = `native-image:${"e".repeat(64)}`;
+    await registerAsset(f, thirdId, 600);
+    const ordered = [
+      highlight(managedId, { title: "Primeiro" }),
+      highlight(secondManagedId, {
+        title: "Segundo",
+        thumbnail: {
+          mediaId: secondManagedId,
+          alt: "Capa 2",
+          sourceDimensions: { width: 500, height: 200 },
+        },
+      }),
+      highlight(thirdId, {
+        title: "Terceiro",
+        thumbnail: {
+          mediaId: thirdId,
+          alt: "Capa 3",
+          sourceDimensions: { width: 600, height: 200 },
+        },
+      }),
+    ];
+    const created = value(await f.run(() => admin.create({ name: "Vários Destaques" })));
+    const saved = value(await f.run(() => admin.save(saveInput(created, { highlights: ordered }))));
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    const reopened = value(await f.run(() => admin.open({ id: created.id })));
+    assert.deepEqual(
+      reopened.highlights.map((item) => item.title),
+      ["Primeiro", "Segundo", "Terceiro"],
+    );
+    const published = value(
+      await f.run(() => admin.publish({ id: created.id, expectedVersion: reopened.version })),
+    );
+    assert.ok(published.ok);
+    const item = await f.publicRun(() => publicOrganization(reopened.publicPath));
+    assert.deepEqual(
+      item?.highlights?.map((entry) => entry.title),
+      ["Primeiro", "Segundo", "Terceiro"],
+    );
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 5. a blank (whitespace-only) highlight title is rejected", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Teste" })));
+    const result = await f.run(() =>
+      admin.save(saveInput(created, { highlights: [highlight(managedId, { title: "   " })] })),
+    );
+    assert.ok(!result.ok && result.error.code === "invalid", JSON.stringify(result));
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 6. a malformed destination URL is rejected", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Teste" })));
+    const result = await f.run(() =>
+      admin.save(saveInput(created, { highlights: [highlight(managedId, { url: "not-a-url" })] })),
+    );
+    assert.ok(!result.ok && result.error.code === "invalid", JSON.stringify(result));
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 6b. https and http destination URLs are both accepted (reusing the project's existing httpUrl schema)", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Teste" })));
+    const httpsResult = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(created, {
+            highlights: [highlight(managedId, { url: "https://exemplo.com/materia" })],
+          }),
+        ),
+      ),
+    );
+    assert.ok(httpsResult.saved);
+    if (!httpsResult.saved) return;
+    const httpResult = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(httpsResult.draft, {
+            highlights: [highlight(managedId, { url: "http://exemplo.com/materia" })],
+          }),
+        ),
+      ),
+    );
+    assert.ok(httpResult.saved);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 6c. unsafe non-navigation URL schemes (javascript:, data:, file:, vbscript:) are rejected, without restricting host/domain", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Teste" })));
+    for (const url of [
+      "javascript:alert(1)",
+      "data:text/html,<script>alert(1)</script>",
+      "file:///etc/passwd",
+      "vbscript:msgbox(1)",
+    ]) {
+      const result = await f.run(() =>
+        admin.save(saveInput(created, { highlights: [highlight(managedId, { url })] })),
+      );
+      assert.ok(!result.ok && result.error.code === "invalid", `${url} must be rejected`);
+    }
+    // A varied set of real hosts must still be accepted — proving no
+    // domain/host allowlist was introduced alongside the scheme check.
+    let current = created;
+    for (const url of [
+      "https://www.instagram.com/p/abc123/",
+      "https://www.youtube.com/watch?v=abc123",
+      "https://drive.google.com/file/d/abc123/view",
+      "https://g1.globo.com/materia",
+      "https://exemplo.com/relatorio.pdf",
+    ]) {
+      const result = value(
+        await f.run(() =>
+          admin.save(saveInput(current, { highlights: [highlight(managedId, { url })] })),
+        ),
+      );
+      assert.ok(result.saved, `${url} must be accepted`);
+      if (result.saved) current = result.draft;
+    }
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 7. a highlight thumbnail with no genuine media_assets row is rejected, not silently dropped", async () => {
+  const f = await fixture();
+  try {
+    const created = value(await f.run(() => admin.create({ name: "Teste" })));
+    // managedId is never registered via registerAsset in this test.
+    const result = await f.run(() =>
+      admin.save(saveInput(created, { highlights: [highlight(managedId)] })),
+    );
+    assert.ok(!result.ok, JSON.stringify(result));
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 7b. a highlight thumbnail whose declared dimensions do not match the genuine asset is rejected", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId, 400);
+    const created = value(await f.run(() => admin.create({ name: "Teste" })));
+    const result = await f.run(() =>
+      admin.save(
+        saveInput(created, {
+          highlights: [
+            highlight(managedId, {
+              thumbnail: {
+                mediaId: managedId,
+                alt: "x",
+                sourceDimensions: { width: 401, height: 200 },
+              },
+            }),
+          ],
+        }),
+      ),
+    );
+    assert.ok(!result.ok, JSON.stringify(result));
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 8. editing highlights leaves every other field byte-for-byte unchanged", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Estável" })));
+    const withText = value(
+      await f.run(() =>
+        admin.save(saveInput(created, { body: textBodyA, summary: "Resumo fixo" })),
+      ),
+    );
+    assert.ok(withText.saved);
+    if (!withText.saved) return;
+    const withHighlight = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(withText.draft, {
+            body: textBodyA,
+            summary: "Resumo fixo",
+            highlights: [highlight(managedId)],
+          }),
+        ),
+      ),
+    );
+    assert.ok(withHighlight.saved);
+    if (!withHighlight.saved) return;
+    assert.equal(withHighlight.draft.name, "Estável");
+    assert.equal(withHighlight.draft.summary, "Resumo fixo");
+    assert.deepEqual(withHighlight.draft.body, textBodyA);
+    assert.equal(withHighlight.draft.logo, null);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 2b. the admin editor no longer asks the author for a separate accessibility-description field — title, thumbnail and URL only", () => {
+  const editor = source("src/components/admin/OrganizationHighlightsEditor.tsx");
+  assert.doesNotMatch(editor, /Descrição acessível/);
+  assert.match(editor, />\s*Título\s*</);
+  assert.match(editor, />\s*Link externo\s*</);
+});
+
+test("Destaque 2c. the internal thumbnail.alt the native-image contract requires is derived from the trimmed title server-side, never trusted from the client", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Teste" })));
+    // Deliberately bypasses the highlight() test helper (which already
+    // mirrors this normalization) to prove the SERVER itself overrides a
+    // client-sent alt that disagrees with the title, not just the test UI.
+    const saved = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(created, {
+            highlights: [
+              {
+                title: "  Reportagem sobre a expansão  ",
+                url: "https://exemplo.com/materia",
+                thumbnail: {
+                  mediaId: managedId,
+                  alt: "algo completamente diferente",
+                  sourceDimensions: { width: 400, height: 200 },
+                },
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    assert.equal(saved.draft.highlights[0]?.title, "Reportagem sobre a expansão");
+    assert.equal(saved.draft.highlights[0]?.thumbnail.alt, "Reportagem sobre a expansão");
+  } finally {
+    await f.local.close();
+  }
+});
+
+test('Destaque 10b. the public thumbnail is decorative (alt="") and never duplicates the visible title as a second accessible name', () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  const section = page.slice(
+    page.indexOf("function OrganizationHighlights"),
+    page.indexOf("export function PublicOrganizationPage"),
+  );
+  assert.match(section, /alt=""/);
+  assert.doesNotMatch(section, /aria-label=/);
+});
+
+test("Destaque 9. public rendering omits the section entirely when there are zero highlights (no heading, no placeholder)", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  assert.match(page, /if \(!highlights\.length\) return null;/);
+});
+
+test("Destaque 9b. 'Destaques do trabalho' renders AFTER the Client body, never before it — highlights are supporting proof of the explanatory body, not an interruption before it", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  const body = page.indexOf("PublicOrganizationPage");
+  const publicOrganizationPage = page.slice(
+    body,
+    page.indexOf("\n}", page.lastIndexOf("<OrganizationHighlights")),
+  );
+  const bodyRenderIndex = publicOrganizationPage.indexOf("<EditorialDocumentRenderer");
+  const highlightsRenderIndex = publicOrganizationPage.indexOf("<OrganizationHighlights");
+  assert.ok(bodyRenderIndex > -1 && highlightsRenderIndex > -1, "both sections must be present");
+  assert.ok(
+    bodyRenderIndex < highlightsRenderIndex,
+    "the Client body must render before the Destaques do trabalho section",
+  );
+});
+
+test("Destaque 10. public rendering shows a thumbnail + title, and the whole card is the link", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  const section = page.slice(
+    page.indexOf("function OrganizationHighlights"),
+    page.indexOf("export function PublicOrganizationPage"),
+  );
+  assert.match(section, /<img[\s\S]*?src=\{src\}/);
+  assert.match(section, /\{highlight\.title\}/);
+  assert.match(section, /href=\{highlight\.url\}/);
+});
+
+test("Destaque 12/13. the destination is always a plain link — never an iframe, video or embed player", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  const editor = source("src/components/admin/OrganizationHighlightsEditor.tsx");
+  assert.doesNotMatch(editor, /<iframe/i);
+  assert.doesNotMatch(editor, /<video/i);
+  const section = page.slice(
+    page.indexOf("function OrganizationHighlights"),
+    page.indexOf("export function PublicOrganizationPage"),
+  );
+  assert.doesNotMatch(section, /<iframe/i);
+  assert.doesNotMatch(section, /<video/i);
+  assert.match(section, /target="_blank"/);
+  assert.match(section, /rel="noopener noreferrer"/);
+});
+
+test("Destaque 14. an Organization published with zero highlights keeps rendering exactly as before (no crash on absent/null highlights)", async () => {
+  const f = await fixture();
+  try {
+    const created = value(await f.run(() => admin.create({ name: "Sem Destaques Público" })));
+    const saved = value(await f.run(() => admin.save(saveInput(created, { body: textBodyA }))));
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    const published = value(
+      await f.run(() => admin.publish({ id: created.id, expectedVersion: saved.draft.version })),
+    );
+    assert.ok(published.ok);
+    const item = await f.publicRun(() => publicOrganization(saved.draft.publicPath));
+    assert.equal(item?.highlights, null);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 15. the immutable revision round-trips the full highlight shape (title, thumbnail, url) through serialization", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Round Trip" })));
+    const saved = value(
+      await f.run(() => admin.save(saveInput(created, { highlights: [highlight(managedId)] }))),
+    );
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    const published = value(
+      await f.run(() => admin.publish({ id: created.id, expectedVersion: saved.draft.version })),
+    );
+    assert.ok(published.ok && published.ok === true);
+    const head = await f.services.organizations.publication.get(created.id);
+    assert.ok(head);
+    const revision = head && (await f.services.organizations.revisions.get(head.revisionId));
+    assert.deepEqual(revision?.organization.highlights, [highlight(managedId)]);
+  } finally {
+    await f.local.close();
+  }
 });

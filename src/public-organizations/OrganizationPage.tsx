@@ -2,6 +2,7 @@ import { ThreadRule } from "../components/editorial/EditorialThread";
 import { formatPartialDate } from "../lib/format";
 import { createNativeMediaResolver } from "../rendering/editorial-document/resolve-native-media";
 import { EditorialDocumentRenderer } from "../rendering/editorial-document/EditorialDocumentRenderer";
+import type { OrganizationHighlight } from "../content/domain/archive";
 import type { PublicOrganization, PublicOrganizationItem } from "./contracts";
 
 /** Organization bodies cannot contain media in this slice (see
@@ -24,6 +25,21 @@ function logoUrl(item: PublicOrganizationItem) {
     alt: item.logo.alt,
     caption: [],
     sourceDimensions: item.logo.sourceDimensions,
+  })?.src;
+}
+
+function highlightThumbnailUrl(
+  servingOrigin: string | undefined,
+  highlight: OrganizationHighlight,
+) {
+  if (!servingOrigin) return null;
+  return createNativeMediaResolver(servingOrigin)({
+    role: "body",
+    source: "native",
+    mediaId: highlight.thumbnail.mediaId,
+    alt: highlight.thumbnail.alt,
+    caption: [],
+    sourceDimensions: highlight.thumbnail.sourceDimensions,
   })?.src;
 }
 
@@ -151,6 +167,58 @@ export function PublicOrganizationList({ items }: { items: PublicOrganizationIte
   );
 }
 
+/** Thumbnail-first cards linking OUT to each destination — never an
+ * embed/iframe/player. Renders nothing at all (no heading, no placeholder)
+ * when there are zero highlights, so an Organization without any keeps its
+ * page visually identical to today. Card order matches
+ * Organization.highlights order exactly — no client-side re-sorting. */
+function OrganizationHighlights({
+  highlights,
+  servingOrigin,
+}: {
+  highlights: OrganizationHighlight[];
+  servingOrigin: string | undefined;
+}) {
+  if (!highlights.length) return null;
+  return (
+    <section
+      className="mx-auto mt-12 max-w-[920px] md:mt-16"
+      aria-labelledby="organization-highlights-heading"
+    >
+      <h2 id="organization-highlights-heading" className="chapter-marker text-brand-accent">
+        Destaques do trabalho
+      </h2>
+      <div className="mt-6 grid gap-x-[var(--grid-gutter)] gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {highlights.map((highlight, index) => {
+          const src = highlightThumbnailUrl(servingOrigin, highlight);
+          return (
+            <a
+              key={`${highlight.thumbnail.mediaId}:${index}`}
+              href={highlight.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="thread-hover-row block"
+            >
+              <div className="aspect-[4/3] w-full overflow-hidden border border-rule bg-surface">
+                {src ? (
+                  <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                ) : null}
+              </div>
+              <p className="mt-3 text-sm font-semibold leading-snug">{highlight.title}</p>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function PublicOrganizationPage({ organization }: { organization: PublicOrganization }) {
   const logo = logoUrl(organization);
   const relationship = relationshipLabel(organization);
@@ -205,6 +273,10 @@ export function PublicOrganizationPage({ organization }: { organization: PublicO
           />
         </div>
       ) : null}
+      <OrganizationHighlights
+        highlights={organization.highlights ?? []}
+        servingOrigin={organization.servingOrigin}
+      />
     </main>
   );
 }

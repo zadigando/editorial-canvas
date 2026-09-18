@@ -1,4 +1,8 @@
-import type { MMRelationshipProfile, OrganizationLogoImage } from "../content/domain/archive.ts";
+import type {
+  MMRelationshipProfile,
+  OrganizationHighlight,
+  OrganizationLogoImage,
+} from "../content/domain/archive.ts";
 import type { EditorialDocument } from "../content/domain/document.ts";
 
 /** Lightweight LIST shape — never the long-form body. This is what the
@@ -10,6 +14,7 @@ export type PublicOrganizationItem = {
   sector: string | null;
   mmRelationship: MMRelationshipProfile;
   logo: OrganizationLogoImage | null;
+  highlights: OrganizationHighlight[] | null;
   publishedAt: string;
   updatedAt: string;
   servingOrigin?: string;

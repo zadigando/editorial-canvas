@@ -78,6 +78,7 @@ async function createSaved(
         periodEnd: overrides.periodEnd ?? "",
         logo: null,
         logoReview: null,
+        highlights: [],
       }),
     ),
   );
@@ -114,6 +115,7 @@ test("real 0004 migration creates the Organization vertical and optimistic draft
           periodEnd: "",
           logo: null,
           logoReview: null,
+          highlights: [],
         }),
       ),
     );
@@ -135,6 +137,7 @@ test("real 0004 migration creates the Organization vertical and optimistic draft
         periodEnd: "2021",
         logo: null,
         logoReview: null,
+        highlights: [],
       }),
     );
     assert.ok(!invalidPeriod.ok && invalidPeriod.error.code === "invalid");
@@ -218,6 +221,7 @@ test("publish, update, no-op, withdraw and republish preserve immutable Organiza
           periodEnd: "",
           logo: null,
           logoReview: null,
+          highlights: [],
         }),
       ),
     );
@@ -367,6 +371,7 @@ test("public listing and detail use only active immutable Organization revisions
           periodEnd: "",
           logo: null,
           logoReview: null,
+          highlights: [],
         }),
       ),
     );
@@ -429,6 +434,7 @@ test("native logo requires a genuine asset and current per-Organization review e
           sourceDimensions: { width: 400, height: 200 },
         },
         logoReview: { mediaId: managedId, rightsConfirmed: true, accessibilityConfirmed: true },
+        highlights: [],
       }),
     );
     assert.ok(!forged.ok && forged.error.code === "invalid");
@@ -450,6 +456,7 @@ test("native logo requires a genuine asset and current per-Organization review e
           sourceDimensions: { width: 401, height: 200 },
         },
         logoReview: { mediaId: managedId, rightsConfirmed: true, accessibilityConfirmed: true },
+        highlights: [],
       }),
     );
     assert.ok(!wrongDimensions.ok && wrongDimensions.error.code === "invalid");
@@ -471,6 +478,7 @@ test("native logo requires a genuine asset and current per-Organization review e
             sourceDimensions: { width: 400, height: 200 },
           },
           logoReview: { mediaId: managedId, rightsConfirmed: false, accessibilityConfirmed: false },
+          highlights: [],
         }),
       ),
     );
@@ -495,6 +503,7 @@ test("native logo requires a genuine asset and current per-Organization review e
           periodEnd: "",
           logo: genuine.draft.logo,
           logoReview: { mediaId: managedId, rightsConfirmed: true, accessibilityConfirmed: true },
+          highlights: [],
         }),
       ),
     );
@@ -529,6 +538,7 @@ test("native logo requires a genuine asset and current per-Organization review e
             sourceDimensions: { width: 400, height: 200 },
           },
           logoReview: { mediaId: managedId, rightsConfirmed: true, accessibilityConfirmed: false },
+          highlights: [],
         }),
       ),
     );
@@ -564,6 +574,7 @@ test("native logo requires a genuine asset and current per-Organization review e
             rightsConfirmed: false,
             accessibilityConfirmed: false,
           },
+          highlights: [],
         }),
       ),
     );
@@ -639,6 +650,7 @@ test("Organization preview/public renderer parity, SEO and no-D1 degradation pre
       alt: "Logotipo ACME",
       sourceDimensions: { width: 400, height: 200 },
     },
+    highlights: null,
     body: { version: 2 as const, blocks: [] },
     publishedAt: "2026-09-10T12:00:00Z",
     updatedAt: "2026-09-10T12:00:00Z",
