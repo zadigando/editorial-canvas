@@ -71,6 +71,11 @@ export type Article = ArchiveRecord & {
   taxonomyRefs: TaxonomyReference[];
   byline?: Byline | undefined;
   cover?: ArticleCoverImage | undefined;
+  /** Canonical editorial date: when this content was originally issued/published
+   * editorially, as distinct from provenance.originalPublishedAt (source-system
+   * evidence) and authorization.publishAt (this CMS's own publish-click time).
+   * YYYY-MM-DD only — never a finer precision than what is actually known. */
+  editorialDate?: string | undefined;
   // Body deliberately deferred. Original dates live in provenance; publishAt in authorization.
 };
 export type Case = ArchiveRecord & {

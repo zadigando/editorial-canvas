@@ -63,6 +63,12 @@ export type ProductionArticlePackage = DeepReadonly<{
   publicUrl: Extract<ProductionUrlDecision, { state: "resolved" }>;
   seoInput: ArticleSeoInput;
   evaluatedAt: string;
+  /** The selected revision's canonical Article.editorialDate, projected here
+   * only so publishProductionPackage() can write the denormalized
+   * article_publication_head.editorial_date column without exposing the
+   * entire Article. Deliberately not part of seoInput/datePublished — the
+   * SEO datetime-vs-calendar-date mismatch is explicitly deferred. */
+  editorialDate?: string | undefined;
 }>;
 export type ArticleProductionResult =
   | { state: "READY"; value: ProductionArticlePackage; evidence: ProductionAssessmentEvidence }
@@ -195,6 +201,9 @@ export async function assessArticleProduction(
         publicUrl: url.data,
         seoInput,
         evaluatedAt: options.now,
+        ...(value.article.editorialDate !== undefined
+          ? { editorialDate: value.article.editorialDate }
+          : {}),
       }),
     ),
   };

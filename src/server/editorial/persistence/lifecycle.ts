@@ -224,12 +224,21 @@ export async function publishSavedDraft(
       ),
     db
       .prepare(
-        `INSERT INTO article_publication_head (content_id, revision_id, assembly_id, published_at)
-      SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM article_revisions WHERE revision_id = ?)
+        `INSERT INTO article_publication_head
+        (content_id, revision_id, assembly_id, published_at, editorial_date)
+      SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM article_revisions WHERE revision_id = ?)
       ON CONFLICT(content_id) DO UPDATE SET revision_id = excluded.revision_id,
-      assembly_id = excluded.assembly_id, published_at = excluded.published_at`,
+      assembly_id = excluded.assembly_id, published_at = excluded.published_at,
+      editorial_date = excluded.editorial_date`,
       )
-      .bind(id, revisionId, content.assemblyId, now, revisionId),
+      .bind(
+        id,
+        revisionId,
+        content.assemblyId,
+        now,
+        content.article.editorialDate ?? null,
+        revisionId,
+      ),
     db
       .prepare(
         `INSERT INTO publication_events (content_id, revision_id, operation, actor, occurred_at)

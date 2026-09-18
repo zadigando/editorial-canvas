@@ -59,14 +59,16 @@ export async function publishProductionPackage(
   await db.batch([
     db
       .prepare(
-        `INSERT INTO article_publication_head (content_id, revision_id, assembly_id, published_at)
-         VALUES (?, ?, ?, ?)
+        `INSERT INTO article_publication_head
+           (content_id, revision_id, assembly_id, published_at, editorial_date)
+         VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(content_id) DO UPDATE SET
            revision_id = excluded.revision_id,
            assembly_id = excluded.assembly_id,
-           published_at = excluded.published_at`,
+           published_at = excluded.published_at,
+           editorial_date = excluded.editorial_date`,
       )
-      .bind(contentId, pkg.identity.revisionId, pkg.assemblyId, now),
+      .bind(contentId, pkg.identity.revisionId, pkg.assemblyId, now, pkg.editorialDate ?? null),
     db
       .prepare(
         `INSERT INTO publication_events (content_id, revision_id, operation, actor, occurred_at)
@@ -89,6 +91,10 @@ export type PublishedArticlePointer = {
   revisionId: string;
   assemblyId: string;
   publishedAt: string;
+  /** Denormalized projection of the selected revision's Article.editorialDate
+   * — see the 0011 migration. Internal-only in this slice: never the
+   * user-facing Article date until a later slice wires public ordering. */
+  editorialDate: string | null;
 };
 
 export async function getPublishedArticle(
@@ -97,7 +103,7 @@ export async function getPublishedArticle(
 ): Promise<PublishedArticlePointer | null> {
   const row = await db
     .prepare(
-      "SELECT content_id, revision_id, assembly_id, published_at FROM article_publication_head WHERE content_id = ?",
+      "SELECT content_id, revision_id, assembly_id, published_at, editorial_date FROM article_publication_head WHERE content_id = ?",
     )
     .bind(contentId)
     .first<{
@@ -105,6 +111,7 @@ export async function getPublishedArticle(
       revision_id: string;
       assembly_id: string;
       published_at: string;
+      editorial_date: string | null;
     }>();
   return row
     ? {
@@ -112,6 +119,7 @@ export async function getPublishedArticle(
         revisionId: row.revision_id,
         assemblyId: row.assembly_id,
         publishedAt: row.published_at,
+        editorialDate: row.editorial_date,
       }
     : null;
 }

@@ -11,6 +11,10 @@ import { opaqueIdSchema, provenanceSchema, revisionCandidateSchema } from "./rev
 
 const text = z.string().trim().min(1);
 const day = z.string().date();
+/** Exact YYYY-MM-DD calendar day, real-calendar-validated (rejects 2026-02-30,
+ * accepts leap day 2024-02-29) — reused as-is for Article.editorialDate rather
+ * than inventing a second date-shape validator. Never a datetime/instant. */
+export const calendarDaySchema = day;
 const partialDate = z.string().refine((value) => {
   if (!/^\d{4}(?:-\d{2})?(?:-\d{2})?$/.test(value)) return false;
   return day.safeParse(
@@ -154,6 +158,7 @@ export const articleSchema = z
       })
       .strict()
       .optional(),
+    editorialDate: calendarDaySchema.optional(),
   })
   .strict() satisfies z.ZodType<Article>;
 export const caseSchema = z

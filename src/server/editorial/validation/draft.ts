@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { opaqueIdSchema } from "../../../content/validation/revision.ts";
 import {
+  calendarDaySchema,
   organizationReferenceSchema,
   taxonomyTermSchema,
 } from "../../../content/validation/archive.ts";
@@ -52,6 +53,7 @@ export const articleDraftMetadataSchema = z
       .strict()
       .optional(),
     mediaIds: z.array(opaqueIdSchema).optional(),
+    editorialDate: calendarDaySchema.optional(),
   })
   .strict();
 export type ArticleDraftMetadata = z.infer<typeof articleDraftMetadataSchema>;

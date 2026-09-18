@@ -60,6 +60,9 @@ export async function buildRevisionContent(
     ...(input.metadata.byline !== undefined ? { byline: input.metadata.byline } : {}),
     ...(input.metadata.cover !== undefined ? { cover: input.metadata.cover } : {}),
     ...(input.metadata.mediaIds !== undefined ? { mediaIds: input.metadata.mediaIds } : {}),
+    ...(input.metadata.editorialDate !== undefined
+      ? { editorialDate: input.metadata.editorialDate }
+      : {}),
     // No publicUrl here: ownership belongs to the canonical URL registry
     // (canonical-urls.ts), never duplicated onto the Article record itself.
     revision: { identity, provenance: { system: "native" }, availability: "active" },
