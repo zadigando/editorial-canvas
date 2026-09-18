@@ -1,6 +1,12 @@
 import type { Organization } from "../../../content/domain/archive.ts";
+import type { EditorialDocument } from "../../../content/domain/document.ts";
 import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
 import { organizationSchema } from "../../../content/validation/archive.ts";
+import {
+  CANONICAL_EMPTY_ORGANIZATION_BODY,
+  emptyOrganizationBodyFingerprint,
+  organizationBodySchema,
+} from "../../../content/validation/organization-body.ts";
 import type { D1Database, D1PreparedStatement } from "../db/d1-types.ts";
 import {
   organizationDraftMetadataSchema,
@@ -20,6 +26,7 @@ type DraftDbRow = {
   content_id: string;
   version: number;
   metadata_json: string;
+  body_json: string;
   created_at: string;
   updated_at: string;
   trashed_at: string | null;
@@ -32,6 +39,7 @@ function parseDraft(row: DraftDbRow): OrganizationDraftRow {
       contentId: row.content_id,
       version: row.version,
       metadata: JSON.parse(row.metadata_json),
+      body: JSON.parse(row.body_json),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       trashedAt: row.trashed_at,
@@ -57,9 +65,17 @@ export function proposedOrganizationSlug(name: string) {
 
 export async function createOrganizationDraft(
   db: D1Database,
-  input: { contentId: string; metadata: OrganizationDraftMetadata; now: string },
+  input: {
+    contentId: string;
+    metadata: OrganizationDraftMetadata;
+    /** Omitted => the canonical empty Organization body. Existing callers
+     * that don't know about bodies yet keep working unchanged. */
+    body?: EditorialDocument;
+    now: string;
+  },
 ) {
   const metadata = organizationDraftMetadataSchema.parse(input.metadata);
+  const body = organizationBodySchema.parse(input.body ?? CANONICAL_EMPTY_ORGANIZATION_BODY);
   await db.batch([
     db
       .prepare("INSERT INTO organizations (content_id, created_at) VALUES (?, ?)")
@@ -67,10 +83,10 @@ export async function createOrganizationDraft(
     db
       .prepare(
         `INSERT INTO organization_drafts
-         (content_id, version, metadata_json, created_at, updated_at)
-         VALUES (?, 1, ?, ?, ?)`,
+         (content_id, version, metadata_json, body_json, created_at, updated_at)
+         VALUES (?, 1, ?, ?, ?, ?)`,
       )
-      .bind(input.contentId, JSON.stringify(metadata), input.now, input.now),
+      .bind(input.contentId, JSON.stringify(metadata), JSON.stringify(body), input.now, input.now),
   ]);
   return (await getOrganizationDraft(db, input.contentId))!;
 }
@@ -78,7 +94,7 @@ export async function createOrganizationDraft(
 export async function getOrganizationDraft(db: D1Database, contentId: string) {
   const row = await db
     .prepare(
-      `SELECT content_id, version, metadata_json, created_at, updated_at,
+      `SELECT content_id, version, metadata_json, body_json, created_at, updated_at,
        trashed_at, trashed_by
        FROM organization_drafts WHERE content_id = ?`,
     )
@@ -180,6 +196,13 @@ export async function saveOrganizationDraft(
     contentId: string;
     expectedVersion: number;
     metadata: OrganizationDraftMetadata;
+    /** Omitted => the draft's existing body is preserved untouched (bound as
+     * NULL, and `COALESCE(?, body_json)` below keeps the stored value) —
+     * never reset to empty. Provided => validated by organizationBodySchema
+     * and replaces the stored body. The current admin caller does not know
+     * about bodies yet and always omits this, so this slice cannot change
+     * its behavior. */
+    body?: EditorialDocument;
     confirmations: readonly OrganizationReviewWrite[];
     now: string;
   },
@@ -188,16 +211,18 @@ export async function saveOrganizationDraft(
   | { ok: false; reason: "not-found" | "stale-version"; currentVersion?: number }
 > {
   const metadata = organizationDraftMetadataSchema.parse(input.metadata);
+  const body = input.body !== undefined ? organizationBodySchema.parse(input.body) : null;
   const generation = crypto.randomUUID();
   const result = await db.batch([
     db
       .prepare(
         `UPDATE organization_drafts SET version = version + 1, metadata_json = ?,
-         updated_at = ?, media_review_generation = ?
+         body_json = COALESCE(?, body_json), updated_at = ?, media_review_generation = ?
          WHERE content_id = ? AND version = ? AND trashed_at IS NULL`,
       )
       .bind(
         JSON.stringify(metadata),
+        body ? JSON.stringify(body) : null,
         input.now,
         generation,
         input.contentId,
@@ -279,7 +304,11 @@ export async function organizationReviewWrites(
 
 export type OrganizationRevision = {
   organization: Organization;
+  /** The immutable revision's own body snapshot — never re-read from the
+   * mutable draft. See migration 0010 / content/validation/organization-body.ts. */
+  body: EditorialDocument;
   contentFingerprint: string;
+  bodyFingerprint: string;
   createdAt: string;
 };
 
@@ -307,7 +336,9 @@ export async function buildOrganizationRevision(
   });
   return {
     organization,
+    body: draft.body,
     contentFingerprint: await contentFingerprint(draft.metadata),
+    bodyFingerprint: await contentFingerprint(draft.body),
     createdAt: now,
   };
 }
@@ -315,16 +346,29 @@ export async function buildOrganizationRevision(
 export async function getOrganizationRevision(db: D1Database, revisionId: string) {
   const row = await db
     .prepare(
-      `SELECT organization_json, content_fingerprint, created_at
+      `SELECT organization_json, body_json, content_fingerprint, body_fingerprint, created_at
        FROM organization_revisions WHERE revision_id = ?`,
     )
     .bind(revisionId)
-    .first<{ organization_json: string; content_fingerprint: string; created_at: string }>();
+    .first<{
+      organization_json: string;
+      body_json: string;
+      content_fingerprint: string;
+      body_fingerprint: string | null;
+      created_at: string;
+    }>();
   if (!row) return null;
   try {
     return {
       organization: organizationSchema.parse(JSON.parse(row.organization_json)),
+      body: organizationBodySchema.parse(JSON.parse(row.body_json)),
       contentFingerprint: row.content_fingerprint,
+      // NULL only on revisions created before migration 0010 — those never
+      // had a body, so they are the canonical empty body by construction
+      // (body_json's own literal SQL default already reflects this; this is
+      // the same interpretation applied to the fingerprint column, which
+      // cannot carry a SQL-literal default because it's a SHA-256 digest).
+      bodyFingerprint: row.body_fingerprint ?? (await emptyOrganizationBodyFingerprint()),
       createdAt: row.created_at,
     } satisfies OrganizationRevision;
   } catch (cause) {
@@ -471,7 +515,13 @@ export async function publishOrganization(
     const current = await getOrganizationRevision(db, head.revisionId);
     if (!current || current.organization.revision.identity.contentId !== contentId)
       throw new Error("Invalid Organization publication head");
-    if (current.contentFingerprint === (await contentFingerprint(draft.metadata)))
+    // Same metadata AND same body => truly nothing changed, no new
+    // revision. Either one changing (or both) must fall through and create
+    // a new immutable revision, exactly like a metadata-only change today.
+    if (
+      current.contentFingerprint === (await contentFingerprint(draft.metadata)) &&
+      current.bodyFingerprint === (await contentFingerprint(draft.body))
+    )
       return { ok: true, changed: false };
   }
   const path =
@@ -511,8 +561,9 @@ export async function publishOrganization(
     db
       .prepare(
         `INSERT INTO organization_revisions
-         (revision_id, content_id, organization_json, content_fingerprint, created_at)
-         SELECT ?, ?, ?, ?, ? WHERE EXISTS (
+         (revision_id, content_id, organization_json, body_json, content_fingerprint,
+          body_fingerprint, created_at)
+         SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (
            SELECT 1 FROM organization_drafts
            WHERE content_id = ? AND version = ? AND trashed_at IS NULL
          ) AND COALESCE((SELECT revision_id FROM organization_publication_head WHERE content_id = ?), '') = ?`,
@@ -521,7 +572,9 @@ export async function publishOrganization(
         revisionId,
         contentId,
         JSON.stringify(revision.organization),
+        JSON.stringify(revision.body),
         revision.contentFingerprint,
+        revision.bodyFingerprint,
         now,
         contentId,
         version,
@@ -726,11 +779,35 @@ export type OrganizationAdminItem = {
   lastActivity: string;
 };
 
+/** `published` vs `changes` compares BOTH the metadata and body fingerprint
+ * of the currently selected publication revision against the current
+ * draft's own metadata/body — same metadata AND same body is required for
+ * `published`; either differing (or both) is `changes`. A NULL
+ * `body_fingerprint` (a revision created before migration 0010) is
+ * interpreted as the canonical empty body's fingerprint, never as
+ * "always changed" — see emptyOrganizationBodyFingerprint(). No extra
+ * per-row query: everything needed is already in the one joined SELECT. */
+export async function organizationSituation(row: {
+  revision_id: string | null;
+  content_fingerprint: string | null;
+  body_fingerprint: string | null;
+  last_operation: "publish" | "withdraw" | null;
+  metadata: OrganizationDraftMetadata;
+  body: EditorialDocument;
+}): Promise<OrganizationAdminItem["situation"]> {
+  if (!row.revision_id) return row.last_operation === "withdraw" ? "withdrawn" : "draft";
+  const metadataMatches = row.content_fingerprint === (await contentFingerprint(row.metadata));
+  const publishedBodyFingerprint =
+    row.body_fingerprint ?? (await emptyOrganizationBodyFingerprint());
+  const bodyMatches = publishedBodyFingerprint === (await contentFingerprint(row.body));
+  return metadataMatches && bodyMatches ? "published" : "changes";
+}
+
 export async function listAdminOrganizations(db: D1Database) {
   const rows = await db
     .prepare(
-      `SELECT d.content_id, d.metadata_json, d.updated_at, h.revision_id,
-       r.content_fingerprint,
+      `SELECT d.content_id, d.metadata_json, d.body_json, d.updated_at, h.revision_id,
+       r.content_fingerprint, r.body_fingerprint,
        (SELECT operation FROM organization_publication_events e
         WHERE e.content_id = d.content_id ORDER BY id DESC LIMIT 1) AS last_operation,
        (SELECT occurred_at FROM organization_publication_events e
@@ -746,9 +823,11 @@ export async function listAdminOrganizations(db: D1Database) {
     .all<{
       content_id: string;
       metadata_json: string;
+      body_json: string;
       updated_at: string;
       revision_id: string | null;
       content_fingerprint: string | null;
+      body_fingerprint: string | null;
       last_operation: "publish" | "withdraw" | null;
       event_at: string | null;
       total: number;
@@ -756,13 +835,8 @@ export async function listAdminOrganizations(db: D1Database) {
   const items = await Promise.all(
     rows.results.map(async (row) => {
       const metadata = organizationDraftMetadataSchema.parse(JSON.parse(row.metadata_json));
-      const situation = row.revision_id
-        ? row.content_fingerprint === (await contentFingerprint(metadata))
-          ? "published"
-          : "changes"
-        : row.last_operation === "withdraw"
-          ? "withdrawn"
-          : "draft";
+      const body = organizationBodySchema.parse(JSON.parse(row.body_json));
+      const situation = await organizationSituation({ ...row, metadata, body });
       return {
         id: row.content_id,
         name: metadata.name,

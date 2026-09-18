@@ -1,12 +1,14 @@
 import { contentFingerprint } from "../../../content/fingerprint.ts";
 import { articleSchema } from "../../../content/validation/archive.ts";
 import { editorialDocumentSchema } from "../../../content/validation/document.ts";
+import { organizationBodySchema } from "../../../content/validation/organization-body.ts";
 import type { D1Database } from "../db/d1-types.ts";
 import { articleDraftMetadataSchema } from "../validation/draft.ts";
 import { caseDraftMetadataSchema } from "../validation/case.ts";
 import { organizationDraftMetadataSchema } from "../validation/organization.ts";
 import { eventDraftMetadataSchema } from "../validation/event.ts";
 import { matchesDraftMetadata } from "./lifecycle.ts";
+import { organizationSituation } from "./organizations.ts";
 
 export type TrashEntityType = "article" | "case" | "organization" | "event";
 
@@ -335,8 +337,8 @@ export async function listTrashedCases(db: D1Database) {
 export async function listTrashedOrganizations(db: D1Database) {
   const rows = await db
     .prepare(
-      `SELECT d.content_id, d.version, d.metadata_json, d.trashed_at, d.trashed_by,
-       h.revision_id, r.content_fingerprint,
+      `SELECT d.content_id, d.version, d.metadata_json, d.body_json, d.trashed_at, d.trashed_by,
+       h.revision_id, r.content_fingerprint, r.body_fingerprint,
        (SELECT operation FROM organization_publication_events e
          WHERE e.content_id = d.content_id ORDER BY id DESC LIMIT 1) AS last_operation,
        MAX(d.updated_at, d.trashed_at, COALESCE((SELECT MAX(occurred_at)
@@ -354,10 +356,12 @@ export async function listTrashedOrganizations(db: D1Database) {
       content_id: string;
       version: number;
       metadata_json: string;
+      body_json: string;
       trashed_at: string;
       trashed_by: string;
       revision_id: string | null;
       content_fingerprint: string | null;
+      body_fingerprint: string | null;
       last_operation: "publish" | "withdraw" | null;
       activity: string;
       total: number;
@@ -366,18 +370,13 @@ export async function listTrashedOrganizations(db: D1Database) {
   const items: TrashedOrganizationItem[] = await Promise.all(
     rows.results.map(async (row) => {
       const metadata = organizationDraftMetadataSchema.parse(JSON.parse(row.metadata_json));
+      const body = organizationBodySchema.parse(JSON.parse(row.body_json));
       return {
         id: row.content_id,
         entityType: "organization",
         name: metadata.name,
         version: row.version,
-        situation: row.revision_id
-          ? row.content_fingerprint === (await contentFingerprint(metadata))
-            ? "published"
-            : "changes"
-          : row.last_operation === "withdraw"
-            ? "withdrawn"
-            : "draft",
+        situation: await organizationSituation({ ...row, metadata, body }),
         trashedAt: row.trashed_at,
         trashedBy: row.trashed_by,
         lastActivity: row.activity,

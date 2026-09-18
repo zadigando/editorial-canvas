@@ -206,7 +206,12 @@ test("regression: Eventos navigation entry is unchanged", () => {
   assert.match(site, /label: "Eventos", to: "\/eventos"/);
 });
 
-test("regression: no migration files changed — still exactly 0001-0009", () => {
+// This Home polish slice itself never touched migrations —
+// 0010_organization_body.sql was added afterward, by the separate, later
+// Organization long-form body slice. Updated to that new legitimate
+// boundary rather than weakened, so it still catches any migration this
+// slice's own work might accidentally introduce.
+test("regression: no migration files changed — still exactly 0001-0010", () => {
   const dir = new URL("../src/server/editorial/db/migrations/", import.meta.url);
   const files = readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))
@@ -221,5 +226,6 @@ test("regression: no migration files changed — still exactly 0001-0009", () =>
     "0007_trash_lifecycle.sql",
     "0008_permanent_delete.sql",
     "0009_events.sql",
+    "0010_organization_body.sql",
   ]);
 });

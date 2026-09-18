@@ -111,7 +111,8 @@ async function present(draft: OrganizationDraftRow, services: EditorialServices)
     if (!revision || revision.organization.revision.identity.contentId !== draft.contentId)
       throw new Error("Invalid Organization publication state");
     situation =
-      revision.contentFingerprint === (await contentFingerprint(draft.metadata))
+      revision.contentFingerprint === (await contentFingerprint(draft.metadata)) &&
+      revision.bodyFingerprint === (await contentFingerprint(draft.body))
         ? "published"
         : "changes";
   } else {
