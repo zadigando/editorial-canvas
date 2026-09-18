@@ -3,23 +3,20 @@
  * EDITORIAL DATE BACKFILL — LIVE CLI.
  *
  * The ONE composition boundary allowed to construct the real
- * EditorialServices and the pure lifecycle comparators (matchesDraft/
- * matchesDraftMetadata) as VALUES — editorial-date-backfill-core.ts never
- * imports src/server/editorial/** as a value, only as a type (mirroring
+ * EditorialServices, the pure lifecycle comparators (matchesDraft/
+ * matchesDraftMetadata) and a real remote D1 binding as VALUES —
+ * editorial-date-backfill-core.ts never imports src/server/editorial/** or
+ * Wrangler as a value, only src/server/editorial/** as a type (mirroring
  * tools/release-import/apply-core.ts's identical discipline, enforced there
- * by tests/release-import.test.ts's import-safety test; see this tool's own
- * equivalent assertion in tests/editorial-date-backfill.test.ts).
+ * by tests/release-import-apply.test.ts's import-safety test; see this
+ * tool's own equivalent assertions in tests/editorial-date-backfill.test.ts).
  *
- * PRODUCTION D1 WIRING IS DELIBERATELY DEFERRED — same posture
- * tools/release-import/apply-cli.ts already documents for itself ("This
- * file's job is only to prove the mechanism end-to-end against a disposable
- * local database, never against real MM Editorial data... live-binding
- * wiring is deliberately deferred to a future task"). getRemoteProductionDb()
- * below fails fast with an explicit error rather than silently no-op-ing or
- * fabricating a connection — this task's own instructions explicitly forbid
- * running this CLI against production in this slice, so BOTH --dry-run and
- * --apply are structurally incapable of reaching a real database here, not
- * merely instructed not to.
+ * REMOTE D1 WIRING mirrors tools/release-import/apply-live-cli.ts exactly:
+ * a throwaway Wrangler config carrying ONLY the approved EDITORIAL_DB
+ * binding (never R2 — this tool needs no media writes), fed to
+ * `getPlatformProxy({ remoteBindings: true })`, which opens a direct remote
+ * D1 session using the caller's own `wrangler` credentials. This never
+ * deploys a Worker and never calls a deployed Worker's HTTP API.
  *
  * Usage (never actually run against production in this task):
  *   node --experimental-strip-types tools/release-import/editorial-date-backfill-live-cli.ts \
@@ -32,8 +29,11 @@
  *     --confirm <sha256> --apply
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { resolve } from "node:path";
+import { getPlatformProxy } from "wrangler";
 import {
   loadBackfillPlan,
   validateBackfillPlanIdentity,
@@ -49,7 +49,8 @@ import {
   type BackfillServices,
   type BackfillDependencies,
 } from "./editorial-date-backfill-core.ts";
-// VALUE imports of src/server/editorial/** — allowed ONLY in this file.
+// VALUE imports of src/server/editorial/** and Wrangler — allowed ONLY in
+// this file, the designated live composition boundary.
 import { createEditorialServices } from "../../src/server/editorial/runtime/services.ts";
 import {
   matchesDraft,
@@ -58,11 +59,38 @@ import {
 import type { D1Database } from "../../src/server/editorial/db/d1-types.ts";
 import type { EditorialActor } from "../../src/server/editorial/auth/index.ts";
 
-const PRODUCTION_ACCOUNT_ID = "7c8a4be2dabda94421a2b5c324182209";
-const PRODUCTION_DATABASE_NAME = "mm-editorial-production";
-const PRODUCTION_DATABASE_ID = "2b7740a3-4e23-478c-bedb-e59b66ee186e";
+/** The one Cloudflare account this runner is ever allowed to touch. */
+export const PRODUCTION_ACCOUNT_ID = "7c8a4be2dabda94421a2b5c324182209";
+export const PRODUCTION_DATABASE_NAME = "mm-editorial-production";
+export const PRODUCTION_DATABASE_ID = "2b7740a3-4e23-478c-bedb-e59b66ee186e";
+const EDITORIAL_DB_BINDING = "EDITORIAL_DB";
 const EXPECTED_SOURCE_SHA256 = "56a7426b3cfa3269d49ca9138a92ce35b8a59fa98a811e71e7124de9408da148";
 const ARCHIVE_POSTFLIGHT_PAGE_SIZE = 50;
+
+/**
+ * Builds the minimal Wrangler config object this runner writes to a
+ * throwaway temp file for `getPlatformProxy({ configPath })` to read —
+ * carries ONLY the one required remote D1 binding, deliberately no R2 (this
+ * tool performs no media writes), never touching the real production
+ * `wrangler.json`. Exported for the test suite to assert its shape without
+ * spawning a child process. Mirrors apply-live-cli.ts's
+ * buildLiveWranglerConfig exactly, minus the R2 bucket.
+ */
+export function buildBackfillWranglerConfig(accountId: string) {
+  return {
+    name: "mm-editorial-date-backfill-live",
+    compatibility_date: "2026-09-13",
+    account_id: accountId,
+    d1_databases: [
+      {
+        binding: EDITORIAL_DB_BINDING,
+        database_name: PRODUCTION_DATABASE_NAME,
+        database_id: PRODUCTION_DATABASE_ID,
+        remote: true,
+      },
+    ],
+  };
+}
 
 function parseArgs(argv: readonly string[]) {
   let plan: string | null = null;
@@ -82,37 +110,30 @@ function parseArgs(argv: readonly string[]) {
 }
 
 /** A trusted, self-asserted local/operator actor — never a real Cloudflare
- * Access identity. Matches tools/release-import/apply-cli.ts's identical
- * localImportActor() pattern for services.lifecycle.publish's actor
- * argument. */
+ * Access identity. Matches tools/release-import/apply-live-cli.ts's
+ * identical liveImportActor() pattern for services.lifecycle.publish's
+ * actor argument. */
 function backfillActor(): EditorialActor {
   return {
     id: "editorial-date-backfill:live-apply",
-    issuer: "local-apply",
+    issuer: "live-apply",
     subject: "editorial-date-backfill",
     email: "editorial-date-backfill@local.invalid",
   } as unknown as EditorialActor;
 }
 
-/**
- * Deliberately unimplemented in this slice — see the file-level doc comment.
- * Never returns a fake/mocked D1Database and never silently degrades to a
- * no-op: any caller of this CLI in this environment gets a loud, explicit
- * refusal instead of something that looks like a successful connection.
- */
-async function getRemoteProductionDb(): Promise<D1Database> {
-  throw new Error(
-    `Remote production D1 binding (${PRODUCTION_DATABASE_NAME}, ${PRODUCTION_DATABASE_ID}) is ` +
-      "not wired in this codebase yet. This CLI's production connection is deliberately " +
-      "deferred to a future, explicitly-reviewed task — see this file's doc comment and " +
-      "tools/release-import/apply-cli.ts's identical precedent. The task that created this " +
-      "CLI explicitly forbids running it against production.",
-  );
+function sha256File(filePath: string): string {
+  return createHash("sha256").update(readFileSync(filePath)).digest("hex");
 }
 
-function sha256File(path: string): string {
-  return createHash("sha256").update(readFileSync(path)).digest("hex");
-}
+const USAGE =
+  "Usage: editorial-date-backfill-live-cli.ts --plan <path> --source <bundle.json> " +
+  "--account-id <id> [--confirm <sha256>] [--apply]";
+
+// Only run when executed directly (`node editorial-date-backfill-live-cli.ts ...`)
+// — never as a side effect of another module (e.g. the test suite) importing
+// this file to inspect buildBackfillWranglerConfig/PRODUCTION_ACCOUNT_ID.
+const isMainModule = process.argv[1]?.endsWith("editorial-date-backfill-live-cli.ts") ?? false;
 
 async function main() {
   const {
@@ -124,13 +145,15 @@ async function main() {
   } = parseArgs(process.argv.slice(2));
 
   if (!planPath || !sourcePath || !accountId) {
-    console.error(
-      "Usage: editorial-date-backfill-live-cli.ts --plan <path> --source <bundle.json> " +
-        "--account-id <id> [--confirm <sha256>] [--apply]",
-    );
+    console.error(USAGE);
     process.exitCode = 1;
     return;
   }
+
+  // Account-safety gate: proven BEFORE any Cloudflare binding connection is
+  // even constructed (getPlatformProxy is not called anywhere above this
+  // check) — a wrong account id fails on a plain string comparison, never
+  // by way of a rejected remote connection.
   if (accountId !== PRODUCTION_ACCOUNT_ID) {
     console.error(
       `Refusing: --account-id "${accountId}" does not match the expected production account (${PRODUCTION_ACCOUNT_ID}).`,
@@ -204,72 +227,100 @@ async function main() {
 
   console.log("MM EDITORIAL — EDITORIAL DATE BACKFILL");
   console.log("=".repeat(70));
-  console.log(`Mode: ${apply ? "APPLY" : "DRY-RUN (default, zero writes)"}`);
+  console.log(`Mode: ${apply ? "APPLY" : "DRY-RUN (default, read-only)"}`);
   console.log(`Plan SHA-256: ${recomputedPlanSha}`);
   console.log(`Source bundle SHA-256: verified (${EXPECTED_SOURCE_SHA256})`);
   console.log(`Account: ${accountId}`);
   console.log(`Database: ${PRODUCTION_DATABASE_NAME} (${PRODUCTION_DATABASE_ID})`);
   console.log("");
 
-  let db: D1Database;
+  const tempConfigDir = mkdtempSync(path.join(tmpdir(), "mm-editorial-date-backfill-live-"));
+  const tempConfigPath = path.join(tempConfigDir, "wrangler.json");
+  writeFileSync(tempConfigPath, JSON.stringify(buildBackfillWranglerConfig(accountId), null, 2));
+
+  let dispose: (() => Promise<void>) | null = null;
   try {
-    db = await getRemoteProductionDb();
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
-    return;
-  }
+    // ONLY a D1 binding is requested here — no R2, no migrations, no Worker
+    // deploy. remoteBindings: true opens a direct remote D1 session under
+    // the operator's own `wrangler` credentials.
+    const proxy = await getPlatformProxy<{ EDITORIAL_DB: D1Database }>({
+      configPath: tempConfigPath,
+      remoteBindings: true,
+      persist: false,
+    });
+    dispose = proxy.dispose;
+    const db = proxy.env.EDITORIAL_DB;
 
-  const services: BackfillServices = createEditorialServices(db);
-  const deps: BackfillDependencies = { services, matchesDraft, matchesDraftMetadata };
-  const actor = backfillActor();
+    const services: BackfillServices = createEditorialServices(db);
+    const deps: BackfillDependencies = { services, matchesDraft, matchesDraftMetadata };
+    const actor = backfillActor();
 
-  if (!apply) {
-    const preflight = await runGlobalPreflight(deps, plan);
-    for (const assessment of preflight.assessments) {
+    if (!apply) {
+      // Dry-run: read-only. Only runGlobalPreflight's own read paths run
+      // (drafts.get, urls.get, publication.getPublished, revisions.get) —
+      // this function returns here, before runBackfillApply (the only
+      // caller of services.drafts.save / services.lifecycle.publish) is
+      // ever reached.
+      const preflight = await runGlobalPreflight(deps, plan);
+      for (const assessment of preflight.assessments) {
+        console.log(
+          `#${assessment.sequence} ${assessment.contentId} draftVersion=${assessment.draftVersion ?? "-"} ` +
+            `publishedRevisionId=${assessment.publishedRevisionId ?? "-"} canonicalPath=${assessment.canonicalPath ?? "-"} ` +
+            `desired=${assessment.desiredDate} state=${assessment.state}${assessment.reason ? ` (${assessment.reason})` : ""}`,
+        );
+      }
+      console.log("");
+      const counts = (state: string) =>
+        preflight.assessments.filter((assessment) => assessment.state === state).length;
       console.log(
-        `#${assessment.sequence} ${assessment.contentId} draftVersion=${assessment.draftVersion ?? "-"} ` +
-          `publishedRevisionId=${assessment.publishedRevisionId ?? "-"} desired=${assessment.desiredDate} ` +
-          `state=${assessment.state}${assessment.reason ? ` (${assessment.reason})` : ""}`,
+        `Totals: ${counts("READY_TO_SAVE")} READY_TO_SAVE, ${counts("READY_TO_PUBLISH")} READY_TO_PUBLISH, ` +
+          `${counts("ALREADY_APPLIED")} ALREADY_APPLIED, ${preflight.conflicts.length} CONFLICT.`,
       );
+      if (!preflight.ok) process.exitCode = 1;
+      return;
     }
-    console.log("");
-    const counts = (state: string) =>
-      preflight.assessments.filter((assessment) => assessment.state === state).length;
-    console.log(
-      `Totals: ${counts("READY_TO_SAVE")} READY_TO_SAVE, ${counts("READY_TO_PUBLISH")} READY_TO_PUBLISH, ` +
-        `${counts("ALREADY_APPLIED")} ALREADY_APPLIED, ${preflight.conflicts.length} CONFLICT.`,
-    );
-    if (!preflight.ok) process.exitCode = 1;
-    return;
-  }
 
-  const result = await runBackfillApply(deps, plan, actor.id, () => new Date().toISOString());
-  console.log(
-    `Applied: ${result.appliedSequences.length} (${result.appliedSequences.join(", ") || "none"})`,
-  );
-  console.log(
-    `Skipped (already applied): ${result.skippedSequences.length} (${result.skippedSequences.join(", ") || "none"})`,
-  );
-  if (result.stoppedAtSequence !== null) {
-    console.error(`STOPPED at sequence ${result.stoppedAtSequence}: ${result.stopReason}`);
+    const result = await runBackfillApply(deps, plan, actor.id, () => new Date().toISOString());
+    console.log(
+      `Applied: ${result.appliedSequences.length} (${result.appliedSequences.join(", ") || "none"})`,
+    );
+    console.log(
+      `Skipped (already applied): ${result.skippedSequences.length} (${result.skippedSequences.join(", ") || "none"})`,
+    );
+    if (result.stoppedAtSequence !== null) {
+      console.error(`STOPPED at sequence ${result.stoppedAtSequence}: ${result.stopReason}`);
+      process.exitCode = 1;
+      return;
+    }
+    console.log("All plan items processed with no stop condition. Running final postflight...");
+
+    const canonicalPaths = new Map(
+      result.globalPreflight.assessments.map((assessment) => [
+        assessment.sequence,
+        assessment.canonicalPath,
+      ]),
+    );
+    const postflight = await runFinalPostflight(deps, plan, ARCHIVE_POSTFLIGHT_PAGE_SIZE, {
+      expectedTotal: result.releaseCountBaseline ?? undefined,
+      canonicalPaths,
+    });
+    for (const item of postflight.items)
+      if (!item.ok)
+        console.error(`Postflight FAILED for sequence ${item.sequence}: ${item.reason}`);
+    if (!postflight.archiveCheck.ok)
+      console.error(`Public archive postflight FAILED: ${postflight.archiveCheck.reason}`);
+    if (!postflight.ok) {
+      process.exitCode = 1;
+      return;
+    }
+    console.log("Postflight verified: 23/23 applied, public archive and baselines consistent.");
+  } catch (error) {
+    console.error(error instanceof Error ? error.stack : String(error));
     process.exitCode = 1;
-    return;
+  } finally {
+    if (dispose) await dispose();
+    rmSync(tempConfigDir, { recursive: true, force: true });
   }
-  console.log("All plan items processed with no stop condition. Running final postflight...");
-  const postflight = await runFinalPostflight(deps, plan, ARCHIVE_POSTFLIGHT_PAGE_SIZE);
-  for (const item of postflight.items)
-    if (!item.ok) console.error(`Postflight FAILED for sequence ${item.sequence}: ${item.reason}`);
-  if (!postflight.archiveCheck.ok)
-    console.error(`Public archive postflight FAILED: ${postflight.archiveCheck.reason}`);
-  if (!postflight.ok) {
-    process.exitCode = 1;
-    return;
-  }
-  console.log("Postflight verified: 23/23 applied, public archive consistent.");
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.stack : String(error));
-  process.exitCode = 1;
-});
+if (isMainModule) await main();

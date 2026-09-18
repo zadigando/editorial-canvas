@@ -6,7 +6,8 @@
 // comparators (matchesDraft/matchesDraftMetadata) are injected rather than
 // imported as values for the same reason — editorial-date-backfill-live-cli.ts
 // is the one composition boundary allowed to import src/server/editorial/**
-// as values and construct the real services/comparators.
+// (and Wrangler) as values and construct the real services/comparators/D1
+// binding.
 import { contentFingerprint, canonicalContentJson } from "../../src/content/fingerprint.ts";
 import type { ArticleRevisionContent } from "../../src/content/domain/article-revision.ts";
 import type { ArticleDraftRow } from "../../src/server/editorial/validation/draft.ts";
@@ -25,6 +26,14 @@ export type BackfillServices = {
   lifecycle: Pick<EditorialServices["lifecycle"], "publish">;
   publicArticles: Pick<EditorialServices["publicArticles"], "get" | "listPage">;
 };
+
+/** Derived rather than imported from persistence/publication.ts — keeps this
+ * module's import list free of any src/server/editorial value import while
+ * still describing the exact row shape services.publication.listEvents
+ * returns. */
+type PublicationEventRow = Awaited<
+  ReturnType<BackfillServices["publication"]["listEvents"]>
+>[number];
 
 /** The existing lifecycle.ts pure comparators — matchesDraft/
  * matchesDraftMetadata never touch D1 (no `db` parameter), so injecting them
@@ -46,7 +55,8 @@ export type ItemState = "READY_TO_SAVE" | "READY_TO_PUBLISH" | "ALREADY_APPLIED"
 
 /** One assessment row per plan item — the exact fields the required dry-run
  * report needs (sequence/contentId/draft version/published revisionId/
- * desired date/state), plus a `reason` populated only for CONFLICT. */
+ * desired date/state), plus `canonicalPath` (the Gap 3 baseline source) and
+ * a `reason` populated only for CONFLICT. */
 export type ItemAssessment = {
   sequence: number;
   contentId: string;
@@ -54,6 +64,7 @@ export type ItemAssessment = {
   state: ItemState;
   draftVersion: number | null;
   publishedRevisionId: string | null;
+  canonicalPath: string | null;
   reason: string | null;
 };
 
@@ -95,7 +106,9 @@ async function onlyEditorialDateDiffers(
 function conflict(
   item: BackfillPlanItem,
   reason: string,
-  extra: Partial<Pick<ItemAssessment, "draftVersion" | "publishedRevisionId">> = {},
+  extra: Partial<
+    Pick<ItemAssessment, "draftVersion" | "publishedRevisionId" | "canonicalPath">
+  > = {},
 ): ItemAssessment {
   return {
     sequence: item.sequence,
@@ -104,6 +117,7 @@ function conflict(
     state: "CONFLICT",
     draftVersion: extra.draftVersion ?? null,
     publishedRevisionId: extra.publishedRevisionId ?? null,
+    canonicalPath: extra.canonicalPath ?? null,
     reason,
   };
 }
@@ -112,7 +126,9 @@ function conflict(
  * Read-only per-item classifier — the ONE place the pristine/recovery/
  * already-applied/conflict decision is made, reused verbatim by global
  * preflight, the immediately-before-mutation re-check, and final postflight,
- * so none of those three can ever drift apart from each other.
+ * so none of those three can ever drift apart from each other. Also the one
+ * place `canonicalPath` is read, so every caller gets it from the exact same
+ * source (see applyOneItem/runFinalPostflight's baseline-drift checks).
  */
 export async function assessItem(
   deps: BackfillDependencies,
@@ -138,23 +154,30 @@ export async function assessItem(
 
   const published = await services.publication.getPublished(item.contentId);
   if (!published)
-    return conflict(item, "No active publication head exists.", { draftVersion: draft.version });
+    return conflict(item, "No active publication head exists.", {
+      draftVersion: draft.version,
+      canonicalPath,
+    });
 
   const revision = await services.revisions.get(published.revisionId);
   if (!revision)
     return conflict(
       item,
       "The published revisionId does not resolve to a real immutable revision.",
-      { draftVersion: draft.version, publishedRevisionId: published.revisionId },
+      { draftVersion: draft.version, publishedRevisionId: published.revisionId, canonicalPath },
     );
   if (revision.article.revision.identity.contentId !== item.contentId)
     return conflict(
       item,
       "The selected revision's own identity.contentId does not match this plan item's contentId.",
-      { draftVersion: draft.version, publishedRevisionId: published.revisionId },
+      { draftVersion: draft.version, publishedRevisionId: published.revisionId, canonicalPath },
     );
 
-  const withIds = { draftVersion: draft.version, publishedRevisionId: published.revisionId };
+  const withIds = {
+    draftVersion: draft.version,
+    publishedRevisionId: published.revisionId,
+    canonicalPath,
+  };
   const headDate = published.editorialDate;
   const revisionDate = revision.article.editorialDate ?? null;
   const draftDate = draft.metadata.editorialDate ?? null;
@@ -227,7 +250,9 @@ export type GlobalPreflightResult = {
 };
 
 /** Every check for all 23 targets, before a single write happens anywhere.
- * Any CONFLICT means the caller must perform ZERO mutation. */
+ * Any CONFLICT means the caller must perform ZERO mutation. Each
+ * assessment's `canonicalPath` becomes the approved Gap-3 baseline for the
+ * rest of this run. */
 export async function runGlobalPreflight(
   deps: BackfillDependencies,
   plan: BackfillPlan,
@@ -239,16 +264,57 @@ export async function runGlobalPreflight(
   return { assessments, conflicts, ok: conflicts.length === 0 };
 }
 
+/** Read-only — the public Release archive's current total, captured once
+ * before any write in a run begins. Uses the same server-side pagination
+ * primitive the product route and verifyPublicArchive already use; pageSize
+ * is irrelevant to `total`, so a minimal page is enough. */
+export async function captureReleaseCountBaseline(services: BackfillServices): Promise<number> {
+  const page = await services.publicArticles.listPage("release", 1, 1);
+  return page.total;
+}
+
 export type ApplyOneOutcome =
   | { status: "skip"; sequence: number }
   | { status: "stop"; sequence: number; reason: string }
   | { status: "applied"; sequence: number; draftVersion: number; revisionId: string };
 
+/** Gap 4: exactly one new event appended, every prior event byte-for-byte
+ * unchanged, and the appended event is a real, current-timestamped publish
+ * of the expected revision — never a rewritten history, never a fabricated
+ * historical occurredAt. */
+function verifyEventPrefixIntegrity(
+  before: readonly PublicationEventRow[],
+  after: readonly PublicationEventRow[],
+  expectedRevisionId: string,
+  expectedOccurredAt: string,
+): string | null {
+  if (after.length !== before.length + 1)
+    return `Publication event count is ${after.length}, expected exactly ${before.length + 1} (the prior history plus one new publish).`;
+  for (let index = 0; index < before.length; index++) {
+    if (canonicalContentJson(after[index]) !== canonicalContentJson(before[index]))
+      return `Publication event #${index} changed — historical events must never be rewritten.`;
+  }
+  const appended = after[after.length - 1]!;
+  if (appended.operation !== "publish")
+    return `The appended publication event has operation "${appended.operation}", expected "publish".`;
+  if (appended.revisionId !== expectedRevisionId)
+    return "The appended publication event's revisionId does not match the newly selected revision.";
+  if (appended.occurredAt !== expectedOccurredAt)
+    return `The appended publication event's occurredAt ("${appended.occurredAt}") does not equal the exact operational timestamp used for this publish ("${expectedOccurredAt}").`;
+  return null;
+}
+
 async function verifyAppliedItem(
   deps: BackfillDependencies,
   item: BackfillPlanItem,
-  expectedDraftVersion: number,
+  options: {
+    expectedDraftVersion: number;
+    baselineCanonicalPath: string;
+    operationNow: string;
+    eventsBefore: readonly PublicationEventRow[];
+  },
 ): Promise<ApplyOneOutcome> {
+  const { expectedDraftVersion, baselineCanonicalPath, operationNow, eventsBefore } = options;
   const { services } = deps;
   const draft = await services.drafts.get(item.contentId);
   const published = await services.publication.getPublished(item.contentId);
@@ -259,6 +325,12 @@ async function verifyAppliedItem(
       sequence: item.sequence,
       reason:
         "Post-publish verification failed: draft, publication head or canonical path missing.",
+    };
+  if (canonicalPath !== baselineCanonicalPath)
+    return {
+      status: "stop",
+      sequence: item.sequence,
+      reason: `Post-publish: canonical path changed since global preflight (baseline "${baselineCanonicalPath}", now "${canonicalPath}").`,
     };
   if (draft.version !== expectedDraftVersion)
     return {
@@ -297,15 +369,14 @@ async function verifyAppliedItem(
       sequence: item.sequence,
       reason: "Post-publish: draft no longer matches the newly selected published revision.",
     };
-  const events = await services.publication.listEvents(item.contentId);
-  const latest = events.at(-1);
-  if (!latest || latest.operation !== "publish" || latest.revisionId !== published.revisionId)
-    return {
-      status: "stop",
-      sequence: item.sequence,
-      reason:
-        "Post-publish: the latest publication event is not the expected real publish of the new revision.",
-    };
+  const eventsAfter = await services.publication.listEvents(item.contentId);
+  const eventsIssue = verifyEventPrefixIntegrity(
+    eventsBefore,
+    eventsAfter,
+    published.revisionId,
+    operationNow,
+  );
+  if (eventsIssue) return { status: "stop", sequence: item.sequence, reason: eventsIssue };
   return {
     status: "applied",
     sequence: item.sequence,
@@ -318,13 +389,16 @@ async function verifyAppliedItem(
  * Mutates AT MOST one item. Re-reads and re-classifies immediately before
  * writing anything — never trusts an earlier global-preflight snapshot for
  * the actual mutation decision, so a change landing between preflight and
- * apply is caught here, not assumed away.
+ * apply is caught here, not assumed away. `baselineCanonicalPath` is the
+ * Gap-3 approved snapshot (normally the same item's canonicalPath from the
+ * run's own global preflight) — a live drift stops before any mutation.
  */
 export async function applyOneItem(
   deps: BackfillDependencies,
   item: BackfillPlanItem,
   actorId: string,
   now: () => string,
+  baselineCanonicalPath: string,
 ): Promise<ApplyOneOutcome> {
   const assessment = await assessItem(deps, item);
   if (assessment.state === "CONFLICT")
@@ -334,6 +408,15 @@ export async function applyOneItem(
       reason: assessment.reason ?? "Unknown conflict.",
     };
   if (assessment.state === "ALREADY_APPLIED") return { status: "skip", sequence: item.sequence };
+
+  // Gap 3: the canonical path must still equal the approved global-preflight
+  // baseline before this item is mutated at all.
+  if (assessment.canonicalPath !== baselineCanonicalPath)
+    return {
+      status: "stop",
+      sequence: item.sequence,
+      reason: `Canonical path changed since global preflight (baseline "${baselineCanonicalPath}", now "${assessment.canonicalPath ?? "missing"}") — refusing to mutate.`,
+    };
 
   const { services } = deps;
 
@@ -346,12 +429,13 @@ export async function applyOneItem(
         reason: "Draft disappeared between preflight and apply.",
       };
 
+    const saveNow = now();
     const saveResult = await services.drafts.save({
       contentId: item.contentId,
       expectedVersion: currentDraft.version,
       metadata: { ...currentDraft.metadata, editorialDate: item.editorialDate },
       document: currentDraft.document,
-      now: now(),
+      now: saveNow,
     });
     if (!saveResult.ok)
       return {
@@ -402,11 +486,16 @@ export async function applyOneItem(
         reason: "The document changed after save — refusing to proceed.",
       };
 
+    // Gap 4: one operational timestamp, captured once, reused for both the
+    // publish call and its later verification — never two separate now()
+    // calls compared against each other.
+    const eventsBefore = await services.publication.listEvents(item.contentId);
+    const operationNow = now();
     const publishOutcome = await services.lifecycle.publish(
       item.contentId,
       savedDraft.version,
       actorId,
-      now(),
+      operationNow,
     );
     if (!publishOutcome.ok)
       return {
@@ -420,7 +509,12 @@ export async function applyOneItem(
         sequence: item.sequence,
         reason: "Publish reported no change — expected a new revision to be created.",
       };
-    return verifyAppliedItem(deps, item, savedDraft.version);
+    return verifyAppliedItem(deps, item, {
+      expectedDraftVersion: savedDraft.version,
+      baselineCanonicalPath,
+      operationNow,
+      eventsBefore,
+    });
   }
 
   // READY_TO_PUBLISH — the draft already carries the desired date from a
@@ -432,11 +526,13 @@ export async function applyOneItem(
       sequence: item.sequence,
       reason: "Draft disappeared between preflight and apply.",
     };
+  const eventsBefore = await services.publication.listEvents(item.contentId);
+  const operationNow = now();
   const publishOutcome = await services.lifecycle.publish(
     item.contentId,
     currentDraft.version,
     actorId,
-    now(),
+    operationNow,
   );
   if (!publishOutcome.ok)
     return {
@@ -450,7 +546,12 @@ export async function applyOneItem(
       sequence: item.sequence,
       reason: "Publish reported no change — expected a new revision to be created.",
     };
-  return verifyAppliedItem(deps, item, currentDraft.version);
+  return verifyAppliedItem(deps, item, {
+    expectedDraftVersion: currentDraft.version,
+    baselineCanonicalPath,
+    operationNow,
+    eventsBefore,
+  });
 }
 
 export type BackfillApplyResult = {
@@ -459,14 +560,20 @@ export type BackfillApplyResult = {
   stoppedAtSequence: number | null;
   stopReason: string | null;
   globalPreflight: GlobalPreflightResult;
+  /** Gap 2's pre-apply Release-count baseline — captured right after global
+   * preflight passes, before any item is mutated. `null` only when preflight
+   * itself failed (zero writes ever happened, so no baseline was needed). */
+  releaseCountBaseline: number | null;
 };
 
 /**
  * Sequential, resumable apply. Global preflight runs first for ALL items —
  * a single conflict anywhere means zero writes, full stop, before this
- * function's loop ever begins. Otherwise processes sequences in ascending
- * order, stopping at the first failure; everything applied before that
- * point remains valid, already-committed state (no rollback of earlier
+ * function's loop ever begins. Otherwise captures the Gap-2 release-count
+ * baseline and each item's Gap-3 canonical-path baseline (straight from that
+ * same global preflight — never re-derived), then processes sequences in
+ * ascending order, stopping at the first failure; everything applied before
+ * that point remains valid, already-committed state (no rollback of earlier
  * items — see the task's explicit "never rewrite history" rule).
  */
 export async function runBackfillApply(
@@ -485,14 +592,33 @@ export async function runBackfillApply(
         .map((c) => `#${c.sequence} (${c.reason})`)
         .join("; ")}`,
       globalPreflight,
+      releaseCountBaseline: null,
     };
+
+  const releaseCountBaseline = await captureReleaseCountBaseline(deps.services);
+  const canonicalPathBySequence = new Map(
+    globalPreflight.assessments.map((assessment) => [
+      assessment.sequence,
+      assessment.canonicalPath,
+    ]),
+  );
 
   const items = [...plan.items].sort((a, b) => a.sequence - b.sequence);
   const appliedSequences: number[] = [];
   const skippedSequences: number[] = [];
 
   for (const item of items) {
-    const outcome = await applyOneItem(deps, item, actorId, now);
+    const baselineCanonicalPath = canonicalPathBySequence.get(item.sequence);
+    if (!baselineCanonicalPath)
+      return {
+        appliedSequences,
+        skippedSequences,
+        stoppedAtSequence: item.sequence,
+        stopReason: `No canonical-path baseline was captured for sequence ${item.sequence} during global preflight.`,
+        globalPreflight,
+        releaseCountBaseline,
+      };
+    const outcome = await applyOneItem(deps, item, actorId, now, baselineCanonicalPath);
     if (outcome.status === "stop")
       return {
         appliedSequences,
@@ -500,6 +626,7 @@ export async function runBackfillApply(
         stoppedAtSequence: item.sequence,
         stopReason: outcome.reason,
         globalPreflight,
+        releaseCountBaseline,
       };
     if (outcome.status === "skip") {
       skippedSequences.push(item.sequence);
@@ -514,6 +641,7 @@ export async function runBackfillApply(
     stoppedAtSequence: null,
     stopReason: null,
     globalPreflight,
+    releaseCountBaseline,
   };
 }
 
@@ -607,29 +735,43 @@ async function verifyPublicArchive(
   return { ok: true, reason: null };
 }
 
+export type PostflightBaseline = {
+  /** Gap 2 — the Release-archive total captured before this run's apply
+   * began (BackfillApplyResult.releaseCountBaseline). */
+  expectedTotal?: number | undefined;
+  /** Gap 3 — each sequence's canonical path as captured by this run's own
+   * global preflight (never re-derived at postflight time). */
+  canonicalPaths?: ReadonlyMap<number, string | null> | undefined;
+};
+
 /**
  * Re-verifies all 23 items after a completed apply — every item must
- * classify as ALREADY_APPLIED (never re-derived by any weaker check), plus
- * the public archive check above. Performs zero mutation.
+ * classify as ALREADY_APPLIED (never re-derived by any weaker check) AND,
+ * when a baseline is supplied, still carry the exact pre-apply canonical
+ * path and Release-archive total. Performs zero mutation.
  */
 export async function runFinalPostflight(
   deps: BackfillDependencies,
   plan: BackfillPlan,
   pageSize: number,
-  expectedTotal?: number,
+  baseline?: PostflightBaseline,
 ): Promise<PostflightResult> {
   const items: PostflightItemResult[] = [];
   for (const item of [...plan.items].sort((a, b) => a.sequence - b.sequence)) {
     const assessment = await assessItem(deps, item);
+    const expectedPath = baseline?.canonicalPaths?.get(item.sequence);
+    const pathOk = expectedPath === undefined || assessment.canonicalPath === expectedPath;
+    const ok = assessment.state === "ALREADY_APPLIED" && pathOk;
     items.push({
       sequence: item.sequence,
-      ok: assessment.state === "ALREADY_APPLIED",
-      reason:
-        assessment.state === "ALREADY_APPLIED"
-          ? null
+      ok,
+      reason: ok
+        ? null
+        : !pathOk
+          ? `Canonical path drifted from the pre-apply baseline (expected "${expectedPath}", found "${assessment.canonicalPath ?? "missing"}").`
           : (assessment.reason ?? `Unexpected state ${assessment.state}.`),
     });
   }
-  const archiveCheck = await verifyPublicArchive(deps, plan, pageSize, expectedTotal);
+  const archiveCheck = await verifyPublicArchive(deps, plan, pageSize, baseline?.expectedTotal);
   return { items, archiveCheck, ok: items.every((item) => item.ok) && archiveCheck.ok };
 }

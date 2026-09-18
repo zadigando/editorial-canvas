@@ -1,4 +1,4 @@
-// MM Editorial — Editorial Date Backfill (Slice D3A) tooling tests.
+// MM Editorial — Editorial Date Backfill (Slice D3A/D3A.1) tooling tests.
 // Local/ephemeral D1 only — never production. Mirrors
 // tests/article-editorial-date.test.ts's fixture conventions.
 import assert from "node:assert/strict";
@@ -36,6 +36,7 @@ import {
   applyOneItem,
   runBackfillApply,
   runFinalPostflight,
+  captureReleaseCountBaseline,
   type BackfillDependencies,
   type BackfillServices,
 } from "../tools/release-import/editorial-date-backfill-core.ts";
@@ -94,6 +95,15 @@ function planItem(
   return { source: "SOURCE_DATELINE", ...overrides };
 }
 
+/** The common-case baseline for applyOneItem's 5th argument: the item's
+ * OWN current canonical path — i.e. "no drift since preflight." Gap-3
+ * drift-simulation tests deliberately pass something else instead. */
+async function currentPath(d: BackfillDependencies, contentId: string): Promise<string> {
+  const path = await d.services.urls.get(contentId);
+  assert.ok(path, `expected a canonical path for ${contentId}`);
+  return path;
+}
+
 function build23BatchAndPlan(): { batchIdentity: BatchIdentityEntry[]; plan: BackfillPlan } {
   const batchIdentity: BatchIdentityEntry[] = Array.from(
     { length: BACKFILL_BATCH_SIZE },
@@ -125,8 +135,6 @@ test("1. a valid 23-item plan is accepted (schema + identity)", () => {
 
 test("2. a plan missing a sequence (wrong sequence set) is rejected", () => {
   const { batchIdentity, plan } = build23BatchAndPlan();
-  // Replace sequence 23 with a duplicate-looking but out-of-range sequence
-  // 24 — count stays 23, but the {1..23} set is violated.
   plan.items[plan.items.length - 1]!.sequence = 24;
   const reason = validateBackfillPlanIdentity(plan, batchIdentity);
   assert.ok(reason?.includes("sequence set must be exactly"));
@@ -141,12 +149,10 @@ test("3. a plan with a duplicate sequence number is rejected", () => {
 
 test("4. a plan with a duplicate or wrong contentId is rejected", () => {
   const { batchIdentity, plan } = build23BatchAndPlan();
-  // (a) duplicate contentId across two sequences
   const dup = structuredClone(plan) as BackfillPlan;
   dup.items[1]!.contentId = dup.items[0]!.contentId;
   assert.ok(validateBackfillPlanIdentity(dup, batchIdentity)?.includes("duplicate contentId"));
 
-  // (b) a contentId that does not match the reviewed batch identity
   const wrong = structuredClone(plan) as BackfillPlan;
   wrong.items[0]!.contentId = "totally-unreviewed-content-id";
   assert.ok(
@@ -180,7 +186,6 @@ test("6. plan SHA-256 confirmation detects a stale/tampered plan", () => {
     sha,
     "editing a single date must change the plan's own recomputed SHA — this is the mechanism --confirm relies on",
   );
-  // Same content, re-serialized — same hash (canonicalContentJson stability).
   assert.equal(backfillPlanSha256(JSON.parse(JSON.stringify(plan))), sha);
 });
 
@@ -207,6 +212,7 @@ test("7. a pristine published item classifies as READY_TO_SAVE", async () => {
     );
     assert.equal(assessment.state, "READY_TO_SAVE");
     assert.equal(assessment.draftVersion, 1);
+    assert.ok(assessment.canonicalPath);
   } finally {
     await ctx.close();
   }
@@ -265,9 +271,6 @@ test("10. an existing DIFFERENT publication-head editorialDate causes CONFLICT",
   const ctx = await withEphemeralLocalD1();
   try {
     const contentId = freshId("wrong-head-date");
-    // Publishing with editorialDate already set makes head, revision AND
-    // draft all carry "2020-01-01" — a genuinely different existing date,
-    // not merely a pristine-null state.
     await createArticleDraft(ctx.db, {
       contentId,
       kind: "release",
@@ -298,11 +301,13 @@ test("11. READY_TO_SAVE apply changes ONLY editorialDate on the draft", async ()
     const contentId = freshId("save-only-date");
     await publishPristine(ctx.db, contentId, { summary: "Resumo original intacto." });
     const d = await deps(ctx.db);
+    const baseline = await currentPath(d, contentId);
     const outcome = await applyOneItem(
       d,
       planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
       "editorial-date-backfill:test",
       () => later,
+      baseline,
     );
     assert.equal(outcome.status, "applied");
     const draft = await d.services.drafts.get(contentId);
@@ -322,11 +327,13 @@ test("12. a normal apply creates a NEW immutable revision", async () => {
     await publishPristine(ctx.db, contentId);
     const before = await getPublishedArticle(ctx.db, contentId);
     const d = await deps(ctx.db);
+    const baseline = await currentPath(d, contentId);
     const outcome = await applyOneItem(
       d,
       planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
       "editorial-date-backfill:test",
       () => later,
+      baseline,
     );
     assert.equal(outcome.status, "applied");
     const after = await getPublishedArticle(ctx.db, contentId);
@@ -343,11 +350,13 @@ test("13. a normal apply updates the publication-head projection", async () => {
     const contentId = freshId("head-projection");
     await publishPristine(ctx.db, contentId);
     const d = await deps(ctx.db);
+    const baseline = await currentPath(d, contentId);
     await applyOneItem(
       d,
       planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
       "editorial-date-backfill:test",
       () => later,
+      baseline,
     );
     const published = await getPublishedArticle(ctx.db, contentId);
     assert.equal(published?.editorialDate, "2026-09-15");
@@ -364,11 +373,13 @@ test("14. the operational publish timestamp is the real current now, never the h
     const contentId = freshId("real-now");
     await publishPristine(ctx.db, contentId);
     const d = await deps(ctx.db);
+    const baseline = await currentPath(d, contentId);
     await applyOneItem(
       d,
       planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
       "editorial-date-backfill:test",
       () => later,
+      baseline,
     );
     const published = await getPublishedArticle(ctx.db, contentId);
     assert.equal(published?.publishedAt, later);
@@ -388,11 +399,13 @@ test("15. the OLD immutable revision remains completely unchanged", async () => 
     const before = await getPublishedArticle(ctx.db, contentId);
     const oldRevisionBefore = await getArticleRevision(ctx.db, before!.revisionId);
     const d = await deps(ctx.db);
+    const baseline = await currentPath(d, contentId);
     await applyOneItem(
       d,
       planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
       "editorial-date-backfill:test",
       () => later,
+      baseline,
     );
     const oldRevisionAfter = await getArticleRevision(ctx.db, before!.revisionId);
     assert.equal(oldRevisionAfter?.article.editorialDate, undefined);
@@ -411,11 +424,13 @@ test("16. existing publication events are preserved and exactly one publish even
     const eventsBefore = await d.services.publication.listEvents(contentId);
     assert.equal(eventsBefore.length, 1);
 
+    const baseline = await currentPath(d, contentId);
     await applyOneItem(
       d,
       planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
       "editorial-date-backfill:test",
       () => later,
+      baseline,
     );
     const eventsAfter = await d.services.publication.listEvents(contentId);
     assert.equal(eventsAfter.length, 2);
@@ -434,7 +449,6 @@ test("17. a run that stopped right after the draft save classifies as READY_TO_P
   try {
     const contentId = freshId("recovery-save-only");
     await publishPristine(ctx.db, contentId);
-    // Simulate a prior run that saved but crashed before publishing.
     const saveResult = await saveArticleDraft(ctx.db, {
       contentId,
       expectedVersion: 1,
@@ -468,11 +482,13 @@ test("18. READY_TO_PUBLISH republishes WITHOUT a second draft save", async () =>
     });
     const d = await deps(ctx.db);
     const versionBefore = (await d.services.drafts.get(contentId))!.version;
+    const baseline = await currentPath(d, contentId);
     const outcome = await applyOneItem(
       d,
       planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
       "editorial-date-backfill:test",
       () => later,
+      baseline,
     );
     assert.equal(outcome.status, "applied");
     const draftAfter = await d.services.drafts.get(contentId);
@@ -495,7 +511,8 @@ test("19. a fully corrected item classifies as ALREADY_APPLIED", async () => {
     await publishPristine(ctx.db, contentId);
     const d = await deps(ctx.db);
     const item = planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" });
-    await applyOneItem(d, item, "editorial-date-backfill:test", () => later);
+    const baseline = await currentPath(d, contentId);
+    await applyOneItem(d, item, "editorial-date-backfill:test", () => later, baseline);
     const assessment = await assessItem(d, item);
     assert.equal(assessment.state, "ALREADY_APPLIED");
   } finally {
@@ -557,6 +574,11 @@ test("21. one target CONFLICT in global preflight means ZERO mutation for the wh
     assert.deepEqual(result.appliedSequences, []);
     assert.deepEqual(result.skippedSequences, []);
     assert.equal(result.globalPreflight.ok, false);
+    assert.equal(
+      result.releaseCountBaseline,
+      null,
+      "no baseline should be captured when preflight itself fails",
+    );
 
     const goodDraft = await d.services.drafts.get(goodContentId);
     assert.equal(goodDraft?.version, 1, "the otherwise-valid item must not be touched either");
@@ -578,10 +600,6 @@ test("22. a stale draft version between preflight and the actual save stops safe
       get: async (id: string) => {
         getCallCount += 1;
         const draftSnapshot = await real.drafts.get(id);
-        // The SECOND get() inside applyOneItem's READY_TO_SAVE branch is the
-        // one whose returned version becomes the save's expectedVersion —
-        // inject a genuine concurrent bump right after it reads, before it
-        // can save, simulating another process racing this apply.
         if (getCallCount === 2 && draftSnapshot) {
           await saveArticleDraft(ctx.db, {
             contentId: id,
@@ -600,15 +618,16 @@ test("22. a stale draft version between preflight and the actual save stops safe
       matchesDraft,
       matchesDraftMetadata,
     };
+    const baseline = await currentPath(racingDeps, contentId);
     const outcome = await applyOneItem(
       racingDeps,
       planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
       "editorial-date-backfill:test",
       () => later,
+      baseline,
     );
     assert.equal(outcome.status, "stop");
     assert.ok((outcome as { reason: string }).reason.includes("stale version conflict"));
-    // No corruption: the concurrent bump landed, but no editorialDate was written.
     const draft = await real.drafts.get(contentId);
     assert.equal(draft?.version, 2);
     assert.equal(draft?.metadata.editorialDate, undefined);
@@ -629,6 +648,7 @@ test("23. the canonical path is preserved by a normal apply", async () => {
       planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
       "editorial-date-backfill:test",
       () => later,
+      pathBefore!,
     );
     const pathAfter = await d.services.urls.get(contentId);
     assert.equal(pathAfter, pathBefore);
@@ -702,7 +722,279 @@ test("25. the public archive orders items by the corrected editorial dates (non-
   }
 });
 
-// =========================== IMPORT-SAFETY ===========================
+// =========================== GAP 2 — RELEASE COUNT BASELINE ===========================
+
+test("26. runBackfillApply captures the pre-apply Release-count baseline, and postflight fails on a count drift", async () => {
+  const ctx = await withEphemeralLocalD1();
+  try {
+    const contentIdA = freshId("count-baseline-a");
+    const contentIdB = freshId("count-baseline-b");
+    await publishPristine(ctx.db, contentIdA, { title: "Release baseline A" });
+    await publishPristine(ctx.db, contentIdB, { title: "Release baseline B" });
+    const d = await deps(ctx.db);
+
+    const baselineBeforeApply = await captureReleaseCountBaseline(d.services);
+    assert.equal(baselineBeforeApply, 2);
+
+    const plan: BackfillPlan = {
+      schemaVersion: 1,
+      items: [planItem({ sequence: 1, contentId: contentIdA, editorialDate: "2026-09-15" })],
+    };
+    const result = await runBackfillApply(d, plan, "editorial-date-backfill:test", () => later);
+    assert.equal(
+      result.releaseCountBaseline,
+      2,
+      "runBackfillApply must capture the same total itself",
+    );
+
+    // A correct run: postflight receiving the true baseline (N=2) passes.
+    const goodPostflight = await runFinalPostflight(d, plan, 10, { expectedTotal: 2 });
+    assert.equal(goodPostflight.ok, true, goodPostflight.archiveCheck.reason ?? "");
+
+    // An unrelated extra Release appears mid-run (simulating drift) — the
+    // SAME plan/postflight call must now fail against the stale baseline.
+    await publishPristine(ctx.db, freshId("count-baseline-extra"), {
+      title: "Unexpected extra Release",
+    });
+    const driftedPostflight = await runFinalPostflight(d, plan, 10, { expectedTotal: 2 });
+    assert.equal(driftedPostflight.ok, false);
+    assert.match(driftedPostflight.archiveCheck.reason ?? "", /total changed/i);
+  } finally {
+    await ctx.close();
+  }
+});
+
+// =========================== GAP 3 — CANONICAL PATH BASELINE ===========================
+
+test("27. an unchanged canonical path passes applyOneItem's baseline check", async () => {
+  const ctx = await withEphemeralLocalD1();
+  try {
+    const contentId = freshId("path-unchanged");
+    await publishPristine(ctx.db, contentId);
+    const d = await deps(ctx.db);
+    const baseline = await currentPath(d, contentId);
+    const outcome = await applyOneItem(
+      d,
+      planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
+      "editorial-date-backfill:test",
+      () => later,
+      baseline,
+    );
+    assert.equal(outcome.status, "applied");
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("28. a canonical path that changed since global preflight stops BEFORE any mutation", async () => {
+  const ctx = await withEphemeralLocalD1();
+  try {
+    const contentId = freshId("path-drifted");
+    await publishPristine(ctx.db, contentId);
+    const d = await deps(ctx.db);
+    const realPath = await currentPath(d, contentId);
+    const staleBaseline = "/releases/a-path-that-was-reserved-earlier-and-no-longer-matches";
+
+    const draftBefore = await d.services.drafts.get(contentId);
+    const outcome = await applyOneItem(
+      d,
+      planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
+      "editorial-date-backfill:test",
+      () => later,
+      staleBaseline,
+    );
+    assert.equal(outcome.status, "stop");
+    assert.match((outcome as { reason: string }).reason, /[Cc]anonical path changed/);
+
+    // Zero mutation: draft version and publication head are untouched.
+    const draftAfter = await d.services.drafts.get(contentId);
+    assert.equal(draftAfter?.version, draftBefore?.version);
+    assert.equal(draftAfter?.metadata.editorialDate, undefined);
+    const published = await getPublishedArticle(ctx.db, contentId);
+    assert.equal(published?.editorialDate, null);
+    // The real path itself is of course unaffected by the refusal.
+    assert.equal(await d.services.urls.get(contentId), realPath);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("29. runBackfillApply threads each item's own global-preflight canonical path as its mutation baseline", async () => {
+  const ctx = await withEphemeralLocalD1();
+  try {
+    const contentId = freshId("path-baseline-threaded");
+    await publishPristine(ctx.db, contentId);
+    const d = await deps(ctx.db);
+    const plan: BackfillPlan = {
+      schemaVersion: 1,
+      items: [planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" })],
+    };
+    const result = await runBackfillApply(d, plan, "editorial-date-backfill:test", () => later);
+    assert.deepEqual(result.appliedSequences, [1]);
+    assert.equal(
+      result.globalPreflight.assessments[0]?.canonicalPath,
+      await d.services.urls.get(contentId),
+    );
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("30. final postflight fails when a canonical path no longer matches the pre-apply baseline", async () => {
+  const ctx = await withEphemeralLocalD1();
+  try {
+    const contentId = freshId("path-mismatch-postflight");
+    await publishPristine(ctx.db, contentId);
+    const d = await deps(ctx.db);
+    const item = planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" });
+    const plan: BackfillPlan = { schemaVersion: 1, items: [item] };
+    const baseline = await currentPath(d, contentId);
+    await applyOneItem(d, item, "editorial-date-backfill:test", () => later, baseline);
+
+    const realPath = await d.services.urls.get(contentId);
+    const wrongBaselineMap = new Map([[1, "/releases/not-the-real-path"]]);
+    const postflight = await runFinalPostflight(d, plan, 10, { canonicalPaths: wrongBaselineMap });
+    assert.equal(postflight.ok, false);
+    assert.match(postflight.items[0]?.reason ?? "", /[Cc]anonical path drifted/);
+
+    const correctBaselineMap = new Map([[1, realPath]]);
+    const correctPostflight = await runFinalPostflight(d, plan, 10, {
+      canonicalPaths: correctBaselineMap,
+    });
+    assert.equal(correctPostflight.ok, true, correctPostflight.archiveCheck.reason ?? "");
+  } finally {
+    await ctx.close();
+  }
+});
+
+// =========================== GAP 4 — EVENT PREFIX INTEGRITY ===========================
+
+test("31. every pre-existing publication event remains structurally identical after apply", async () => {
+  const ctx = await withEphemeralLocalD1();
+  try {
+    const contentId = freshId("event-prefix-identical");
+    await publishPristine(ctx.db, contentId);
+    const d = await deps(ctx.db);
+    const eventsBefore = await d.services.publication.listEvents(contentId);
+    const baseline = await currentPath(d, contentId);
+    await applyOneItem(
+      d,
+      planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
+      "editorial-date-backfill:test",
+      () => later,
+      baseline,
+    );
+    const eventsAfter = await d.services.publication.listEvents(contentId);
+    assert.deepEqual(eventsAfter.slice(0, eventsBefore.length), eventsBefore);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("32. exactly one new publish event is appended, never more, never fewer", async () => {
+  const ctx = await withEphemeralLocalD1();
+  try {
+    const contentId = freshId("event-prefix-exactly-one");
+    await publishPristine(ctx.db, contentId);
+    const d = await deps(ctx.db);
+    const eventsBefore = await d.services.publication.listEvents(contentId);
+    const baseline = await currentPath(d, contentId);
+    await applyOneItem(
+      d,
+      planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
+      "editorial-date-backfill:test",
+      () => later,
+      baseline,
+    );
+    const eventsAfter = await d.services.publication.listEvents(contentId);
+    assert.equal(eventsAfter.length, eventsBefore.length + 1);
+    const appended = eventsAfter.at(-1)!;
+    assert.equal(appended.operation, "publish");
+    assert.equal(
+      appended.occurredAt,
+      later,
+      "the appended event's timestamp must equal the exact operationNow used for this publish",
+    );
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("33. a modified/replaced prior publication event causes post-publish verification to fail", async () => {
+  const ctx = await withEphemeralLocalD1();
+  try {
+    const contentId = freshId("event-prefix-tampered");
+    await publishPristine(ctx.db, contentId);
+    const real = createEditorialServices(ctx.db);
+    let callCount = 0;
+    const tamperedPublication: BackfillServices["publication"] = {
+      getPublished: real.publication.getPublished,
+      listEvents: async (id: string) => {
+        callCount += 1;
+        const rows = await real.publication.listEvents(id);
+        // The SECOND call inside applyOneItem's READY_TO_SAVE branch is the
+        // "eventsBefore" snapshot captured right before publish — tamper
+        // with the row it returns so verifyAppliedItem's later re-read
+        // structurally disagrees with what was "observed before mutation."
+        if (callCount === 1) return rows.map((row) => ({ ...row, actor: "tampered-actor" }));
+        return rows;
+      },
+    };
+    const tamperedDeps: BackfillDependencies = {
+      services: { ...real, publication: tamperedPublication },
+      matchesDraft,
+      matchesDraftMetadata,
+    };
+    const baseline = await currentPath(tamperedDeps, contentId);
+    const outcome = await applyOneItem(
+      tamperedDeps,
+      planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
+      "editorial-date-backfill:test",
+      () => later,
+      baseline,
+    );
+    assert.equal(outcome.status, "stop");
+    assert.match(
+      (outcome as { reason: string }).reason,
+      /historical events must never be rewritten/,
+    );
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("34. READY_TO_PUBLISH recovery applies the same event-prefix integrity rule", async () => {
+  const ctx = await withEphemeralLocalD1();
+  try {
+    const contentId = freshId("event-prefix-recovery");
+    await publishPristine(ctx.db, contentId);
+    await saveArticleDraft(ctx.db, {
+      contentId,
+      expectedVersion: 1,
+      metadata: metadata({ editorialDate: "2026-09-15" }),
+      document: document(),
+      now,
+    });
+    const d = await deps(ctx.db);
+    const eventsBefore = await d.services.publication.listEvents(contentId);
+    const baseline = await currentPath(d, contentId);
+    await applyOneItem(
+      d,
+      planItem({ sequence: 1, contentId, editorialDate: "2026-09-15" }),
+      "editorial-date-backfill:test",
+      () => later,
+      baseline,
+    );
+    const eventsAfter = await d.services.publication.listEvents(contentId);
+    assert.equal(eventsAfter.length, eventsBefore.length + 1);
+    assert.deepEqual(eventsAfter.slice(0, eventsBefore.length), eventsBefore);
+    assert.equal(eventsAfter.at(-1)?.occurredAt, later);
+  } finally {
+    await ctx.close();
+  }
+});
+
+// =========================== IMPORT-SAFETY / LIVE-CLI STRUCTURE ===========================
 
 test("core module never imports src/server/editorial/** as a value — only as a type", () => {
   const source = readFileSync(
@@ -719,12 +1011,23 @@ test("core module never imports src/server/editorial/** as a value — only as a
     );
 });
 
-test("editorial-date-backfill-live-cli.ts's server/editorial value-imports are limited to the exact reviewed set, and it never imports wrangler directly", () => {
+test("editorial-date-backfill-live-cli.ts's server/editorial value-imports are limited to the exact reviewed set, imports wrangler's getPlatformProxy (not Miniflare), and never imports migrate.ts or R2 modules", () => {
   const content = readFileSync(
     new URL("../tools/release-import/editorial-date-backfill-live-cli.ts", import.meta.url),
     "utf8",
   );
-  assert.doesNotMatch(content, /from\s+["']wrangler["']/);
+  // Wrangler is now the approved live D1 composition mechanism for this file.
+  assert.match(content, /from\s+["']wrangler["']/);
+  assert.match(content, /getPlatformProxy/);
+  assert.doesNotMatch(content, /\bnew Miniflare\b/);
+  assert.doesNotMatch(content, /from\s+["']miniflare["']/);
+  // No R2 anywhere — this tool performs no media writes.
+  assert.doesNotMatch(content, /r2-types|R2Bucket|EDITORIAL_MEDIA|r2_buckets/);
+  // Never runs migrations (or any raw SQL) against production D1 — the
+  // production schema is expected to already be current.
+  assert.doesNotMatch(content, /server\/editorial\/db\/migrate\.ts/);
+  assert.doesNotMatch(content, /\.prepare\(|\.exec\(|db\.batch\(/);
+
   const importLine = /^import[^\n]*from\s+["'][^"']+["'];?$/gm;
   const allowed = [
     "src/server/editorial/runtime/services.ts",
@@ -741,4 +1044,58 @@ test("editorial-date-backfill-live-cli.ts's server/editorial value-imports are l
       `Unexpected server/editorial value-import in editorial-date-backfill-live-cli.ts: ${line}`,
     );
   }
+});
+
+test("editorial-date-backfill-live-cli.ts refuses any account id other than the approved production account, before ever calling getPlatformProxy", () => {
+  const content = readFileSync(
+    new URL("../tools/release-import/editorial-date-backfill-live-cli.ts", import.meta.url),
+    "utf8",
+  );
+  const accountCheckIndex = content.indexOf("accountId !== PRODUCTION_ACCOUNT_ID");
+  const platformProxyCallIndex = content.indexOf("await getPlatformProxy");
+  assert.ok(accountCheckIndex >= 0, "expected an explicit account-id equality check");
+  assert.ok(platformProxyCallIndex >= 0, "expected a getPlatformProxy call");
+  assert.ok(
+    accountCheckIndex < platformProxyCallIndex,
+    "account-id validation must happen before getPlatformProxy is ever called",
+  );
+});
+
+test("editorial-date-backfill-live-cli.ts's dry-run branch is read-only and returns before runBackfillApply is ever reached", () => {
+  const content = readFileSync(
+    new URL("../tools/release-import/editorial-date-backfill-live-cli.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(content, /runGlobalPreflight/);
+  const dryRunBranchIndex = content.indexOf("if (!apply)");
+  assert.ok(dryRunBranchIndex >= 0, "expected an `if (!apply)` dry-run branch");
+  const dryRunReturnIndex = content.indexOf("return;", dryRunBranchIndex);
+  assert.ok(dryRunReturnIndex >= 0, "expected the dry-run branch to return early");
+  const applyCallIndex = content.indexOf("await runBackfillApply(", dryRunReturnIndex);
+  assert.ok(
+    applyCallIndex > dryRunReturnIndex,
+    "runBackfillApply must be called only AFTER the dry-run branch has already returned",
+  );
+  // Defense in depth: no drafts.save / lifecycle.publish call exists inside
+  // the dry-run branch's own source span.
+  const dryRunBranchSource = content.slice(dryRunBranchIndex, dryRunReturnIndex);
+  assert.doesNotMatch(dryRunBranchSource, /drafts\.save\(|lifecycle\.publish\(/);
+});
+
+test("editorial-date-backfill-live-cli's temp Wrangler config points ONLY at the approved D1 resource, marked remote:true, with no R2 bucket", async () => {
+  const { buildBackfillWranglerConfig, PRODUCTION_ACCOUNT_ID } =
+    await import("../tools/release-import/editorial-date-backfill-live-cli.ts");
+  const config = buildBackfillWranglerConfig(PRODUCTION_ACCOUNT_ID);
+  assert.equal(config.account_id, "7c8a4be2dabda94421a2b5c324182209");
+  assert.equal(config.d1_databases.length, 1);
+  assert.equal(config.d1_databases[0]!.binding, "EDITORIAL_DB");
+  assert.equal(config.d1_databases[0]!.database_name, "mm-editorial-production");
+  assert.equal(config.d1_databases[0]!.database_id, "2b7740a3-4e23-478c-bedb-e59b66ee186e");
+  assert.equal(config.d1_databases[0]!.remote, true);
+  assert.equal(
+    "r2_buckets" in config,
+    false,
+    "this tool performs no media writes — no R2 binding at all",
+  );
+  assert.doesNotMatch(JSON.stringify(config), /token|secret|api[_-]?key/i);
 });
