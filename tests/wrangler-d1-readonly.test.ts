@@ -1,11 +1,13 @@
-// MM Editorial — read-only Wrangler D1 CLI transport tests (Slice D3A.3).
+// MM Editorial — read-only Wrangler D1 CLI transport tests (Slice D3A.3-D3A.5).
 // No real Cloudflare access: the process runner is always injected/mocked.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { EventEmitter } from "node:events";
 import {
   compileD1Sql,
   parseWranglerD1Json,
   createReadOnlyD1Database,
+  createExecFileProcessRunner,
   assertLocalWranglerVersion,
   assertReadOnlySql,
   ReadOnlyD1ViolationError,
@@ -13,10 +15,13 @@ import {
   WranglerProcessError,
   REQUIRED_WRANGLER_VERSION,
   MAX_QUERY_ATTEMPTS,
+  DEFAULT_KILL_GRACE_MS,
   PRODUCTION_ACCOUNT_ID,
   PRODUCTION_DATABASE_NAME,
   type ProcessRunner,
   type DelayFn,
+  type SpawnFn,
+  type SpawnedProcess,
 } from "../tools/release-import/wrangler-d1-readonly.ts";
 
 // 1. string bind escapes apostrophes correctly.
@@ -739,4 +744,195 @@ test("assertLocalWranglerVersion makes exactly one runner call even when it fail
   };
   await assert.rejects(assertLocalWranglerVersion(runner, "wrangler"), WranglerD1TransportError);
   assert.equal(calls, 1);
+});
+
+// --- D3A.5: hard subprocess lifetime bound (SIGTERM -> grace -> SIGKILL) ---
+
+/** A fully injectable fake `SpawnedProcess` — no real process is ever
+ * created. `killCalls` records exactly which signals were sent, in order,
+ * so tests can assert on escalation without any real timing. */
+function createFakeChild() {
+  const stdout = new EventEmitter();
+  const stderr = new EventEmitter();
+  const events = new EventEmitter();
+  const killCalls: NodeJS.Signals[] = [];
+  const child: SpawnedProcess = {
+    stdout: stdout as unknown as NodeJS.ReadableStream,
+    stderr: stderr as unknown as NodeJS.ReadableStream,
+    kill(signal: NodeJS.Signals) {
+      killCalls.push(signal);
+      return true;
+    },
+    once(event, listener) {
+      events.once(event, listener as (...args: unknown[]) => void);
+    },
+  };
+  return {
+    child,
+    stdout,
+    stderr,
+    killCalls,
+    emitExit(code: number | null, signal: NodeJS.Signals | null) {
+      events.emit("exit", code, signal);
+    },
+    emitError(error: Error) {
+      events.emit("error", error);
+    },
+  };
+}
+
+/** Real `setImmediate` (never mocked by `t.mock.timers`) — used only to let
+ * already-scheduled microtasks/promise continuations run between fake-timer
+ * ticks. This is not a real wait: it never depends on wall-clock time. */
+function flushMicrotasks(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+const VALID_STDOUT_JSON = JSON.stringify([{ results: [{ id: 1 }], success: true, meta: {} }]);
+
+// 1. normal process completion clears timeout/escalation timers.
+test("a normal process completion clears the timeout and escalation timers", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const fake = createFakeChild();
+  const runner = createExecFileProcessRunner(() => fake.child, DEFAULT_KILL_GRACE_MS);
+  const promise = runner("wrangler", ["d1", "execute"], { timeoutMs: 30_000, env: {} });
+  fake.stdout.emit("data", "ok");
+  fake.emitExit(0, null);
+  const result = await promise;
+  assert.equal(result.stdout, "ok");
+  // Advance well past timeout + grace: if the timers were not cleared on
+  // settlement, this would fire a spurious SIGTERM/SIGKILL.
+  t.mock.timers.tick(60_000);
+  assert.deepEqual(fake.killCalls, []);
+});
+
+// 2. timeout sends SIGTERM.
+test("a timeout sends SIGTERM to the subprocess", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const fake = createFakeChild();
+  const runner = createExecFileProcessRunner(() => fake.child, DEFAULT_KILL_GRACE_MS);
+  const promise = runner("wrangler", ["d1", "execute"], { timeoutMs: 30_000, env: {} });
+  t.mock.timers.tick(30_000);
+  assert.deepEqual(fake.killCalls, ["SIGTERM"]);
+  fake.emitExit(null, "SIGTERM");
+  await assert.rejects(promise, WranglerProcessError);
+});
+
+// 3. process exiting during the grace period does NOT receive SIGKILL.
+test("a process that exits during the grace period is never sent SIGKILL", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const fake = createFakeChild();
+  const runner = createExecFileProcessRunner(() => fake.child, DEFAULT_KILL_GRACE_MS);
+  const promise = runner("wrangler", ["d1", "execute"], { timeoutMs: 30_000, env: {} });
+  t.mock.timers.tick(30_000);
+  assert.deepEqual(fake.killCalls, ["SIGTERM"]);
+  fake.emitExit(null, "SIGTERM");
+  await assert.rejects(promise, WranglerProcessError);
+  // Advance past where the grace timer would have fired — it must have
+  // already been cancelled by the exit-triggered settlement.
+  t.mock.timers.tick(DEFAULT_KILL_GRACE_MS);
+  assert.deepEqual(fake.killCalls, ["SIGTERM"]);
+});
+
+// 4. process surviving the grace period receives SIGKILL.
+test("a process that survives the grace period receives SIGKILL", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const fake = createFakeChild();
+  const runner = createExecFileProcessRunner(() => fake.child, DEFAULT_KILL_GRACE_MS);
+  const promise = runner("wrangler", ["d1", "execute"], { timeoutMs: 30_000, env: {} });
+  t.mock.timers.tick(30_000);
+  assert.deepEqual(fake.killCalls, ["SIGTERM"]);
+  t.mock.timers.tick(DEFAULT_KILL_GRACE_MS);
+  assert.deepEqual(fake.killCalls, ["SIGTERM", "SIGKILL"]);
+  fake.emitExit(null, "SIGKILL");
+  // 5. hard timeout is classified as WranglerProcessError.
+  await assert.rejects(promise, WranglerProcessError);
+});
+
+// 8. no duplicate settlement: a second exit event after settlement is a
+// harmless no-op — it must not overwrite the already-settled result or
+// throw.
+test("a duplicate exit event after settlement does not change the outcome", async () => {
+  const fake = createFakeChild();
+  const runner = createExecFileProcessRunner(() => fake.child, DEFAULT_KILL_GRACE_MS);
+  const promise = runner("wrangler", ["d1", "execute"], { timeoutMs: 30_000, env: {} });
+  fake.stdout.emit("data", "first");
+  fake.emitExit(0, null);
+  fake.stdout.emit("data", "second");
+  fake.emitExit(1, null);
+  const result = await promise;
+  assert.equal(result.stdout, "first");
+});
+
+// 6. hard timeout participates in the existing retry policy.
+test("a hung first attempt (hard timeout) is retried and a subsequent success is returned", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const fakes = [createFakeChild(), createFakeChild()];
+  let spawnCalls = 0;
+  const spawnFn: SpawnFn = () => fakes[spawnCalls++]!.child;
+  const runner = createExecFileProcessRunner(spawnFn, DEFAULT_KILL_GRACE_MS);
+  const instantDelay: DelayFn = async () => {};
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    timeoutMs: 30_000,
+    runner,
+    delay: instantDelay,
+  });
+
+  const resultPromise = db.prepare("SELECT 1").all();
+
+  // Attempt 1 hangs completely: timeout -> SIGTERM -> grace -> SIGKILL.
+  t.mock.timers.tick(30_000);
+  t.mock.timers.tick(DEFAULT_KILL_GRACE_MS);
+  assert.deepEqual(fakes[0]!.killCalls, ["SIGTERM", "SIGKILL"]);
+  fakes[0]!.emitExit(null, "SIGKILL");
+  await flushMicrotasks();
+
+  // Attempt 2 succeeds immediately.
+  fakes[1]!.stdout.emit("data", VALID_STDOUT_JSON);
+  fakes[1]!.emitExit(0, null);
+
+  const result = await resultPromise;
+  assert.deepEqual(result.results, [{ id: 1 }]);
+  assert.equal(spawnCalls, 2);
+});
+
+// 7. three hung attempts remain bounded and fail after exactly 3 attempts.
+test("three fully hung attempts fail closed after exactly MAX_QUERY_ATTEMPTS, never hanging indefinitely", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const fakes = [createFakeChild(), createFakeChild(), createFakeChild()];
+  let spawnCalls = 0;
+  const spawnFn: SpawnFn = () => fakes[spawnCalls++]!.child;
+  const runner = createExecFileProcessRunner(spawnFn, DEFAULT_KILL_GRACE_MS);
+  const instantDelay: DelayFn = async () => {};
+  const db = createReadOnlyD1Database({
+    wranglerBinPath: "wrangler",
+    configPath: ".wrangler/production-d1.jsonc",
+    databaseName: PRODUCTION_DATABASE_NAME,
+    accountId: PRODUCTION_ACCOUNT_ID,
+    timeoutMs: 30_000,
+    runner,
+    delay: instantDelay,
+  });
+
+  const resultPromise = db.prepare("SELECT 1").all();
+  // Mark as handled immediately — the loop below advances fake timers
+  // across several microtask turns before the final `assert.rejects` below
+  // ever awaits this same promise, which would otherwise trip Node's
+  // unhandled-rejection warning for the (harmless) interim window.
+  resultPromise.catch(() => {});
+
+  for (let i = 0; i < MAX_QUERY_ATTEMPTS; i++) {
+    t.mock.timers.tick(30_000);
+    t.mock.timers.tick(DEFAULT_KILL_GRACE_MS);
+    assert.deepEqual(fakes[i]!.killCalls, ["SIGTERM", "SIGKILL"]);
+    fakes[i]!.emitExit(null, "SIGKILL");
+    await flushMicrotasks();
+  }
+
+  await assert.rejects(resultPromise, WranglerD1TransportError);
+  assert.equal(spawnCalls, MAX_QUERY_ATTEMPTS);
 });

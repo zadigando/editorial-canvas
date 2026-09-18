@@ -15,8 +15,13 @@
  * `.first()` call (including after a leading `WITH` clause) and rejects
  * mutation/control keywords, multiple statements, and malformed/
  * unterminated SQL BEFORE that SQL is compiled or sent to Wrangler.
+ * Every subprocess attempt also has a REAL hard lifetime bound (D3A.5):
+ * `createExecFileProcessRunner` spawns Wrangler with an argument array (no
+ * shell) and, on timeout, escalates SIGTERM -> SIGKILL rather than relying
+ * on `execFile`'s single-signal `timeout` option, which a hung Wrangler
+ * process was observed to survive.
  */
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 import path from "node:path";
 import type {
   D1Database,
@@ -61,42 +66,15 @@ export class WranglerMalformedJsonError extends WranglerD1TransportError {
   }
 }
 
-/** Injectable process runner — the real implementation execFile's the
- * local Wrangler binary; tests inject a fake to avoid any real Cloudflare
- * access. */
+/** Injectable process runner — the real implementation spawns the local
+ * Wrangler binary with a hard process-lifetime guarantee (see
+ * `createExecFileProcessRunner` below); tests inject a fake to avoid any
+ * real Cloudflare access. */
 export type ProcessRunner = (
   command: string,
   args: readonly string[],
   options: { readonly timeoutMs: number; readonly env: NodeJS.ProcessEnv },
 ) => Promise<{ readonly stdout: string; readonly stderr: string }>;
-
-export const execFileProcessRunner: ProcessRunner = (command, args, { timeoutMs, env }) =>
-  new Promise((resolvePromise, reject) => {
-    execFile(
-      command,
-      args,
-      { timeout: timeoutMs, env, maxBuffer: 16 * 1024 * 1024 },
-      (error, stdout, stderr) => {
-        if (error) {
-          if (error.killed || error.signal) {
-            reject(
-              new WranglerProcessError(
-                `Wrangler subprocess timed out after ${timeoutMs}ms (or was killed).`,
-              ),
-            );
-            return;
-          }
-          reject(
-            new WranglerProcessError(
-              `Wrangler subprocess failed: ${safeStderrSummary(stderr) || error.message}`,
-            ),
-          );
-          return;
-        }
-        resolvePromise({ stdout, stderr });
-      },
-    );
-  });
 
 function safeStderrSummary(stderr: string): string {
   const trimmed = stderr.trim();
@@ -104,6 +82,149 @@ function safeStderrSummary(stderr: string): string {
   const firstLine = trimmed.split("\n")[0] ?? "";
   return firstLine.slice(0, 300);
 }
+
+/** The minimal subset of a Node `ChildProcess` this runner needs — kept
+ * narrow and injectable so tests can simulate a hung/slow/failing process
+ * without ever spawning a real one. */
+export type SpawnedProcess = {
+  readonly stdout: NodeJS.ReadableStream | null;
+  readonly stderr: NodeJS.ReadableStream | null;
+  kill(signal: NodeJS.Signals): boolean;
+  once(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): void;
+  once(event: "error", listener: (error: Error) => void): void;
+};
+
+export type SpawnFn = (
+  command: string,
+  args: readonly string[],
+  options: { readonly env: NodeJS.ProcessEnv },
+) => SpawnedProcess;
+
+const nodeSpawn: SpawnFn = (command, args, { env }) =>
+  spawn(command, args, { env, shell: false }) as unknown as SpawnedProcess;
+
+export const DEFAULT_KILL_GRACE_MS = 2_000;
+const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+
+/**
+ * Builds a `ProcessRunner` with a REAL hard process-lifetime bound, not
+ * merely `execFile`'s single-signal `timeout` option (which sends one
+ * SIGTERM and gives up — the D3A.5 incident showed a Wrangler subprocess
+ * that survived SIGTERM and stayed alive for minutes). For each attempt:
+ * spawn, wait up to `timeoutMs`; on timeout send SIGTERM; if the process
+ * hasn't exited within `killGraceMs` afterward, send SIGKILL. Exactly one
+ * of resolve/reject ever fires (`settle` guards against the exit/error
+ * callback firing after a timeout already settled the promise, and against
+ * the kill-grace timer firing after the process already exited on its
+ * own) — every timer is cleared on that same settlement, in every path
+ * (normal exit, error, timeout, SIGTERM success, SIGKILL escalation), so
+ * no timer or listener outlives the call and no orphaned Wrangler process
+ * is left holding a reference open.
+ */
+export function createExecFileProcessRunner(
+  spawnFn: SpawnFn = nodeSpawn,
+  killGraceMs: number = DEFAULT_KILL_GRACE_MS,
+): ProcessRunner {
+  return (command, args, { timeoutMs, env }) =>
+    new Promise((resolvePromise, reject) => {
+      let settled = false;
+      let timedOut = false;
+      let sigkillSent = false;
+      let outputExceeded = false;
+      const stdoutChunks: string[] = [];
+      const stderrChunks: string[] = [];
+      let stdoutBytes = 0;
+
+      let timeoutTimer: NodeJS.Timeout | undefined;
+      let killTimer: NodeJS.Timeout | undefined;
+
+      const clearTimers = () => {
+        if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
+        if (killTimer !== undefined) clearTimeout(killTimer);
+        timeoutTimer = undefined;
+        killTimer = undefined;
+      };
+
+      const settle = (run: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimers();
+        run();
+      };
+
+      const child = spawnFn(command, args, { env });
+
+      child.stdout?.on("data", (chunk: Buffer | string) => {
+        if (outputExceeded) return;
+        const text = String(chunk);
+        stdoutBytes += Buffer.byteLength(text);
+        if (stdoutBytes > MAX_OUTPUT_BYTES) {
+          outputExceeded = true;
+          child.kill("SIGKILL");
+          return;
+        }
+        stdoutChunks.push(text);
+      });
+      child.stderr?.on("data", (chunk: Buffer | string) => {
+        stderrChunks.push(String(chunk));
+      });
+
+      timeoutTimer = setTimeout(() => {
+        timedOut = true;
+        child.kill("SIGTERM");
+        killTimer = setTimeout(() => {
+          if (settled) return;
+          sigkillSent = true;
+          child.kill("SIGKILL");
+        }, killGraceMs);
+      }, timeoutMs);
+
+      child.once("error", (error) => {
+        settle(() => {
+          reject(new WranglerProcessError(`Wrangler subprocess failed to start: ${error.message}`));
+        });
+      });
+
+      child.once("exit", (code, signal) => {
+        settle(() => {
+          if (timedOut) {
+            reject(
+              new WranglerProcessError(
+                `Wrangler process timed out after ${timeoutMs}ms` +
+                  (sigkillSent ? " and required SIGKILL." : " (terminated via SIGTERM)."),
+              ),
+            );
+            return;
+          }
+          if (outputExceeded) {
+            reject(
+              new WranglerProcessError(
+                `Wrangler subprocess output exceeded ${MAX_OUTPUT_BYTES} bytes and was terminated.`,
+              ),
+            );
+            return;
+          }
+          if (signal) {
+            reject(
+              new WranglerProcessError(`Wrangler subprocess was terminated by signal ${signal}.`),
+            );
+            return;
+          }
+          if (code !== 0) {
+            reject(
+              new WranglerProcessError(
+                `Wrangler subprocess failed: ${safeStderrSummary(stderrChunks.join(""))}`,
+              ),
+            );
+            return;
+          }
+          resolvePromise({ stdout: stdoutChunks.join(""), stderr: stderrChunks.join("") });
+        });
+      });
+    });
+}
+
+export const execFileProcessRunner: ProcessRunner = createExecFileProcessRunner();
 
 /* ------------------------------------------------------------------ */
 /* Placeholder compiler — deterministic, comment/quote-aware.         */

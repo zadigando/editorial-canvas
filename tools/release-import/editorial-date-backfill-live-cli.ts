@@ -16,9 +16,11 @@
  * mis-parse remote D1 JSON), while the Wrangler CLI's own
  * `d1 execute --remote --json` against the same production database is
  * verified to work. Dry-run preflight therefore reads through
- * wrangler-d1-readonly.ts's read-only D1 adapter, which shells out to the
- * repository-local `wrangler` executable via `execFile` (no shell, argument
- * array only). That adapter structurally satisfies D1Database for
+ * wrangler-d1-readonly.ts's read-only D1 adapter, which spawns the
+ * repository-local `wrangler` executable with an argument array (no shell)
+ * and a hard per-attempt process-lifetime bound (SIGTERM, then SIGKILL on
+ * a grace timeout — see wrangler-d1-readonly.ts's D3A.5 notes). That
+ * adapter structurally satisfies D1Database for
  * createEditorialServices()'s read paths and throws loudly on any mutation
  * call (`run`/`batch`/`exec`) — it can never silently no-op a write.
  *
@@ -86,6 +88,35 @@ function parseArgs(argv: readonly string[]) {
 
 function sha256File(filePath: string): string {
   return createHash("sha256").update(readFileSync(filePath)).digest("hex");
+}
+
+const PREFLIGHT_HEARTBEAT_INTERVAL_MS = 15_000;
+
+/**
+ * Runs `work` with a minimal operator heartbeat firing every `intervalMs`
+ * while it is pending — global preflight performs many remote reads with
+ * no item-level output, and the live CLI previously went completely silent
+ * for that whole span (D3A.5). The heartbeat never sees or reports content
+ * IDs, titles, SQL, or item counts — only elapsed time — and is guaranteed
+ * to stop the instant `work` settles (success or throw) via `finally`, so
+ * it can never fire after preflight completes and never keeps the process
+ * alive afterward.
+ */
+export async function runWithHeartbeat<T>(
+  work: () => Promise<T>,
+  onHeartbeat: (elapsedMs: number) => void,
+  intervalMs: number = PREFLIGHT_HEARTBEAT_INTERVAL_MS,
+): Promise<T> {
+  let elapsedMs = 0;
+  const timer = setInterval(() => {
+    elapsedMs += intervalMs;
+    onHeartbeat(elapsedMs);
+  }, intervalMs);
+  try {
+    return await work();
+  } finally {
+    clearInterval(timer);
+  }
 }
 
 const USAGE =
@@ -205,8 +236,12 @@ async function main() {
 
     // Dry-run: read-only. Only runGlobalPreflight's own read paths run
     // (drafts.get, urls.get, publication.getPublished, revisions.get) — no
-    // apply/postflight path is reachable from this CLI in this slice.
-    const preflight = await runGlobalPreflight(deps, plan);
+    // apply/postflight path is reachable from this CLI in this slice. The
+    // heartbeat is scoped to exactly this call, never any unrelated step.
+    const preflight = await runWithHeartbeat(
+      () => runGlobalPreflight(deps, plan),
+      (elapsedMs) => console.log(`Preflight still running... ${Math.round(elapsedMs / 1000)}s`),
+    );
     for (const assessment of preflight.assessments) {
       console.log(
         `#${assessment.sequence} ${assessment.contentId} draftVersion=${assessment.draftVersion ?? "-"} ` +

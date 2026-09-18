@@ -30,6 +30,7 @@ import {
   type BackfillPlanItem,
 } from "../tools/release-import/editorial-date-backfill-contracts.ts";
 import type { BatchIdentityEntry } from "../tools/release-import/batch-identity.ts";
+import { runWithHeartbeat } from "../tools/release-import/editorial-date-backfill-live-cli.ts";
 import {
   assessItem,
   runGlobalPreflight,
@@ -1116,4 +1117,42 @@ test("editorial-date-backfill-live-cli.ts's loadBatchIdentity candidate list inc
       foundIndices[i]! > foundIndices[i - 1]!,
       `loadBatchIdentity's candidate list order is wrong: expected ${expectedOrder.join(" -> ")}`,
     );
+});
+
+// D3A.5: dry-run preflight heartbeat — a minimal operator signal, never
+// content IDs/titles/SQL/item counts, that stops the instant work settles.
+test("runWithHeartbeat fires on the configured interval and stops immediately when the work resolves", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const beats: number[] = [];
+  let resolveWork: (() => void) | undefined;
+  const work = () => new Promise<string>((resolve) => (resolveWork = () => resolve("done")));
+
+  const resultPromise = runWithHeartbeat(work, (elapsedMs) => beats.push(elapsedMs), 15_000);
+
+  t.mock.timers.tick(15_000);
+  t.mock.timers.tick(15_000);
+  assert.deepEqual(beats, [15_000, 30_000]);
+
+  resolveWork?.();
+  const result = await resultPromise;
+  assert.equal(result, "done");
+
+  // The heartbeat must be cleared the instant `work` settles — further
+  // ticks must not fire any more beats.
+  t.mock.timers.tick(60_000);
+  assert.deepEqual(beats, [15_000, 30_000]);
+});
+
+test("runWithHeartbeat stops the heartbeat immediately when the work throws", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const beats: number[] = [];
+  const work = () => Promise.reject(new Error("boom"));
+
+  await assert.rejects(
+    runWithHeartbeat(work, (elapsedMs) => beats.push(elapsedMs), 15_000),
+    /boom/,
+  );
+
+  t.mock.timers.tick(60_000);
+  assert.deepEqual(beats, []);
 });
