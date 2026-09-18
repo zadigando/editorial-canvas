@@ -1011,14 +1011,18 @@ test("core module never imports src/server/editorial/** as a value — only as a
     );
 });
 
-test("editorial-date-backfill-live-cli.ts's server/editorial value-imports are limited to the exact reviewed set, imports wrangler's getPlatformProxy (not Miniflare), and never imports migrate.ts or R2 modules", () => {
+test("editorial-date-backfill-live-cli.ts's server/editorial value-imports are limited to the exact reviewed set, no longer imports wrangler's getPlatformProxy or Miniflare, and never imports migrate.ts or R2 modules", () => {
   const content = readFileSync(
     new URL("../tools/release-import/editorial-date-backfill-live-cli.ts", import.meta.url),
     "utf8",
   );
-  // Wrangler is now the approved live D1 composition mechanism for this file.
-  assert.match(content, /from\s+["']wrangler["']/);
-  assert.match(content, /getPlatformProxy/);
+  // getPlatformProxy is gone from this backfill CLI — replaced by the
+  // read-only Wrangler CLI JSON transport (wrangler-d1-readonly.ts). No
+  // import from/call into it remains (prose may still reference it by name
+  // to explain the change, so this checks the import/call forms only).
+  assert.doesNotMatch(content, /await\s+getPlatformProxy/);
+  assert.doesNotMatch(content, /import\s*\{[^}]*getPlatformProxy/);
+  assert.doesNotMatch(content, /from\s+["']wrangler["']/);
   assert.doesNotMatch(content, /\bnew Miniflare\b/);
   assert.doesNotMatch(content, /from\s+["']miniflare["']/);
   // No R2 anywhere — this tool performs no media writes.
@@ -1032,8 +1036,6 @@ test("editorial-date-backfill-live-cli.ts's server/editorial value-imports are l
   const allowed = [
     "src/server/editorial/runtime/services.ts",
     "src/server/editorial/persistence/lifecycle.ts",
-    "src/server/editorial/db/d1-types.ts",
-    "src/server/editorial/auth/index.ts",
   ];
   const valueImports = (content.match(importLine) ?? []).filter(
     (line: string) => !/^import\s+type\b/.test(line) && /server\/editorial\//.test(line),
@@ -1046,58 +1048,44 @@ test("editorial-date-backfill-live-cli.ts's server/editorial value-imports are l
   }
 });
 
-test("editorial-date-backfill-live-cli.ts refuses any account id other than the approved production account, before ever calling getPlatformProxy", () => {
+test("editorial-date-backfill-live-cli.ts refuses any account id other than the approved production account, before ever constructing the read-only D1 adapter", () => {
   const content = readFileSync(
     new URL("../tools/release-import/editorial-date-backfill-live-cli.ts", import.meta.url),
     "utf8",
   );
   const accountCheckIndex = content.indexOf("accountId !== PRODUCTION_ACCOUNT_ID");
-  const platformProxyCallIndex = content.indexOf("await getPlatformProxy");
+  const transportCallIndex = content.indexOf("await createProductionReadOnlyD1");
   assert.ok(accountCheckIndex >= 0, "expected an explicit account-id equality check");
-  assert.ok(platformProxyCallIndex >= 0, "expected a getPlatformProxy call");
+  assert.ok(transportCallIndex >= 0, "expected a createProductionReadOnlyD1 call");
   assert.ok(
-    accountCheckIndex < platformProxyCallIndex,
-    "account-id validation must happen before getPlatformProxy is ever called",
+    accountCheckIndex < transportCallIndex,
+    "account-id validation must happen before the read-only D1 adapter is ever constructed",
   );
 });
 
-test("editorial-date-backfill-live-cli.ts's dry-run branch is read-only and returns before runBackfillApply is ever reached", () => {
+test("editorial-date-backfill-live-cli.ts's --apply path refuses before the read-only D1 adapter is constructed, and runBackfillApply is not reachable", () => {
   const content = readFileSync(
     new URL("../tools/release-import/editorial-date-backfill-live-cli.ts", import.meta.url),
     "utf8",
   );
   assert.match(content, /runGlobalPreflight/);
-  const dryRunBranchIndex = content.indexOf("if (!apply)");
-  assert.ok(dryRunBranchIndex >= 0, "expected an `if (!apply)` dry-run branch");
-  const dryRunReturnIndex = content.indexOf("return;", dryRunBranchIndex);
-  assert.ok(dryRunReturnIndex >= 0, "expected the dry-run branch to return early");
-  const applyCallIndex = content.indexOf("await runBackfillApply(", dryRunReturnIndex);
+  assert.doesNotMatch(
+    content,
+    /runBackfillApply|runFinalPostflight/,
+    "runBackfillApply/runFinalPostflight must not be imported or called from this CLI in this slice",
+  );
+  const applyRefusalIndex = content.indexOf("if (apply) {");
+  assert.ok(applyRefusalIndex >= 0, "expected an `if (apply)` refusal branch");
+  const refusalMessageIndex = content.indexOf(
+    "Production apply transport is intentionally disabled pending D3C review.",
+    applyRefusalIndex,
+  );
+  assert.ok(refusalMessageIndex >= 0, "expected the exact D3C refusal message");
+  const transportCallIndex = content.indexOf("await createProductionReadOnlyD1");
   assert.ok(
-    applyCallIndex > dryRunReturnIndex,
-    "runBackfillApply must be called only AFTER the dry-run branch has already returned",
+    refusalMessageIndex < transportCallIndex,
+    "the --apply refusal must happen before the read-only D1 adapter is ever constructed",
   );
-  // Defense in depth: no drafts.save / lifecycle.publish call exists inside
-  // the dry-run branch's own source span.
-  const dryRunBranchSource = content.slice(dryRunBranchIndex, dryRunReturnIndex);
-  assert.doesNotMatch(dryRunBranchSource, /drafts\.save\(|lifecycle\.publish\(/);
-});
-
-test("editorial-date-backfill-live-cli's temp Wrangler config points ONLY at the approved D1 resource, marked remote:true, with no R2 bucket", async () => {
-  const { buildBackfillWranglerConfig, PRODUCTION_ACCOUNT_ID } =
-    await import("../tools/release-import/editorial-date-backfill-live-cli.ts");
-  const config = buildBackfillWranglerConfig(PRODUCTION_ACCOUNT_ID);
-  assert.equal(config.account_id, "7c8a4be2dabda94421a2b5c324182209");
-  assert.equal(config.d1_databases.length, 1);
-  assert.equal(config.d1_databases[0]!.binding, "EDITORIAL_DB");
-  assert.equal(config.d1_databases[0]!.database_name, "mm-editorial-production");
-  assert.equal(config.d1_databases[0]!.database_id, "2b7740a3-4e23-478c-bedb-e59b66ee186e");
-  assert.equal(config.d1_databases[0]!.remote, true);
-  assert.equal(
-    "r2_buckets" in config,
-    false,
-    "this tool performs no media writes — no R2 binding at all",
-  );
-  assert.doesNotMatch(JSON.stringify(config), /token|secret|api[_-]?key/i);
 });
 
 test("editorial-date-backfill-live-cli.ts's loadBatchIdentity candidate list includes apply-ledger.json first, matching the reviewed release-importer precedence", () => {
