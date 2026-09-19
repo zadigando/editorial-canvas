@@ -636,6 +636,68 @@ test("Case preview is exact-version private, public D1 is optional, and SEO pres
   }
 });
 
+test("public/indexable Case head includes exactly one truthful BreadcrumbList: Home -> Cases -> Case", () => {
+  const item = {
+    path: "/cases/seo",
+    title: "Case SEO",
+    summary: "Resumo",
+    year: null,
+    cover: null,
+    organizations: [],
+    document: narrative(),
+    publishedAt: "2026-09-10T10:00:00Z",
+    updatedAt: "2026-09-10T10:00:00Z",
+    servingOrigin: "https://candidate.example",
+  };
+  const head = caseHead(item, { staging: false, presentation: false });
+  const jsonLdEntries = head.meta.filter((entry) => "script:ld+json" in entry);
+  assert.equal(jsonLdEntries.length, 1);
+  const node = (jsonLdEntries[0] as unknown as { "script:ld+json": Record<string, unknown> })[
+    "script:ld+json"
+  ];
+  assert.equal(node["@context"], "https://schema.org");
+  assert.equal(node["@type"], "BreadcrumbList");
+  const items = node["itemListElement"] as Array<Record<string, unknown>>;
+  assert.equal(items.length, 3);
+  assert.deepEqual(items[0], {
+    "@type": "ListItem",
+    position: 1,
+    name: "MM Editorial",
+    item: "https://mmeditorial.com.br/",
+  });
+  assert.deepEqual(items[1], {
+    "@type": "ListItem",
+    position: 2,
+    name: "Cases",
+    item: "https://mmeditorial.com.br/cases",
+  });
+  assert.deepEqual(items[2], {
+    "@type": "ListItem",
+    position: 3,
+    name: "Case SEO",
+    item: "https://mmeditorial.com.br/cases/seo",
+  });
+});
+
+test("presentation-mode Case head never leaks public BreadcrumbList JSON-LD or the real canonical origin", () => {
+  const item = {
+    path: "/cases/seo",
+    title: "Case SEO",
+    summary: "Resumo",
+    year: null,
+    cover: null,
+    organizations: [],
+    document: narrative(),
+    publishedAt: "2026-09-10T10:00:00Z",
+    updatedAt: "2026-09-10T10:00:00Z",
+    servingOrigin: "https://candidate.example",
+  };
+  const head = caseHead(item, { staging: false, presentation: true });
+  assert.equal(head.meta?.some((entry) => "script:ld+json" in entry) ?? false, false);
+  assert.equal(head.links?.some((link) => link.rel === "canonical") ?? false, false);
+  assert.doesNotMatch(JSON.stringify(head), /mmeditorial\.com\.br/);
+});
+
 test("Cases archive SEO is honestly noindex in real production when zero Cases are currently public, mirroring Eventos", () => {
   const empty = caseArchiveHead({ staging: false, presentation: false }, false);
   assert.equal(

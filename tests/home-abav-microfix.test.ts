@@ -51,6 +51,22 @@ test("Hero: topo-home.jpg is used in the approved Hero media box, unconditionall
   assert.equal((heroBlock.match(/<img\b/g) ?? []).length, 1);
 });
 
+test('Hero: the real, currently-rendered LCP image carries fetchPriority="high" — a surgical hint only, no other Hero attribute touched', () => {
+  const heroBlock = home.slice(
+    home.indexOf("<HeroCover"),
+    home.indexOf("/>", home.indexOf("<HeroCover")) + 2,
+  );
+  assert.match(heroBlock, /fetchPriority="high"/);
+  // Every other verified Hero <img> attribute is unchanged.
+  assert.match(heroBlock, /width=\{5260\}/);
+  assert.match(heroBlock, /height=\{5774\}/);
+  assert.match(heroBlock, /loading="eager"/);
+  assert.match(heroBlock, /decoding="async"/);
+  assert.match(heroBlock, /className="h-full w-full object-cover"/);
+  // Exactly one occurrence — no second fetchPriority hint sneaked in elsewhere.
+  assert.equal((heroBlock.match(/fetchPriority=/g) ?? []).length, 1);
+});
+
 test("Hero: no extra Hero media section appears — HeroCover is still called exactly once", () => {
   assert.equal((home.match(/<HeroCover/g) ?? []).length, 1);
 });

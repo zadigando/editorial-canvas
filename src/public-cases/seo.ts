@@ -1,4 +1,5 @@
 import { buildPageMeta } from "../seo/meta.ts";
+import { breadcrumbJsonLd } from "../seo/structured-data.ts";
 import { nativeMediaUrl } from "../lib/media.ts";
 import type { PublicCase } from "./contracts.ts";
 
@@ -30,12 +31,33 @@ export function caseHead(item: PublicCase, environment: Environment) {
     staging: environment.staging,
     ogType: "article",
   });
-  if (!item.cover || !item.servingOrigin) return head;
+  // Real, stable hierarchy — Home -> Cases -> this Case — only ever built
+  // for the one state that's actually allowed to claim public canonical
+  // identity, same discipline as Slice 1's Article JSON-LD gating.
+  const withBreadcrumb = environment.presentation
+    ? head
+    : {
+        ...head,
+        // TanStack supports script:ld+json at runtime, but its route-head
+        // MetaHTMLAttributes type does not model that documented entry (see
+        // public-editorial/seo.ts's identical cast for the Article case).
+        meta: [
+          ...(head.meta ?? []),
+          {
+            "script:ld+json": breadcrumbJsonLd([
+              { name: "MM Editorial", path: "/" },
+              { name: "Cases", path: "/cases" },
+              { name: item.title, path: item.path },
+            ]),
+          },
+        ] as unknown as typeof head.meta,
+      };
+  if (!item.cover || !item.servingOrigin) return withBreadcrumb;
   const image = nativeMediaUrl(item.servingOrigin, item.cover.mediaId);
   return {
-    ...head,
+    ...withBreadcrumb,
     meta: [
-      ...(head.meta ?? []),
+      ...(withBreadcrumb.meta ?? []),
       { property: "og:image", content: image },
       { property: "og:image:width", content: String(item.cover.sourceDimensions.width) },
       { property: "og:image:height", content: String(item.cover.sourceDimensions.height) },

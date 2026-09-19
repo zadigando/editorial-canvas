@@ -689,6 +689,73 @@ test("Organization preview/public renderer parity, SEO and no-D1 degradation pre
   assert.deepEqual(absent, []);
 });
 
+test("public/indexable Organization head includes exactly one truthful BreadcrumbList: Home -> Clientes -> Organization", () => {
+  const organization = {
+    path: "/clientes/acme",
+    name: "ACME",
+    summary: "Relação documentada.",
+    sector: "Mobilidade",
+    mmRelationship: { status: "unclassified" } as const,
+    logo: null,
+    highlights: null,
+    body: { version: 2 as const, blocks: [] },
+    publishedAt: "2026-09-10T12:00:00Z",
+    updatedAt: "2026-09-10T12:00:00Z",
+    servingOrigin: "https://site.example",
+  };
+  const head = organizationHead(organization, { staging: false, presentation: false });
+  const jsonLdEntries = head.meta.filter((entry) => "script:ld+json" in entry);
+  assert.equal(jsonLdEntries.length, 1);
+  const node = (jsonLdEntries[0] as unknown as { "script:ld+json": Record<string, unknown> })[
+    "script:ld+json"
+  ];
+  assert.equal(node["@context"], "https://schema.org");
+  assert.equal(node["@type"], "BreadcrumbList");
+  const items = node["itemListElement"] as Array<Record<string, unknown>>;
+  assert.equal(items.length, 3);
+  assert.deepEqual(items[0], {
+    "@type": "ListItem",
+    position: 1,
+    name: "MM Editorial",
+    item: "https://mmeditorial.com.br/",
+  });
+  assert.deepEqual(items[1], {
+    "@type": "ListItem",
+    position: 2,
+    name: "Clientes",
+    item: "https://mmeditorial.com.br/clientes",
+  });
+  assert.deepEqual(items[2], {
+    "@type": "ListItem",
+    position: 3,
+    name: "ACME",
+    item: "https://mmeditorial.com.br/clientes/acme",
+  });
+});
+
+test("presentation-mode Organization head never leaks public BreadcrumbList JSON-LD or the real canonical origin", () => {
+  const organization = {
+    path: "/clientes/acme",
+    name: "ACME",
+    summary: "Relação documentada.",
+    sector: "Mobilidade",
+    mmRelationship: { status: "unclassified" } as const,
+    logo: null,
+    highlights: null,
+    body: { version: 2 as const, blocks: [] },
+    publishedAt: "2026-09-10T12:00:00Z",
+    updatedAt: "2026-09-10T12:00:00Z",
+    servingOrigin: "https://site.example",
+  };
+  const head = organizationHead(organization, { staging: false, presentation: true });
+  assert.equal(
+    head.meta.some((entry) => "script:ld+json" in entry),
+    false,
+  );
+  assert.equal(head.links?.some((link) => link.rel === "canonical") ?? false, false);
+  assert.doesNotMatch(JSON.stringify(head), /mmeditorial\.com\.br/);
+});
+
 test("Clientes archive SEO is honestly noindex in real production when zero Organizations are currently public, mirroring Eventos", () => {
   const empty = organizationArchiveHead({ staging: false, presentation: false }, false);
   assert.equal(

@@ -69,3 +69,28 @@ export function globalOgImageRef(): JsonLdNode {
     height: GLOBAL_OG_IMAGE.height,
   };
 }
+
+export type BreadcrumbItem = { name: string; path: string };
+
+/**
+ * Generic BreadcrumbList builder — the same real, stable "MM Editorial ->
+ * Section -> current page" hierarchy `articleBreadcrumbJsonLd()`
+ * (src/seo/article-seo.ts) already encodes for Article pages, factored out
+ * here so any other genuinely public detail page (Organization, Case, ...)
+ * can reuse the identical schema shape instead of a bespoke one. The
+ * Article-specific builder is untouched — this is additive, not a
+ * refactor of it. `items` is caller-supplied and must always be truthful
+ * (real section/page names and paths); nothing here invents a hierarchy.
+ */
+export function breadcrumbJsonLd(items: readonly BreadcrumbItem[]): JsonLdNode {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
