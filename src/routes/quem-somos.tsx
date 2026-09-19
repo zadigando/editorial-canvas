@@ -11,6 +11,18 @@ import { cn } from "@/lib/utils";
 
 type PageMeta = ReturnType<typeof buildPageMeta>["meta"];
 
+/**
+ * Ocultação temporária dos capítulos narrativos institucionais 01-05
+ * (Origem, Como pensamos comunicação, Como trabalhamos, Repertório que
+ * atravessa setores, Trajetória), a pedido explícito do cliente — nunca
+ * uma remoção. Um `const` module-level explícito, não um bloco inteiro
+ * comentado: a implementação (JSX, copy, `FramedImage`, `NarrativeSection`)
+ * continua exatamente como estava, só deixa de renderizar enquanto este
+ * booleano for `false`. Restaurar os capítulos é trocar este valor de
+ * volta para `true` — nenhuma outra mudança de código necessária.
+ */
+const SHOW_NARRATIVE_CHAPTERS = false;
+
 export const Route = createFileRoute("/quem-somos")({
   loader: async () => ({ people: await getPeople() }),
   head: () => {
@@ -98,141 +110,174 @@ function QuemSomosPage() {
       <div className="shell">
         <Reveal className="max-w-3xl">
           <h1 className="display-xl">Quem somos</h1>
-          <p className="lede mt-6 max-w-2xl text-muted-foreground">
-            Uma redação que virou agência sem deixar de ser redação.
+          {/* Polish round (Marcel): copy substituída pelo texto oficial
+              fornecido; text-[1.375rem]/md:text-[1.75rem] soma-se a lede
+              (nunca a substitui — preserva peso/entrelinha/tracking),
+              nitidamente ainda subordinado ao h1 display-xl acima. */}
+          <p className="lede mt-6 max-w-2xl text-[1.375rem] text-muted-foreground md:text-[1.75rem]">
+            Uma agência completa com DNA jornalístico, inteligência estratégica e visão de futuro,
+            com sócios envolvidos de perto em cada projeto.
           </p>
         </Reveal>
       </div>
 
-      <NarrativeSection
-        index="01"
-        label="Origem"
-        width={showReviewVisuals ? "aside" : "wide"}
-        lead="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
-        aside={
-          showReviewVisuals ? (
-            <FramedImage label="Arquivo / origem" note="Imagem em curadoria" aspect="portrait" />
-          ) : undefined
-        }
-      >
-        <p className="body-text text-muted-foreground">
-          Antes de ser agência, a MM Editorial é redação. Apuração, edição, repertório e relação
-          direta com a imprensa formam a base de um trabalho que evoluiu para integrar estratégia de
-          comunicação, reputação, conteúdo e visão de marca.
-        </p>
-      </NarrativeSection>
+      {/* Polish round (Marcel): os cinco capítulos narrativos institucionais
+          (01 Origem — 05 Trajetória) ficam TEMPORARIAMENTE ocultos da
+          página por pedido explícito do cliente — implementação, copy,
+          FramedImage e todo o código de apoio abaixo são PRESERVADOS
+          intocados para possível restauração futura, só não renderizam
+          enquanto SHOW_NARRATIVE_CHAPTERS for false. Com os capítulos
+          fora, a seção "Pessoas" passa a vir imediatamente depois da
+          introdução — nenhuma mudança de código nela mesma, é
+          consequência direta de não haver mais nada entre os dois blocos. */}
+      {SHOW_NARRATIVE_CHAPTERS ? (
+        <>
+          <NarrativeSection
+            index="01"
+            label="Origem"
+            width={showReviewVisuals ? "aside" : "wide"}
+            lead="A MM Editorial nasceu da prática jornalística aplicada ao ambiente corporativo."
+            aside={
+              showReviewVisuals ? (
+                <FramedImage
+                  label="Arquivo / origem"
+                  note="Imagem em curadoria"
+                  aspect="portrait"
+                />
+              ) : undefined
+            }
+          >
+            <p className="body-text text-muted-foreground">
+              Antes de ser agência, a MM Editorial é redação. Apuração, edição, repertório e relação
+              direta com a imprensa formam a base de um trabalho que evoluiu para integrar
+              estratégia de comunicação, reputação, conteúdo e visão de marca.
+            </p>
+          </NarrativeSection>
 
-      <NarrativeSection
-        index="02"
-        label="Como pensamos comunicação"
-        width={showReviewVisuals ? "aside" : "wide"}
-        asideSide="start"
-        lead="Comunicação relevante começa entendendo o negócio antes de escolher o canal."
-        aside={
-          showReviewVisuals ? (
-            <FramedImage
-              label="Bastidores editoriais"
-              note="Imagem em curadoria"
-              aspect="landscape"
-              plateSide="left"
-            />
-          ) : undefined
-        }
-      >
-        <p className="body-text text-muted-foreground">
-          A MM Editorial combina inteligência de comunicação, estratégia de marca e rigor editorial
-          para transformar temas corporativos em histórias que façam sentido para cada público.
-        </p>
-        <p className="body-text mt-4 text-muted-foreground">
-          Assessoria de imprensa, conteúdo, digital, audiovisual, Media Training e projetos de marca
-          não funcionam como frentes isoladas. Fazem parte da mesma estratégia: construir reputação,
-          criar experiências e dar consistência à forma como uma empresa se comunica.
-        </p>
-      </NarrativeSection>
+          <NarrativeSection
+            index="02"
+            label="Como pensamos comunicação"
+            width={showReviewVisuals ? "aside" : "wide"}
+            asideSide="start"
+            lead="Comunicação relevante começa entendendo o negócio antes de escolher o canal."
+            aside={
+              showReviewVisuals ? (
+                <FramedImage
+                  label="Bastidores editoriais"
+                  note="Imagem em curadoria"
+                  aspect="landscape"
+                  plateSide="left"
+                />
+              ) : undefined
+            }
+          >
+            <p className="body-text text-muted-foreground">
+              A MM Editorial combina inteligência de comunicação, estratégia de marca e rigor
+              editorial para transformar temas corporativos em histórias que façam sentido para cada
+              público.
+            </p>
+            <p className="body-text mt-4 text-muted-foreground">
+              Assessoria de imprensa, conteúdo, digital, audiovisual, Media Training e projetos de
+              marca não funcionam como frentes isoladas. Fazem parte da mesma estratégia: construir
+              reputação, criar experiências e dar consistência à forma como uma empresa se comunica.
+            </p>
+          </NarrativeSection>
 
-      <NarrativeSection
-        index="03"
-        label="Como trabalhamos"
-        width={showReviewVisuals ? "aside" : "wide"}
-        lead="Proximidade não significa fazer tudo sozinho. Significa acompanhar de perto o que importa."
-        aside={
-          showReviewVisuals ? (
-            <FramedImage label="Trabalho em equipe" note="Imagem em curadoria" aspect="square" />
-          ) : undefined
-        }
-      >
-        <p className="flex items-start gap-3 body-text text-muted-foreground">
-          <span aria-hidden className="mt-[0.4em] h-[0.6em] w-1 shrink-0 bg-brand" />
-          Os clientes são acompanhados de perto pelos sócios, com participação estratégica nos
-          projetos e o rigor editorial presente nas entregas.
-        </p>
-        <p className="body-text mt-4 text-muted-foreground">
-          A MM Editorial trabalha com equipes e especialistas de acordo com cada desafio, mantendo
-          proximidade, agilidade e consistência entre estratégia e execução.
-        </p>
-      </NarrativeSection>
+          <NarrativeSection
+            index="03"
+            label="Como trabalhamos"
+            width={showReviewVisuals ? "aside" : "wide"}
+            lead="Proximidade não significa fazer tudo sozinho. Significa acompanhar de perto o que importa."
+            aside={
+              showReviewVisuals ? (
+                <FramedImage
+                  label="Trabalho em equipe"
+                  note="Imagem em curadoria"
+                  aspect="square"
+                />
+              ) : undefined
+            }
+          >
+            <p className="flex items-start gap-3 body-text text-muted-foreground">
+              <span aria-hidden className="mt-[0.4em] h-[0.6em] w-1 shrink-0 bg-brand" />
+              Os clientes são acompanhados de perto pelos sócios, com participação estratégica nos
+              projetos e o rigor editorial presente nas entregas.
+            </p>
+            <p className="body-text mt-4 text-muted-foreground">
+              A MM Editorial trabalha com equipes e especialistas de acordo com cada desafio,
+              mantendo proximidade, agilidade e consistência entre estratégia e execução.
+            </p>
+          </NarrativeSection>
 
-      <NarrativeSection
-        index="04"
-        label="Repertório que atravessa setores"
-        width={showReviewVisuals ? "aside" : "wide"}
-        asideSide="start"
-        lead="Experiência em um setor não precisa virar limite. Pode virar repertório."
-        aside={
-          showReviewVisuals ? (
-            <FramedImage
-              label="Repertório / campo"
-              note="Imagem em curadoria"
-              aspect="portrait"
-              plateSide="left"
-            />
-          ) : undefined
-        }
-      >
-        <p className="body-text text-muted-foreground">
-          A trajetória da MM Editorial foi construída em ambientes corporativos de alta complexidade
-          e com forte presença no setor automotivo. Esse aprendizado — lidar com temas técnicos,
-          imprensa especializada, lançamentos, executivos, produtos e reputação — se transforma em
-          método para outros mercados.
-        </p>
-        <p className="body-text mt-4 text-muted-foreground">
-          No turismo, esse repertório encontra também uma experiência editorial especializada. A
-          vivência de Marcel Vincenti no jornalismo de viagens amplia a capacidade da MM Editorial
-          de compreender destinos, hotelaria, experiências e histórias que precisam disputar atenção
-          em um mercado movido por conteúdo.
-        </p>
-        <p className="body-text mt-4 text-muted-foreground">
-          O setor muda. O princípio permanece: entender profundamente o assunto antes de comunicar.
-        </p>
-      </NarrativeSection>
+          <NarrativeSection
+            index="04"
+            label="Repertório que atravessa setores"
+            width={showReviewVisuals ? "aside" : "wide"}
+            asideSide="start"
+            lead="Experiência em um setor não precisa virar limite. Pode virar repertório."
+            aside={
+              showReviewVisuals ? (
+                <FramedImage
+                  label="Repertório / campo"
+                  note="Imagem em curadoria"
+                  aspect="portrait"
+                  plateSide="left"
+                />
+              ) : undefined
+            }
+          >
+            <p className="body-text text-muted-foreground">
+              A trajetória da MM Editorial foi construída em ambientes corporativos de alta
+              complexidade e com forte presença no setor automotivo. Esse aprendizado — lidar com
+              temas técnicos, imprensa especializada, lançamentos, executivos, produtos e reputação
+              — se transforma em método para outros mercados.
+            </p>
+            <p className="body-text mt-4 text-muted-foreground">
+              No turismo, esse repertório encontra também uma experiência editorial especializada. A
+              vivência de Marcel Vincenti no jornalismo de viagens amplia a capacidade da MM
+              Editorial de compreender destinos, hotelaria, experiências e histórias que precisam
+              disputar atenção em um mercado movido por conteúdo.
+            </p>
+            <p className="body-text mt-4 text-muted-foreground">
+              O setor muda. O princípio permanece: entender profundamente o assunto antes de
+              comunicar.
+            </p>
+          </NarrativeSection>
 
-      <NarrativeSection
-        index="05"
-        label="Trajetória"
-        width={showReviewVisuals ? "aside" : "wide"}
-        lead="Décadas de experiência construíram repertório. O próximo projeto começa do zero."
-        aside={
-          showReviewVisuals ? (
-            // Capítulo de fechamento da narrativa — não força o mesmo
-            // template 01-04: crop paisagem (mais horizontal que os
-            // demais) e placa laranja `strong` (deslocamento maior), o
-            // "momento visual um pouco maior" pedido para este capítulo,
-            // sem introduzir uma variante de grade nova/não testada.
-            <FramedImage label="Trajetória" note="Imagem em curadoria" aspect="landscape" strong />
-          ) : undefined
-        }
-      >
-        <p className="body-text text-muted-foreground">
-          A MM Editorial carrega uma trajetória de relações duradouras, projetos corporativos e
-          convivência direta com empresas e imprensa. Esse histórico não serve para repetir
-          fórmulas, mas para dar contexto às decisões de hoje.
-        </p>
-        <p className="body-text mt-4 text-muted-foreground">
-          Cada cliente exige uma leitura própria de negócio, público, momento e reputação. É dessa
-          combinação entre experiência acumulada e atenção ao presente que a MM Editorial continua
-          construindo novos capítulos.
-        </p>
-      </NarrativeSection>
+          <NarrativeSection
+            index="05"
+            label="Trajetória"
+            width={showReviewVisuals ? "aside" : "wide"}
+            lead="Décadas de experiência construíram repertório. O próximo projeto começa do zero."
+            aside={
+              showReviewVisuals ? (
+                // Capítulo de fechamento da narrativa — não força o mesmo
+                // template 01-04: crop paisagem (mais horizontal que os
+                // demais) e placa laranja `strong` (deslocamento maior), o
+                // "momento visual um pouco maior" pedido para este capítulo,
+                // sem introduzir uma variante de grade nova/não testada.
+                <FramedImage
+                  label="Trajetória"
+                  note="Imagem em curadoria"
+                  aspect="landscape"
+                  strong
+                />
+              ) : undefined
+            }
+          >
+            <p className="body-text text-muted-foreground">
+              A MM Editorial carrega uma trajetória de relações duradouras, projetos corporativos e
+              convivência direta com empresas e imprensa. Esse histórico não serve para repetir
+              fórmulas, mas para dar contexto às decisões de hoje.
+            </p>
+            <p className="body-text mt-4 text-muted-foreground">
+              Cada cliente exige uma leitura própria de negócio, público, momento e reputação. É
+              dessa combinação entre experiência acumulada e atenção ao presente que a MM Editorial
+              continua construindo novos capítulos.
+            </p>
+          </NarrativeSection>
+        </>
+      ) : null}
 
       {people.length > 0 || showReviewVisuals ? (
         <section aria-labelledby="quem-por-tras-title" className="shell py-16 md:py-24">

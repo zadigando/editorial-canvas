@@ -88,23 +88,38 @@ test("quem-somos staging remains noindex/nofollow without final-public identity"
   assert.equal(hasJsonLd(records), false);
 });
 
-test("Eventos is present in desktop, drawer and footer navigation sources (client-required launch area)", () => {
+test("Serviços (temporarily standing in for Eventos) is present and consistent across desktop, drawer and footer navigation sources", () => {
+  // Polish round (Marcel), TEMPORARY while the Event inventory stays
+  // empty: the nav item that pointed at /eventos became "Serviços" →
+  // /servicos in both collections (see config/site.ts's own comments and
+  // tests/eventos-navigation.test.ts for the full coverage of this swap).
+  // The /eventos ROUTE itself remains real and untouched (see "direct
+  // eventos route remains present" below) — only its top-level nav link
+  // is temporarily gone.
   assert.deepEqual(
     primaryNavigation.map((item) => item.label),
-    ["Quem somos", "Clientes", "Cases", "Eventos", "Releases", "Blog"],
+    ["Quem somos", "Clientes", "Cases", "Serviços", "Releases", "Blog"],
   );
   assert.deepEqual(
     navigation.map((item) => item.label),
-    ["Quem somos", "O que fazemos", "Clientes", "Cases", "Eventos", "Releases", "Blog"],
+    ["Quem somos", "Serviços", "Clientes", "Cases", "Releases", "Blog"],
   );
-  const eventos = { label: "Eventos", to: "/eventos", hash: undefined };
+  const servicos = { label: "Serviços", to: "/servicos", hash: undefined };
   assert.deepEqual(
-    primaryNavigation.find((item) => item.label === "Eventos"),
-    eventos,
+    primaryNavigation.find((item) => item.label === "Serviços"),
+    servicos,
   );
   assert.deepEqual(
-    navigation.find((item) => item.label === "Eventos"),
-    eventos,
+    navigation.find((item) => item.label === "Serviços"),
+    servicos,
+  );
+  assert.equal(
+    primaryNavigation.find((item) => (item.label as string) === "Eventos"),
+    undefined,
+  );
+  assert.equal(
+    navigation.find((item) => (item.label as string) === "Eventos"),
+    undefined,
   );
 
   const header = source("src/components/layout/Header.tsx");

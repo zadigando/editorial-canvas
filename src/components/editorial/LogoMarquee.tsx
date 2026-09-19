@@ -123,7 +123,10 @@ function LogoItem({
       width={item.logo.width}
       height={item.logo.height}
       loading="eager"
-      className={cn("h-8 w-auto object-contain md:h-10")}
+      // Polish round (Marcel): logos read small in the marquee — h-10/h-12
+      // is a moderate bump from h-8/h-10, still w-auto (native aspect
+      // ratio, never stretched), same spacing/marquee mechanics untouched.
+      className={cn("h-10 w-auto object-contain md:h-12")}
     />
   );
   return (

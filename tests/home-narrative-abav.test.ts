@@ -260,12 +260,16 @@ test("20. current Organizations still render through their persisted/public path
   assert.doesNotMatch(home, /<EditorialStream/);
 });
 
-test("21. Eventos navigation entry is unchanged", () => {
+test("21. /eventos route is unchanged (nav entry temporarily renamed to Serviços by a later polish round)", () => {
   // /eventos itself later became real public delivery in Slice D (its own
   // data-aware indexability — see tests/public-events.test.ts), unrelated
-  // to this ABAV Home narrative round.
+  // to this ABAV Home narrative round. A later "Marcel micro-polish" round
+  // temporarily swapped the nav item pointing at /eventos to "Serviços" →
+  // /servicos (see tests/eventos-navigation.test.ts) — the route itself
+  // was never touched.
   const site = source("src/config/site.ts");
-  assert.match(site, /label: "Eventos", to: "\/eventos"/);
+  assert.doesNotMatch(site, /label: "Eventos", to: "\/eventos"/);
+  assert.match(site, /label: "Serviços", to: "\/servicos"/);
 });
 
 test("22. no Event persistence files/migration semantics changed", () => {

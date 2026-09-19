@@ -10,7 +10,7 @@ export function Footer() {
         <div className="col-span-4 md:col-span-6 lg:col-span-5">
           <img src="/logo-mm.png" alt={siteConfig.name} className="h-12 w-auto md:h-16 lg:h-20" />
           <p className="body-text mt-6 max-w-md text-muted-foreground">
-            Comunicação corporativa com raiz jornalística: estratégia, imprensa e marca.
+            Comunicação que gera visibilidade, reputação e negócios.
           </p>
           <div className="mt-8 space-y-1 text-sm leading-relaxed text-muted-foreground">
             <p>{siteConfig.legalCompany.name}</p>

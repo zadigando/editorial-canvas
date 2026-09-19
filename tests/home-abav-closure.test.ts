@@ -303,7 +303,7 @@ test("Iveco: reintroduced into historical-brands.ts, reusing the existing asset,
   const full = source("src/cms/mock/historical-brands.ts");
   assert.match(full, /SUPERADA/);
   const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
-  const ivecoEntry = data.slice(data.indexOf('id: "brand-iveco"'), data.indexOf('id: "brand-zf"'));
+  const ivecoEntry = data.slice(data.indexOf('id: "brand-iveco"'), data.indexOf('id: "brand-trw"'));
   assert.match(ivecoEntry, /name: "Iveco"/);
   assert.match(ivecoEntry, /order: 0/);
   assert.match(ivecoEntry, /src: "\/logos\/cl_iveco_01\.jpg"/);
@@ -402,13 +402,18 @@ test("regression: /clientes is untouched — still its own route loading real pu
   assert.match(page, /loadPublicOrganizations/);
 });
 
-test("regression: /eventos navigation entry is unchanged", () => {
+test("regression: /eventos route is unchanged (nav entry temporarily renamed to Serviços by a later polish round)", () => {
   // /eventos itself later became real public delivery in Slice D (its own
   // data-aware indexability — see tests/public-events.test.ts), unrelated
-  // to this ABAV Home round; only the nav entry this round could plausibly
-  // have touched is asserted here.
+  // to this ABAV Home round. A later "Marcel micro-polish" round
+  // temporarily swapped the nav item that pointed at /eventos to
+  // "Serviços" → /servicos (see tests/eventos-navigation.test.ts and
+  // config/site.ts's own comments) — the route itself was never touched.
   const site = source("src/config/site.ts");
-  assert.match(site, /label: "Eventos", to: "\/eventos"/);
+  assert.doesNotMatch(site, /label: "Eventos", to: "\/eventos"/);
+  assert.match(site, /label: "Serviços", to: "\/servicos"/);
+  const eventsRoute = source("src/routes/eventos.tsx");
+  assert.match(eventsRoute, /eventArchiveHead/);
 });
 
 test("regression: Event Admin authoring routes are intact", () => {

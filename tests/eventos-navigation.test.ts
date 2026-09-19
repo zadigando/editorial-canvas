@@ -14,20 +14,37 @@ const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.
 // for that slice's own coverage. The three tests below that used to assert
 // "no Event CMS/indexability exists yet" were updated to reflect that
 // deliberate, later change rather than left asserting a now-false premise.
+//
+// Polish round (Marcel), TEMPORARY: while the Event inventory stays empty,
+// the top-level navigation item that pointed at /eventos was renamed to
+// "Serviços" → /servicos (see config/site.ts's own comments on `navigation`/
+// `primaryNavigation`). The /eventos ROUTE itself is untouched — still real,
+// still published, still data-aware for indexability (see the tests below,
+// none of which changed) — it is only unlinked from top-level nav. The tests
+// immediately below were updated to assert that current, intentional state
+// rather than the pre-polish "Eventos is present" premise.
 
-test("navigation (footer + mobile drawer) includes Eventos pointing at /eventos with no hash", () => {
-  const item = navigation.find((entry) => entry.label === "Eventos");
-  assert.ok(item, "Eventos missing from navigation");
-  assert.deepEqual(item, { label: "Eventos", to: "/eventos", hash: undefined });
+test("navigation (footer + mobile drawer) no longer links Eventos — it was temporarily replaced by Serviços", () => {
+  assert.equal(
+    navigation.find((entry) => (entry.label as string) === "Eventos"),
+    undefined,
+  );
+  const item = navigation.find((entry) => entry.to === "/servicos");
+  assert.ok(item, "Serviços missing from navigation");
+  assert.deepEqual(item, { label: "Serviços", to: "/servicos", hash: undefined });
 });
 
-test("primaryNavigation (desktop header) includes Eventos pointing at /eventos with no hash", () => {
-  const item = primaryNavigation.find((entry) => entry.label === "Eventos");
-  assert.ok(item, "Eventos missing from primaryNavigation");
-  assert.deepEqual(item, { label: "Eventos", to: "/eventos", hash: undefined });
+test("primaryNavigation (desktop header) no longer links Eventos — it was temporarily replaced by Serviços", () => {
+  assert.equal(
+    primaryNavigation.find((entry) => (entry.label as string) === "Eventos"),
+    undefined,
+  );
+  const item = primaryNavigation.find((entry) => entry.to === "/servicos");
+  assert.ok(item, "Serviços missing from primaryNavigation");
+  assert.deepEqual(item, { label: "Serviços", to: "/servicos", hash: undefined });
 });
 
-test("Eventos reaches the desktop header through primaryNavigation — no second navigation source", () => {
+test("Serviços reaches the desktop header through primaryNavigation — no second navigation source, and Eventos never leaks back in", () => {
   const header = source("src/components/layout/Header.tsx");
   const desktopNav = header.slice(
     header.indexOf('aria-label="Navegação principal"'),
@@ -35,29 +52,32 @@ test("Eventos reaches the desktop header through primaryNavigation — no second
   );
   assert.match(desktopNav, /primaryNavigation\.map/);
   assert.doesNotMatch(desktopNav, /\{\s*label:\s*"Eventos"/);
+  assert.doesNotMatch(desktopNav, /\{\s*label:\s*"Serviços"/);
 });
 
-test("Eventos reaches the mobile drawer through the shared navigation collection", () => {
+test("Serviços reaches the mobile drawer through the shared navigation collection, and Eventos never leaks back in", () => {
   const header = source("src/components/layout/Header.tsx");
   const drawerNav = header.slice(header.indexOf('aria-label="Navegação móvel"'));
   assert.match(drawerNav, /navigation\.map/);
   assert.doesNotMatch(drawerNav, /\{\s*label:\s*"Eventos"/);
+  assert.doesNotMatch(drawerNav, /\{\s*label:\s*"Serviços"/);
 });
 
-test("Eventos reaches the footer through the shared navigation collection", () => {
+test("Serviços reaches the footer through the shared navigation collection, and Eventos never leaks back in", () => {
   const footer = source("src/components/layout/Footer.tsx");
   assert.match(footer, /navigation\.map/);
   assert.doesNotMatch(footer, /\{\s*label:\s*"Eventos"/);
+  assert.doesNotMatch(footer, /\{\s*label:\s*"Serviços"/);
 });
 
-test("no unrelated navigation item was added, removed or reordered", () => {
+test("desktop and mobile/footer navigation are consistent — neither still says Eventos, and both agree on Serviços", () => {
   assert.deepEqual(
     navigation.map((item) => item.label),
-    ["Quem somos", "O que fazemos", "Clientes", "Cases", "Eventos", "Releases", "Blog"],
+    ["Quem somos", "Serviços", "Clientes", "Cases", "Releases", "Blog"],
   );
   assert.deepEqual(
     primaryNavigation.map((item) => item.label),
-    ["Quem somos", "Clientes", "Cases", "Eventos", "Releases", "Blog"],
+    ["Quem somos", "Clientes", "Cases", "Serviços", "Releases", "Blog"],
   );
 });
 

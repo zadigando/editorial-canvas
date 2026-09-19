@@ -167,7 +167,7 @@ test("/servicos avoids stock photography, fabricated stats and per-service icons
   assert.doesNotMatch(page, /https?:\/\//);
 });
 
-test("/servicos service body sections are untouched by the visual polish round — same structure/spacing, open space preserved for future photos", () => {
+test("/servicos service body sections keep the same structure/spacing (Marcel's polish round only bumped description font-size, nothing else)", () => {
   const page = source("src/routes/servicos.tsx");
   const bodyBlock = page.slice(page.lastIndexOf("{communicationServices.map"));
   assert.match(
@@ -176,7 +176,12 @@ test("/servicos service body sections are untouched by the visual polish round �
   );
   assert.match(bodyBlock, /className="chapter-marker chapter-number shrink-0 text-brand-accent"/);
   assert.match(bodyBlock, /className="chapter-marker"/);
-  assert.match(bodyBlock, /className="body-text mt-6 max-w-3xl text-muted-foreground"/);
+  // Polish round (Marcel): body-text gains a moderate text-[1.125rem]
+  // bump for readability — structure/spacing (mt-6/max-w-3xl) unchanged.
+  assert.match(
+    bodyBlock,
+    /className="body-text mt-6 max-w-3xl text-\[1\.125rem\] text-muted-foreground"/,
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -421,23 +426,28 @@ test("CapabilityStrip renders real, keyboard-focusable links, not the old non-in
 // 4. Navigation
 // ---------------------------------------------------------------------------
 
-test('navigation "O que fazemos" now points to /servicos, no longer a Home anchor', () => {
+test('navigation "O que fazemos" pointed to /servicos, no longer a Home anchor — later merged into "Serviços" by the Marcel polish round', () => {
   const site = source("src/config/site.ts");
   const navBlock = site.slice(site.indexOf("export const navigation"), site.indexOf("] as const"));
-  assert.match(navBlock, /\{ label: "O que fazemos", to: "\/servicos", hash: undefined \}/);
   assert.doesNotMatch(navBlock, /"o-que-fazemos"/);
+  // Polish round (Marcel), TEMPORARY: "O que fazemos" and "Eventos" merged
+  // into a single "Serviços" → /servicos item, to avoid this array
+  // carrying two entries for the same destination (see
+  // tests/eventos-navigation.test.ts for the full coverage of this swap).
+  assert.doesNotMatch(navBlock, /label: "O que fazemos"/);
+  assert.match(navBlock, /\{ label: "Serviços", to: "\/servicos", hash: undefined \}/);
 });
 
-test("desktop primaryNavigation composition is unchanged by this round", () => {
+test("desktop primaryNavigation composition: Eventos temporarily renamed to Serviços by the Marcel polish round, otherwise unchanged", () => {
   const site = source("src/config/site.ts");
   const primaryBlock = site.slice(
     site.indexOf("export const primaryNavigation"),
     site.indexOf("] as const", site.indexOf("export const primaryNavigation")),
   );
-  assert.doesNotMatch(primaryBlock, /Serviços|servicos|o que fazemos/i);
+  assert.doesNotMatch(primaryBlock, /o que fazemos/i);
   assert.deepEqual(
     [...primaryBlock.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]),
-    ["Quem somos", "Clientes", "Cases", "Eventos", "Releases", "Blog"],
+    ["Quem somos", "Clientes", "Cases", "Serviços", "Releases", "Blog"],
   );
 });
 

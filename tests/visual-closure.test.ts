@@ -110,13 +110,13 @@ test("CapabilityStrip's Home lead no longer duplicates the Profundidade chapter'
   assert.doesNotMatch(home, /O que a MM faz — da estratégia/);
 });
 
-test("Footer institutional copy uses a colon to introduce its list, not an em dash", () => {
+test("Footer institutional copy is the positioning statement provided for the polish round", () => {
+  // Polish round (Marcel): the Footer's positioning copy was explicitly
+  // replaced — this now documents the current, intentional text rather
+  // than the superseded "raiz jornalística" line.
   const footer = source("src/components/layout/Footer.tsx");
-  assert.match(
-    footer,
-    /Comunicação corporativa com raiz jornalística: estratégia, imprensa e marca\./,
-  );
-  assert.doesNotMatch(footer, /jornalística — estratégia/);
+  assert.match(footer, /Comunicação que gera visibilidade, reputação e negócios\./);
+  assert.doesNotMatch(footer, /raiz jornalística/);
 });
 
 test("historical/trajectory marquee label never reads as a current-client showcase", () => {
@@ -598,15 +598,24 @@ test("Header CTA's stuck-underline bug is fixed with a scoped variant, never a g
   assert.match(style, /:focus-visible \{\s*\n\s*outline: 2px solid var\(--brand-ink\);/);
 });
 
-test("Trajectory logo audit: existing nine brands remain, and Iveco is reintroduced per the ABAV Home closure round (supersedes the prior exclusion)", () => {
+test("Trajectory logo audit: existing eight brands remain, and Iveco is reintroduced per the ABAV Home closure round (supersedes the prior exclusion)", () => {
   const full = source("src/cms/mock/historical-brands.ts");
   // Only the actual array entries, not the audit-trail doc comment above
   // it (which legitimately names excluded/duplicate assets and quotes
   // `isPresentationContent: true` in prose).
   const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
-  for (const name of ["ZF", "TRW", "Foton", "Librelato", "Becomex"]) {
+  for (const name of ["TRW", "Foton", "Librelato", "Becomex"]) {
     assert.match(data, new RegExp(`name: "${name}"`));
   }
+  // ZF Home polish round: "ZF" (this historical entry) and "Grupo ZF" (the
+  // real current-client Organization, see routes/index.tsx's dedup) are
+  // the same brand under diverging names, so this entry appeared as a
+  // duplicate logo in the trajectory marquee. Fixed at the narrowest
+  // layer — this now-redundant historical entry is removed, not a fuzzy
+  // dedup algorithm — so no array entry named exactly "ZF" remains.
+  assert.doesNotMatch(data, /id: "brand-zf"/);
+  assert.doesNotMatch(data, /name: "ZF"/);
+  assert.match(full, /SUPERADA/);
   for (const [name, alt] of [
     ["FPT", "FPT Powertrain Technologies"],
     ["MA8", "MA8 Management Consulting Group"],
@@ -622,10 +631,10 @@ test("Trajectory logo audit: existing nine brands remain, and Iveco is reintrodu
   // `cl_iveco_01.jpg` asset unchanged, never a redrawn/recropped version.
   assert.match(data, /name: "Iveco"/i);
   assert.match(data, /logos\/cl_iveco_01\.jpg/);
-  assert.equal((data.match(/id: "brand-/g) ?? []).length, 10);
+  assert.equal((data.match(/id: "brand-/g) ?? []).length, 9);
   // Every entry keeps the same presentation-only gate as before — Iveco's
   // reintroduction did not loosen isSampleContent/publicationApproved.
-  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 10);
+  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 9);
   assert.doesNotMatch(data, /isSampleContent: true/);
   assert.doesNotMatch(data, /publicationApproved: true/);
 });

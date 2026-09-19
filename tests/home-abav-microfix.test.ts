@@ -251,11 +251,15 @@ test("regression: /quem-somos page itself is unchanged by this microfix", () => 
   assert.doesNotMatch(page, /fotos\/quem-somos\.jpg/);
 });
 
-test("regression: Eventos navigation and Event Admin routes are unchanged", () => {
+test("regression: Event Admin routes are unchanged (nav entry temporarily renamed to Serviços by a later polish round)", () => {
   // /eventos itself later became real public delivery in Slice D (its own
   // data-aware indexability — see tests/public-events.test.ts), unrelated
-  // to this ABAV Home microfix round.
-  assert.match(site, /label: "Eventos", to: "\/eventos"/);
+  // to this ABAV Home microfix round. A later "Marcel micro-polish" round
+  // temporarily swapped the nav item pointing at /eventos to "Serviços" →
+  // /servicos (see tests/eventos-navigation.test.ts) — Admin routes and
+  // the public route itself were never touched.
+  assert.doesNotMatch(site, /label: "Eventos", to: "\/eventos"/);
+  assert.match(site, /label: "Serviços", to: "\/servicos"/);
   for (const path of ["src/routes/admin.eventos.tsx", "src/routes/admin.eventos_.$contentId.tsx"]) {
     assert.doesNotThrow(() => source(path));
   }

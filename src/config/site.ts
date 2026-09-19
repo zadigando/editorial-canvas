@@ -70,12 +70,26 @@ export const siteConfig = {
  * `undefined`) para que o array tenha um formato uniforme e previsível em
  * quem o consome.
  */
+/**
+ * "Serviços" no lugar de "Eventos" (polish round, Marcel) — TEMPORÁRIO,
+ * enquanto o inventário de Eventos publicados continua vazio. A rota
+ * `/eventos` continua existindo, publicada e intocada (ver Header.tsx/
+ * routes/eventos.tsx) — só deixou de ter um item de navegação de
+ * primeiro nível apontando para ela.
+ *
+ * Este array já continha "O que fazemos" apontando para o mesmo destino
+ * (`/servicos`, ver comentário acima) — trocar "Eventos" por um segundo
+ * item "Serviços" também para `/servicos` duplicaria o destino no mesmo
+ * array. Em vez disso, "O que fazemos" e "Eventos" se fundem neste único
+ * item "Serviços": mesmo destino de antes, um só rótulo, nenhum destino
+ * duplicado, nenhuma segunda lista de navegação introduzida só para esta
+ * troca temporária.
+ */
 export const navigation = [
   { label: "Quem somos", to: "/quem-somos", hash: undefined },
-  { label: "O que fazemos", to: "/servicos", hash: undefined },
+  { label: "Serviços", to: "/servicos", hash: undefined },
   { label: "Clientes", to: "/clientes", hash: undefined },
   { label: "Cases", to: "/cases", hash: undefined },
-  { label: "Eventos", to: "/eventos", hash: undefined },
   { label: "Releases", to: "/releases", hash: undefined },
   { label: "Blog", to: "/blog", hash: undefined },
 ] as const;
@@ -90,18 +104,20 @@ export const navigation = [
  * um item de navegação de primeiro nível. `navigation` acima continua
  * completa e é quem alimenta o rodapé e o drawer móvel.
  *
- * Eventos é requisito confirmado do cliente: a rota `/eventos` precisa
- * ser uma área pública visível mesmo enquanto seu inventário de Eventos
- * publicados ainda estiver vazio — a rota já é real (Slice D), não mais o
- * placeholder `ChapterInProgress`. A rota continua `PUBLIC_NOINDEX` e fora
- * do sitemap até ter pelo menos um Evento publicado — ver PENDING_CONTENT.md
- * — mas o item de navegação propriamente dito não fica condicionado a isso.
+ * Eventos é requisito confirmado do cliente: a rota `/eventos` continua
+ * real e publicada (Slice D, nunca o placeholder `ChapterInProgress`),
+ * `PUBLIC_NOINDEX` e fora do sitemap até ter pelo menos um Evento
+ * publicado — ver PENDING_CONTENT.md. Polish round (Marcel), TEMPORÁRIO
+ * enquanto esse inventário continuar vazio: o item de navegação que
+ * apontava para `/eventos` vira "Serviços" → `/servicos` (mesma troca
+ * aplicada a `navigation` acima, ver seu comentário) — a rota `/eventos`
+ * em si não é tocada, só deixa de ter um item de primeiro nível.
  */
 export const primaryNavigation = [
   { label: "Quem somos", to: "/quem-somos", hash: undefined },
   { label: "Clientes", to: "/clientes", hash: undefined },
   { label: "Cases", to: "/cases", hash: undefined },
-  { label: "Eventos", to: "/eventos", hash: undefined },
+  { label: "Serviços", to: "/servicos", hash: undefined },
   { label: "Releases", to: "/releases", hash: undefined },
   { label: "Blog", to: "/blog", hash: undefined },
 ] as const;

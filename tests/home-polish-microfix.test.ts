@@ -198,12 +198,15 @@ test("regression: /quem-somos page itself is unchanged by this microfix", () => 
   assert.doesNotMatch(page, /fotos\/quem-somos\.jpg/);
 });
 
-test("regression: Eventos navigation entry is unchanged", () => {
+test("regression: /eventos route is unchanged (nav entry temporarily renamed to Serviços by a later polish round)", () => {
   // /eventos itself later became real public delivery in Slice D (its own
   // data-aware indexability — see tests/public-events.test.ts), unrelated
-  // to this Home polish microfix round.
+  // to this Home polish microfix round. A later "Marcel micro-polish"
+  // round temporarily swapped the nav item pointing at /eventos to
+  // "Serviços" → /servicos (see tests/eventos-navigation.test.ts).
   const site = source("src/config/site.ts");
-  assert.match(site, /label: "Eventos", to: "\/eventos"/);
+  assert.doesNotMatch(site, /label: "Eventos", to: "\/eventos"/);
+  assert.match(site, /label: "Serviços", to: "\/servicos"/);
 });
 
 // This Home polish slice itself never touched migrations —

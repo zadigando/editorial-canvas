@@ -148,7 +148,12 @@ function ServicosPage() {
                     {service.label}
                   </h2>
                 </div>
-                <p className="body-text mt-6 max-w-3xl text-muted-foreground">
+                {/* Polish round (Marcel): body-text lia pequeno demais para
+                    parágrafos longos — text-[1.125rem] soma-se a body-text
+                    (preserva seu line-height/peso/tracking), um degrau
+                    discreto de legibilidade, nunca um salto dramático de
+                    escala. */}
+                <p className="body-text mt-6 max-w-3xl text-[1.125rem] text-muted-foreground">
                   {service.description}
                 </p>
               </Reveal>

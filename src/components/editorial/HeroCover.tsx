@@ -90,7 +90,10 @@ export function HeroCover({ kicker, headline, supportingStatement, lede, media }
             <p className="display-md mt-6 text-brand-accent">{supportingStatement}</p>
           ) : null}
           {lede ? (
-            <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">{lede}</p>
+            // Polish round (Marcel): text-sm read too small next to the
+            // headline/supporting statement — text-base is a moderate bump,
+            // still clearly the smallest of the three tiers here.
+            <p className="mt-6 max-w-sm text-base leading-relaxed text-muted-foreground">{lede}</p>
           ) : null}
         </Reveal>
 

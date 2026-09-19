@@ -135,26 +135,29 @@ function Home() {
           fotos/topo-home.jpg, "imagem para o box 1, no topo da home"),
           substituindo o placeholder/campo preto liso anterior em TODOS os
           ambientes — não é mais amostra de revisão, é conteúdo real, então
-          não fica atrás de showPresentationPreview. A moldura preta
-          (bg-black + padding) é preservada do tratamento anterior: o
-          "tapete" editorial ao redor da foto, não um substituto dela. */}
+          não fica atrás de showPresentationPreview.
+          MICROFIX de polish (Marcel): a moldura preta (bg-black + padding)
+          do tratamento anterior é REMOVIDA — a foto ocupa o campo de mídia
+          diretamente, sem "tapete" ao redor. Arquitetura da Capa (colunas,
+          costura laranja entre texto/mídia) e a foto em si permanecem
+          intocadas; a imagem de substituição pedida por Marcel ainda não
+          foi fornecida (ver PENDING_CONTENT.md), então fotos/topo-home.jpg
+          continua sendo a mesma foto real de antes. */}
       <HeroCover
         kicker="Edição contínua"
         headline="Comunicação que gera visibilidade, reputação e negócios."
         supportingStatement="Transformamos informação, conteúdo e relacionamento em grandes resultados para marcas, empresas e instituições."
         lede="Uma agência completa, com DNA jornalístico, inteligência estratégica e visão de futuro, e com os sócios envolvidos de perto em cada projeto."
         media={
-          <div className="h-full w-full bg-black p-2 md:p-3">
-            <img
-              src="/fotos/topo-home.jpg"
-              alt="Equipe reunida analisando dados e apresentações durante uma reunião de trabalho."
-              width={5260}
-              height={5774}
-              loading="eager"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          </div>
+          <img
+            src="/fotos/topo-home.jpg"
+            alt="Equipe reunida analisando dados e apresentações durante uma reunião de trabalho."
+            width={5260}
+            height={5774}
+            loading="eager"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
         }
       />
 
@@ -192,6 +195,17 @@ function Home() {
             delay={80}
             className="col-span-4 mt-8 md:col-span-6 lg:col-span-5 lg:col-start-8 lg:mt-0"
           >
+            {/* Balanceamento de polish (Marcel): top alignment com o texto
+                já era correto — o desbalanceamento era no FIM das duas
+                colunas em desktop largo (a foto, presa a aspect-[8/5],
+                terminava bem antes/depois do texto). lg:aspect-auto +
+                lg:h-full deixam a imagem esticar até a altura da própria
+                linha do grid (editorial-grid já estica os itens por
+                padrão — align-items:stretch nunca sobrescrito aqui), a
+                mesma altura que a coluna de texto já define — solução
+                CSS-grid nativa, sem altura fixa nem recorte agressivo.
+                Abaixo de lg (empilhado, sem linha compartilhada),
+                aspect-[8/5] volta a valer normalmente. */}
             <img
               src="/fotos/30-anos-de-historia.jpg"
               alt="Palestra em evento profissional, com apresentadora no palco diante do público."
@@ -199,7 +213,7 @@ function Home() {
               height={2362}
               loading="lazy"
               decoding="async"
-              className="aspect-[8/5] w-full object-cover"
+              className="aspect-[8/5] w-full object-cover lg:aspect-auto lg:h-full"
             />
           </Reveal>
         </div>
@@ -280,7 +294,13 @@ function Home() {
         <MetricsPreview label="MM Editorial em números" />
       ) : null}
 
-      <ThreadSpine />
+      {/* Polish round (Marcel): o vão MM em números → Quem Somos ficava
+          grande demais — o próprio ThreadSpine já é o divisor visual da
+          transição, então a régua reduz só a ALTURA desta instância (não
+          o py de MetricsStrip nem o pt do capítulo seguinte, ambos
+          reaproveitados em outras transições do site). Só esta
+          transição muda. */}
+      <ThreadSpine className="h-8 md:h-10" />
 
       {/* 02 — QUEM SOMOS: teaser enxuto para /quem-somos, não uma segunda
           página de equipe. Sem PeopleHistoryMovement/PeopleRail aqui —
@@ -314,7 +334,11 @@ function Home() {
         <div className="mt-8 editorial-grid md:mt-10">
           <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
             <h2 className="display-lg">Uma equipe para cada necessidade</h2>
-            <p className="body-text mt-6 max-w-2xl text-muted-foreground">
+            {/* Polish round (Marcel): body-text lia pequeno demais aqui —
+                text-[1.1875rem] soma-se a body-text (nunca a substitui:
+                preserva seu line-height/peso/tracking), um degrau moderado,
+                claramente ainda subordinado ao h2 display-lg acima. */}
+            <p className="body-text mt-6 max-w-2xl text-[1.1875rem] text-muted-foreground">
               A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua
               equipe. Reunimos especialistas em assessoria de imprensa, relações públicas, redes
               sociais, audiovisual e organização de eventos, capazes de atuar de forma integrada em

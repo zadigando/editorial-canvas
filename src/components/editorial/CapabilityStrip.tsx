@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { hashLinkProps } from "@/config/site";
+import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
 
 export type CapabilityStripItem = {
@@ -82,26 +83,44 @@ export function CapabilityStrip({ id, lead, items }: CapabilityStripProps) {
               {lead}
             </p>
           </div>
-          <ul className="mt-5 flex flex-wrap items-baseline gap-x-0 gap-y-2 md:mt-6">
-            {items.map((item, i) => (
-              <li key={item.label} className="flex items-baseline">
-                <Link
-                  to={item.to}
-                  {...hashLinkProps(item.hash)}
-                  className="px-1.5 py-0.5 text-lg font-semibold tracking-[-0.01em] text-[color:var(--brand-on-accent)] transition-colors duration-200 hover:bg-[color:var(--brand-on-accent)] hover:text-brand focus-visible:bg-[color:var(--brand-on-accent)] focus-visible:text-brand sm:text-xl md:text-2xl"
-                >
-                  {item.label}
-                </Link>
-                {i < items.length - 1 ? (
-                  <span
-                    aria-hidden
-                    className="mx-2 text-[color:var(--brand-on-accent)] opacity-40 md:mx-3"
+          {/* Polish round (Marcel): flex-wrap sozinho produzia linhas
+              desbalanceadas em desktop largo (ex.: 7+3) porque o wrap
+              depende só da largura de cada rótulo. Em desktop (lg:),
+              troca para um grid explícito de 5 colunas — os 10 itens
+              (única lista real hoje) caem em exatamente duas linhas de
+              5, sempre, independente da largura de cada rótulo. Abaixo de
+              lg, permanece flex-wrap (colapso natural, nunca 5 colunas
+              forçadas em telas estreitas). Ordem/rótulos/links/laranja
+              intocados — só o mecanismo de quebra de linha muda. */}
+          <ul className="mt-5 flex flex-wrap items-baseline gap-x-0 gap-y-2 md:mt-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-x-4 lg:gap-y-3">
+            {items.map((item, i) => {
+              // Só relevante no modo grid de 5 colunas (lg:): esconde o
+              // separador ao final de cada linha de 5 (nunca no meio de
+              // uma linha, nunca abaixo de lg, onde o fluxo é contínuo).
+              const isRowEndOnGrid = (i + 1) % 5 === 0;
+              return (
+                <li key={item.label} className="flex items-baseline">
+                  <Link
+                    to={item.to}
+                    {...hashLinkProps(item.hash)}
+                    className="px-1.5 py-0.5 text-lg font-semibold tracking-[-0.01em] text-[color:var(--brand-on-accent)] transition-colors duration-200 hover:bg-[color:var(--brand-on-accent)] hover:text-brand focus-visible:bg-[color:var(--brand-on-accent)] focus-visible:text-brand sm:text-xl md:text-2xl"
                   >
-                    |
-                  </span>
-                ) : null}
-              </li>
-            ))}
+                    {item.label}
+                  </Link>
+                  {i < items.length - 1 ? (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "mx-2 text-[color:var(--brand-on-accent)] opacity-40 md:mx-3",
+                        isRowEndOnGrid && "lg:hidden",
+                      )}
+                    >
+                      |
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         </Reveal>
       </div>

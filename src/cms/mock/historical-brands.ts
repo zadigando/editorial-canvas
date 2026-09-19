@@ -53,15 +53,22 @@ export const mockHistoricalBrands: HistoricalBrand[] = [
     order: 0,
     logo: { src: "/logos/cl_iveco_01.jpg", alt: "Iveco", width: 200, height: 150 },
   },
-  {
-    id: "brand-zf",
-    name: "ZF",
-    status: "published",
-    publicationApproved: false,
-    isPresentationContent: true,
-    order: 1,
-    logo: { src: "/logos/historical/zf.png", alt: "ZF", width: 99, height: 99 },
-  },
+  // ZF — SUPERADA, mesmo padrão da nota IVECO acima: existia aqui como
+  // marca histórica ("ZF", brand-zf) desde antes de ZF se tornar cliente
+  // real. Hoje ZF é uma das 5 Organizations atuais persistidas — ver
+  // PENDING_CONTENT.md §"/clientes": "5 current Organizations (ACAV, FOTON,
+  // Grupo ZF, Librelato, Grupo SVD)". A DEDUPLICAÇÃO em routes/index.tsx
+  // (currentBrandNames.has(brand.name.toLowerCase())) compara por nome
+  // EXATO — "grupo zf" (nome oficial persistido do cliente) nunca bate
+  // contra "zf" (nome deste registro histórico), então os dois apareciam
+  // lado a lado no mesmo trilho como duas logos ZF distintas. A causa raiz
+  // é essa divergência de nome entre duas fontes de dados independentes
+  // (Organization real em D1 vs. este mock estático) — nunca um bug de
+  // renderização. Corrigido na camada mais estreita possível: removendo
+  // esta entrada agora redundante (não um algoritmo de deduplicação fuzzy,
+  // que poderia fundir indevidamente marcas distintas com nomes parecidos)
+  // — nunca tocando o nome real da Organization "Grupo ZF" persistida,
+  // que é conteúdo de cliente fora do escopo desta tarefa.
   {
     id: "brand-trw",
     name: "TRW",
