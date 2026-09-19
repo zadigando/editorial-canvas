@@ -348,7 +348,7 @@ function Home() {
           texto+seta continuam sem preenchimento de fundo (nunca um botão
           SaaS genérico), só com tipo um degrau maior e área de toque
           maior. */}
-      <section id="quem-somos-teaser" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
+      <section id="quem-somos-teaser" className="shell pb-8 md:pb-12">
         <ThreadRule index="02" label="Quem Somos" />
         <div className="mt-8 editorial-grid md:mt-10">
           <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
