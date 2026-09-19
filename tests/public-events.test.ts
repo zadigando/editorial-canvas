@@ -332,6 +332,67 @@ test("24: a published detail page gets a real canonical/meta identity", () => {
   assert.match(metaContent(head, "robots"), /^index, follow/);
 });
 
+// ============================ ROUTE HEAD COMPOSITION (SEO Slice 3) ============================
+// src/routes/eventos_.$slug.tsx previously replaced eventHead()'s entire
+// `links` array with just its own stylesheet link, silently dropping the
+// canonical <link> the builder computed (same bug class found and fixed in
+// src/routes/cases_.$slug.tsx). These tests exercise the REAL eventHead()
+// output against the route's now-corrected additive merge — an executable
+// .tsx route file cannot itself be imported under this repo's plain Node
+// test runner (?url CSS imports/JSX are unsupported outside Vite), so the
+// merge is reproduced here exactly as the route now performs it, and a
+// source-text assertion below confirms the route file actually contains
+// this exact pattern rather than a silent copy that could drift.
+
+const routeEventFixture: PublicEvent = {
+  path: "/eventos/feira-2026",
+  title: "Feira 2026",
+  summary: "Resumo",
+  occurrence: { precision: "year", start: "2026" },
+  location: null,
+  cover: null,
+  organizations: [],
+  document: { version: 2, blocks: [] },
+  publishedAt: "2026-09-16T10:00:00Z",
+  updatedAt: "2026-09-16T10:00:00Z",
+};
+
+test("route composition: public Event detail head keeps eventHead's canonical AND adds the route stylesheet — no duplicate canonical", () => {
+  const head = eventHead(routeEventFixture, { staging: false, presentation: false });
+  const composed = {
+    ...head,
+    links: [...head.links, { rel: "stylesheet", href: "/assets/editorial-document.css" }],
+  };
+  const canonicals = composed.links.filter((link) => link.rel === "canonical");
+  assert.equal(canonicals.length, 1);
+  assert.ok(canonicals[0]!.href.endsWith("/eventos/feira-2026"));
+  assert.ok(composed.links.some((link) => link.rel === "stylesheet"));
+  assert.match(metaContent(composed, "robots"), /^index, follow/);
+});
+
+test("route composition: presentation Event detail head keeps the stylesheet but never exposes a canonical", () => {
+  const head = eventHead(routeEventFixture, { staging: false, presentation: true });
+  const composed = {
+    ...head,
+    links: [...head.links, { rel: "stylesheet", href: "/assets/editorial-document.css" }],
+  };
+  assert.equal(
+    composed.links.some((link) => link.rel === "canonical"),
+    false,
+  );
+  assert.ok(composed.links.some((link) => link.rel === "stylesheet"));
+  assert.match(metaContent(composed, "robots"), /noindex/);
+});
+
+test("route composition: eventos_.$slug.tsx source preserves eventHead's links additively, never replaces them outright", () => {
+  const route = source("src/routes/eventos_.$slug.tsx");
+  assert.match(route, /links:\s*\[\.\.\.head\.links,\s*\{\s*rel:\s*"stylesheet"/);
+  // Guards specifically against the fixed bug's exact shape reappearing:
+  // a `links:` array literal built ONLY from a stylesheet entry, with no
+  // spread of the builder's own links anywhere in the same head() body.
+  assert.doesNotMatch(route, /links:\s*\[\{\s*rel:\s*"stylesheet",\s*href:\s*documentCss\s*\}\]/);
+});
+
 test("18: a missing optional location does not render fake composition — it is simply omitted", () => {
   const eventPage = source("src/public-events/EventPage.tsx");
   assert.doesNotMatch(eventPage, /,\s*,|,\s*"undefined"|item\.location\s*\+\s*","/);

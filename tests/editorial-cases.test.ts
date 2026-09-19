@@ -698,6 +698,66 @@ test("presentation-mode Case head never leaks public BreadcrumbList JSON-LD or t
   assert.doesNotMatch(JSON.stringify(head), /mmeditorial\.com\.br/);
 });
 
+// ============================ ROUTE HEAD COMPOSITION (SEO Slice 3) ============================
+// src/routes/cases_.$slug.tsx previously replaced caseHead()'s entire
+// `links` array with just its own stylesheet link, silently dropping the
+// canonical <link> (and, after Slice 2, the BreadcrumbList's absence from
+// `links` was moot, but the canonical drop was real). An executable .tsx
+// route file cannot itself be imported under this repo's plain Node test
+// runner (?url CSS imports/JSX are unsupported outside Vite), so the merge
+// is reproduced here exactly as the route now performs it, and a
+// source-text assertion below confirms the route file actually contains
+// this exact pattern rather than a silent copy that could drift.
+
+const routeCaseFixture = {
+  path: "/cases/seo",
+  title: "Case SEO",
+  summary: "Resumo",
+  year: null,
+  cover: null,
+  organizations: [],
+  document: narrative(),
+  publishedAt: "2026-09-10T10:00:00Z",
+  updatedAt: "2026-09-10T10:00:00Z",
+  servingOrigin: "https://candidate.example",
+};
+
+test("route composition: public Case detail head keeps caseHead's canonical AND BreadcrumbList, plus the route stylesheet — no duplicate canonical", () => {
+  const head = caseHead(routeCaseFixture, { staging: false, presentation: false });
+  const composed = {
+    ...head,
+    links: [...head.links, { rel: "stylesheet", href: "/assets/editorial-document.css" }],
+  };
+  const canonicals = composed.links.filter((link) => link.rel === "canonical");
+  assert.equal(canonicals.length, 1);
+  assert.ok(canonicals[0]!.href.endsWith("/cases/seo"));
+  assert.ok(composed.links.some((link) => link.rel === "stylesheet"));
+  assert.ok(composed.meta.some((entry) => "script:ld+json" in entry));
+});
+
+test("route composition: presentation Case detail head keeps the stylesheet but never exposes a canonical or BreadcrumbList", () => {
+  const head = caseHead(routeCaseFixture, { staging: false, presentation: true });
+  const composed = {
+    ...head,
+    links: [...(head.links ?? []), { rel: "stylesheet", href: "/assets/editorial-document.css" }],
+  };
+  assert.equal(
+    composed.links.some((link) => link.rel === "canonical"),
+    false,
+  );
+  assert.ok(composed.links.some((link) => link.rel === "stylesheet"));
+  assert.equal(composed.meta?.some((entry) => "script:ld+json" in entry) ?? false, false);
+});
+
+test("route composition: cases_.$slug.tsx source preserves caseHead's links additively, never replaces them outright", () => {
+  const route = source("src/routes/cases_.$slug.tsx");
+  assert.match(route, /links:\s*\[\.\.\.head\.links,\s*\{\s*rel:\s*"stylesheet"/);
+  // Guards specifically against the fixed bug's exact shape reappearing:
+  // a `links:` array literal built ONLY from a stylesheet entry, with no
+  // spread of the builder's own links anywhere in the same head() body.
+  assert.doesNotMatch(route, /links:\s*\[\{\s*rel:\s*"stylesheet",\s*href:\s*documentCss\s*\}\]/);
+});
+
 test("Cases archive SEO is honestly noindex in real production when zero Cases are currently public, mirroring Eventos", () => {
   const empty = caseArchiveHead({ staging: false, presentation: false }, false);
   assert.equal(
