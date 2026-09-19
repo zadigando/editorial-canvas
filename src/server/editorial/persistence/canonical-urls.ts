@@ -117,3 +117,78 @@ export async function reserveDraftCanonicalPath(
   const owned = await getCanonicalPath(db, contentId);
   return owned ? { ok: true, canonicalPath: owned } : { ok: false, reason: "stale" };
 }
+
+export type ReserveLegacyAliasResult =
+  | { ok: true; canonicalPath: string }
+  | { ok: false; reason: "conflict"; ownedBy: string }
+  | { ok: false; reason: "no-primary" };
+
+/**
+ * SEO Slice 4 (legacy URL migration foundation) — registers `path` as a
+ * NON-primary alias (`is_primary = 0`) for an Article that already has a
+ * primary canonical path. Never mutates or replaces the primary row; an
+ * alias and its primary always coexist as two distinct rows. Deliberately
+ * accepts any safe site-relative path (`canonicalPathSchema`), NOT the
+ * `/releases/<slug>` or `/blog/<slug>` shape a *primary* path structurally
+ * implies elsewhere — legacy WordPress paths are typically root-level (see
+ * docs/SEO_MIGRATION.md), and this is exactly the mechanism meant to
+ * preserve them verbatim once a real migration actually runs. Registering
+ * the exact same (path, contentId) pair twice is idempotent, matching
+ * reserveCanonicalPath's own idempotency contract. A path already owned by
+ * ANY content — this Article's own primary/alias set, another Article, or
+ * an Organization/Case/Event — is never silently reassigned.
+ */
+export async function reserveArticleLegacyAlias(
+  db: D1Database,
+  contentId: string,
+  path: string,
+  now: string,
+): Promise<ReserveLegacyAliasResult> {
+  const canonicalPath = canonicalPathSchema.parse(path);
+  const [ownRow, orgRow, caseRow, eventRow] = await Promise.all([
+    db
+      .prepare("SELECT content_id FROM canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+    db
+      .prepare("SELECT content_id FROM organization_canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+    db
+      .prepare("SELECT content_id FROM case_canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+    db
+      .prepare("SELECT content_id FROM event_canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+  ]);
+  const foreignOwner =
+    orgRow?.content_id ??
+    caseRow?.content_id ??
+    eventRow?.content_id ??
+    (ownRow && ownRow.content_id !== contentId ? ownRow.content_id : undefined);
+  if (foreignOwner) return { ok: false, reason: "conflict", ownedBy: foreignOwner };
+  if (ownRow) return { ok: true, canonicalPath }; // already this content's own primary or alias row
+  try {
+    await db
+      .prepare(
+        `INSERT INTO canonical_urls (canonical_path, content_id, is_primary, reserved_at)
+         SELECT ?, ?, 0, ? WHERE EXISTS (
+           SELECT 1 FROM canonical_urls WHERE content_id = ? AND is_primary = 1
+         )`,
+      )
+      .bind(canonicalPath, contentId, now, contentId)
+      .run();
+  } catch (error) {
+    if (!isUniqueConstraintError(error)) throw error;
+  }
+  const owner = await db
+    .prepare("SELECT content_id FROM canonical_urls WHERE canonical_path = ?")
+    .bind(canonicalPath)
+    .first<{ content_id: string }>();
+  if (!owner) return { ok: false, reason: "no-primary" };
+  if (owner.content_id !== contentId)
+    return { ok: false, reason: "conflict", ownedBy: owner.content_id };
+  return { ok: true, canonicalPath };
+}

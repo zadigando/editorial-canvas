@@ -113,6 +113,43 @@ export default {
                               await import("./server/editorial/sitemap.ts")
                             ).sitemapResponse(request)
                           : await handler.fetch(request, env, ctx);
+          // SEO Slice 4 (legacy URL migration foundation): a real current
+          // route/resource always wins first — this only ever runs once
+          // every special-cased endpoint above AND the real SSR router
+          // have already both failed to resolve the request (a genuine
+          // 404), and never for anything but GET/HEAD. This ordering is
+          // what makes it structurally impossible for an alias to hijack
+          // `/robots.txt`, `/sitemap.xml`, `/media/*`, `/admin`, or any
+          // other real route/endpoint — those either succeed above (never
+          // reaching here) or, on their own internal 404 (e.g. an unknown
+          // media id), are excluded here by name rather than relying on
+          // alias data never colliding with them.
+          const isSpecialEndpoint =
+            adminPage ||
+            publicEndpoint ||
+            publicOrganizationsEndpoint ||
+            publicCasesEndpoint ||
+            publicEventsEndpoint ||
+            publicHomeEndpoint ||
+            mediaUploadEndpoint ||
+            mediaDeliveryEndpoint ||
+            sitemapEndpoint;
+          // HEAD gets the exact same redirect Location/status as GET — this
+          // Response already has no body regardless of method, so nothing
+          // else here needs to change to satisfy HEAD's no-body contract.
+          const isRedirectEligibleMethod = request.method === "GET" || request.method === "HEAD";
+          if (!isSpecialEndpoint && isRedirectEligibleMethod && result.status === 404) {
+            const { resolveLegacyAliasRedirect } =
+              await import("./server/editorial/legacy-redirect.ts");
+            const target = await resolveLegacyAliasRedirect(pathname);
+            if (target) {
+              const search = new URL(request.url).search;
+              return new Response(null, {
+                status: 301,
+                headers: { Location: `${target}${search}`, "Cache-Control": "no-store" },
+              });
+            }
+          }
           const editorialPage = /^\/(releases|blog|clientes|cases|eventos)(?:\/[^/]+)?\/?$/.test(
             pathname,
           );

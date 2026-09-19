@@ -11,7 +11,11 @@ import type {
 import type { EditorialDocument, EditorialInline } from "../../../content/domain/document.ts";
 import { caseMediaReviewTargets, caseNativeMediaUsages } from "../../../content/case-media.ts";
 import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
-import { caseSchema, organizationSchema } from "../../../content/validation/archive.ts";
+import {
+  caseSchema,
+  organizationSchema,
+  publicUrlSchema,
+} from "../../../content/validation/archive.ts";
 import { editorialDocumentSchema } from "../../../content/validation/document.ts";
 import type { D1Database, D1PreparedStatement } from "../db/d1-types.ts";
 import { mediaAssetMatchesUsage, mediaReviewFingerprints } from "../media-review.ts";
@@ -32,6 +36,11 @@ export const CASE_ADMIN_LIST_LIMIT = 100;
 export const PUBLIC_CASE_LIST_LIMIT = 50;
 export const ARTICLE_CASE_OPTION_LIMIT = 100;
 export const ARTICLE_CASE_RELATION_LIMIT = 20;
+
+// SEO Slice 4: same generic site-relative path validator canonical-urls.ts
+// uses for Article aliases — deliberately not the `/cases/<slug>` shape
+// reserveCasePath enforces for a *primary* path.
+const legacyAliasPathSchema = publicUrlSchema.shape.canonicalPath;
 
 type DraftDbRow = {
   content_id: string;
@@ -682,6 +691,75 @@ async function reserveCasePath(
   }
   const owned = await getCaseCanonicalPath(db, contentId);
   return owned ? (owned === path ? "ok" : "conflict") : "stale";
+}
+
+export type ReserveLegacyAliasResult =
+  | { ok: true; canonicalPath: string }
+  | { ok: false; reason: "conflict"; ownedBy: string }
+  | { ok: false; reason: "no-primary" };
+
+/**
+ * SEO Slice 4 (legacy URL migration foundation) — registers `path` as a
+ * NON-primary alias (`is_primary = 0`) for a Case that already has a
+ * primary canonical path. Mirrors reserveArticleLegacyAlias in
+ * canonical-urls.ts exactly (same idempotency/conflict contract), against
+ * case_canonical_urls instead. Deliberately accepts any safe site-relative
+ * path — NOT the `/cases/<slug>` shape reserveCasePath enforces for a
+ * *primary* path. Never mutates or replaces the primary row.
+ */
+export async function reserveCaseLegacyAlias(
+  db: D1Database,
+  contentId: string,
+  path: string,
+  now: string,
+): Promise<ReserveLegacyAliasResult> {
+  const canonicalPath = legacyAliasPathSchema.parse(path);
+  const [ownRow, articleRow, orgRow, eventRow] = await Promise.all([
+    db
+      .prepare("SELECT content_id FROM case_canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+    db
+      .prepare("SELECT content_id FROM canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+    db
+      .prepare("SELECT content_id FROM organization_canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+    db
+      .prepare("SELECT content_id FROM event_canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+  ]);
+  const foreignOwner =
+    articleRow?.content_id ??
+    orgRow?.content_id ??
+    eventRow?.content_id ??
+    (ownRow && ownRow.content_id !== contentId ? ownRow.content_id : undefined);
+  if (foreignOwner) return { ok: false, reason: "conflict", ownedBy: foreignOwner };
+  if (ownRow) return { ok: true, canonicalPath };
+  try {
+    await db
+      .prepare(
+        `INSERT INTO case_canonical_urls (canonical_path, content_id, is_primary, reserved_at)
+         SELECT ?, ?, 0, ? WHERE EXISTS (
+           SELECT 1 FROM case_canonical_urls WHERE content_id = ? AND is_primary = 1
+         )`,
+      )
+      .bind(canonicalPath, contentId, now, contentId)
+      .run();
+  } catch (error) {
+    if (!(error instanceof Error && /UNIQUE constraint failed/.test(error.message))) throw error;
+  }
+  const owner = await db
+    .prepare("SELECT content_id FROM case_canonical_urls WHERE canonical_path = ?")
+    .bind(canonicalPath)
+    .first<{ content_id: string }>();
+  if (!owner) return { ok: false, reason: "no-primary" };
+  if (owner.content_id !== contentId)
+    return { ok: false, reason: "conflict", ownedBy: owner.content_id };
+  return { ok: true, canonicalPath };
 }
 
 export type CaseLifecycleOutcome =

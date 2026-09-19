@@ -1,7 +1,7 @@
 import type { Organization } from "../../../content/domain/archive.ts";
 import type { EditorialDocument } from "../../../content/domain/document.ts";
 import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
-import { organizationSchema } from "../../../content/validation/archive.ts";
+import { organizationSchema, publicUrlSchema } from "../../../content/validation/archive.ts";
 import {
   CANONICAL_EMPTY_ORGANIZATION_BODY,
   emptyOrganizationBodyFingerprint,
@@ -21,6 +21,11 @@ import { getMediaAsset } from "./media-assets.ts";
 export const ORGANIZATION_LIST_LIMIT = 100;
 export const PUBLIC_ORGANIZATION_LIST_LIMIT = 100;
 export const ORGANIZATION_LOGO_TARGET = "organization.logo";
+
+// SEO Slice 4: same generic site-relative path validator canonical-urls.ts
+// uses for Article aliases — deliberately not the `/clientes/<slug>` shape
+// reserveOrganizationPath enforces for a *primary* path.
+const legacyAliasPathSchema = publicUrlSchema.shape.canonicalPath;
 
 type DraftDbRow = {
   content_id: string;
@@ -487,6 +492,77 @@ async function reserveOrganizationPath(
   }
   const owned = await getOrganizationCanonicalPath(db, contentId);
   return owned ? (owned === path ? "ok" : "conflict") : "stale";
+}
+
+export type ReserveLegacyAliasResult =
+  | { ok: true; canonicalPath: string }
+  | { ok: false; reason: "conflict"; ownedBy: string }
+  | { ok: false; reason: "no-primary" };
+
+/**
+ * SEO Slice 4 (legacy URL migration foundation) — registers `path` as a
+ * NON-primary alias (`is_primary = 0`) for an Organization that already
+ * has a primary canonical path. Mirrors reserveArticleLegacyAlias in
+ * canonical-urls.ts exactly (same idempotency/conflict contract), against
+ * organization_canonical_urls instead. Deliberately accepts any safe
+ * site-relative path — NOT the `/clientes/<slug>` shape reserveOrganizationPath
+ * enforces for a *primary* path — since a legacy WordPress path being
+ * preserved here is typically root-level (see docs/SEO_MIGRATION.md).
+ * Never mutates or replaces the primary row.
+ */
+export async function reserveOrganizationLegacyAlias(
+  db: D1Database,
+  contentId: string,
+  path: string,
+  now: string,
+): Promise<ReserveLegacyAliasResult> {
+  const canonicalPath = legacyAliasPathSchema.parse(path);
+  const [ownRow, articleRow, caseRow, eventRow] = await Promise.all([
+    db
+      .prepare("SELECT content_id FROM organization_canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+    db
+      .prepare("SELECT content_id FROM canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+    db
+      .prepare("SELECT content_id FROM case_canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+    db
+      .prepare("SELECT content_id FROM event_canonical_urls WHERE canonical_path = ?")
+      .bind(canonicalPath)
+      .first<{ content_id: string }>(),
+  ]);
+  const foreignOwner =
+    articleRow?.content_id ??
+    caseRow?.content_id ??
+    eventRow?.content_id ??
+    (ownRow && ownRow.content_id !== contentId ? ownRow.content_id : undefined);
+  if (foreignOwner) return { ok: false, reason: "conflict", ownedBy: foreignOwner };
+  if (ownRow) return { ok: true, canonicalPath };
+  try {
+    await db
+      .prepare(
+        `INSERT INTO organization_canonical_urls (canonical_path, content_id, is_primary, reserved_at)
+         SELECT ?, ?, 0, ? WHERE EXISTS (
+           SELECT 1 FROM organization_canonical_urls WHERE content_id = ? AND is_primary = 1
+         )`,
+      )
+      .bind(canonicalPath, contentId, now, contentId)
+      .run();
+  } catch (error) {
+    if (!(error instanceof Error && /UNIQUE constraint failed/.test(error.message))) throw error;
+  }
+  const owner = await db
+    .prepare("SELECT content_id FROM organization_canonical_urls WHERE canonical_path = ?")
+    .bind(canonicalPath)
+    .first<{ content_id: string }>();
+  if (!owner) return { ok: false, reason: "no-primary" };
+  if (owner.content_id !== contentId)
+    return { ok: false, reason: "conflict", ownedBy: owner.content_id };
+  return { ok: true, canonicalPath };
 }
 
 export type OrganizationLifecycleOutcome =
