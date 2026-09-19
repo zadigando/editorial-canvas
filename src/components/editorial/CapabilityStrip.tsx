@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { hashLinkProps } from "@/config/site";
-import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
 
 export type CapabilityStripItem = {
@@ -91,36 +90,41 @@ export function CapabilityStrip({ id, lead, items }: CapabilityStripProps) {
               5, sempre, independente da largura de cada rótulo. Abaixo de
               lg, permanece flex-wrap (colapso natural, nunca 5 colunas
               forçadas em telas estreitas). Ordem/rótulos/links/laranja
-              intocados — só o mecanismo de quebra de linha muda. */}
-          <ul className="mt-5 flex flex-wrap items-baseline gap-x-0 gap-y-2 md:mt-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-x-4 lg:gap-y-3">
-            {items.map((item, i) => {
-              // Só relevante no modo grid de 5 colunas (lg:): esconde o
-              // separador ao final de cada linha de 5 (nunca no meio de
-              // uma linha, nunca abaixo de lg, onde o fluxo é contínuo).
-              const isRowEndOnGrid = (i + 1) % 5 === 0;
-              return (
-                <li key={item.label} className="flex items-baseline">
-                  <Link
-                    to={item.to}
-                    {...hashLinkProps(item.hash)}
-                    className="px-1.5 py-0.5 text-lg font-semibold tracking-[-0.01em] text-[color:var(--brand-on-accent)] transition-colors duration-200 hover:bg-[color:var(--brand-on-accent)] hover:text-brand focus-visible:bg-[color:var(--brand-on-accent)] focus-visible:text-brand sm:text-xl md:text-2xl"
+              intocados — só o mecanismo de quebra de linha muda.
+              QA follow-up (Marcel): `grid-cols-5` fazia toda coluna ter a
+              MESMA largura fixa (1/5 da faixa), forçando termos longos
+              como "Assessoria de Imprensa"/"Comunicação Corporativa" a
+              quebrar em duas linhas dentro da própria caixa. Trocado por
+              `grid-cols-[repeat(5,max-content)]` — cada coluna assume a
+              largura natural do seu próprio conteúdo (o maior item que
+              cai nela), então nenhum rótulo é mais estreito do que
+              precisa. `justify-between` distribui o espaço restante entre
+              as 5 colunas em vez de um gap fixo, substituindo o antigo
+              separador "|" por espaçamento — sem caixas de largura igual,
+              sem "|", sem quebra de rótulo. */}
+          <ul className="mt-5 flex flex-wrap items-baseline gap-x-0 gap-y-2 md:mt-6 lg:grid lg:grid-cols-[repeat(5,max-content)] lg:items-start lg:justify-between lg:gap-y-3">
+            {items.map((item, i) => (
+              <li key={item.label} className="flex items-baseline">
+                <Link
+                  to={item.to}
+                  {...hashLinkProps(item.hash)}
+                  className="px-1.5 py-0.5 text-lg font-semibold tracking-[-0.01em] text-[color:var(--brand-on-accent)] transition-colors duration-200 hover:bg-[color:var(--brand-on-accent)] hover:text-brand focus-visible:bg-[color:var(--brand-on-accent)] focus-visible:text-brand sm:text-xl md:text-2xl lg:whitespace-nowrap lg:text-base xl:text-lg"
+                >
+                  {item.label}
+                </Link>
+                {/* Separador "|" só faz sentido no fluxo contínuo abaixo
+                    de lg — no grid de 5 colunas o espaçamento do
+                    `justify-between` já separa os termos visualmente. */}
+                {i < items.length - 1 ? (
+                  <span
+                    aria-hidden
+                    className="mx-2 text-[color:var(--brand-on-accent)] opacity-40 md:mx-3 lg:hidden"
                   >
-                    {item.label}
-                  </Link>
-                  {i < items.length - 1 ? (
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "mx-2 text-[color:var(--brand-on-accent)] opacity-40 md:mx-3",
-                        isRowEndOnGrid && "lg:hidden",
-                      )}
-                    >
-                      |
-                    </span>
-                  ) : null}
-                </li>
-              );
-            })}
+                    |
+                  </span>
+                ) : null}
+              </li>
+            ))}
           </ul>
         </Reveal>
       </div>

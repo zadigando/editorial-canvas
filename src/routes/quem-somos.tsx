@@ -1,10 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { getPeople, type Person } from "@/cms";
 import { NarrativeSection } from "@/components/editorial/NarrativeSection";
 import { Reveal } from "@/components/editorial/Reveal";
 import { SampleTag } from "@/components/editorial/SampleNotice";
 import { EditorialImagePlaceholder } from "@/components/editorial/EditorialImagePlaceholder";
-import { contactCta, hashLinkProps } from "@/config/site";
+import { headerConversionCta } from "@/config/site";
 import { buildAboutSeo } from "@/seo/about";
 import { buildPageMeta } from "@/seo/meta";
 import { cn } from "@/lib/utils";
@@ -311,19 +311,28 @@ function QuemSomosPage() {
               Nossa equipe está pronta para entender seus objetivos e trabalhar para alcançá-los.
             </p>
             <div className="mt-10">
-              <Link
-                to={contactCta.to}
-                {...hashLinkProps(contactCta.hash)}
-                className="group inline-flex items-center gap-3 border-2 border-[color:var(--brand-on-accent)] bg-[color:var(--brand-on-accent)] px-7 py-4 text-sm font-bold uppercase tracking-[0.08em] text-brand transition-colors duration-200 hover:bg-transparent hover:text-[color:var(--brand-on-accent)]"
-              >
-                {contactCta.label}
-                <span
-                  aria-hidden
-                  className="transition-transform duration-300 group-hover:translate-x-1"
+              {/* Contact follow-up (Marcel): destino trocado da âncora
+                  in-page da Home (`/#contato`) para o WhatsApp oficial —
+                  mesma fonte canônica (`headerConversionCta`, config/site.ts)
+                  já usada pelo CTA do Header, nunca um número/URL
+                  duplicado aqui. Externo, por isso nova aba + rel seguro,
+                  mesma disciplina do Header/Contato da Home. */}
+              {headerConversionCta.href ? (
+                <a
+                  href={headerConversionCta.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-3 border-2 border-[color:var(--brand-on-accent)] bg-[color:var(--brand-on-accent)] px-7 py-4 text-sm font-bold uppercase tracking-[0.08em] text-brand transition-colors duration-200 hover:bg-transparent hover:text-[color:var(--brand-on-accent)]"
                 >
-                  →
-                </span>
-              </Link>
+                  {headerConversionCta.label}
+                  <span
+                    aria-hidden
+                    className="transition-transform duration-300 group-hover:translate-x-1"
+                  >
+                    →
+                  </span>
+                </a>
+              ) : null}
             </div>
           </Reveal>
         </div>

@@ -145,6 +145,26 @@ test("/servicos index uses a dedicated 2/5-column grid, never the 12-column edit
   assert.doesNotMatch(navBlock, /col-span-/);
 });
 
+test("final polish (Marcel): /servicos index typography steps up from the old tiny-metadata treatment, without touching the grid or page content", () => {
+  const page = source("src/routes/servicos.tsx");
+  const navBlock = page.slice(page.indexOf("<nav"), page.indexOf("</nav>"));
+  // Label: was a bare `text-sm` (14px) — now visibly larger. A single
+  // moderate step (not a further md: bump) keeps every label on one line
+  // in the fixed 5-column desktop grid — a bigger jump (e.g. text-lg)
+  // wrapped "Comunicação Corporativa"/"Desenvolvimento de Sites" onto two
+  // lines and broke the balanced 2-row layout.
+  assert.match(navBlock, /flex items-baseline gap-2 pb-1 text-base font-semibold"/);
+  assert.doesNotMatch(navBlock, /flex items-baseline gap-2 pb-1 text-sm font-semibold/);
+  // Number: was the tiny `.meta` scale (0.6875rem) alone — a raw text-size
+  // utility now stacks on top of it (established cascade-order technique:
+  // custom `@utility` classes compile before core Tailwind utilities, so a
+  // later size utility overrides just the font-size, per-value not needed).
+  assert.match(navBlock, /className="meta shrink-0 text-sm text-brand-accent"/);
+  // Grid/order/links untouched by this change.
+  assert.match(navBlock, /lg:grid-cols-5/);
+  assert.match(navBlock, /href=\{`#\$\{service\.id\}`\}/);
+});
+
 test("/servicos index carries deliberate vertical rhythm (padding on both sides of the top rule, row gaps, and space before the first section's own rule)", () => {
   const page = source("src/routes/servicos.tsx");
   const navBlock = page.slice(page.indexOf("<nav"), page.indexOf("</nav>"));
@@ -420,6 +440,29 @@ test("CapabilityStrip renders real, keyboard-focusable links, not the old non-in
   // same treatment as hover.
   assert.match(component, /focus-visible:bg-\[color:var\(--brand-on-accent\)\]/);
   assert.match(component, /focus-visible:text-brand\b/);
+});
+
+test("final polish (Marcel): desktop CapabilityStrip no longer forces equal-width 5-column boxes or visible '|' separators — natural-width columns instead", () => {
+  const component = source("src/components/editorial/CapabilityStrip.tsx");
+  // The old `lg:grid-cols-5` gave every column the same fixed width,
+  // forcing long labels ("Assessoria de Imprensa") to wrap inside their
+  // box. `grid-cols-[repeat(5,max-content)]` sizes each column to its own
+  // content instead, and `justify-between` replaces the old `gap-x-4` +
+  // "|" separator as the desktop spacing mechanism.
+  assert.doesNotMatch(component, /lg:grid-cols-5\b/);
+  assert.match(component, /lg:grid-cols-\[repeat\(5,max-content\)\]/);
+  assert.match(component, /lg:justify-between/);
+  // The "|" separator is real markup (still needed below lg, where the
+  // list falls back to flex-wrap), but is hidden entirely at lg and above.
+  assert.match(component, />\s*\|\s*</);
+  assert.match(component, /lg:hidden/);
+  // No per-item conditional hides only "some" separators on desktop
+  // anymore (the old row-end-only logic) — every separator instance is
+  // unconditionally lg:hidden now.
+  assert.doesNotMatch(component, /isRowEndOnGrid/);
+  // Desktop keeps a moderate, non-tiny type step (not equal to the mobile
+  // ceiling) so 5+5 still fits without wrapping at 1280/1440.
+  assert.match(component, /lg:text-base xl:text-lg/);
 });
 
 // ---------------------------------------------------------------------------

@@ -193,17 +193,17 @@ test("MetricCounter's value row never wraps (prefix, number and suffix always st
   assert.match(counterBody, /6vw,4\.5rem\)/);
 });
 
-test("MetricCounter's counter duration is 1800ms (slower, more noticeable per client feedback), still one-time on viewport entry with reduced-motion resolving immediately", () => {
+test("MetricCounter's counter duration is 1800ms (slower, more noticeable per client feedback), still one-time on viewport entry, and now always animates regardless of reduced-motion (product decision, matches LogoMarquee)", () => {
   const strip = source("src/components/editorial/MetricsStrip.tsx");
   const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
   assert.match(counterBody, /const duration = 1800;/);
   assert.doesNotMatch(counterBody, /1200/);
-  // Unchanged behavior this round must not regress: reduced-motion still
-  // resolves straight to the final value, and the effect is still gated by
-  // startedRef so it only ever runs once per mount.
-  assert.match(
-    counterBody,
-    /if \(prefersReducedMotion\(\)\) \{\s*setDisplay\(item\.value\);\s*return;\s*\}/,
-  );
+  // Reduced-motion follow-up (Marcel): the bypass that resolved straight to
+  // the final value is gone — MetricCounter always runs its count-up now,
+  // the same exception already applied to LogoMarquee. The unused
+  // `prefersReducedMotion` import was removed along with it. The effect
+  // remains gated by startedRef so it only ever runs once per mount.
+  assert.doesNotMatch(counterBody, /prefersReducedMotion/);
+  assert.doesNotMatch(strip, /import \{ prefersReducedMotion \}/);
   assert.match(counterBody, /if \(!inView \|\| startedRef\.current\) return;/);
 });

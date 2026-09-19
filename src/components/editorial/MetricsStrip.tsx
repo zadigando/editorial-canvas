@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SiteMetric } from "@/cms/types";
-import { prefersReducedMotion } from "@/config/motion";
 import { useInView } from "@/hooks/use-in-view";
 import { Reveal } from "./Reveal";
 
@@ -33,8 +32,13 @@ type MetricsStripProps = {
  * MM EM NÚMEROS — prova quantificada. Ausente por completo sem métricas
  * aprovadas: nunca um "0" ou texto de espaço reservado publicamente
  * visível (ver mock/metrics.ts). A contagem sobe uma única vez, ao
- * entrar na viewport (useInView — o mesmo hook do Fio Editorial); sob
- * `prefers-reduced-motion` o valor final aparece direto, sem animação.
+ * entrar na viewport (useInView — o mesmo hook do Fio Editorial).
+ *
+ * Reduced-motion follow-up (Marcel): decisão explícita de manter a
+ * contagem rodando mesmo sob `prefers-reduced-motion: reduce` — mesma
+ * exceção de produto já aplicada ao LogoMarquee. O resto do site
+ * continua respeitando a preferência normalmente (Reveal, transições,
+ * etc.) — esta exceção é só o contador numérico.
  *
  * Superfície laranja preenchida deliberada — um dos poucos momentos
  * assim no site inteiro (ver styles.css/brand.ts: uso pequeno,
@@ -93,11 +97,6 @@ function MetricCounter({ item }: { item: SiteMetric }) {
   useEffect(() => {
     if (!inView || startedRef.current) return;
     startedRef.current = true;
-
-    if (prefersReducedMotion()) {
-      setDisplay(item.value);
-      return;
-    }
 
     const duration = 1800;
     const start = performance.now();

@@ -341,12 +341,17 @@ test("quem-somos's real people grid (after the narrative) renders portrait-first
   assert.doesNotMatch(peopleGrid, /getPeople\(/);
 });
 
-test("quem-somos's final CTA reuses the existing contactCta config (label and destination) rather than hardcoding a new one", () => {
+test("quem-somos's final CTA reuses the canonical headerConversionCta WhatsApp config (label and destination) rather than hardcoding a new one", () => {
   const page = source("src/routes/quem-somos.tsx");
   const cta = page.slice(page.indexOf('<section className="bg-brand py-20'));
-  assert.match(cta, /to=\{contactCta\.to\}/);
-  assert.match(cta, /\{\.\.\.hashLinkProps\(contactCta\.hash\)\}/);
-  assert.match(cta, /\{contactCta\.label\}/);
+  // Final polish (Marcel): destination switched from the Home in-page
+  // anchor (contactCta/#contato) to the canonical WhatsApp source already
+  // used by the Header CTA — never a second hardcoded contact value.
+  assert.match(cta, /href=\{headerConversionCta\.href\}/);
+  assert.match(cta, /\{headerConversionCta\.label\}/);
+  assert.doesNotMatch(cta, /contactCta/);
+  assert.match(cta, /target="_blank"/);
+  assert.match(cta, /rel="noopener noreferrer"/);
   // The suggested headline is real copy (not config-sourced), fine to be
   // literal — but the label/destination must never be duplicated/hardcoded.
   // Contact follow-up (Marcel): headline now matches the Home Contact

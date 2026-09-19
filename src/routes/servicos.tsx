@@ -109,9 +109,9 @@ function ServicosPage() {
             <li key={service.id}>
               <a
                 href={`#${service.id}`}
-                className="thread-hover-row flex items-baseline gap-2 pb-1 text-sm font-semibold"
+                className="thread-hover-row flex items-baseline gap-2 pb-1 text-base font-semibold"
               >
-                <span aria-hidden className="meta shrink-0 text-brand-accent">
+                <span aria-hidden className="meta shrink-0 text-sm text-brand-accent">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 {service.label}
