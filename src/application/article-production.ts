@@ -166,6 +166,9 @@ export async function assessArticleProduction(
             document: delivery.assembly.value.body.document,
             title: article.title,
           }),
+          // This readiness check exercises the contract exactly as a genuine
+          // public production would — never the review/presentation branch.
+          indexability: "PUBLIC_INDEXABLE",
           datePublished,
           // This admission-time value is always a verified timestampSchema-
           // checked ISO datetime (see the safeParse above) — never the

@@ -1,6 +1,6 @@
-import { articleJsonLd, buildArticleMeta } from "../seo/article-seo.ts";
+import { articleJsonLd, buildArticleMeta, type ArticleSeoInput } from "../seo/article-seo.ts";
 import { buildPageMeta } from "../seo/meta.ts";
-import { robotsContent } from "../seo/indexability.ts";
+import type { Indexability } from "../seo/indexability.ts";
 import { deriveArticleSeoExcerpt } from "../content/article-excerpt.ts";
 import type { PublicArticle } from "./contracts.ts";
 
@@ -98,40 +98,34 @@ export function publicArticleHead(
   // either way (schema.org's datePublished allows Date or DateTime).
   const datePublished = article.editorialDate ?? article.publishedAt;
   const datePublishedIsDateTime = !article.editorialDate;
-  const seo = buildArticleMeta({
+  // Same policy Home/About/Services already follow: a presentation/review
+  // build never asserts the real public canonical/JSON-LD identity, only a
+  // corrected noindex robots directive. There is currently no PUBLIC_NOINDEX
+  // caller for an individual article (an article only reaches this function
+  // once it is genuinely published), but the indexability-driven gating
+  // below supports that state correctly too, exactly like buildPageMeta.
+  const indexability: Indexability = options.presentation ? "REVIEW_NOINDEX" : "PUBLIC_INDEXABLE";
+  const seoInput: ArticleSeoInput = {
     kind: article.kind,
     title: article.title,
     excerpt,
     canonicalPath: article.path,
     datePublished,
     datePublishedIsDateTime,
+    indexability,
+    staging: options.staging,
     // A publication event is not an editorial edit date. Do not invent dateModified.
     ...(article.byline && article.byline.kind !== "none" ? { author: article.byline } : {}),
     ...(cover ? { cover } : {}),
     ...(cover ? { mediaOrigin: article.servingOrigin } : {}),
-  });
+  };
+  const seo = buildArticleMeta(seoInput);
   const meta = [
     ...seo.meta,
-    {
-      name: "robots",
-      content: robotsContent(
-        options.presentation ? "REVIEW_NOINDEX" : "PUBLIC_INDEXABLE",
-        options.staging,
-      ),
-    },
-    {
-      "script:ld+json": articleJsonLd({
-        kind: article.kind,
-        title: article.title,
-        excerpt,
-        canonicalPath: article.path,
-        datePublished,
-        datePublishedIsDateTime,
-        ...(article.byline && article.byline.kind !== "none" ? { author: article.byline } : {}),
-        ...(cover ? { cover } : {}),
-        ...(cover ? { mediaOrigin: article.servingOrigin } : {}),
-      }),
-    },
+    // Article JSON-LD asserts the real public canonical URL as
+    // mainEntityOfPage — never built (let alone embedded) outside the one
+    // state that's actually allowed to claim that identity.
+    ...(indexability === "PUBLIC_INDEXABLE" ? [{ "script:ld+json": articleJsonLd(seoInput) }] : []),
   ];
   return {
     ...seo,

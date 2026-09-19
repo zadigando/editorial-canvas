@@ -14,7 +14,7 @@
  * datePublished, no cover conjured from a filename.
  */
 import { absoluteUrl } from "./site.ts";
-import { robotsContent } from "./indexability.ts";
+import { robotsContent, type Indexability } from "./indexability.ts";
 import { organizationRef, type JsonLdNode } from "./structured-data.ts";
 import { isDocumentWebUrl } from "../content/domain/document-urls.ts";
 
@@ -46,6 +46,15 @@ export type ArticleSeoInput = {
   excerpt: string;
   /** Path only (e.g. "/releases/my-slug"); absolute URLs are built here. */
   canonicalPath: string;
+  /** Same policy as buildPageMeta's PageSeoInput (see meta.ts/indexability.ts):
+   * gates robots content AND whether the public canonical link / og:url are
+   * emitted at all. Only "PUBLIC_INDEXABLE" ever asserts the real
+   * mmeditorial.com.br canonical identity — a review/presentation caller
+   * must pass "REVIEW_NOINDEX" (or "PUBLIC_NOINDEX") to withhold it, exactly
+   * as every other route's SEO contract already does. */
+  indexability: Indexability;
+  /** See indexability.ts's own doc comment — never read from env here; the caller decides. */
+  staging?: boolean;
   /** The verified public publication date — either a full ISO datetime (the
    * existing first-CMS-publish fallback) or, when a canonical editorial date
    * exists, a bare YYYY-MM-DD calendar date. Schema.org's `datePublished`
@@ -68,18 +77,24 @@ export type ArticleSeoInput = {
 };
 
 export function buildArticleMeta(input: ArticleSeoInput) {
-  const canonical = absoluteUrl(input.canonicalPath);
   const meta: Array<{ title: string } | Record<string, string>> = [
     { title: `${input.title} — ${input.kind === "release" ? "Releases" : "Blog"} | MM Editorial` },
     { name: "description", content: input.excerpt },
-    { name: "robots", content: robotsContent("PUBLIC_INDEXABLE") },
+    { name: "robots", content: robotsContent(input.indexability, input.staging) },
     { property: "og:title", content: input.title },
     { property: "og:description", content: input.excerpt },
     { property: "og:type", content: "article" },
-    { property: "og:url", content: canonical },
+  ];
+  const links: Array<{ rel: string; href: string }> = [];
+  if (input.indexability === "PUBLIC_INDEXABLE") {
+    const canonical = absoluteUrl(input.canonicalPath);
+    meta.push({ property: "og:url", content: canonical });
+    links.push({ rel: "canonical", href: canonical });
+  }
+  meta.push(
     { name: "twitter:title", content: input.title },
     { name: "twitter:description", content: input.excerpt },
-  ];
+  );
   if (input.datePublishedIsDateTime)
     meta.push({ property: "article:published_time", content: input.datePublished });
   if (input.dateModified)
@@ -94,7 +109,7 @@ export function buildArticleMeta(input: ArticleSeoInput) {
       { name: "twitter:image", content: imageUrl },
     );
   }
-  return { meta, links: [{ rel: "canonical", href: canonical }] };
+  return { meta, links };
 }
 
 /**

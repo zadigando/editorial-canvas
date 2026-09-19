@@ -19,6 +19,7 @@ const minimalInput: ArticleSeoInput = {
   canonicalPath: "/releases/exemplo-verificado",
   datePublished: "2026-09-01T19:04:00Z",
   datePublishedIsDateTime: true,
+  indexability: "PUBLIC_INDEXABLE",
 };
 
 test("release kind maps to NewsArticle; editorial kind maps to Article", () => {
@@ -26,13 +27,48 @@ test("release kind maps to NewsArticle; editorial kind maps to Article", () => {
   assert.equal(articleJsonLd({ ...minimalInput, kind: "editorial" })["@type"], "Article");
 });
 
-test("a future article page is always PUBLIC_INDEXABLE with a real canonical", () => {
+test("a PUBLIC_INDEXABLE article page gets a real canonical and indexable robots", () => {
   const { meta, links } = buildArticleMeta(minimalInput);
   assert.deepEqual(links, [
     { rel: "canonical", href: "https://mmeditorial.com.br/releases/exemplo-verificado" },
   ]);
   const robots = (meta as Record<string, string>[]).find((m) => m["name"] === "robots");
   assert.equal(robots?.["content"], "index, follow, max-image-preview:large");
+});
+
+test("REVIEW_NOINDEX (presentation) never emits a canonical link or og:url — exactly one robots tag", () => {
+  const input: ArticleSeoInput = { ...minimalInput, indexability: "REVIEW_NOINDEX" };
+  const { meta, links } = buildArticleMeta(input);
+  assert.deepEqual(links, []);
+  const robotsTags = (meta as Record<string, string>[]).filter((m) => m["name"] === "robots");
+  assert.equal(robotsTags.length, 1);
+  assert.equal(robotsTags[0]?.["content"], "noindex, nofollow, noarchive");
+  assert.equal(
+    (meta as Record<string, string>[]).some((m) => m["property"] === "og:url"),
+    false,
+  );
+  const serialized = JSON.stringify(meta);
+  assert.doesNotMatch(serialized, /mmeditorial\.com\.br/);
+});
+
+test("PUBLIC_NOINDEX never emits a canonical link or og:url either — exactly one robots tag", () => {
+  const input: ArticleSeoInput = { ...minimalInput, indexability: "PUBLIC_NOINDEX" };
+  const { meta, links } = buildArticleMeta(input);
+  assert.deepEqual(links, []);
+  const robotsTags = (meta as Record<string, string>[]).filter((m) => m["name"] === "robots");
+  assert.equal(robotsTags.length, 1);
+  assert.equal(robotsTags[0]?.["content"], "noindex, follow");
+});
+
+test("staging escalates a would-be-indexable article to noindex,nofollow, still exactly one robots tag", () => {
+  const input: ArticleSeoInput = { ...minimalInput, staging: true };
+  const { meta, links } = buildArticleMeta(input);
+  assert.deepEqual(links, [
+    { rel: "canonical", href: "https://mmeditorial.com.br/releases/exemplo-verificado" },
+  ]);
+  const robotsTags = (meta as Record<string, string>[]).filter((m) => m["name"] === "robots");
+  assert.equal(robotsTags.length, 1);
+  assert.equal(robotsTags[0]?.["content"], "noindex, nofollow");
 });
 
 test("no author is emitted unless the caller supplies a verified byline", () => {
