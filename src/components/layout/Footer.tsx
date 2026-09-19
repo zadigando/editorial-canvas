@@ -1,11 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { hashLinkProps, navigation, siteConfig } from "@/config/site";
+import { cn } from "@/lib/utils";
 
-export function Footer() {
+/**
+ * `compact` (Home Contact microfix): a Home já fecha seu próprio Contato
+ * com respiro final adequado (ver routes/index.tsx) — o `mt-32` padrão,
+ * pensado para rotas que terminam sem nenhuma seção de fechamento
+ * própria, dobrava esse respiro na Home e criava um vão em branco
+ * grande demais antes do Footer. Nenhuma outra rota passa esta prop —
+ * o espaçamento padrão (`mt-32`) permanece exatamente como estava em
+ * todas as demais páginas (ver __root.tsx). */
+export function Footer({ compact = false }: { compact?: boolean }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-32 border-t border-rule">
+    <footer className={cn(compact ? "mt-12 md:mt-16" : "mt-32", "border-t border-rule")}>
       <div className="shell editorial-grid py-16 md:py-24">
         <div className="col-span-4 md:col-span-6 lg:col-span-5">
           <img src="/logo-mm.png" alt={siteConfig.name} className="h-12 w-auto md:h-16 lg:h-20" />

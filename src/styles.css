@@ -730,32 +730,15 @@
     scroll-behavior: auto !important;
   }
 
-  /* A regra genérica acima (0.001ms/1 iteração) ainda deixaria o
-     trilho do LogoMarquee parado no quadro FINAL da animação — a
-     translação de um ciclo, que é exatamente a cópia decorativa
-     `aria-hidden`. Precisa da própria regra, mais específica, para
-     nunca animar e ficar sempre na cópia real (transform: none). */
-  .marquee-track {
-    animation: none !important;
-    transform: none !important;
-    width: 100% !important;
-  }
-
-  .marquee-cycle {
-    flex: 1;
-    min-width: 0;
-    flex-wrap: wrap;
-    padding-right: 0;
-  }
-
-  .marquee-viewport {
-    overflow: visible !important;
-  }
-
-  /* A cópia decorativa (aria-hidden) existe só para o loop animado;
-     sem animação ela ficaria visível ao lado da cópia real, duplicando
-     cada logo na tela para quem enxerga mas usa movimento reduzido. */
-  .marquee-track [aria-hidden="true"] {
-    display: none;
+  /* LogoMarquee follow-up (Marcel): decisão explícita de manter esta
+     única animação rodando normalmente mesmo com prefers-reduced-motion
+     — a regra genérica acima ainda a atingiria (seletor universal, mas
+     um seletor mais específico continua vencendo entre duas regras
+     `!important`), então este contra-reset restaura duração/iteração
+     reais só para o trilho do marquee. Nenhum outro componente/transição
+     do site é afetado por esta exceção. */
+  .marquee-track.marquee-ready {
+    animation-duration: var(--marquee-duration) !important;
+    animation-iteration-count: infinite !important;
   }
 }

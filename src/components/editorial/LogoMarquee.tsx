@@ -36,10 +36,15 @@ type LogoMarqueeProps = {
  * Movimento lento e contínuo, pausa no hover/foco — nunca decorativo ao
  * ponto de distrair. Cada ciclo inclui o espaço após a última logo;
  * repetimos ciclos suficientes para cobrir a viewport mais um ciclo
- * inteiro. Só a primeira lista é acessível. Sob
- * `prefers-reduced-motion`, tudo isso vira uma fileira estática de uma
- * única cópia real — resolvido inteiramente em CSS (.marquee-track,
- * styles.css), sem depender de JavaScript para detectar a preferência.
+ * inteiro. Só a primeira lista é acessível.
+ *
+ * Reduced-motion follow-up (Marcel): decisão explícita de manter este
+ * marquee específico animando normalmente mesmo sob
+ * `prefers-reduced-motion: reduce` — o contra-reset que garante isso vive
+ * inteiramente em CSS (.marquee-track.marquee-ready, styles.css), sem
+ * depender de JavaScript para detectar a preferência. O comportamento
+ * genérico de `prefers-reduced-motion` para o resto do site (Reveal,
+ * transições, etc.) permanece intacto.
  */
 export function LogoMarquee({ label, items }: LogoMarqueeProps) {
   const viewportRef = useRef<HTMLDivElement>(null);

@@ -305,8 +305,11 @@ function QuemSomosPage() {
           <Reveal className="max-w-3xl">
             <p className="meta text-[color:var(--brand-on-accent)] opacity-80">Contato</p>
             <h2 className="display-lg mt-4 text-[color:var(--brand-on-accent)]">
-              Seu próximo desafio de comunicação começa com uma conversa.
+              O próximo grande projeto da sua marca começa aqui.
             </h2>
+            <p className="body-text mt-6 max-w-lg text-[color:var(--brand-on-accent)] opacity-80">
+              Nossa equipe está pronta para entender seus objetivos e trabalhar para alcançá-los.
+            </p>
             <div className="mt-10">
               <Link
                 to={contactCta.to}

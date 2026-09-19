@@ -169,13 +169,17 @@ function RootComponent() {
     select: (state) =>
       state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/"),
   });
+  // Home Contact microfix: only "/" gets the compact Footer top margin —
+  // every other route keeps the default spacing (see Footer.tsx's own
+  // comment on `compact`).
+  const isHome = useRouterState({ select: (state) => state.location.pathname === "/" });
 
   return (
     <QueryClientProvider client={queryClient}>
       {!isAdmin && <Header />}
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      {!isAdmin && <Footer />}
+      {!isAdmin && <Footer compact={isHome} />}
     </QueryClientProvider>
   );
 }

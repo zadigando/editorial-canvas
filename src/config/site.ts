@@ -132,20 +132,22 @@ export const primaryNavigation = [
 export const contactCta = { label: "Fale com a MM Editorial", to: "/", hash: "contato" } as const;
 
 /**
- * CTA de conversão do cabeçalho — ação direta (e-mail oficial), não mais
- * uma âncora de rolagem até o capítulo de Contato. QA apontou que o CTA
- * comercial mais visível do site (persistente, sempre à vista) só rolava
- * a Home até uma seção, em vez de converter de fato.
+ * CTA de conversão do cabeçalho — ação direta, não mais uma âncora de
+ * rolagem até o capítulo de Contato. QA apontou que o CTA comercial mais
+ * visível do site (persistente, sempre à vista) só rolava a Home até uma
+ * seção, em vez de converter de fato.
  *
- * `href` deriva do mesmo contato oficial já configurado em `contacts`
- * acima — nunca uma segunda fonte de e-mail hardcoded — e fica `undefined`
- * (o cabeçalho simplesmente não renderiza o CTA) se nenhum contato de
- * e-mail oficial estiver configurado, mesma disciplina que ContactLinks já
- * aplica silenciosamente.
+ * Contact follow-up (Marcel): passa a abrir o WhatsApp oficial, não mais
+ * o e-mail — mesmo padrão de canal usado no Contato da Home. `href`
+ * deriva do mesmo contato oficial já configurado em `contacts` acima —
+ * nunca um número/URL de WhatsApp hardcoded numa segunda fonte — e fica
+ * `undefined` (o cabeçalho simplesmente não renderiza o CTA) se nenhum
+ * contato de WhatsApp oficial estiver configurado, mesma disciplina que
+ * ContactLinks já aplica silenciosamente.
  */
 export const headerConversionCta = {
   label: "Fale com a MM Editorial",
-  href: siteConfig.contacts.find((contact) => contact.label === "E-mail")?.href,
+  href: siteConfig.contacts.find((contact) => contact.label === "WhatsApp")?.href,
 } as const;
 
 /**

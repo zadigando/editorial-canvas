@@ -349,7 +349,14 @@ test("quem-somos's final CTA reuses the existing contactCta config (label and de
   assert.match(cta, /\{contactCta\.label\}/);
   // The suggested headline is real copy (not config-sourced), fine to be
   // literal — but the label/destination must never be duplicated/hardcoded.
-  assert.match(cta, /Seu próximo desafio de comunicação começa com uma conversa\./);
+  // Contact follow-up (Marcel): headline now matches the Home Contact
+  // section's own commercial message, with its supporting sentence
+  // rendered as a real visible body paragraph between headline and CTA.
+  assert.match(cta, /O próximo grande projeto da sua marca começa aqui\./);
+  assert.match(
+    cta,
+    /Nossa equipe está pronta para entender seus objetivos e trabalhar para\s*\n?\s*alcançá-los\./,
+  );
   assert.doesNotMatch(cta, /mailto:/);
   assert.doesNotMatch(cta, /"Fale com a MM"/);
   // Large solid orange field, not a small inline link — the whole section
@@ -528,19 +535,21 @@ test("MetricsPreview's pending value and category labels use stronger, display-s
   assert.match(stripJsx, /text-\[clamp\(1\.875rem,6vw,4\.5rem\)\] font-bold/);
 });
 
-test("Header conversion CTA opens the official configured mailto, not an in-page anchor, on desktop and mobile", () => {
+test("Header conversion CTA opens the official configured WhatsApp, not an in-page anchor, on desktop and mobile", () => {
   const site = source("src/config/site.ts");
   const header = source("src/components/layout/Header.tsx");
-  // Single official email source — headerConversionCta derives its href
-  // from the same `contacts` array ContactLinks already reads, never a
-  // second hardcoded "mailto:marta@..." string anywhere.
+  // Contact follow-up (Marcel): destination switched from email to the
+  // official WhatsApp — single source, still the same `contacts` array
+  // ContactLinks already reads, never a second hardcoded wa.me/number
+  // string anywhere.
   assert.match(
     site,
     /headerConversionCta = \{\s*\n\s*label: "Fale com a MM Editorial",\s*\n\s*href: siteConfig\.contacts\.find/,
   );
-  assert.doesNotMatch(header, /mailto:/);
+  assert.match(site, /contact\.label === "WhatsApp"/);
+  assert.doesNotMatch(header, /wa\.me/);
   assert.equal(
-    (source("src/config/site.ts").match(/mailto:marta@mmeditorial\.com\.br/g) ?? []).length,
+    (source("src/config/site.ts").match(/https:\/\/wa\.me\/5511993693707/g) ?? []).length,
     1,
   );
   // Header imports and uses headerConversionCta (both desktop and mobile
@@ -553,6 +562,10 @@ test("Header conversion CTA opens the official configured mailto, not an in-page
   assert.equal((header.match(/headerConversionCta\.href/g) ?? []).length, 4);
   assert.equal((header.match(/href=\{headerConversionCta\.href\}/g) ?? []).length, 2);
   assert.doesNotMatch(header, /to=\{contactCta\.to\}/);
+  // External destination now — both instances open in a new tab with the
+  // safe rel attribute.
+  assert.equal((header.match(/target="_blank"/g) ?? []).length, 2);
+  assert.equal((header.match(/rel="noopener noreferrer"/g) ?? []).length, 2);
   // Home Contact section itself is untouched — still id="contato" wired
   // from index.tsx (not part of this file, spot-checked in the Home test
   // above), this just proves Header stopped depending on contactCta.

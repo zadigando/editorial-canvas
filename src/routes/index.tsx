@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MessageCircle } from "lucide-react";
 import { getHistoricalBrands, getSiteMetrics } from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
 import { CapabilityStrip } from "@/components/editorial/CapabilityStrip";
@@ -23,6 +22,26 @@ import { loadPublicHome } from "@/public-home/load";
 import type { PublicOrganizationItem } from "@/public-organizations/contracts";
 
 type PageMeta = ReturnType<typeof import("@/seo/meta").buildPageMeta>["meta"];
+
+/**
+ * Home Contact microfix (Marcel): substitui o `MessageCircle` genérico do
+ * Lucide por um glifo reconhecível do WhatsApp. `lucide-react` não inclui
+ * uma marca própria de WhatsApp — em vez de somar uma dependência nova só
+ * para um ícone, este é o menor SVG local reutilizável necessário, com o
+ * mesmo tratamento monocromático (`currentColor`) já usado pelos outros
+ * ícones do site. Único consumidor é o CTA de Contato abaixo — decorativo
+ * (`aria-hidden`), já que o texto visível do link já identifica o
+ * WhatsApp. Nunca substitui o número/link oficial, que continua vindo de
+ * `siteConfig.contacts`.
+ */
+function WhatsAppIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.372-.025-.521-.075-.149-.67-1.612-.916-2.207-.242-.579-.487-.5-.67-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+      <path d="M12.05 2C6.508 2 2 6.477 2 11.978c0 1.982.593 3.827 1.61 5.368L2 22l4.816-1.578A9.96 9.96 0 0012.05 22c5.542 0 10.05-4.477 10.05-9.978C22.1 6.541 17.592 2.064 12.05 2zm0 18.14a8.126 8.126 0 01-4.145-1.13l-.297-.177-3.09.99.99-3.005-.192-.31a8.09 8.09 0 01-1.257-4.35c0-4.482 3.652-8.117 8.155-8.117 2.178 0 4.224.85 5.765 2.394a8.075 8.075 0 012.39 5.75c0 4.482-3.653 8.117-8.157 8.117z" />
+    </svg>
+  );
+}
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -465,14 +484,16 @@ function Home() {
           de antes (só aparece com um contato oficial configurado, nunca um
           número inventado/placeholder/href="#"), sem nenhuma mudança de
           código nesta seção. */}
-      <section id="contato" className="shell pt-10 pb-16 md:pt-14 md:pb-24">
+      <section id="contato" className="shell pt-10 pb-8 md:pt-14 md:pb-12">
         <ThreadRule index="05" label="Contato" />
         <div className="mt-8 editorial-grid md:mt-10">
           <Reveal className="col-span-4 md:col-span-6 lg:col-span-6">
             <p className="lede max-w-xl">O próximo grande projeto da sua marca começa aqui.</p>
-            <p className="body-text mt-6 max-w-lg text-muted-foreground">
-              Fale com a MM Editorial. Nossa equipe está pronta para entender seus objetivos e
-              trabalhar para alcançá-los.
+            <p className="body-text mt-6 max-w-lg text-lg font-semibold md:text-xl">
+              Fale com a MM Editorial.
+            </p>
+            <p className="body-text mt-2 max-w-lg text-muted-foreground">
+              Nossa equipe está pronta para entender seus objetivos e trabalhar para alcançá-los.
             </p>
             {whatsapp ? (
               <a
@@ -481,15 +502,18 @@ function Home() {
                 rel="noopener noreferrer"
                 className="mt-8 inline-flex items-center gap-3 border border-foreground px-6 py-3 text-sm font-semibold transition-colors hover:bg-foreground hover:text-background"
               >
-                <MessageCircle aria-hidden className="size-5" />
+                <WhatsAppIcon className="size-5" />
                 {whatsapp.label}
               </a>
             ) : null}
           </Reveal>
           <div className="col-span-4 mt-8 min-w-0 md:col-span-6 md:mt-0 lg:col-span-5 lg:col-start-8">
             <ContactLinks />
-            <ContactAddress className="body-text mt-6 not-italic" />
-            <SocialLinks className="mt-6 flex flex-wrap gap-x-5 gap-y-2" />
+            <ContactAddress className="body-text mt-4 not-italic" />
+            <SocialLinks
+              className="mt-5 flex flex-wrap gap-x-5 gap-y-2"
+              items={siteConfig.socials.filter((social) => social.label === "Instagram")}
+            />
           </div>
         </div>
       </section>
