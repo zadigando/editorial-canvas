@@ -206,4 +206,40 @@ export const mockHistoricalBrands: HistoricalBrand[] = [
     order: 12,
     logo: { src: "/logos/UOL_logo.png", alt: "UOL", width: 627, height: 232 },
   },
+  // Grupo ZF volta ao trilho (Marcel, pedido explícito) — desta vez
+  // nomeada exatamente "Grupo ZF", o MESMO nome da Organization real/
+  // atual persistida (ver a nota "SUPERADA" acima: a entrada antiga,
+  // "ZF" — nome divergente —, escapava da deduplicação por nome exato em
+  // routes/index.tsx e produzia duas logos ZF lado a lado; foi removida
+  // por isso). Nomear esta entrada IGUAL ao nome real da Organization
+  // garante que, se/quando "Grupo ZF" ganhar uma logo nativa própria, a
+  // deduplicação já existente (`currentBrandNames.has(...)`) remove esta
+  // entrada histórica automaticamente — sem repetir o mesmo bug. Asset:
+  // `zf_logo_ok.png`, já existente no repositório desde a commit "ADD:
+  // Logos" (nunca recortado/redesenhado aqui).
+  {
+    id: "brand-grupo-zf",
+    name: "Grupo ZF",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 13,
+    logo: { src: "/logos/zf_logo_ok.png", alt: "Grupo ZF", width: 200, height: 150 },
+  },
+  // ACAV — cliente atual real (ver PENDING_CONTENT.md §"/clientes": "5
+  // current Organizations (ACAV, FOTON, Grupo ZF, Librelato, Grupo
+  // SVD)"), sem logo nativa carregada na Organization persistida ainda.
+  // Asset real fornecido por Marcel, adicionado a `public/logos/acav.png`
+  // — nunca recortado/redesenhado. Nomeada exatamente "ACAV" (nome real
+  // da Organization), mesma lógica de segurança de deduplicação futura
+  // aplicada acima ao Grupo ZF.
+  {
+    id: "brand-acav",
+    name: "ACAV",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 14,
+    logo: { src: "/logos/acav.png", alt: "ACAV", width: 200, height: 100 },
+  },
 ];

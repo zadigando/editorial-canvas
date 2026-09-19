@@ -293,10 +293,17 @@ test("brands: current-client logos come before historical brands, deduped by nam
 });
 
 test("brands: current-client logo links use the real item.path, never a hardcoded/fabricated href", () => {
-  assert.match(
-    home,
-    /logo \? \[\{ id: item\.path, name: item\.name, logo, path: item\.path \}\] : \[\]/,
+  // Pre-deploy polish (Marcel): the single-line object literal grew a
+  // conditional `emphasize` field (see the emphasize test above) and now
+  // spans multiple lines — id/name/logo/path themselves are unchanged.
+  const currentBlock = home.slice(
+    home.indexOf("const currentBrandItems"),
+    home.indexOf("const currentBrandNames"),
   );
+  assert.match(currentBlock, /id: item\.path,/);
+  assert.match(currentBlock, /name: item\.name,/);
+  assert.match(currentBlock, /path: item\.path,/);
+  assert.doesNotMatch(currentBlock, /path:\s*["'`]\//);
 });
 
 test("Iveco: reintroduced into historical-brands.ts, reusing the existing asset, supersession documented", () => {
@@ -347,15 +354,76 @@ test('Grupo Malabar/UOL: real assets landed alongside Toyota in the same "NEW LO
   assert.equal((data.match(/name: "UOL"/g) ?? []).length, 1);
 });
 
-test("ACAV: named only in the client-supplied 02 paragraph copy, never as a fabricated LogoMarquee/Organization entry", () => {
+test("Pre-deploy polish (Marcel): current/main-client logos (ACAV, Foton, ZF/Grupo ZF, Librelato, SVD/Grupo SVD) render larger via a name-matched `emphasize` flag, never hardcoded inside LogoMarquee itself", () => {
+  const component = source("src/components/editorial/LogoMarquee.tsx");
+  // LogoMarquee stays generic: only a boolean prop, no brand names/
+  // filenames baked into the component.
+  assert.match(component, /emphasize\?:\s*boolean/);
+  assert.doesNotMatch(component, /"ACAV"|"Foton"|"Librelato"|"SVD"/);
+  assert.match(component, /item\.emphasize \? "h-14 md:h-16" : "h-10 md:h-12"/);
+  // Height-only sizing (w-auto + object-contain untouched) — aspect ratio
+  // is always preserved, no logo is ever stretched to hit a fixed width.
+  assert.match(component, /w-auto object-contain/);
+
+  const home = source("src/routes/index.tsx");
+  // The name list — the actual "which brands" decision — lives at the one
+  // call site that already does name-based matching (the dedup logic),
+  // never inside LogoMarquee.
+  const emphasisBlock = home.slice(
+    home.indexOf("EMPHASIZED_BRAND_NAMES"),
+    home.indexOf("function isEmphasizedBrand"),
+  );
+  for (const name of ["ACAV", "Foton", "ZF", "Grupo ZF", "Librelato", "SVD", "Grupo SVD"]) {
+    assert.match(emphasisBlock, new RegExp(`"${name}"`));
+  }
+  // Applied to both data paths that can feed the marquee: a persisted
+  // current Organization (has a real logo) and, absent that, the
+  // historical-brand mock entry — so it works whichever one actually
+  // renders a given brand in production.
+  const currentBlock = home.slice(
+    home.indexOf("const currentBrandItems"),
+    home.indexOf("const currentBrandNames"),
+  );
+  assert.match(currentBlock, /isEmphasizedBrand\(item\.name\)/);
+  const historicalBlock = home.slice(
+    home.indexOf("const historicalBrandItems"),
+    home.indexOf("const trajectoryItems"),
+  );
+  assert.match(historicalBlock, /isEmphasizedBrand\(brand\.name\)/);
+});
+
+test("ACAV/Grupo ZF: real assets landed later (Marcel-supplied files) and are now wired as historical-brand entries, never fabricated", () => {
   const full = source("src/cms/mock/historical-brands.ts");
   const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
-  assert.doesNotMatch(data, /name: "ACAV"/);
-  // index.tsx never hardcodes an ACAV path/logo — it only appears inside
-  // the 03 lead paragraph string (already asserted above), and current
-  // clients are always sourced from the real `currentOrganizations` loader
-  // data, never a hardcoded array.
+  const acavEntry = data.slice(data.indexOf('id: "brand-acav"'), data.length);
+  assert.match(acavEntry, /name: "ACAV"/);
+  assert.match(acavEntry, /src: "\/logos\/acav\.png"/);
+  assert.match(acavEntry, /isPresentationContent: true/);
+  assert.doesNotMatch(acavEntry, /isSampleContent: true/);
+  // Named exactly "ACAV"/"Grupo ZF" — matching the real current
+  // Organizations' own names — so the existing exact-name dedup in
+  // routes/index.tsx (`currentBrandNames.has(...)`) will automatically
+  // drop these historical entries the moment either Organization gets
+  // its own native logo, never producing a duplicate side-by-side logo
+  // (see the "SUPERADA" note on the old "ZF" entry above for the bug
+  // this naming convention specifically avoids repeating).
+  const zfEntry = data.slice(
+    data.indexOf('id: "brand-grupo-zf"'),
+    data.indexOf('id: "brand-acav"'),
+  );
+  assert.match(zfEntry, /name: "Grupo ZF"/);
+  assert.match(zfEntry, /src: "\/logos\/zf_logo_ok\.png"/);
+  assert.match(zfEntry, /isPresentationContent: true/);
+  assert.doesNotMatch(zfEntry, /isSampleContent: true/);
+  // index.tsx never hardcodes an ACAV path/logo of its own — it only
+  // appears inside the 03 lead paragraph string (already asserted
+  // above) and now the historical-brand entry above; current clients
+  // are otherwise always sourced from the real `currentOrganizations`
+  // loader data, never a hardcoded array.
   assert.doesNotMatch(home, /path: "\/clientes\/acav"/i);
+  // Each name appears exactly once in the data array — no duplicate entries.
+  assert.equal((data.match(/name: "ACAV"/g) ?? []).length, 1);
+  assert.equal((data.match(/name: "Grupo ZF"/g) ?? []).length, 1);
 });
 
 // ---------------------------------------------------------------------------

@@ -215,8 +215,9 @@ for (const channel of channels) {
     // historical-brands.ts's own audit-trail comment) — 9 -> 10. Toyota,
     // Grupo Malabar and UOL landed later once their real assets arrived
     // in the repo ("NEW LOGOS" commit) — 9 -> 12 (Iveco + 8 pre-existing
-    // + 3 new).
-    assert.equal(brands.length, channel === "public" ? 0 : 12);
+    // + 3 new). Grupo ZF and ACAV landed after that (Marcel-supplied
+    // assets) — 12 -> 14.
+    assert.equal(brands.length, channel === "public" ? 0 : 14);
     assert.ok(brands.every((brand) => brand.isPresentationContent === true));
     assert.ok(brands.every((brand) => !brand.isSampleContent));
   });

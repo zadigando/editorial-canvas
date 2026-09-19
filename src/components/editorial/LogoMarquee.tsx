@@ -21,6 +21,12 @@ export type LogoMarqueeItem = {
    * ficam invisíveis no fundo claro do marquee — nunca edita/recria o
    * arquivo original, só a apresentação deste item específico. */
   invert?: boolean;
+  /** Opcional — quando true, renderiza este item visivelmente maior que
+   * os demais (ver `LogoItem` abaixo). Pensado para clientes atuais/
+   * principais — a decisão de QUAIS marcas isso é nunca mora aqui (o
+   * componente continua genérico, sem nomes/arquivos hardcoded), e sim
+   * em quem monta `LogoMarqueeItem[]` (ver routes/index.tsx). */
+  emphasize?: boolean;
 };
 
 type LogoMarqueeProps = {
@@ -137,7 +143,13 @@ function LogoItem({
       // Polish round (Marcel): logos read small in the marquee — h-10/h-12
       // is a moderate bump from h-8/h-10, still w-auto (native aspect
       // ratio, never stretched), same spacing/marquee mechanics untouched.
-      className={cn("h-10 w-auto object-contain md:h-12")}
+      // Pre-deploy polish (Marcel): current/main clients (`emphasize`)
+      // step up further to h-14/h-16 — height-only, same `w-auto
+      // object-contain` as every other logo, so aspect ratio is always
+      // preserved and no logo is ever stretched/clipped regardless of its
+      // own proportions. Row height is unset on the marquee (grows with
+      // its tallest child), so this is the only layout consequence.
+      className={cn("w-auto object-contain", item.emphasize ? "h-14 md:h-16" : "h-10 md:h-12")}
     />
   );
   return (

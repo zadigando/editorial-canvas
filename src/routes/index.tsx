@@ -89,6 +89,30 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
+/**
+ * Pre-deploy polish (Marcel): current/main clients read visually larger in
+ * the trajectory marquee than secondary historical brands. Matched by
+ * NAME (never a filename/id), so the same list works whichever pipeline
+ * actually renders a given brand in production — a persisted current
+ * Organization (`currentBrandItems` below, when it has a resolvable
+ * logo) or, for a brand without a live logo yet, the historical-brand
+ * mock entry (`historicalBrandItems` below). LogoMarquee itself only
+ * ever sees a boolean `emphasize` prop — no names/filenames live there.
+ * ACAV and ZF/Grupo ZF currently have no resolvable logo in this
+ * environment's data (neither renders at all — see PENDING_CONTENT.md),
+ * so this list is forward-looking for them; it takes effect automatically
+ * once a real logo exists, with no further code change.
+ */
+const EMPHASIZED_BRAND_NAMES = new Set(
+  ["ACAV", "Foton", "ZF", "Grupo ZF", "Librelato", "SVD", "Grupo SVD"].map((name) =>
+    name.toLowerCase(),
+  ),
+);
+
+function isEmphasizedBrand(name: string) {
+  return EMPHASIZED_BRAND_NAMES.has(name.toLowerCase());
+}
+
 function organizationLogoAsset(item: PublicOrganizationItem) {
   if (!item.logo || !item.servingOrigin) return null;
   const resolved = createNativeMediaResolver(item.servingOrigin)({
@@ -136,7 +160,17 @@ function Home() {
   // PENDING_CONTENT.md.
   const currentBrandItems: LogoMarqueeItem[] = currentOrganizations.flatMap((item) => {
     const logo = organizationLogoAsset(item);
-    return logo ? [{ id: item.path, name: item.name, logo, path: item.path }] : [];
+    return logo
+      ? [
+          {
+            id: item.path,
+            name: item.name,
+            logo,
+            path: item.path,
+            ...(isEmphasizedBrand(item.name) ? { emphasize: true } : {}),
+          },
+        ]
+      : [];
   });
   const currentBrandNames = new Set(currentOrganizations.map((item) => item.name.toLowerCase()));
   const historicalBrandItems: LogoMarqueeItem[] = historicalBrands
@@ -146,6 +180,7 @@ function Home() {
       name: brand.name,
       logo: brand.logo,
       ...(brand.invertLogo ? { invert: brand.invertLogo } : {}),
+      ...(isEmphasizedBrand(brand.name) ? { emphasize: true } : {}),
     }));
   const trajectoryItems = [...currentBrandItems, ...historicalBrandItems];
 
