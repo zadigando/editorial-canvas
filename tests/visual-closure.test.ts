@@ -649,10 +649,16 @@ test("Trajectory logo audit: existing eight brands remain, and Iveco is reintrod
   // `cl_iveco_01.jpg` asset unchanged, never a redrawn/recropped version.
   assert.match(data, /name: "Iveco"/i);
   assert.match(data, /logos\/cl_iveco_01\.jpg/);
-  assert.equal((data.match(/id: "brand-/g) ?? []).length, 9);
-  // Every entry keeps the same presentation-only gate as before — Iveco's
-  // reintroduction did not loosen isSampleContent/publicationApproved.
-  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 9);
+  // Toyota/Grupo Malabar/UOL landed later, once their real assets arrived
+  // in the repo ("NEW LOGOS" commit) — 9 -> 12 entries.
+  assert.equal((data.match(/id: "brand-/g) ?? []).length, 12);
+  for (const name of ["Toyota", "Grupo Malabar", "UOL"]) {
+    assert.match(data, new RegExp(`name: "${name}"`));
+  }
+  // Every entry keeps the same presentation-only gate as before — neither
+  // Iveco's reintroduction nor the three new brands loosened
+  // isSampleContent/publicationApproved.
+  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 12);
   assert.doesNotMatch(data, /isSampleContent: true/);
   assert.doesNotMatch(data, /publicationApproved: true/);
 });

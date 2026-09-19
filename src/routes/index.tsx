@@ -141,7 +141,12 @@ function Home() {
   const currentBrandNames = new Set(currentOrganizations.map((item) => item.name.toLowerCase()));
   const historicalBrandItems: LogoMarqueeItem[] = historicalBrands
     .filter((brand) => !currentBrandNames.has(brand.name.toLowerCase()))
-    .map((brand) => ({ id: brand.id, name: brand.name, logo: brand.logo }));
+    .map((brand) => ({
+      id: brand.id,
+      name: brand.name,
+      logo: brand.logo,
+      ...(brand.invertLogo ? { invert: brand.invertLogo } : {}),
+    }));
   const trajectoryItems = [...currentBrandItems, ...historicalBrandItems];
 
   const whatsapp = siteConfig.contacts.find((contact) => contact.label === "WhatsApp");

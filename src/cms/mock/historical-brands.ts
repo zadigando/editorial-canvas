@@ -9,10 +9,13 @@ import type { HistoricalBrand } from "../types";
  * IVECO — decisão anterior SUPERADA: a versão anterior deste arquivo
  * excluía a Iveco por decisão explícita da cliente. No fechamento ABAV,
  * Marcel pediu explicitamente a inclusão da Iveco (junto de Toyota e
- * Assobens, ainda sem asset real em repositório — ver PENDING_CONTENT.md)
- * próxima ao início do grupo histórico. A Iveco reaproveita o asset já
- * existente em `public/logos/cl_iveco_01.jpg` (recortado no site antigo,
- * nunca redesenhado); `order: 0` a coloca antes de ZF/TRW/etc.
+ * Assobens) próxima ao início do grupo histórico. A Iveco reaproveita o
+ * asset já existente em `public/logos/cl_iveco_01.jpg` (recortado no
+ * site antigo, nunca redesenhado); `order: 0` a coloca antes de ZF/TRW/
+ * etc. Toyota — pendente na época por falta de asset — finalmente entra
+ * abaixo, junto de Grupo Malabar e UOL, assim que os três arquivos
+ * reais chegaram ao repositório (commit "NEW LOGOS"); Assobens
+ * permanece sem asset — ver PENDING_CONTENT.md.
  *
  * `isPresentationContent: true` (não `isSampleContent`) é a escolha
  * deliberada aqui: isto é material real, já sourced e normalizado do
@@ -155,5 +158,52 @@ export const mockHistoricalBrands: HistoricalBrand[] = [
       width: 206,
       height: 111,
     },
+  },
+  // Toyota/Grupo Malabar/UOL — reais, adicionados a `public/logos/` em
+  // commits separados ("NEW LOGOS"), nunca recortados/redesenhados aqui.
+  // Toyota finalmente sai do estado "sem asset" documentado em
+  // PENDING_CONTENT.md §3.1 (pedido desde o fechamento ABAV, junto de
+  // Iveco). Usados diretamente da raiz de `public/logos/` (mesmo padrão
+  // de `cl_iveco_01.jpg` para a Iveco) — não movidos para
+  // `public/logos/historical/`, para não reescrever o caminho de um
+  // arquivo que não foi tocado por esta tarefa.
+  {
+    id: "brand-toyota",
+    name: "Toyota",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 10,
+    logo: { src: "/logos/toyota.png", alt: "Toyota", width: 286, height: 235 },
+  },
+  // Nome do arquivo (`foton-malabar.webp`) reflete a peça de origem: a
+  // marca da Grupo Malabar em conjunto com a Foton (revenda/parceria),
+  // não um logo da própria Foton — Foton já tem sua própria entrada
+  // (`brand-foton`) acima, então nenhuma duplicata é criada.
+  //
+  // Visibility follow-up (Marcel): a peça original é arte branca sobre
+  // transparência (pensada para um fundo escuro) — invisível como
+  // fornecida sobre o fundo claro do marquee. `invertLogo: true` aplica
+  // só a esta entrada o tratamento de renderização que resolve isso (ver
+  // LogoItem em LogoMarquee.tsx) — o arquivo em si nunca foi editado/
+  // recortado/recolorido.
+  {
+    id: "brand-grupo-malabar",
+    name: "Grupo Malabar",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 11,
+    logo: { src: "/logos/foton-malabar.webp", alt: "Grupo Malabar", width: 4647, height: 789 },
+    invertLogo: true,
+  },
+  {
+    id: "brand-uol",
+    name: "UOL",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 12,
+    logo: { src: "/logos/UOL_logo.png", alt: "UOL", width: 627, height: 232 },
   },
 ];

@@ -305,6 +305,13 @@ export type HistoricalBrand = {
   name: string;
   logo: MediaAsset;
   order?: number;
+  /** Some supplied brand marks are light artwork on transparency (meant
+   * for a dark surface) — invisible against the marquee's light
+   * background as-is. Never true for a logo that already reads dark;
+   * set only when the source file genuinely needs it, never as a
+   * default. See LogoMarquee's own `LogoItem` for the render-level
+   * treatment this drives. */
+  invertLogo?: boolean;
 };
 
 /** Item normalizado do fluxo editorial (Home e EditorialStream). */

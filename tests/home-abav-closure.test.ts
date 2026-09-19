@@ -311,11 +311,40 @@ test("Iveco: reintroduced into historical-brands.ts, reusing the existing asset,
   assert.doesNotMatch(ivecoEntry, /isSampleContent: true/);
 });
 
-test("Toyota/Assobens: requested but never fabricated — no entry exists for either", () => {
+test('Toyota: real asset landed later ("NEW LOGOS" commit) and is now wired; Assobens remains unaddressed — never fabricated', () => {
   const full = source("src/cms/mock/historical-brands.ts");
   const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
-  assert.doesNotMatch(data, /name: "Toyota"/);
+  const toyotaEntry = data.slice(
+    data.indexOf('id: "brand-toyota"'),
+    data.indexOf('id: "brand-grupo-malabar"'),
+  );
+  assert.match(toyotaEntry, /name: "Toyota"/);
+  assert.match(toyotaEntry, /src: "\/logos\/toyota\.png"/);
+  assert.match(toyotaEntry, /isPresentationContent: true/);
+  assert.doesNotMatch(toyotaEntry, /isSampleContent: true/);
+  // Assobens still has no real asset anywhere in the repository — still
+  // never fabricated.
   assert.doesNotMatch(data, /name: "Assobens"/);
+});
+
+test('Grupo Malabar/UOL: real assets landed alongside Toyota in the same "NEW LOGOS" commit and are wired, never fabricated', () => {
+  const full = source("src/cms/mock/historical-brands.ts");
+  const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
+  const malabarEntry = data.slice(
+    data.indexOf('id: "brand-grupo-malabar"'),
+    data.indexOf('id: "brand-uol"'),
+  );
+  assert.match(malabarEntry, /name: "Grupo Malabar"/);
+  assert.match(malabarEntry, /src: "\/logos\/foton-malabar\.webp"/);
+  assert.match(malabarEntry, /isPresentationContent: true/);
+  const uolEntry = data.slice(data.indexOf('id: "brand-uol"'), data.length);
+  assert.match(uolEntry, /name: "UOL"/);
+  assert.match(uolEntry, /src: "\/logos\/UOL_logo\.png"/);
+  assert.match(uolEntry, /isPresentationContent: true/);
+  // Each name appears exactly once in the data array — no duplicate entries.
+  assert.equal((data.match(/name: "Toyota"/g) ?? []).length, 1);
+  assert.equal((data.match(/name: "Grupo Malabar"/g) ?? []).length, 1);
+  assert.equal((data.match(/name: "UOL"/g) ?? []).length, 1);
 });
 
 test("ACAV: named only in the client-supplied 02 paragraph copy, never as a fabricated LogoMarquee/Organization entry", () => {

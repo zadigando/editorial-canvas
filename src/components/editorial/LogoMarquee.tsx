@@ -15,6 +15,12 @@ export type LogoMarqueeItem = {
    * (ex.: um cliente atual persistido). Ausente para marcas puramente
    * históricas, que permanecem apenas visuais, sem link. */
   path?: string;
+  /** Opcional — quando true, aplica um filtro CSS `invert` só a este
+   * item (ver `LogoItem` abaixo). Existe para artes brancas sobre
+   * transparência (pensadas para fundo escuro) que, como fornecidas,
+   * ficam invisíveis no fundo claro do marquee — nunca edita/recria o
+   * arquivo original, só a apresentação deste item específico. */
+  invert?: boolean;
 };
 
 type LogoMarqueeProps = {
@@ -137,7 +143,16 @@ function LogoItem({
   return (
     <li
       aria-hidden={decorativeDuplicate}
-      className="shrink-0 grayscale transition-[filter] duration-300 hover:grayscale-0 focus-within:grayscale-0"
+      className={cn(
+        "shrink-0 grayscale transition-[filter] duration-300 hover:grayscale-0 focus-within:grayscale-0",
+        // Item-scoped render treatment (never global) for a light-on-
+        // transparent source asset — see `invert` on LogoMarqueeItem and
+        // the mock entry that sets it. Composes with the grayscale
+        // filter above via Tailwind's shared `filter` CSS variables (one
+        // `filter` declaration, both effects), so hover/focus still
+        // toggles grayscale exactly as for every other logo.
+        item.invert && "invert",
+      )}
     >
       {item.path && !decorativeDuplicate ? (
         <a href={item.path} aria-label={item.name}>
