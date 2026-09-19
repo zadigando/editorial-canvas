@@ -13,16 +13,43 @@ migration pass doesn't have to re-derive the plan from scratch.
   already modeled and verified in the codebase: `article.publicUrl.canonicalPath` in
   `src/content/domain/archive.ts`, confirmed live via
   `tests/article-review.test.ts`: `"legacy source path remains independent of the review route"`).
-- **New-site article territory** is `/releases/<slug>` (`src/routes/releases_.$slug.tsx`) — currently
-  DEV-only review scaffolding for exactly three verified articles (see `docs/ARTICLE_REVIEW_VERTICAL.md`
-  / `docs/RELEASES_REVIEW_SYSTEM.md` for how that scaffolding works).
+- **New-site article territory** is `/releases/<slug>` (`src/routes/releases_.$slug.tsx`). A real
+  published Release now serves its public detail page there in production; the DEV-only review
+  scaffolding for the three unpublished fixture articles (see `docs/ARTICLE_REVIEW_VERTICAL.md` /
+  `docs/RELEASES_REVIEW_SYSTEM.md`) only applies to slugs with no matching published article, and
+  only outside production.
 - **The canonical relationship between the two is intentionally unresolved.** The three review
   articles have no canonical `<link>` today (verified: `tests/seo-routes.test.ts`,
   `"review article route is unchanged"`), and this pass did not establish either the legacy path or
   the new `/releases/<slug>` path as canonical for them.
 - `PublicUrl` (`src/content/domain/archive.ts`) already models `legacyPaths?: string[]` alongside
-  `canonicalPath` — the data shape for "this article used to live at path X, now lives at path Y" is
-  ready; it's just not populated with a real mapping yet, and no redirect logic reads it.
+  `canonicalPath`; that specific field remains unpopulated and unread. The actual redirect
+  mechanism (below) uses a separate, already-working path instead.
+
+## Current status: legacy-alias redirect mechanism (SEO Slice 4)
+
+**The redirect mechanism itself now exists in application code and is production-ready — the
+mapping data does not.** Every content domain's canonical-URL table already had an `is_primary`
+column (`1` = current primary path, `0` = a legacy alias); no schema migration was required to add
+this. All four current CMS domains are supported: Article, Organization, Case, Event.
+
+- A legacy path is stored as a non-primary alias row (`is_primary = 0`) alongside its content's
+  real primary canonical path — the primary row is never mutated or replaced.
+- An alias resolves in exactly **one hop** to whatever is currently the primary path (never
+  alias-to-alias), and only when the resolved content is genuinely public right now — a draft,
+  withdrawn, or orphaned alias never redirects.
+- A request for a registered alias returns HTTP `301` (GET and HEAD both), with the original query
+  string preserved. Real application routes and special endpoints (`/robots.txt`, `/sitemap.xml`,
+  media delivery, `/api/*`) always win before the alias fallback is even attempted.
+- Aliases are never sitemap URLs — only `is_primary = 1` rows are (see `docs/SEO.md`'s "Legacy URL
+  aliases" section for the full mechanism).
+- **What this does NOT do yet:** import any real WordPress content, or populate a single real
+  legacy pathname. The ~1,292-entry inventory and the old→new mapping below are still entirely
+  future work — the mechanism is simply ready to receive that mapping once it exists, one
+  `reserveXLegacyAlias()` call per imported item, with no per-URL redirect rule ever hand-coded in
+  source. Content/URL migration (this document), DNS preparation, and public-mode deployment
+  (`docs/SEO.md`) remain three separate, independent concerns — none of this implies DNS or
+  Cloudflare cutover work has happened.
 
 ## Why the canonical decision is deliberately deferred
 
@@ -70,8 +97,13 @@ equity than staying unresolved a bit longer.
   state that still applies) — drop tracking-only params rather than propagate them forever.
 - Update **internal** links to point at final destinations directly, not through a redirect — an
   internal link through a redirect is pure waste.
-- Redirect implementation is a hosting/edge concern (Cloudflare), not application code, and this
-  pass explicitly did not touch Cloudflare configuration.
+- Redirect implementation is now application code (`src/server.ts` + the legacy-alias mechanism
+  described above), not a hosting/edge (Cloudflare) concern — no Cloudflare redirect-rule
+  configuration is needed or used for this. Preserve the exact legacy pathname as the alias
+  whenever possible (`redirect: <same-path>`); otherwise the imported item gets a new primary path
+  and the old pathname becomes its alias — either way, a deterministic one-hop `301`, never a
+  blanket redirect to the Homepage, and never hundreds of individually hand-coded redirect rules in
+  source.
 
 ## Canonical rules (post-cutover)
 
@@ -79,8 +111,10 @@ equity than staying unresolved a bit longer.
   mapping in step 2 above — no ambiguity between "the redirect target" and "the canonical."
 - `/sitemap.xml` and internal links must agree with the final canonical set. Stable routes come
   from `SITE_ROUTES` (`src/seo/sitemap.ts`); CMS-backed detail URLs (Organizations/Cases/Releases/
-  Blog) are already derived live, at request time, from the same publication-head state the public
-  site itself reads (`src/server/editorial/sitemap.ts`) — never hand-maintained.
+  Blog/Events) are already derived live, at request time, from the same publication-head state the
+  public site itself reads (`src/server/editorial/sitemap.ts`) — never hand-maintained. Only
+  `is_primary = 1` (current canonical) paths are ever included — a legacy alias is never a sitemap
+  URL.
 - Legacy and new URLs must not both remain live/indexable after cutover — the legacy URL redirects,
   it does not coexist as a second copy of the content.
 
@@ -112,8 +146,8 @@ equity than staying unresolved a bit longer.
 - [ ] Inspect a representative sample of migrated Release URLs.
 - [ ] Monitor the Page Indexing report for unexpected exclusions.
 - [ ] Monitor the Sitemaps report for processing errors.
-- [ ] Monitor the Structured Data report (Organization/WebSite, and Article once wired) for
-      warnings.
+- [ ] Monitor the Structured Data report (WebSite, Organization, Article/NewsArticle,
+      BreadcrumbList) for warnings.
 - [ ] Inspect Google's *selected* canonical vs. the *declared* canonical on a sample of pages —
       they should match; if Google is selecting a different canonical, that's a signal something in
       the mapping is wrong.

@@ -1,7 +1,11 @@
 # MM Editorial — Pending Content / Launch Readiness
 
-**Checkpoint:** `bfc4ffbe37dc41124496b727ec8e0af5ab7d3ae7` (branch `claude/mm-post-marta-evolution`)
+**Checkpoint:** `7a97f04bffba3defe5bd8e7202af55590ba0b085` (branch `claude/mm-post-marta-evolution`)
 **Last reconciled:** 19/09/2026, against production D1 (`mm-editorial-production`) verified directly.
+SEO Slices 1–4 (article SEO indexability gating, BreadcrumbList structured data + Home Hero fetch
+priority, route head integrity, and legacy URL alias/redirect infrastructure) and the final
+integrated SEO audit are complete as of this checkpoint — see `docs/SEO.md` and
+`docs/SEO_MIGRATION.md`.
 
 ## Current status
 
@@ -83,7 +87,9 @@ None of the following blocks the current presentation/client-review version. The
 3. **Legal/privacy page(s).** `siteConfig.legalLinks` is still empty. Decide whether Privacy/Terms pages are required before public launch, and populate only with real legal content.
 4. **Final production QA pass** on the final domain: all public routes, `/sitemap.xml`, `robots.txt`, canonical/OG tags, 404 handling, mobile, Admin auth, media delivery, and a publish/withdraw smoke test.
 5. **Rollback plan.** Define what reverting a bad cutover means operationally (e.g. re-pointing DNS back to the legacy site) before cutover — don't assume rollback infrastructure that hasn't been built.
-6. **Legacy WordPress reconciliation, if still relevant.** Real content already exists natively in the new CMS (23 Releases, 5 Blog articles, 1 Case) rather than as a bulk WordPress import — confirm with the project owner whether any further legacy-URL redirect mapping is still needed, or whether this step is already effectively superseded.
+6. **Legacy WordPress reconciliation.** Real content already exists natively in the new CMS (23 Releases, 5 Blog articles, 1 Case) rather than as a bulk WordPress import.
+   - **COMPLETE:** the application infrastructure for legacy URL aliases and one-hop `301` resolution (SEO Slice 4) — every content domain's canonical-URL table supports registering a non-primary legacy alias (`is_primary = 0`) alongside its real primary path, resolving in one hop to whatever is currently primary, and redirecting only while the target content is genuinely public. No schema migration was needed. See `docs/SEO_MIGRATION.md`.
+   - **STILL PENDING:** the actual historical WordPress content migration itself, the real legacy-pathname inventory/mapping (the ~1,292-entry export described in `docs/SEO_MIGRATION.md` has not been performed), and assigning aliases for any imported item whose canonical path differs from its legacy pathname. Confirm with the project owner whether this reconciliation is still wanted, given real content already exists natively.
 
 ---
 

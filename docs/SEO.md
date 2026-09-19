@@ -11,12 +11,16 @@ src/seo/
   site.ts            SITE_ORIGIN, absoluteUrl(), GLOBAL_OG_IMAGE, FAVICON_PATH
   indexability.ts     the one indexing policy (Indexability, robotsContent, isSitemapEligible)
   meta.ts             buildPageMeta() — title/description/robots/OG/canonical for a route
-  structured-data.ts  websiteJsonLd(), organizationJsonLd() (Homepage-only)
-  article-seo.ts      FUTURE contract for a real public article page — not wired to any route yet
+  structured-data.ts  websiteJsonLd(), organizationJsonLd(), breadcrumbJsonLd() — reused by Home,
+                      /quem-somos, /servicos, and by Organization/Case detail pages (see below)
+  article-seo.ts      buildArticleMeta()/articleJsonLd()/articleBreadcrumbJsonLd() for a real public
+                      Article page — wired via src/public-editorial/seo.ts (see "Structured data")
   sitemap.ts          SITE_ROUTES + buildSitemapXml(urls?) — shared stable-route list + XML builder
 src/server/editorial/sitemap.ts   GET /sitemap.xml — combines SITE_ROUTES with every currently
-                      public CMS-backed detail URL (Organizations/Cases/Releases/Blog), built at
-                      request time. Dispatched raw from src/server.ts ahead of the SSR handler.
+                      public CMS-backed detail URL (Organizations/Cases/Releases/Blog/Events), built
+                      at request time. Dispatched raw from src/server.ts ahead of the SSR handler.
+src/server/editorial/legacy-redirect.ts, canonical-resolution.ts   SEO Slice 4 — legacy URL alias
+                      resolution and one-hop 301 redirects (see "Legacy URL aliases" below).
 src/vite-env.d.ts     ImportMetaEnv augmentation — see "Resolved: DEV/presentation fixtures..." below
 tests/helpers/production-artifacts.ts   walks a real .output/public build for bundle-leak regression tests
 ```
@@ -31,10 +35,10 @@ robots content ad hoc in a component.
 
 | Class | robots meta | Sitemap? | Used by |
 |---|---|---|---|
-| `PUBLIC_INDEXABLE` | `index, follow, max-image-preview:large` | Yes | `/` |
-| `PUBLIC_NOINDEX` | `noindex, follow` | No | `/clientes`, `/cases`, `/eventos`, `/blog`, `/releases` (production) |
-| `REVIEW_NOINDEX` | `noindex, nofollow, noarchive` | No | DEV-only `/releases` review index, DEV-only `/releases/$slug` |
-| *(not a policy — a status)* | n/a (real 404) | No | unknown routes, `/releases/$slug` in production, unknown review slugs |
+| `PUBLIC_INDEXABLE` | `index, follow, max-image-preview:large` | Yes | `/`, `/quem-somos`, `/servicos`; a published Organization/Case/Article (release or editorial) detail page; an archive route (`/clientes`, `/cases`, `/blog`, `/releases`, `/eventos`) once it has at least one published item |
+| `PUBLIC_NOINDEX` | `noindex, follow` | No | an archive route with zero published items yet; presentation mode on an otherwise-indexable Organization/Case/Event detail page |
+| `REVIEW_NOINDEX` | `noindex, nofollow, noarchive` | No | presentation mode on an otherwise-indexable Home/`/quem-somos`/`/servicos`/Article page; DEV-only `/releases` review index and DEV-only unpublished review fixtures under `/releases/$slug` |
+| *(not a policy — a status)* | n/a (real 404) | No | unknown routes; a detail-route path (`/releases/$slug`, `/blog/$slug`, `/cases/$slug`, `/clientes/$slug`, `/eventos/$slug`) with no matching published item, outside DEV |
 
 `PUBLIC_NOINDEX` intentionally still says `follow`: the page is real and reachable (a thin/
 transitional chapter, not a decoy), so link equity should still flow through it even though it's
@@ -57,11 +61,16 @@ inspecting real HTTP status + rendered `<head>` — not by reading the route sou
 | Route | Env | HTTP | robots | Canonical | Sitemap |
 |---|---|---|---|---|---|
 | `/` | any | 200 | `index, follow, max-image-preview:large` | `https://mmeditorial.com.br/` | ✅ |
-| `/clientes`, `/cases`, `/eventos`, `/blog` | any | 200 | `noindex, follow` | none | ❌ |
-| `/releases` | production | 200 | `noindex, follow` | none | ❌ |
-| `/releases` | DEV | 200 | `noindex, nofollow, noarchive` | none | ❌ |
-| `/releases/$slug` (3 verified review fixtures) | DEV | 200 | `noindex, nofollow, noarchive` | none (deliberately unresolved) | ❌ |
-| `/releases/$slug` (any slug) | production | **404** | n/a | n/a | ❌ |
+| `/quem-somos`, `/servicos` | production, not presentation | 200 | `index, follow, max-image-preview:large` | own path | ✅ |
+| `/quem-somos`, `/servicos` | presentation/DEV | 200 | `noindex, nofollow, noarchive` | none | ❌ |
+| `/clientes`, `/cases`, `/eventos`, `/blog`, `/releases` (archive) | zero published items | 200 | `noindex, follow` | none | ❌ |
+| `/clientes`, `/cases`, `/eventos`, `/blog`, `/releases` (archive) | ≥1 published item, not presentation | 200 | `index, follow, max-image-preview:large` | own path | ✅ |
+| `/clientes/$slug`, `/cases/$slug`, `/eventos/$slug` (published item) | production, not presentation | 200 | `index, follow, max-image-preview:large` | own path (+ BreadcrumbList for Clientes/Cases) | ✅ |
+| `/clientes/$slug`, `/cases/$slug`, `/eventos/$slug` (published item) | presentation | 200 | `noindex, follow` | none | ❌ |
+| `/blog/$slug`, `/releases/$slug` (published article) | production | 200 | `index, follow, max-image-preview:large` | own path, `NewsArticle`/`Article` JSON-LD | ✅ |
+| `/blog/$slug`, `/releases/$slug` (published article) | presentation | 200 | `noindex, nofollow, noarchive` | none | ❌ |
+| `/releases/$slug` (3 unpublished DEV review fixtures) | DEV only | 200 | `noindex, nofollow, noarchive` | none (deliberately unresolved) | ❌ |
+| any detail slug with no matching published item | outside DEV | **404** | n/a | n/a | ❌ |
 | unknown path | any | **404** | `noindex, follow` (defense-in-depth) | n/a | ❌ |
 
 **Fixed during this pass:** production `/releases` previously emitted **no** `robots` meta at all
@@ -107,8 +116,9 @@ route, DEV and production.
 `buildPageMeta`'s `PageSeoInput` type makes an invalid combination a compile error: a
 `canonicalPath` can only be supplied together with `indexability: "PUBLIC_INDEXABLE"`. Every other
 route gets **no** canonical link and **no** `og:url` — not a self-canonical, not a canonical
-pointing at the Homepage. Today only `/` is `PUBLIC_INDEXABLE`, so `/` is the only route with a
-canonical.
+pointing at the Homepage. `/`, `/quem-somos`, `/servicos`, and any published Organization/Case/
+Article detail page (and their archives, once populated) are `PUBLIC_INDEXABLE` and carry a
+canonical; everything else (presentation mode, empty archives, DEV review fixtures) does not.
 
 The three DEV review article routes deliberately still have **no** canonical (`releases_.$slug.tsx`
 was not touched by this pass — verified via `tests/seo-routes.test.ts`, which asserts the file is
@@ -169,29 +179,45 @@ own resolver, same as before.
 
 ## Structured data
 
-`src/seo/structured-data.ts`, wired **only** into the Homepage (`src/routes/index.tsx`) — not the
-root layout, so it can never accidentally appear twice or on an unrelated page:
+`src/seo/structured-data.ts` exports `websiteJsonLd()`, `organizationJsonLd()`, and a generic
+`breadcrumbJsonLd(items)`. These are wired into several routes' own SEO builders — never into the
+root layout, so nothing can accidentally appear twice or on an unrelated page:
 
-- **WebSite**: `name`, `url`. No `alternateName` — no verified alternate site name exists.
-- **Organization**: `name`, `legalName`, `url`, `logo` (a real `ImageObject` with logo-mm.png's
-  actual pixel dimensions, 1397×226 — verified, not assumed), `description`, and `taxID` set to the
-  CNPJ (`schema.org/taxID`: "The Tax / Fiscal ID of the organization" — the correct, standards-based
-  property; verified against schema.org before use, not guessed). **No** `address`, `telephone`,
-  `email`, `sameAs`, `founder`, `employee`, `geo`, or `openingHours` — none of that is verified yet
-  (`PENDING_CONTENT.md`), and an absent field is preferred over a fabricated one.
+- **WebSite** (`websiteJsonLd()`): Home only (`src/seo/home.ts`). `name`, `url`. No
+  `alternateName` — no verified alternate site name exists.
+- **Organization** (`organizationJsonLd()`): Home (`src/seo/home.ts`), `/quem-somos`
+  (`src/seo/about.ts`), and `/servicos` (`src/seo/services.ts`) — each only when that page is
+  actually `PUBLIC_INDEXABLE` (i.e. not under presentation/DEV). `name`, `legalName`, `url`, `logo`
+  (a real `ImageObject` with logo-mm.png's actual pixel dimensions, 1397×226 — verified, not
+  assumed), `description`, and `taxID` set to the CNPJ (`schema.org/taxID`: "The Tax / Fiscal ID of
+  the organization" — the correct, standards-based property; verified against schema.org before
+  use, not guessed). **No** `address`, `telephone`, `email`, `sameAs`, `founder`, `employee`, `geo`,
+  or `openingHours` — none of that is verified yet (`PENDING_CONTENT.md`), and an absent field is
+  preferred over a fabricated one.
+- **BreadcrumbList** (`breadcrumbJsonLd()`): a published Organization detail page
+  (`src/public-organizations/seo.ts`'s `organizationHead()`) and a published Case detail page
+  (`src/public-cases/seo.ts`'s `caseHead()`), each encoding `MM Editorial → Clientes/Cases → Item`,
+  skipped entirely under presentation mode (no breadcrumb identity leak). Event detail pages
+  currently emit no breadcrumb; Article detail pages currently emit no breadcrumb either — see
+  below.
 
-Both are embedded via TanStack Router's native `{ "script:ld+json": <object> }` meta entry
-(`@tanstack/react-router/headContentUtils.tsx`), which `JSON.stringify`s and HTML-escapes the value
-into the `<script type="application/ld+json">` tag itself. No hand-built JSON strings, no
+All structured data is embedded via TanStack Router's native `{ "script:ld+json": <object> }` meta
+entry (`@tanstack/react-router/headContentUtils.tsx`), which `JSON.stringify`s and HTML-escapes the
+value into the `<script type="application/ld+json">` tag itself. No hand-built JSON strings, no
 `dangerouslySetInnerHTML` — see `src/seo/structured-data.ts`'s file header for the exact mechanism.
 
-### Article structured data — future contract, not wired in
+### Article structured data
 
 `src/seo/article-seo.ts` defines `ArticleSeoInput`, `buildArticleMeta()`, `articleJsonLd()` and
-`articleBreadcrumbJsonLd()` for a **future authorized public article page**. Nothing in the current
-app imports this file — the three DEV review articles use their own, separate
-`ArticleDetailViewModel`/`compose.ts` pipeline (`src/presentation/article-review/`), and continue to
-render `noindex, nofollow, noarchive` with no canonical, exactly as before this pass.
+`articleBreadcrumbJsonLd()` for a real public Article page. `buildArticleMeta()`/`articleJsonLd()`
+are wired via `src/public-editorial/seo.ts`'s `publicArticleHead()`, which both `/blog/:slug` and
+`/releases/:slug` call once an article is genuinely published; `articleJsonLd()` is only embedded
+when the page is `PUBLIC_INDEXABLE` (i.e. not under presentation mode). `articleBreadcrumbJsonLd()`
+is defined but **not currently called from any route** — Article detail pages get `NewsArticle`/
+`Article` JSON-LD only, no BreadcrumbList, unlike Organization/Case. The three DEV-only review
+fixtures for unpublished slugs use their own, separate `ArticleDetailViewModel`/`compose.ts`
+pipeline (`src/presentation/article-review/`) and continue to render `noindex, nofollow, noarchive`
+with no canonical and no JSON-LD.
 
 Design notes, so a future implementer doesn't accidentally weaken these:
 
@@ -205,7 +231,7 @@ Design notes, so a future implementer doesn't accidentally weaken these:
 - `publisher` is always MM Editorial (`organizationRef()`), never the organization the article is
   *about* (e.g. a future ZF/Foton article's publisher is still MM Editorial, not ZF/Foton).
 - `articleBreadcrumbJsonLd()` encodes `MM Editorial → Releases/Blog → Article` — a real, stable
-  hierarchy — for a future public article page only.
+  hierarchy — ready to wire in if a future pass decides Article pages should carry a breadcrumb too.
 
 ## Favicon & OG image
 
@@ -231,13 +257,21 @@ reach the Worker at all — so a static file at this exact path would silently s
 route forever. (Verified against a real build's generated config, not assumed.)
 
 `src/server/editorial/sitemap.ts`'s `sitemapResponse()` combines:
-- the stable routes (`sitemapUrls()` from `src/seo/sitemap.ts`'s `SITE_ROUTES` — unchanged), and
+- the stable, always-eligible routes (`sitemapUrls()` from `src/seo/sitemap.ts`'s `SITE_ROUTES`:
+  `/`, `/quem-somos`, `/servicos`), and
 - every currently publicly-deliverable CMS-backed detail URL: Organizations (`/clientes/:slug`),
   Cases (`/cases/:slug`), release Articles (`/releases/:slug`), editorial Articles (`/blog/:slug`),
-  via dedicated, unbounded `listAllPublicXPaths()` persistence projections (never the capped
-  `PUBLIC_LIST_LIMIT`/`PUBLIC_CASE_LIST_LIMIT`/`PUBLIC_ORGANIZATION_LIST_LIMIT` archive queries) —
-  each reusing the exact same relational-integrity-guarded SQL every other public read already
-  uses, so eligibility here can never drift from the real public site's.
+  and Events (`/eventos/:slug`) once at least one of that kind is published, via dedicated,
+  unbounded `listAllPublicXPaths()` persistence projections (never the capped
+  `PUBLIC_LIST_LIMIT`/`PUBLIC_CASE_LIST_LIMIT`/`PUBLIC_ORGANIZATION_LIST_LIMIT`/
+  `PUBLIC_EVENT_LIST_LIMIT` archive queries) — each reusing the exact same
+  relational-integrity-guarded SQL every other public read already uses (requiring a real
+  publication-head row and `is_primary = 1` on the canonical-URL join), so eligibility here can
+  never drift from the real public site's.
+- **Aliases are never sitemap URLs.** A legacy alias (SEO Slice 4, `is_primary = 0`) is a distinct
+  row from its content's primary canonical path; every `listAllPublicXPaths()` query filters
+  `is_primary = 1` explicitly, so an alias path can never appear as a `<loc>`. Draft and withdrawn
+  content are excluded the same way — no publication-head row means no row in the query at all.
 
 `buildSitemapXml()` still takes an optional `urls` array (default: `sitemapUrls()` alone), so the
 pure XML-building logic stays unit-testable without a database. No `lastmod`/`changefreq`/
@@ -247,6 +281,34 @@ policy for anything reflecting live publication state. On a real database/runtim
 route returns `503` rather than a misleadingly "successful" partial sitemap (see the function's own
 doc comment). An absent `EDITORIAL_DB` binding (e.g. local dev with no D1 configured) is not an
 error — the route still serves a valid sitemap containing just the stable routes.
+
+## Legacy URL aliases (SEO Slice 4)
+
+`src/server/editorial/canonical-resolution.ts` + `legacy-redirect.ts`, wired into `src/server.ts`'s
+request dispatch. Every content domain's existing canonical-URL table already had an `is_primary`
+column (`1` = the current canonical path, `0` = a legacy alias) — no schema migration was needed.
+
+- `reserveXLegacyAlias()` (per domain, in each domain's persistence file) registers a path as
+  `is_primary = 0` for content that already has a primary path — never mutating or replacing the
+  primary row. Supported for all four domains: Article, Organization, Case, Event.
+- `resolveCanonicalPath()` looks up a requested path across all four tables and classifies it as
+  the current primary, an alias, or no match — always resolving an alias to whichever path is
+  *currently* primary (never a stale/cached target), which also guarantees one hop: an alias never
+  redirects to another alias.
+- A redirect only ever fires when the resolved primary content is genuinely public right now — the
+  exact same `publicArticle`/`publicOrganization`/`publicCase`/`publicEvent` functions the real
+  public routes use decide this; draft, withdrawn, or orphaned (primary since deleted) aliases
+  never redirect.
+- In `src/server.ts`, the alias-fallback check runs only after every real route/endpoint has
+  already failed to resolve the request (a genuine `404`) and only for `GET`/`HEAD` — so a real
+  route, `/robots.txt`, `/sitemap.xml`, media delivery, and every `/api/*` endpoint always wins
+  first and can never be hijacked by alias data.
+- A matching alias returns `301` with `Location` set to the current primary path plus the original
+  query string, `Cache-Control: no-store` (the target can change if the primary path changes
+  later). A primary path never redirects to itself.
+- Aliases are never sitemap URLs (see "Sitemap" above) — only `is_primary = 1` rows are.
+- No real legacy WordPress URLs have been imported or mapped yet — this is infrastructure only. See
+  `docs/SEO_MIGRATION.md` for what that future import pass still needs to do.
 
 ## robots.txt
 
@@ -292,11 +354,12 @@ Audited, not redesigned:
 
 ## Environment & domain caveat
 
-`siteConfig.url` is documented in `src/config/site.ts` as "Domínio definitivo pendente — ver
-DNS_CUTOVER.md" — that file does not exist yet (`PENDING_CONTENT.md` confirms this). All canonical/
-OG/JSON-LD URLs in this pass are built from `siteConfig.url` because the application already treats
-it as the target origin, but **this is not a claim that DNS cutover has happened**. No DNS,
-Cloudflare deployment, or presentation-branch change was made or is implied by this file.
+`siteConfig.url` is documented in `src/config/site.ts` as "Domínio definitivo pendente —
+DNS_CUTOVER.md nunca existiu neste repositório; o checklist real de corte é `PENDING_CONTENT.md`
+§6 (Final cutover checklist)." All canonical/OG/JSON-LD URLs are built from `siteConfig.url`
+because the application already treats it as the target origin, but **this is not a claim that
+DNS cutover has happened**. No DNS, Cloudflare deployment, or presentation-branch change is made
+or implied by this file.
 
 ## Resolved: DEV/presentation fixtures no longer ship in the production JS bundle
 
@@ -392,8 +455,11 @@ codes and production-mode `head()` output (DEV branches genuinely off), rather t
   genuinely unknown per `PENDING_CONTENT.md` — accurate-and-incomplete beats fabricated-and-complete.
 - **Why are social handles absent from Twitter meta?** `siteConfig.socials = []` — no verified
   handle exists.
-- **Why is the sitemap only one URL?** Only the Homepage is `PUBLIC_INDEXABLE` today. Inflating it
-  with noindex placeholder URLs would misrepresent what's actually meant to be indexed.
+- **Why doesn't the sitemap include a noindex placeholder archive?** An archive with zero published
+  items is `PUBLIC_NOINDEX`, so `isSitemapEligible` correctly excludes it. Inflating the sitemap
+  with noindex placeholder URLs would misrepresent what's actually meant to be indexed; the sitemap
+  today includes the stable routes plus every published Organization/Case/Article/Event detail URL
+  and archive (see "Sitemap" above) — it is not a single-URL sitemap.
 - **Why static sitemap generation instead of a server route?** This pinned TanStack Start/Nitro
   version's server-route API wasn't something to gamble the build on for one URL; a drift-tested
   static file is simpler and equally correct at this content scale.
