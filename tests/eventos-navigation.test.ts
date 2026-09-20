@@ -71,13 +71,16 @@ test("Serviços reaches the footer through the shared navigation collection, and
 });
 
 test("desktop and mobile/footer navigation are consistent — neither still says Eventos, and both agree on Serviços", () => {
+  // Cases was later removed too (Marcel review-round feedback, TEMPORARY —
+  // see config/site.ts's own comments and tests/cases-navigation.test.ts for
+  // the full coverage of that later swap). These arrays no longer include it.
   assert.deepEqual(
     navigation.map((item) => item.label),
-    ["Quem somos", "Serviços", "Clientes", "Cases", "Releases", "Blog"],
+    ["Quem somos", "Serviços", "Clientes", "Releases", "Blog"],
   );
   assert.deepEqual(
     primaryNavigation.map((item) => item.label),
-    ["Quem somos", "Clientes", "Cases", "Serviços", "Releases", "Blog"],
+    ["Quem somos", "Clientes", "Serviços", "Releases", "Blog"],
   );
 });
 

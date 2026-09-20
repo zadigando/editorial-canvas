@@ -96,13 +96,15 @@ test("Serviços (temporarily standing in for Eventos) is present and consistent 
   // The /eventos ROUTE itself remains real and untouched (see "direct
   // eventos route remains present" below) — only its top-level nav link
   // is temporarily gone.
+  // Cases was later removed too (Marcel review-round feedback, TEMPORARY —
+  // see tests/cases-navigation.test.ts for the full coverage of that swap).
   assert.deepEqual(
     primaryNavigation.map((item) => item.label),
-    ["Quem somos", "Clientes", "Cases", "Serviços", "Releases", "Blog"],
+    ["Quem somos", "Clientes", "Serviços", "Releases", "Blog"],
   );
   assert.deepEqual(
     navigation.map((item) => item.label),
-    ["Quem somos", "Serviços", "Clientes", "Cases", "Releases", "Blog"],
+    ["Quem somos", "Serviços", "Clientes", "Releases", "Blog"],
   );
   const servicos = { label: "Serviços", to: "/servicos", hash: undefined };
   assert.deepEqual(

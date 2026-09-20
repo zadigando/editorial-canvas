@@ -488,9 +488,11 @@ test("desktop primaryNavigation composition: Eventos temporarily renamed to Serv
     site.indexOf("] as const", site.indexOf("export const primaryNavigation")),
   );
   assert.doesNotMatch(primaryBlock, /o que fazemos/i);
+  // Cases was later removed too (Marcel review-round feedback, TEMPORARY —
+  // see tests/cases-navigation.test.ts for the full coverage of that swap).
   assert.deepEqual(
     [...primaryBlock.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]),
-    ["Quem somos", "Clientes", "Cases", "Serviços", "Releases", "Blog"],
+    ["Quem somos", "Clientes", "Serviços", "Releases", "Blog"],
   );
 });
 

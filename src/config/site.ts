@@ -84,12 +84,19 @@ export const siteConfig = {
  * item "Serviços": mesmo destino de antes, um só rótulo, nenhum destino
  * duplicado, nenhuma segunda lista de navegação introduzida só para esta
  * troca temporária.
+ *
+ * "Cases" removido (feedback de Marcel, rodada de revisão): a área
+ * dedicada não terá tempo de ser expandida/refinada antes desta rodada,
+ * então o item de navegação de primeiro nível some TEMPORARIAMENTE. A
+ * rota `/cases`, a rota de detalhe, o conteúdo, o CMS/admin e o Case da
+ * FOTON continuam intocados — Cases só deixa de ter um item aqui (e no
+ * drawer móvel/rodapé, que compartilham este mesmo array). Cases
+ * continua acessível onde já era referenciado a partir de Clientes.
  */
 export const navigation = [
   { label: "Quem somos", to: "/quem-somos", hash: undefined },
   { label: "Serviços", to: "/servicos", hash: undefined },
   { label: "Clientes", to: "/clientes", hash: undefined },
-  { label: "Cases", to: "/cases", hash: undefined },
   { label: "Releases", to: "/releases", hash: undefined },
   { label: "Blog", to: "/blog", hash: undefined },
 ] as const;
@@ -112,11 +119,15 @@ export const navigation = [
  * apontava para `/eventos` vira "Serviços" → `/servicos` (mesma troca
  * aplicada a `navigation` acima, ver seu comentário) — a rota `/eventos`
  * em si não é tocada, só deixa de ter um item de primeiro nível.
+ *
+ * "Cases" removido (feedback de Marcel, rodada de revisão) — mesma
+ * troca TEMPORÁRIA aplicada a `navigation` acima, ver seu comentário
+ * para o racional completo. Rota, conteúdo, CMS/admin e Case da FOTON
+ * seguem intocados; só o item de primeiro nível some daqui.
  */
 export const primaryNavigation = [
   { label: "Quem somos", to: "/quem-somos", hash: undefined },
   { label: "Clientes", to: "/clientes", hash: undefined },
-  { label: "Cases", to: "/cases", hash: undefined },
   { label: "Serviços", to: "/servicos", hash: undefined },
   { label: "Releases", to: "/releases", hash: undefined },
   { label: "Blog", to: "/blog", hash: undefined },
