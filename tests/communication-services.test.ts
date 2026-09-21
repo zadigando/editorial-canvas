@@ -81,7 +81,14 @@ test("every service carries a non-empty official label and description, never fa
   for (const service of communicationServices) {
     assert.ok(service.label.length > 0);
     assert.ok(service.description.length > 50, `${service.id} description looks too short`);
-    assert.match(service.description, /MM Editorial/);
+    // Services copy round: the client's approved rewrite of 9/10
+    // descriptions dropped the third-person "A MM Editorial..." framing in
+    // favor of first-person plural ("Aproximamos", "Desenvolvemos"...) —
+    // Media Training (untouched by that round, per the client's own
+    // instruction) is the sole holdout that still names the agency.
+    if (service.id === "media-training") {
+      assert.match(service.description, /MM Editorial/);
+    }
     assert.doesNotMatch(service.description, /\bMM\b(?! Editorial)/);
   }
 });
@@ -354,9 +361,11 @@ test("service copy (labels/descriptions/ids) is unchanged by the photo integrati
       "Comunicação Interna",
     ],
   );
-  for (const service of communicationServices) {
-    assert.match(service.description, /MM Editorial/);
-  }
+  // Services copy round (later than photo integration): descriptions
+  // legitimately changed to the client's approved first-person rewrite —
+  // see the "official label and description" test above for the current
+  // per-service copy expectations. Labels/ids/order are what this test
+  // guards, and stay asserted above.
 });
 
 test("images are never added to the Home CapabilityStrip — Home stays a compact teaser", () => {
