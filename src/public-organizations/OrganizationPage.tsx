@@ -142,7 +142,7 @@ export function PublicOrganizationList({ items }: { items: PublicOrganizationIte
   );
   return (
     <main className="shell pb-20 pt-12 md:pb-28 md:pt-20">
-      <ThreadRule index="01" label="Arquivo de relações" />
+      <ThreadRule index="01" label="Realizações" />
       <div className="editorial-grid mt-8 items-end md:mt-12">
         <h1 className="display-xl col-span-4 md:col-span-6 lg:col-span-8">Clientes</h1>
         <p className="lede col-span-4 max-w-xl text-muted-foreground md:col-span-4">
@@ -225,7 +225,7 @@ export function PublicOrganizationPage({ organization }: { organization: PublicO
   const period = periodLabel(organization);
   return (
     <main className="shell pb-20 pt-10 md:pb-28 md:pt-16">
-      <ThreadRule index="01" label="Arquivo de relações" />
+      <ThreadRule index="01" label="Realizações" />
       <nav aria-label="Navegação da organização" className="mt-7">
         <a
           href="/clientes"
@@ -248,7 +248,12 @@ export function PublicOrganizationPage({ organization }: { organization: PublicO
             <p className="lede mt-8 max-w-3xl text-muted-foreground">{organization.summary}</p>
           ) : null}
         </div>
-        <div className="col-span-4 mt-10 flex min-h-56 items-center justify-center border-y border-rule bg-surface p-8 md:col-span-4 md:mt-0">
+        {/* Client feedback (Marcel/FOTON): the archive card keeps its
+            bg-surface/border panel below — useful as a consistent frame
+            for logos of varying proportions there — but the detail page
+            drops it so the logo reads directly against the page
+            background, standalone next to the client copy. */}
+        <div className="col-span-4 mt-10 flex min-h-56 items-center justify-center p-8 md:col-span-4 md:mt-0">
           {logo && organization.logo ? (
             <img
               src={logo}
