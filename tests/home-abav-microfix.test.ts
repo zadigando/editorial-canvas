@@ -149,13 +149,16 @@ test("Quem Somos: quem-somos.jpg renders as restrained supporting media, without
 test("04: section remains numbered 04, approved copy is unchanged", () => {
   const chapter = home.slice(home.indexOf('id="novos-capitulos"'), home.indexOf('id="contato"'));
   assert.match(chapter, />\s*04\s*</);
+  // Content round (Marta): exact client-provided copy replaced the earlier
+  // approved text — see tests/home-chapter-04-content.test.ts for the full
+  // four-paragraph + CTA coverage of this later round.
   assert.match(
     chapter,
-    /A experiência que construímos em mais de 30 anos também abre espaço para novos\s+mercados\./,
+    /A experiência construída em mais de 30 anos também abre espaço para novos\s+mercados\s+e\s+possibilidades\s+de\s+atuação\./,
   );
   assert.match(
     chapter,
-    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM Editorial\./,
+    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM Editorial, ampliando nosso campo de atuação/,
   );
   assert.match(chapter, /Marcel Vincenti/);
 });

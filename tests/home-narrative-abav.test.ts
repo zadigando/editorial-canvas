@@ -104,14 +104,17 @@ test("6. CapabilityStrip is wired to the shared communicationServices source, no
 });
 
 test("7. both required Novos capítulos phrases are present", () => {
+  // Content round (Marta): exact client-provided copy replaced the earlier
+  // approved text — see tests/home-chapter-04-content.test.ts for the full
+  // four-paragraph + CTA coverage of this later round.
   const home = source("src/routes/index.tsx");
   assert.match(
     home,
-    /A experiência que construímos em mais de 30 anos também abre espaço para novos\s+mercados\./,
+    /A experiência construída em mais de 30 anos também abre espaço para novos\s+mercados\s+e\s+possibilidades\s+de\s+atuação\./,
   );
   assert.match(
     home,
-    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM Editorial\./,
+    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM Editorial, ampliando nosso campo de atuação/,
   );
 });
 
@@ -122,9 +125,16 @@ test("8. tourism is specially represented via Marcel's confirmed background, wit
     home.indexOf('id="contato"'),
   );
   assert.match(novosCapitulos, /Marcel Vincenti/);
-  assert.match(novosCapitulos, /jornalismo\s+de turismo e viagem/);
-  // Never invents employer/publication/years/awards/clients/projects.
-  assert.doesNotMatch(novosCapitulos, /anos de experiência em turismo/i);
+  // Content round (Marta): exact client-provided copy — the client's own
+  // text now names the specialization/years explicitly (see
+  // tests/home-chapter-04-content.test.ts), superseding the earlier,
+  // deliberately vaguer wording this test originally guarded.
+  assert.match(
+    novosCapitulos,
+    /jornalista\s+premiado\s+especializado\s+em\s+turismo\s+e\s+viagens/,
+  );
+  // Never invents anything BEYOND what the client's own copy states —
+  // still no publication/employer/award names outside real client copy.
   assert.doesNotMatch(novosCapitulos, /prêmio|revista|jornal [A-ZÀ-Ú]/i);
 });
 

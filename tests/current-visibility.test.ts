@@ -113,10 +113,11 @@ for (const [index, channel] of channels.entries()) {
       channel === "development" ? 4 : channel === "presentation" ? 3 : 0,
     );
     assert.equal((await provider.getHomeProofModules()).length, channel === "public" ? 0 : 1);
-    // Marcel Vincenti and Mauro Cassane are real, enabled, publication-approved
-    // Person records (never isSampleContent/isPresentationContent) — visible
-    // across every channel, same as any other approved real content.
-    assert.equal((await provider.getPeople()).length, 2);
+    // Mauro Cassane, Marcel Vincenti, Mirela Luiz, Sérgio Dias and Marco
+    // Antônio Soares are real, enabled, publication-approved Person records
+    // (never isSampleContent/isPresentationContent) — visible across every
+    // channel, same as any other approved real content.
+    assert.equal((await provider.getPeople()).length, 5);
     const stream = await cms.buildHomeStream();
     assert.equal(stream.length, channel === "public" ? 0 : 3);
     assert.ok(stream.every((item) => !item.isSampleContent));

@@ -108,13 +108,20 @@ function QuemSomosPage() {
   return (
     <main className="pt-16 md:pt-20">
       <div className="shell">
-        <Reveal className="max-w-3xl">
+        {/* Visual feedback (Marcel): a abertura lia como grudada demais na
+            borda esquerda — `mx-auto text-center` centraliza o bloco
+            inteiro (h1 + lede) dentro do shell e centraliza o próprio
+            texto; `max-w-3xl` (h1) e `max-w-2xl mx-auto` (lede) preservam
+            a mesma medida de leitura de antes, só deixam de ficar presos
+            à esquerda. h1/lede/type scales/relação de espaçamento entre
+            os dois seguem exatamente como estavam. */}
+        <Reveal className="mx-auto max-w-3xl text-center">
           <h1 className="display-xl">Quem somos</h1>
           {/* Polish round (Marcel): copy substituída pelo texto oficial
               fornecido; text-[1.375rem]/md:text-[1.75rem] soma-se a lede
               (nunca a substitui — preserva peso/entrelinha/tracking),
               nitidamente ainda subordinado ao h1 display-xl acima. */}
-          <p className="lede mt-6 max-w-2xl text-[1.375rem] text-muted-foreground md:text-[1.75rem]">
+          <p className="lede mx-auto mt-6 max-w-2xl text-[1.375rem] text-muted-foreground md:text-[1.75rem]">
             Uma agência completa com DNA jornalístico, inteligência estratégica e visão de futuro,
             com sócios envolvidos de perto em cada projeto.
           </p>
@@ -281,9 +288,17 @@ function QuemSomosPage() {
 
       {people.length > 0 || showReviewVisuals ? (
         <section aria-labelledby="quem-por-tras-title" className="shell py-16 md:py-24">
-          <Reveal>
+          {/* Visual feedback (Marcel): mesmo pedido de centralização da
+              abertura, aplicado aqui ao par "Pessoas" + título — `mx-auto
+              text-center` no grupo, `max-w-2xl mx-auto` no h2 (mesma
+              medida de antes, só deixa de ficar preso à esquerda).
+              Biografias abaixo (PeopleGrid) NÃO são tocadas por este
+              bloco — continuam com portrait/nome/função centralizados e
+              corpo da biografia alinhado à esquerda, exatamente como já
+              estava. */}
+          <Reveal className="mx-auto text-center">
             <p className="meta text-brand-accent">Pessoas</p>
-            <h2 id="quem-por-tras-title" className="display-lg mt-3 max-w-2xl">
+            <h2 id="quem-por-tras-title" className="display-lg mx-auto mt-3 max-w-2xl">
               Quem está por trás da MM Editorial
             </h2>
           </Reveal>
@@ -412,6 +427,21 @@ function FramedImage({
  * vem inteiramente de `Person.order` (ver mock/index.ts) — nunca
  * reordenada aqui em JSX.
  */
+/**
+ * Ajuste de enquadramento por pessoa — só para os poucos retratos cujo
+ * crop quadrado central (`object-position: 50% 50%`, o padrão) corta a
+ * cabeça de forma perceptível, verificado visualmente arquivo por
+ * arquivo. Sérgio Dias tem pouquíssima margem acima do cabelo no
+ * arquivo original; o restante das pessoas (Marcel, Mirela, Marco
+ * Antônio) usa o crop central padrão sem necessidade de ajuste. Nunca um
+ * comportamento de crop novo — mesmo mecanismo `objectPosition` já
+ * usado por Mauro Cassane.
+ */
+const PORTRAIT_OBJECT_POSITION: Partial<Record<string, string>> = {
+  "person-mauro-cassane": "center 35%",
+  "person-sergio-dias": "center 25%",
+};
+
 function PeopleGrid({ people }: { people: Awaited<ReturnType<typeof getPeople>> }) {
   return (
     <div className="flex flex-wrap justify-center gap-x-12 gap-y-14">
@@ -420,7 +450,9 @@ function PeopleGrid({ people }: { people: Awaited<ReturnType<typeof getPeople>> 
           {person.portrait ? (
             <PersonPortrait
               portrait={person.portrait}
-              {...(person.id === "person-mauro-cassane" ? { objectPosition: "center 35%" } : {})}
+              {...(PORTRAIT_OBJECT_POSITION[person.id]
+                ? { objectPosition: PORTRAIT_OBJECT_POSITION[person.id] }
+                : {})}
             />
           ) : null}
           <h3 className="display-md mt-6 text-center text-[1.5rem]">{person.name}</h3>

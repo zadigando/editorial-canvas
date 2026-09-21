@@ -183,6 +183,15 @@ export const mockPosts: Post[] = [
  * por pessoa; nenhum texto duplicado em `shortBio`). Retratos reais em
  * `public/fotos-quem-somos/`, reaproveitados como já existiam no
  * repositório, nunca renomeados/recomprimidos.
+ *
+ * Rodada de conteúdo (novos membros): Mirela Luiz, Sérgio Dias e Marco
+ * Antônio Soares somam-se a Mauro e Marcel — mesma disciplina (biografia
+ * exata da cliente, só `fullBio`, retrato real com dimensões reais lidas
+ * do arquivo, nunca inventadas). Ordem final pedida por Marcel ("deixa o
+ * Marco por último, por favor") é inteiramente resolvida por `order` — a
+ * posição de cada objeto neste array não importa para a ordem exibida
+ * (ver `getPeople()` em providers/local.ts, que sempre ordena por
+ * `order`).
  */
 export const mockPeople: Person[] = [
   {
@@ -214,6 +223,57 @@ export const mockPeople: Person[] = [
       height: 1280,
     },
     order: 1,
+    publicationApproved: true,
+    enabled: true,
+  },
+  {
+    id: "person-mirela-luiz",
+    name: "Mirela Luiz",
+    role: "Assessora de Imprensa",
+    fullBio:
+      "Jornalista com 24 anos de experiência em reportagem, edição, redação e produção de conteúdo. Começou a carreira no jornalismo automotivo e passou por veículos como ISTOÉ, Revista CARAS e Merc News, uma das publicações mais tradicionais do ABC Paulista, além de atuar por 14 anos como editora da Revista Negócios Pet. Sua trajetória reúne experiência em economia, negócios, comportamento, mercados especializados e comunicação corporativa, com atuação multiplataforma. Atualmente, integra a MM Editorial como assessora de imprensa da ZF.",
+    portrait: {
+      src: "/fotos-quem-somos/mirela-luiz.jpg",
+      alt: "Retrato de Mirela Luiz.",
+      width: 285,
+      height: 366,
+    },
+    order: 3,
+    publicationApproved: true,
+    enabled: true,
+  },
+  {
+    id: "person-sergio-dias",
+    name: "Sérgio Dias",
+    role: "Assessor de Imprensa",
+    fullBio:
+      "Profissional de comunicação com mais de duas décadas de experiência, com trabalhos nos setores automotivo, industrial e de tecnologia. Paralelamente, é editor-chefe do Jornal Alpha Autos e colunista de importantes sites pelo Brasil, mantendo atuação direta no jornalismo e na cobertura da indústria automobilística. Foi finalista do Prêmio 100+Admirados Jornalistas Brasileiros em 2025, Top Four entre os +Admirados Jornalistas da Imprensa Automotiva em 2023 e integra, desde 2020, o Top 25 da premiação. Também foi Jornalista Destaque no Prêmio Especialistas Automotivo 2018.",
+    portrait: {
+      src: "/fotos-quem-somos/sergio-dias.jpg",
+      alt: "Retrato de Sérgio Dias.",
+      width: 1145,
+      height: 1374,
+    },
+    order: 4,
+    publicationApproved: true,
+    enabled: true,
+  },
+  {
+    id: "person-marco-antonio-soares",
+    name: "Marco Antônio Soares",
+    role: "Produtor de audiovisual",
+    fullBio:
+      "Profissional com mais de 20 anos de trajetória e ampla experiência na produção de vídeos e fotografias para diferentes segmentos de mercado. Em parceria com a MM Editorial, atua na criação de vídeos corporativos, conteúdos institucionais e materiais para redes sociais, combinando conhecimento técnico, criatividade e experiência em produção audiovisual. Utiliza equipamentos profissionais de última geração, incluindo câmeras fotográficas de alta performance, drones e sistemas de captação de vídeo em 4K, garantindo qualidade, agilidade e versatilidade para diferentes projetos e necessidades de comunicação.",
+    portrait: {
+      src: "/fotos-quem-somos/marco-antonio.jpg",
+      alt: "Retrato de Marco Antônio Soares.",
+      width: 1179,
+      height: 1443,
+    },
+    // Marcel explicitly requested: "deixa o Marco por último, por favor" —
+    // enforced here via `order`, never by JSX position (getPeople() always
+    // sorts by `order`; see providers/local.ts).
+    order: 5,
     publicationApproved: true,
     enabled: true,
   },

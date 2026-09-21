@@ -322,10 +322,14 @@ test("quem-somos's real people grid (after the narrative) renders portrait-first
   // second data source.
   // Graceful fallback lives in the ternary itself — no portrait, no image,
   // no broken/placeholder src, just the false branch (null).
-  assert.match(
-    peopleGrid,
-    /person\.portrait \? <PersonPortrait portrait=\{person\.portrait\} \/> : null/,
-  );
+  // Content round (Mirela/Sérgio/Marco Antônio): PersonPortrait now also
+  // accepts an optional per-person objectPosition crop override (reused,
+  // unchanged mechanism — see PORTRAIT_OBJECT_POSITION), so the call site
+  // is no longer a single-line ternary; assert on the still-true shape
+  // instead of the old exact-line regex.
+  assert.match(peopleGrid, /person\.portrait \? \(\s*<PersonPortrait/);
+  assert.match(peopleGrid, /portrait=\{person\.portrait\}/);
+  assert.match(peopleGrid, /\) : null/);
   assert.match(peopleGrid, /function PersonPortrait\(/);
   const personPortrait = peopleGrid.slice(peopleGrid.indexOf("function PersonPortrait"));
   assert.match(personPortrait, /src=\{portrait\.src\}/);
@@ -334,7 +338,7 @@ test("quem-somos's real people grid (after the narrative) renders portrait-first
   // reversed order the task asked for (image first, name, then area).
   assert.match(
     peopleGrid,
-    /person\.portrait \? <PersonPortrait[\s\S]*?<h3[\s\S]*?\{person\.name\}[\s\S]*?\{person\.role\}/,
+    /person\.portrait \? \([\s\S]*?<PersonPortrait[\s\S]*?<h3[\s\S]*?\{person\.name\}[\s\S]*?\{person\.role\}/,
   );
   // No second data source: same getPeople()-derived people prop, no new
   // fetch/import of person data anywhere in this function.

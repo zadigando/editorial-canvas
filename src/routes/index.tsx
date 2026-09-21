@@ -468,7 +468,19 @@ function Home() {
           (fotos/novos-capitulos.jpg, "esta foto para a seção Novos
           Capítulos") — mesma posição/tamanho/estrutura visual de antes,
           agora sempre visível em qualquer ambiente, porque é conteúdo real,
-          não mais uma amostra de revisão. */}
+          não mais uma amostra de revisão. Rodada de conteúdo (Marta):
+          COPY-ONLY — os quatro parágrafos abaixo são o texto exato
+          fornecido pela cliente (P1 mais completo, P2 expandido com
+          "ampliando nosso campo de atuação sem abrir mão da
+          credibilidade...", P3 expandido com os 18 anos de experiência de
+          Marcel, e um P4 novo); CTA "Saiba mais em Quem Somos" → /quem-somos
+          reaproveita `.thread-hover-row` (mesmo mecanismo de sublinhado no
+          hover/foco de "Ver todos os cases"/CTAs editoriais do site — nunca
+          um botão preenchido), só com a cor de texto trocada para
+          --brand-on-terracotta para continuar legível neste fundo, igual
+          ao resto do capítulo. Posição/fundo/imagem/numeração/grid/
+          tipografia/estrutura responsiva do capítulo permanecem
+          intocados. */}
       <section id="novos-capitulos" className="bg-terracotta py-16 md:py-24">
         <div className="shell">
           <Reveal>
@@ -484,17 +496,31 @@ function Home() {
           <div className="mt-8 editorial-grid md:mt-10">
             <Reveal delay={40} className="col-span-4 md:col-span-6 lg:col-span-6">
               <p className="display-md text-[color:var(--brand-on-terracotta)]">
-                A experiência que construímos em mais de 30 anos também abre espaço para novos
-                mercados.
+                A experiência construída em mais de 30 anos também abre espaço para novos mercados e
+                possibilidades de atuação.
               </p>
               <p className="body-text mt-6 max-w-lg text-[color:var(--brand-on-terracotta)] opacity-85">
                 Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa
-                da MM Editorial.
+                da MM Editorial, ampliando nosso campo de atuação sem abrir mão da credibilidade e
+                do conhecimento acumulados ao longo de nossa história.
               </p>
               <p className="body-text mt-4 max-w-lg text-[color:var(--brand-on-terracotta)] opacity-85">
-                Essa nova frente também dialoga com a experiência de Marcel Vincenti em jornalismo
-                de turismo e viagem.
+                Essa expansão encontra um diferencial na trajetória de Marcel Vincenti, jornalista
+                premiado especializado em turismo e viagens, com 18 anos de experiência na cobertura
+                do setor para grandes veículos de comunicação.
               </p>
+              <p className="body-text mt-4 max-w-lg text-[color:var(--brand-on-terracotta)] opacity-85">
+                Sua vivência como jornalista de viagens e conhecimento do mercado ampliam a
+                capacidade da MM de transformar histórias, destinos, marcas e experiências em
+                conteúdo relevante, relacionamento com a imprensa e oportunidades de visibilidade e
+                reputação.
+              </p>
+              <a
+                href="/quem-somos"
+                className="thread-hover-row mt-8 inline-flex gap-2 pb-1 text-sm font-semibold text-[color:var(--brand-on-terracotta)]"
+              >
+                Saiba mais em Quem Somos <span aria-hidden>→</span>
+              </a>
             </Reveal>
             <Reveal
               delay={100}

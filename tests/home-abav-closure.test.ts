@@ -436,13 +436,16 @@ test("04: Novos Capítulos content is unchanged and renumbered from 05 to a bare
     home.indexOf('index="05" label="Contato"'),
   );
   assert.match(chapter, /class[Nn]ame="chapter-marker chapter-number[^"]*">\s*\n\s*04\s*\n\s*</);
+  // Content round (Marta): exact client-provided copy replaced the earlier
+  // approved text — see tests/home-chapter-04-content.test.ts for the full
+  // four-paragraph + CTA coverage of this later round.
   assert.match(
     chapter,
-    /A experiência que construímos em mais de 30 anos também abre espaço para novos\s+mercados\./,
+    /A experiência construída em mais de 30 anos também abre espaço para novos\s+mercados\s+e\s+possibilidades\s+de\s+atuação\./,
   );
   assert.match(
     chapter,
-    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM Editorial\./,
+    /Turismo, hospitalidade, gastronomia e outros segmentos fazem parte dessa nova etapa\s+da MM Editorial, ampliando nosso campo de atuação/,
   );
   assert.match(chapter, /Marcel Vincenti/);
 });
