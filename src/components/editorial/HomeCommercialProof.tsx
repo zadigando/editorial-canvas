@@ -60,7 +60,22 @@ export function HomeCurrentOrganizations({
       <ThreadRule {...(index ? { index } : {})} label={label} />
       <div className="editorial-grid mt-8 md:mt-10">
         <Reveal className="col-span-4 md:col-span-6 lg:col-span-5">
-          <h2 id="current-work-title" className="display-md">
+          {/* Client feedback (Marta): this paragraph read as one oversized
+              bold headline next to the other Home sections — `display-md`
+              is the same heavy serif/tight-leading register `display-lg`/
+              `display-hero` use for short headlines, wrong for a full
+              running paragraph with no separate headline above it (unlike
+              02's `display-lg` + `.body-text` pair, which is genuinely a
+              headline+subordinate-paragraph shape 03 doesn't have). 03's
+              shape — one continuous lead paragraph, no separate title —
+              matches chapter 01 ("30 anos de história") exactly, which
+              already uses `.lede` for the same reason. Reusing it here
+              instead of inventing a new register: lighter weight, open
+              line-height, `text-wrap: pretty` (paragraph-appropriate,
+              unlike display's headline-oriented `balance`) — still has
+              real presence (larger than `.body-text`), just no longer
+              reads as a shouting headline. */}
+          <h2 id="current-work-title" className="lede">
             {lead}
           </h2>
         </Reveal>
