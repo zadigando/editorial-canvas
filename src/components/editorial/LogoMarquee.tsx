@@ -35,6 +35,15 @@ type LogoMarqueeProps = {
 };
 
 /**
+ * Review feedback (Marta): "acho que poderia passar mais rápido os nomes
+ * das empresas atendidas. Está demorando para passar." Raised from 20 to
+ * 28 px/s (+40%) — still a continuous, editorial pace, not a ticker;
+ * distance-based duration (below) keeps this px/s value the true, constant
+ * movement speed regardless of how wide a single cycle measures.
+ */
+const MARQUEE_SPEED_PX_PER_SECOND = 28;
+
+/**
  * TRILHO DE LOGOS — mecanismo genérico de "nome + logos em movimento
  * contínuo", reaproveitado por qualquer lista que precise dele (hoje:
  * veículos de imprensa em MediaMentionMarquee, marcas históricas em
@@ -88,10 +97,11 @@ export function LogoMarquee({ label, items }: LogoMarqueeProps) {
 
   if (items.length === 0) return null;
 
-  // 20px/s preserva o ritmo lento mesmo quando a largura do ciclo muda.
+  // MARQUEE_SPEED_PX_PER_SECOND (28px/s) preserva o ritmo constante mesmo
+  // quando a largura do ciclo muda.
   const loopStyle = {
     "--marquee-distance": `${loop.distance}px`,
-    "--marquee-duration": `${loop.distance / 20}s`,
+    "--marquee-duration": `${loop.distance / MARQUEE_SPEED_PX_PER_SECOND}s`,
   } as CSSProperties;
 
   return (
