@@ -98,6 +98,7 @@ Both `package-lock.json` and `bun.lock` are present in the repo; either `npm` or
 | [`DESIGN.md`](DESIGN.md) | Current art-direction and design-system doctrine |
 | [`PENDING_CONTENT.md`](PENDING_CONTENT.md) | Content-readiness checklist and publication blockers |
 | [`src/routes/README.md`](src/routes/README.md) | File-based routing conventions |
+| [`docs/README.md`](docs/README.md) | Index of engineering/implementation docs (architecture, operations, SEO, historical records) |
 | [`docs/HISTORICAL_BRIEF.md`](docs/HISTORICAL_BRIEF.md) | Original build brief — historical context, not current fact |
 
 When sources disagree, `CLAUDE.md` has the full precedence order; in short: **implementation → README/CLAUDE.md → domain docs (DESIGN.md, this table) → historical brief.**
