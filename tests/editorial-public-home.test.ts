@@ -520,3 +520,81 @@ test("Home commercial components expose canonical links, omit empty proof and pr
   assert.doesNotMatch(homeRoute, /server\/editorial/);
   assert.doesNotMatch(server, /api\/public-home.*guardAdminRequest/s);
 });
+
+test("Home consumes curated Cases from the public Home projection again, and no longer renders the current-client 'O Que Estamos Fazendo Agora' section", () => {
+  // Client decision (Marta, review round): "O Que Estamos Fazendo Agora"
+  // visually emphasized how small the public current-client roster is —
+  // the opposite of the intended proof point. It's replaced by a curated
+  // three-Case section reusing the existing HomeCases component/Home Case
+  // curation pipeline (services.cases.public.homeCurated(), already
+  // covered end-to-end by the "selecting 1, 2, then 3 published Cases..."
+  // family of tests in tests/home-case-curation.test.ts) — never
+  // latest/first-N/hardcoded Cases.
+  const homeRoute = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
+  assert.match(homeRoute, /publicProof\.projection\.cases/);
+  assert.match(
+    homeRoute,
+    /import \{ HomeCases \} from "@\/components\/editorial\/HomeCommercialProof"/,
+  );
+  assert.match(homeRoute, /<HomeCases items=\{cases\} index="03" label="Cases selecionados" \/>/);
+  assert.doesNotMatch(homeRoute, /HomeCurrentOrganizations/);
+  assert.doesNotMatch(homeRoute, /label="O Que Estamos Fazendo Agora"/);
+  // currentOrganizations is still consumed — the logo trajectory marquee
+  // ("Marcas na trajetória da MM Editorial") still needs it.
+  assert.match(homeRoute, /Marcas na trajetória da MM Editorial/);
+  assert.match(homeRoute, /currentOrganizations/);
+});
+
+test("HomeCases renders a visible editorial intro (headline + supporting copy) and a Case with zero Organizations omits the metadata line instead of showing filler", () => {
+  const proof = readFileSync(
+    new URL("../src/components/editorial/HomeCommercialProof.tsx", import.meta.url),
+    "utf8",
+  );
+  const homeCases = proof.slice(proof.indexOf("export function HomeCases"));
+  assert.match(homeCases, /Histórias que mostram o trabalho na prática\./);
+  assert.match(
+    homeCases,
+    /Projetos, desafios e experiências que ajudam a contar a trajetória da MM Editorial\./,
+  );
+  // No generic "Case" filler when both Organization and year are absent —
+  // the metadata line is conditionally omitted instead.
+  assert.doesNotMatch(homeCases, /\|\| "Case"/);
+  assert.match(homeCases, /\{meta \? <p className="meta[^>]*>\{meta\}<\/p> : null\}/);
+});
+
+test("a curated Case with zero Organizations reaches the public Home projection with organizations: [] and a real title/path, never blocked or fabricated", async () => {
+  const f = await fixture();
+  try {
+    const draft = await f.services.cases.drafts.create({
+      contentId: "case-sem-organizacao",
+      metadata: {
+        title: "Case Sem Organização",
+        slug: "case-sem-organizacao",
+        organizationRefs: [],
+        eventIds: [],
+      },
+      document: narrative(),
+      now,
+    });
+    assert.deepEqual(
+      await f.services.cases.publication.publish(draft.contentId, draft.version, "trusted", now),
+      { ok: true, changed: true },
+    );
+    assert.ok(
+      (
+        await f.services.cases.homeCuration.save({
+          items: [draft.contentId],
+          expectedVersion: 0,
+          actor: "trusted",
+          now,
+        })
+      ).ok,
+    );
+    const home = await f.publicRun(() => publicHome());
+    assert.equal(home.cases.length, 1);
+    assert.equal(home.cases[0]?.title, "Case Sem Organização");
+    assert.deepEqual(home.cases[0]?.organizations, []);
+  } finally {
+    await f.local.close();
+  }
+});

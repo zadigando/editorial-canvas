@@ -143,7 +143,7 @@ test("structure: Home chapter order matches the current (post client-feedback-ro
     ['label="MM Editorial em números"', "MM em números (unnumbered)"],
     ['index="02" label="Quem Somos"', "02"],
     ["<LogoMarquee", "marcas na trajetória (unnumbered)"],
-    ["<HomeCurrentOrganizations", "03"],
+    ["<HomeCases", "03"],
     ['id="novos-capitulos"', "04"],
     ['index="05" label="Contato"', "05"],
   ] as const;
@@ -156,7 +156,10 @@ test("structure: Home chapter order matches the current (post client-feedback-ro
 });
 
 test("regression: no previously removed Home section returns", () => {
-  assert.doesNotMatch(home, /<HomeCases/);
+  // HomeCases is deliberately NOT in this list — client decision (Marta,
+  // review round) restored it as chapter 03 (see
+  // tests/home-abav-closure.test.ts's "restoration" test).
+  assert.doesNotMatch(home, /<HomeCurrentOrganizations/);
   assert.doesNotMatch(home, /<EditorialStream/);
   assert.doesNotMatch(home, /<BackstageReel/);
   const code = home.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");

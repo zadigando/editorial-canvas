@@ -103,14 +103,34 @@ export function HomeCurrentOrganizations({
   );
 }
 
+/**
+ * Client decision (Marta, review round): "O Que Estamos Fazendo Agora" —
+ * the current-client list above — visually emphasized how SMALL the
+ * public current-client roster is, which is the opposite of the intended
+ * proof point. Home now shows a curated set of THREE Cases instead (this
+ * component), selected through the existing Admin Home Case curation
+ * feature (see HomeCaseCurationPanel/services.cases.public.homeCurated —
+ * never latest/first-N/hardcoded Cases). `headline`/`lead` default to the
+ * client-approved copy for this chapter; both stay overridable, same
+ * convention as HomeCurrentOrganizations' own `label`/`lead` above.
+ *
+ * Historical Cases can legitimately have zero Organization relationships
+ * (see Case publication-without-Organization work) — the metadata line
+ * below only renders when Organization and/or year are actually present,
+ * never a generic "Case" filler, so a Case with no Organization still
+ * looks intentional rather than incomplete. */
 export function HomeCases({
   items,
   index,
   label = "Cases selecionados",
+  headline = "Histórias que mostram o trabalho na prática.",
+  lead = "Projetos, desafios e experiências que ajudam a contar a trajetória da MM Editorial.",
 }: {
   items: PublicCaseItem[];
   index?: string;
   label?: string;
+  headline?: string;
+  lead?: string;
 }) {
   if (!items.length) return null;
   return (
@@ -120,13 +140,19 @@ export function HomeCases({
       aria-labelledby="home-cases-title"
     >
       <ThreadRule {...(index ? { index } : {})} label={label} />
-      <h2 id="home-cases-title" className="sr-only">
-        {label}
-      </h2>
+      <div className="mt-8 editorial-grid md:mt-10">
+        <Reveal className="col-span-4 md:col-span-6 lg:col-span-7">
+          <h2 id="home-cases-title" className="display-lg">
+            {headline}
+          </h2>
+          <p className="body-text mt-4 max-w-xl text-muted-foreground">{lead}</p>
+        </Reveal>
+      </div>
       <div className="mt-10 grid gap-x-[var(--grid-gutter)] gap-y-12 md:grid-cols-2 lg:grid-cols-3">
         {items.map((item, index) => {
           const organization = primaryOrganization(item);
           const cover = caseCover(item);
+          const meta = [organization?.displayName, item.year].filter(Boolean).join(" · ");
           return (
             <Reveal key={item.path} delay={index * 60}>
               <article className="border-t border-foreground pt-4">
@@ -143,9 +169,7 @@ export function HomeCases({
                     />
                   </a>
                 ) : null}
-                <p className="meta mt-5 text-brand-accent">
-                  {[organization?.displayName, item.year].filter(Boolean).join(" · ") || "Case"}
-                </p>
+                {meta ? <p className="meta mt-5 text-brand-accent">{meta}</p> : null}
                 <h3 className="mt-3 font-display text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.06] tracking-[-0.03em] text-balance">
                   <a href={item.path} className="transition-colors hover:text-brand-accent">
                     {item.title}

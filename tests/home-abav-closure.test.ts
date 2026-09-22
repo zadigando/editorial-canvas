@@ -74,7 +74,7 @@ test("structure: HERO -> 01 -> frentes/números (unnumbered) -> 02 -> marcas na 
       '<LogoMarquee label="Marcas na trajetória da MM Editorial"',
       "marcas na trajetória (unnumbered)",
     ],
-    ["<HomeCurrentOrganizations", "03 O Que Estamos Fazendo Agora"],
+    ["<HomeCases", "03 Cases selecionados"],
     ['id="novos-capitulos"', "04 Novos Capítulos"],
     ['index="05" label="Contato"', "05 Contato"],
   ] as const;
@@ -103,11 +103,13 @@ test("structure: no stale chapter numbers/labels from either prior round remain"
 // 3. Removals
 // ---------------------------------------------------------------------------
 
-test("removals: HomeCases is not rendered on Home (component/CMS/route untouched elsewhere)", () => {
-  assert.doesNotMatch(home, /<HomeCases/);
-  assert.doesNotMatch(home, /Cases selecionados/);
-  assert.doesNotMatch(home, /getHistoricalBrands\(\),\s*\n\s*getCases/);
-  // The component itself remains fully exported and usable.
+test("restoration: HomeCases IS rendered on Home again, as chapter 03 (client decision, Marta — review round)", () => {
+  // Supersedes the earlier "removals: HomeCases is not rendered" assertion
+  // from the ABAV closure round: the client later decided "O Que Estamos
+  // Fazendo Agora" visually emphasized how small the public current-client
+  // roster is, and replaced it with this curated three-Case section (see
+  // tests/editorial-public-home.test.ts for the full behavioral coverage).
+  assert.match(home, /<HomeCases items=\{cases\} index="03" label="Cases selecionados" \/>/);
   const component = source("src/components/editorial/HomeCommercialProof.tsx");
   assert.match(component, /export function HomeCases/);
 });
@@ -178,18 +180,16 @@ test("removals: PeopleHistoryMovement's verbose Home usage (methodNotes/proximit
 // client feedback round; see index.tsx's own comment)
 // ---------------------------------------------------------------------------
 
-test("03: HomeCurrentOrganizations is chapter 03, positioned after Quem Somos/trajectory and immediately before Novos capítulos, with the exact client paragraph and real currentOrganizations data", () => {
+test("03: HomeCases is chapter 03, positioned after Quem Somos/trajectory and immediately before Novos capítulos, consuming the curated Home Case selection", () => {
+  // Supersedes the earlier HomeCurrentOrganizations-as-chapter-03 assertion
+  // — see the "restoration" test above for the client decision.
   const call = home.slice(
-    home.indexOf("<HomeCurrentOrganizations"),
-    home.indexOf("/>", home.indexOf("<HomeCurrentOrganizations")) + 2,
+    home.indexOf("<HomeCases"),
+    home.indexOf("/>", home.indexOf("<HomeCases")) + 2,
   );
-  assert.match(call, /items=\{currentOrganizations\}/);
+  assert.match(call, /items=\{cases\}/);
   assert.match(call, /index="03"/);
-  assert.match(call, /label="O Que Estamos Fazendo Agora"/);
-  assert.match(
-    call,
-    /lead="Hoje, a MM Editorial cuida da comunicação de empresas que são referência em seus mercados\. Entre elas: a Foton, maior fabricante de veículos comerciais do mundo\. A ZF, uma das principais empresas globais de tecnologia para mobilidade\. A ACAV, a Associação das Concessionárias Volkswagen Caminhões e Ônibus\."/,
-  );
+  assert.match(call, /label="Cases selecionados"/);
 });
 
 test("03: real item.path links are used, never a hardcoded client path", () => {
@@ -202,9 +202,9 @@ test("03: real item.path links are used, never a hardcoded client path", () => {
   assert.doesNotMatch(fn, /href="\/clientes\//);
 });
 
-test("03: HomeCurrentOrganizations sits between LogoMarquee and Novos capítulos, immediately before the latter", () => {
+test("03: HomeCases sits between LogoMarquee and Novos capítulos, immediately before the latter", () => {
   const afterLogos = home.slice(home.indexOf("<LogoMarquee"));
-  const chapterAt = afterLogos.indexOf("<HomeCurrentOrganizations");
+  const chapterAt = afterLogos.indexOf("<HomeCases");
   const novosCapitulosAt = afterLogos.indexOf('id="novos-capitulos"');
   assert.ok(chapterAt > -1 && chapterAt < novosCapitulosAt);
 });

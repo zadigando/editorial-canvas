@@ -259,14 +259,16 @@ test("19. official #FF8300 orange remains present", () => {
   assert.match(styles, /--brand-primary: #ff8300;/);
 });
 
-test("20. current Organizations still render through their persisted/public paths; Cases and the editorial stream no longer render on Home", () => {
+test("20. current Organizations still feed the logo trajectory marquee; the editorial stream still does not render on Home; Cases IS back (client decision, Marta — review round)", () => {
   const home = source("src/routes/index.tsx");
-  assert.match(home, /<HomeCurrentOrganizations\s+items=\{currentOrganizations\}/);
+  assert.match(home, /currentOrganizations/);
   assert.match(home, /recoverPublicHome\(loadPublicHome\)/);
-  // ABAV closure round: HomeCases/EditorialStream are no longer part of the
-  // Home composition (the components/CMS/routes themselves are untouched —
-  // see tests/home-abav-closure.test.ts for the full removal coverage).
-  assert.doesNotMatch(home, /<HomeCases/);
+  // Client decision (Marta, review round) supersedes the ABAV closure
+  // round's removal: HomeCases IS part of the Home composition again (see
+  // tests/home-abav-closure.test.ts's "restoration" test and
+  // tests/editorial-public-home.test.ts for the full behavioral coverage).
+  // EditorialStream ("Em circulação") stays out of this composition.
+  assert.match(home, /<HomeCases/);
   assert.doesNotMatch(home, /<EditorialStream/);
 });
 
@@ -309,9 +311,9 @@ test("EditorialImagePlaceholder gains additive tone/fill props without changing 
 // round to promote current-client proof into a real top-level chapter (02).
 // ---------------------------------------------------------------------------
 
-test("HomeCurrentOrganizations accepts an optional index, used to promote it into a numbered chapter (03, after the client feedback reorder) in the ABAV closure round", () => {
+test("HomeCommercialProof's numbered-chapter components accept an optional index; chapter 03 today is HomeCases (client decision, Marta — review round superseded HomeCurrentOrganizations there)", () => {
   const component = source("src/components/editorial/HomeCommercialProof.tsx");
   assert.match(component, /index\?: string/);
   const home = source("src/routes/index.tsx");
-  assert.match(home, /<HomeCurrentOrganizations\s+items=\{currentOrganizations\}\s+index="03"/);
+  assert.match(home, /<HomeCases items=\{cases\} index="03"/);
 });

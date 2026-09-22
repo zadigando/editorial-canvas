@@ -5,63 +5,72 @@ import { navigation, primaryNavigation } from "../src/config/site.ts";
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-// Client feedback (Marcel, review round): the site is approved enough to show
-// Marta, and the only concrete immediate change requested is to temporarily
-// hide "Cases" from the top-level site navigation — there's no time to
-// expand/refine the dedicated Cases area before this review round. This is
-// NAVIGATION-ONLY, following the exact same TEMPORARY-swap precedent as the
-// earlier Eventos→Serviços change (see tests/eventos-navigation.test.ts and
-// config/site.ts's own comments on `navigation`/`primaryNavigation`): the
-// /cases and /cases/$slug ROUTES, Case persistence, the Admin CMS, the real
-// FOTON Case, Home Case curation, Case references on Client/Organization
-// pages, Case SEO and sitemap behavior, and the legacy-alias infrastructure
-// are all untouched — only the first-level nav item disappears.
+// Client decision (Marta, review round): Cases returns to the top-level site
+// navigation. It had been temporarily hidden (Marcel, earlier review round —
+// see git history / the previous version of this file) while the dedicated
+// Cases area had no time to be expanded/refined; Cases now has real
+// published content and a curated "Cases selecionados" section on the Home
+// itself (see tests/editorial-public-home.test.ts), so the temporary
+// condition no longer holds. This is NAVIGATION-ONLY: the /cases and
+// /cases/$slug ROUTES, Case persistence, the Admin CMS, Home Case curation,
+// Case references on Client/Organization pages, Case SEO and sitemap
+// behavior were never touched by the earlier removal and are not touched by
+// this restoration either — only the first-level nav item returns.
 
-test("navigation (footer + mobile drawer) no longer links Cases", () => {
-  assert.equal(
-    navigation.find((entry) => (entry.label as string) === "Cases"),
-    undefined,
-  );
+test("navigation (footer + mobile drawer) links Cases to /cases", () => {
+  const entry = navigation.find((item) => (item.label as string) === "Cases");
+  assert.ok(entry);
+  assert.equal(entry.to, "/cases");
 });
 
-test("primaryNavigation (desktop header) no longer links Cases", () => {
-  assert.equal(
-    primaryNavigation.find((entry) => (entry.label as string) === "Cases"),
-    undefined,
-  );
+test("primaryNavigation (desktop header) links Cases to /cases", () => {
+  const entry = primaryNavigation.find((item) => (item.label as string) === "Cases");
+  assert.ok(entry);
+  assert.equal(entry.to, "/cases");
 });
 
-test("Cases never leaks back into the desktop header through primaryNavigation", () => {
+test("Cases reaches the desktop header through primaryNavigation", () => {
   const header = source("src/components/layout/Header.tsx");
   const desktopNav = header.slice(
     header.indexOf('aria-label="Navegação principal"'),
     header.indexOf('aria-label="Navegação móvel"'),
   );
   assert.match(desktopNav, /primaryNavigation\.map/);
-  assert.doesNotMatch(desktopNav, /\{\s*label:\s*"Cases"/);
 });
 
-test("Cases never leaks back into the mobile drawer through the shared navigation collection", () => {
+test("Cases reaches the mobile drawer through the shared navigation collection", () => {
   const header = source("src/components/layout/Header.tsx");
   const drawerNav = header.slice(header.indexOf('aria-label="Navegação móvel"'));
   assert.match(drawerNav, /navigation\.map/);
-  assert.doesNotMatch(drawerNav, /\{\s*label:\s*"Cases"/);
 });
 
-test("Cases never leaks back into the footer through the shared navigation collection", () => {
+test("Cases reaches the footer through the shared navigation collection", () => {
   const footer = source("src/components/layout/Footer.tsx");
   assert.match(footer, /navigation\.map/);
-  assert.doesNotMatch(footer, /\{\s*label:\s*"Cases"/);
 });
 
-test("desktop and mobile/footer navigation agree — neither still says Cases", () => {
+test("desktop and mobile/footer navigation agree — both include Cases → /cases, without duplicating destinations", () => {
   assert.deepEqual(
     primaryNavigation.map((item) => item.label),
-    ["Quem somos", "Clientes", "Serviços", "Releases", "Blog"],
+    ["Quem somos", "Clientes", "Cases", "Serviços", "Releases", "Blog"],
   );
   assert.deepEqual(
     navigation.map((item) => item.label),
-    ["Quem somos", "Serviços", "Clientes", "Releases", "Blog"],
+    ["Quem somos", "Clientes", "Cases", "Serviços", "Releases", "Blog"],
+  );
+  // No destination appears twice in either array.
+  assert.equal(new Set(primaryNavigation.map((item) => item.to)).size, primaryNavigation.length);
+  assert.equal(new Set(navigation.map((item) => item.to)).size, navigation.length);
+});
+
+test("Eventos is not restored to the top-level navigation as part of this change", () => {
+  assert.equal(
+    navigation.find((item) => (item.label as string) === "Eventos"),
+    undefined,
+  );
+  assert.equal(
+    primaryNavigation.find((item) => (item.label as string) === "Eventos"),
+    undefined,
   );
 });
 

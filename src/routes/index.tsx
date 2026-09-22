@@ -3,7 +3,7 @@ import { getHistoricalBrands, getSiteMetrics } from "@/cms";
 import { HeroCover } from "@/components/editorial/HeroCover";
 import { CapabilityStrip } from "@/components/editorial/CapabilityStrip";
 import { communicationServices } from "@/config/communication-services";
-import { HomeCurrentOrganizations } from "@/components/editorial/HomeCommercialProof";
+import { HomeCases } from "@/components/editorial/HomeCommercialProof";
 import { LogoMarquee, type LogoMarqueeItem } from "@/components/editorial/LogoMarquee";
 import { MetricsStrip } from "@/components/editorial/MetricsStrip";
 import { MetricsPreview } from "@/components/editorial/MetricsPreview";
@@ -45,18 +45,20 @@ function WhatsAppIcon({ className }: { className?: string }) {
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    // FECHAMENTO ABAV (Marcel): Home ficou deliberadamente mais enxuta —
-    // Cases/Em circulação/Equipe completa/Bastidores saíram da composição
-    // (ver o próprio corpo do componente). `recoverPublicHome(loadPublicHome)`
-    // continua exatamente como está: é a mesma função Home-only já
-    // profundamente coberta por tests/editorial-public-home.test.ts, e sua
-    // projeção ainda carrega `cases`/`articles` internamente — só não são
-    // mais consumidos aqui embaixo. Tocar nela para remover essas duas
-    // consultas contaria como alterar uma função CMS compartilhada "só
-    // porque a Home parou de chamá-la", o que a própria tarefa pede para
-    // não fazer; o que de fato para de rodar são as três chamadas
-    // Home-only abaixo (getPeople/getMediaMentions/getBackstageMoments),
-    // cujas seções foram removidas por completo.
+    // FECHAMENTO ABAV (Marcel) + client decision (Marta, review round):
+    // Home stays deliberately lean — Em circulação/Equipe completa/
+    // Bastidores are still out of the composition — but Cases IS back:
+    // "O Que Estamos Fazendo Agora" (the current-client list) was
+    // replaced by a curated three-Case section (see the component body
+    // below), so `publicProof.projection.cases` — already the explicitly
+    // curated, server-resolved Home selection (services.cases.public.
+    // homeCurated(), bounded to HOME_CASES_LIMIT) — is consumed again.
+    // `currentOrganizations` is still needed too, for the "Marcas na
+    // trajetória da MM Editorial" logo marquee below, which is untouched.
+    // `recoverPublicHome(loadPublicHome)` continues exactly as before: the
+    // same Home-only function already deeply covered by
+    // tests/editorial-public-home.test.ts. `articles` remains unconsumed
+    // here — Em circulação stays out of this composition.
     const [publicProof, historicalBrands, siteMetrics] = await Promise.all([
       recoverPublicHome(loadPublicHome),
       getHistoricalBrands(),
@@ -64,6 +66,7 @@ export const Route = createFileRoute("/")({
     ]);
     return {
       currentOrganizations: publicProof.projection.currentOrganizations,
+      cases: publicProof.projection.cases,
       historicalBrands,
       siteMetrics,
     };
@@ -133,7 +136,7 @@ function organizationLogoAsset(item: PublicOrganizationItem) {
 }
 
 function Home() {
-  const { currentOrganizations, historicalBrands, siteMetrics } = Route.useLoaderData();
+  const { currentOrganizations, cases, historicalBrands, siteMetrics } = Route.useLoaderData();
 
   // Computed INSIDE the component body (not at module scope) on purpose:
   // TanStack Router code-splits `component` into its own chunk, separate
@@ -440,20 +443,19 @@ function Home() {
           marca que já apareceu como cliente atual. */}
       <LogoMarquee label="Marcas na trajetória da MM Editorial" items={trajectoryItems} />
 
-      {/* 03 — O QUE ESTAMOS FAZENDO AGORA: prova de clientes atuais,
-          promovida a capítulo numerado real (era subseção). Parágrafo
-          exato da cliente; cada nome linka para seu `item.path` real,
-          persistido — nunca um caminho inventado. Rodada de feedback do
-          cliente (Marta): movida para depois de Quem Somos/trajetória — a
-          Home apresenta primeiro a MM Editorial e sua história/capacidade/
-          equipe, só então fala do presente — e reposicionada imediatamente
-          antes de Novos capítulos, por pedido explícito. */}
-      <HomeCurrentOrganizations
-        items={currentOrganizations}
-        index="03"
-        label="O Que Estamos Fazendo Agora"
-        lead="Hoje, a MM Editorial cuida da comunicação de empresas que são referência em seus mercados. Entre elas: a Foton, maior fabricante de veículos comerciais do mundo. A ZF, uma das principais empresas globais de tecnologia para mobilidade. A ACAV, a Associação das Concessionárias Volkswagen Caminhões e Ônibus."
-      />
+      {/* 03 — CASES SELECIONADOS: client decision (Marta, review round)
+          replaces "O Que Estamos Fazendo Agora" (the current-client list)
+          — that list visually emphasized how small the public
+          current-client roster is, the opposite of the intended proof
+          point. A curated set of exactly HOME_CASES_LIMIT (3) Cases now
+          takes this chapter instead, selected/ordered through the
+          existing Admin Home Case curation feature (HomeCaseCurationPanel
+          in admin.cases.tsx) — never latest/first-N/hardcoded Cases. Same
+          position as the section it replaces: after Quem Somos/
+          trajetória, immediately before Novos capítulos. Renders nothing
+          when no Cases are currently curated (HomeCases' own guard) —
+          no fallback content is invented. */}
+      <HomeCases items={cases} index="03" label="Cases selecionados" />
 
       {/* 04 — NOVOS CAPÍTULOS: campo terracota — rodada de feedback ABAV
           (Marta pediu para combinar terracota com o laranja/preto oficiais;

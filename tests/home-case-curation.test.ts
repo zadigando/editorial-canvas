@@ -507,3 +507,22 @@ test("0006 migration applies cleanly on top of an already-migrated 0001-0005 sch
     rmSync(persistDir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Admin route restoration: the public Home now renders a curated Cases
+// section again (client decision, Marta — review round), so the panel that
+// manages that curation must be reachable in the Admin again too. It had
+// been hidden behind a route-level flag while Home rendered no Cases
+// section at all; that flag is gone and the loader/panel are unconditional
+// again — none of the underlying component/persistence/operations changed.
+// ---------------------------------------------------------------------------
+
+test("Admin Cases route unconditionally loads Home Case curation and renders HomeCaseCurationPanel again", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const route = source("src/routes/admin.cases.tsx");
+  assert.doesNotMatch(route, /SHOW_HOME_CASE_CURATION/);
+  assert.match(route, /getAdminHomeCaseCuration\(\)/);
+  assert.match(route, /<HomeCaseCurationPanel initial=\{curation\.data\} \/>/);
+  assert.doesNotMatch(route, /Home currently renders no Cases section/);
+});
