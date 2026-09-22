@@ -105,7 +105,7 @@ export function PublicCasePage({ item }: { item: PublicCase }) {
         </a>
       </nav>
       <article className="mt-12 md:mt-16">
-        <header className="max-w-[1080px] border-t border-foreground pt-8 md:pt-12">
+        <header className="mx-auto max-w-[980px] border-t border-foreground pt-8 md:pt-12">
           <p className="meta text-brand-accent">
             {organization ? (
               organization.publicPath ? (
@@ -128,7 +128,7 @@ export function PublicCasePage({ item }: { item: PublicCase }) {
           ) : null}
         </header>
         {cover && item.cover ? (
-          <figure className="my-10 border-y border-rule py-8 md:my-14 md:py-12">
+          <figure className="mx-auto my-10 max-w-[880px] border-y border-rule py-8 md:my-14 md:py-12">
             <img
               src={cover}
               alt={item.cover.alt}
