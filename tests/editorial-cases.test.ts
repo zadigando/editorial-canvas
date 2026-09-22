@@ -906,3 +906,144 @@ test("Admin Home Case curation save rejects an unpublished Case and reports a st
     await f.local.close();
   }
 });
+
+test("Case with narrative and zero Organizations publishes with zero Organization references/snapshots and reads publicly with organizations: []", async () => {
+  const f = await fixture();
+  try {
+    const title = "Case Sem Organização";
+    const created = value(await f.run(() => admin.create({ title })));
+    const saved = value(
+      await f.run(() =>
+        admin.save({
+          id: created.id,
+          expectedVersion: created.version,
+          title,
+          summary: "Resumo editorial",
+          slug: created.slug,
+          year: "2026",
+          primaryOrganizationId: null,
+          cover: null,
+          document: narrative(),
+          mediaReview: [],
+        }),
+      ),
+    );
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    const draft = saved.draft;
+    assert.deepEqual(draft.organizationRefs, []);
+    assert.deepEqual(
+      value(await f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version }))),
+      { ok: true, changed: true },
+    );
+    const head = await f.services.cases.publication.get(draft.id);
+    assert.ok(head);
+    const revision = await f.services.cases.revisions.get(head.revisionId);
+    assert.deepEqual(revision?.case.organizationRefs, []);
+    assert.deepEqual(revision?.organizations, []);
+    const publicItem = await f.publicRun(() => publicCase(draft.publicPath));
+    assert.ok(publicItem);
+    assert.deepEqual(publicItem?.organizations, []);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Case without narrative is still blocked even with zero Organizations, and the message no longer claims an Organization is mandatory", async () => {
+  const f = await fixture();
+  try {
+    const title = "Case Sem Narrativa";
+    const created = value(await f.run(() => admin.create({ title })));
+    const saved = value(
+      await f.run(() =>
+        admin.save({
+          id: created.id,
+          expectedVersion: created.version,
+          title,
+          summary: "",
+          slug: created.slug,
+          year: "",
+          primaryOrganizationId: null,
+          cover: null,
+          document: { version: 2, blocks: [] },
+          mediaReview: [],
+        }),
+      ),
+    );
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    const draft = saved.draft;
+    const result = value(
+      await f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version })),
+    );
+    assert.ok(!result.ok && result.reason === "blocked", JSON.stringify(result));
+    if (result.ok) return;
+    assert.doesNotMatch(result.message, /organiza/i);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Case with a valid Organization still publishes as before, preserving its immutable Organization snapshot", async () => {
+  const f = await fixture();
+  try {
+    const { org, draft } = await savedCase(f, "Case Com Organização");
+    assert.deepEqual(
+      value(await f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version }))),
+      { ok: true, changed: true },
+    );
+    const head = await f.services.cases.publication.get(draft.id);
+    assert.ok(head);
+    const revision = await f.services.cases.revisions.get(head.revisionId);
+    assert.deepEqual(revision?.case.organizationRefs, [
+      { organizationId: org.contentId, role: "operation-client" },
+    ]);
+    assert.equal(revision?.organizations[0]?.organizationId, org.contentId);
+    assert.equal(revision?.organizations[0]?.displayName, org.metadata.name);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Case whose selected Organization is trashed after saving still cannot publish", async () => {
+  const f = await fixture();
+  try {
+    const { org, draft } = await savedCase(f, "Case Organização Removida");
+    assert.deepEqual(
+      await f.services.trash.organizations.trash({
+        contentId: org.contentId,
+        expectedVersion: org.version,
+        actor: actorId,
+        now: "2026-09-10T12:00:00Z",
+      }),
+      { ok: true, changed: true },
+    );
+    const result = value(
+      await f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version })),
+    );
+    assert.ok(!result.ok, JSON.stringify(result));
+    assert.equal(await f.services.cases.publication.get(draft.id), null);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Case editor shows a distinct publish-without-organization warning only when the saved Case has no primary Organization", () => {
+  const caseEditor = source("src/components/admin/CaseEditor.tsx");
+  assert.match(caseEditor, /hasPrimaryOrganization/);
+  assert.match(caseEditor, /publishWithoutOrganization/);
+  assert.match(
+    caseEditor,
+    /saved\.organizationRefs\.some\(\s*\(item\) => item\.role === "operation-client",?\s*\)/,
+  );
+  assert.match(caseEditor, /Publicar sem organização relacionada\?/);
+  assert.match(
+    caseEditor,
+    /Este case não possui uma organização principal vinculada\. Ele será publicado normalmente, mas ficará sem relação com uma organização no CMS\. Você poderá vincular uma organização depois e publicar uma atualização\./,
+  );
+  assert.match(caseEditor, /Publicar mesmo assim/);
+  assert.match(caseEditor, />\s*Cancelar\s*</);
+  // No checkbox and no persisted "warning accepted" flag.
+  assert.doesNotMatch(caseEditor, /type="checkbox"/);
+  assert.doesNotMatch(caseEditor, /warningAccepted|acknowledg/i);
+});

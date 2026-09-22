@@ -835,11 +835,17 @@ export async function publishCase(
   const primary = draft.metadata.organizationRefs.filter(
     (item) => item.role === "operation-client",
   );
-  if (primary.length !== 1 || !hasNarrative(draft.document))
+  if (draft.metadata.organizationRefs.length > 0 && primary.length !== 1)
     return {
       ok: false,
       reason: "blocked",
-      message: "Informe a organização principal e escreva a narrativa do case antes de publicar.",
+      message: "Selecione uma única organização principal ou remova a organização do case.",
+    };
+  if (!hasNarrative(draft.document))
+    return {
+      ok: false,
+      reason: "blocked",
+      message: "Escreva a narrativa do case antes de publicar.",
     };
   const organizations = await resolveCaseOrganizationSnapshots(db, draft.metadata.organizationRefs);
   if (!organizations)

@@ -219,6 +219,10 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
     event.preventDefault();
     void save();
   };
+  const hasPrimaryOrganization = saved.organizationRefs.some(
+    (item) => item.role === "operation-client",
+  );
+  const publishWithoutOrganization = action === "publish" && !hasPrimaryOrganization;
   return (
     <>
       <div className="sticky top-0 z-20 mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-rule bg-background py-4">
@@ -507,12 +511,18 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
         <AlertDialogContent className="rounded-none">
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {action === "withdraw" ? "Retirar case do ar?" : `${publicationLabel}?`}
+              {action === "withdraw"
+                ? "Retirar case do ar?"
+                : publishWithoutOrganization
+                  ? "Publicar sem organização relacionada?"
+                  : `${publicationLabel}?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {action === "withdraw"
                 ? "O case deixará o site, mas o rascunho, versões e endereço serão preservados."
-                : "A versão salva e suas relações congeladas ficarão públicas."}
+                : publishWithoutOrganization
+                  ? "Este case não possui uma organização principal vinculada. Ele será publicado normalmente, mas ficará sem relação com uma organização no CMS. Você poderá vincular uma organização depois e publicar uma atualização."
+                  : "A versão salva e suas relações congeladas ficarão públicas."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex justify-end gap-3">
@@ -520,7 +530,7 @@ export function CaseEditor({ initial }: { initial: CaseDraftView }) {
               Cancelar
             </AdminButton>
             <AdminButton primary disabled={busy} onClick={() => void lifecycle()}>
-              Confirmar
+              {publishWithoutOrganization ? "Publicar mesmo assim" : "Confirmar"}
             </AdminButton>
           </div>
         </AlertDialogContent>
