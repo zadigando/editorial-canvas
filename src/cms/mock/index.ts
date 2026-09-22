@@ -187,11 +187,25 @@ export const mockPosts: Post[] = [
  * Rodada de conteúdo (novos membros): Mirela Luiz, Sérgio Dias e Marco
  * Antônio Soares somam-se a Mauro e Marcel — mesma disciplina (biografia
  * exata da cliente, só `fullBio`, retrato real com dimensões reais lidas
- * do arquivo, nunca inventadas). Ordem final pedida por Marcel ("deixa o
- * Marco por último, por favor") é inteiramente resolvida por `order` — a
- * posição de cada objeto neste array não importa para a ordem exibida
- * (ver `getPeople()` em providers/local.ts, que sempre ordena por
- * `order`).
+ * do arquivo, nunca inventadas).
+ *
+ * Rodada "Quem Somos — Marta/Gabriela" (follow-up após a expansão do
+ * trilho de logos): Marta de Souza (fundadora) e Gabriela Cassane (Gestão
+ * de Redes Sociais) entram como Person reais aprovadas, mesma disciplina —
+ * biografia exata da cliente, nunca resumida/reescrita. Marta ainda não
+ * tem retrato aprovado: `portrait` fica ausente (nunca um placeholder
+ * genérico/foto de outra pessoa/imagem gerada) — PeopleGrid (ver
+ * routes/quem-somos.tsx) já lida com isso graciosamente, sem imagem
+ * quebrada. Gabriela usa o retrato real fornecido pela cliente
+ * (`gabriela-cassane.jpg`), com dimensões reais lidas do arquivo
+ * (854×1280).
+ *
+ * Ordem pública final pedida por Marcel: Marta, Mauro, Marcel, Gabriela,
+ * Mirela, Sérgio, Marco Antônio — inteiramente resolvida por `order` (a
+ * posição de cada objeto neste array não importa para a ordem exibida; ver
+ * `getPeople()` em providers/local.ts, que sempre ordena por `order`).
+ * Marco continua por último ("deixa o Marco por último, por favor"),
+ * agora `order: 7`.
  */
 export const mockPeople: Person[] = [
   {
@@ -206,7 +220,7 @@ export const mockPeople: Person[] = [
       width: 400,
       height: 400,
     },
-    order: 2,
+    order: 3,
     publicationApproved: true,
     enabled: true,
   },
@@ -222,7 +236,7 @@ export const mockPeople: Person[] = [
       width: 853,
       height: 1280,
     },
-    order: 1,
+    order: 2,
     publicationApproved: true,
     enabled: true,
   },
@@ -238,7 +252,7 @@ export const mockPeople: Person[] = [
       width: 285,
       height: 366,
     },
-    order: 3,
+    order: 5,
     publicationApproved: true,
     enabled: true,
   },
@@ -254,7 +268,7 @@ export const mockPeople: Person[] = [
       width: 1145,
       height: 1374,
     },
-    order: 4,
+    order: 6,
     publicationApproved: true,
     enabled: true,
   },
@@ -272,8 +286,39 @@ export const mockPeople: Person[] = [
     },
     // Marcel explicitly requested: "deixa o Marco por último, por favor" —
     // enforced here via `order`, never by JSX position (getPeople() always
-    // sorts by `order`; see providers/local.ts).
-    order: 5,
+    // sorts by `order`; see providers/local.ts). Still last after the
+    // Marta/Gabriela round — order 5 -> 7.
+    order: 7,
+    publicationApproved: true,
+    enabled: true,
+  },
+  {
+    id: "person-marta-de-souza",
+    name: "Marta de Souza",
+    role: "Jornalista, empresária e fundadora",
+    fullBio:
+      "Marta de Souza é jornalista, empresária e fundadora da MM Editorial, agência de comunicação corporativa que há mais de 30 anos desenvolve estratégias para empresas nacionais e multinacionais.\n\nCom sólida trajetória em assessoria de imprensa, posicionamento de marcas, produção de conteúdo, eventos e media training, construiu forte atuação nos setores automotivo, de mobilidade, transportes e indústria, liderando projetos de comunicação para marcas e executivos de destaque.\n\nÀ frente da MM Editorial, Marta combina experiência, relacionamento com a imprensa e visão estratégica para transformar temas corporativos em histórias relevantes, aproximando empresas, jornalistas, formadores de opinião e diferentes públicos.",
+    // Sem retrato aprovado ainda — nunca um placeholder genérico/outra
+    // foto da MM/imagem gerada em seu lugar. PeopleGrid (routes/
+    // quem-somos.tsx) já renderiza uma Person sem `portrait` normalmente,
+    // sem imagem quebrada.
+    order: 1,
+    publicationApproved: true,
+    enabled: true,
+  },
+  {
+    id: "person-gabriela-cassane",
+    name: "Gabriela Cassane",
+    role: "Gestão de Redes Sociais",
+    fullBio:
+      "Gabriela Cassane é comunicadora, produtora de conteúdo, estrategista de redes sociais, criadora da GC Social Media e parceira direta da MM Editorial. Apaixonada por criatividade e storytelling, acredita que boas ideias nascem de um olhar curioso para o mundo, das histórias que vivemos e das conexões que fazemos pelo caminho. Seu lema? Criatividade se cria.",
+    portrait: {
+      src: "/fotos-quem-somos/gabriela-cassane.jpg",
+      alt: "Retrato de Gabriela Cassane.",
+      width: 854,
+      height: 1280,
+    },
+    order: 4,
     publicationApproved: true,
     enabled: true,
   },

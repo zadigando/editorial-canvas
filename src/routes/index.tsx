@@ -93,29 +93,19 @@ export const Route = createFileRoute("/")({
 });
 
 /**
- * Pre-deploy polish (Marcel): current/main clients read visually larger in
- * the trajectory marquee than secondary historical brands. Matched by
- * NAME (never a filename/id), so the same list works whichever pipeline
- * actually renders a given brand in production — a persisted current
- * Organization (`currentBrandItems` below, when it has a resolvable
- * logo) or, for a brand without a live logo yet, the historical-brand
- * mock entry (`historicalBrandItems` below). LogoMarquee itself only
- * ever sees a boolean `emphasize` prop — no names/filenames live there.
- * ACAV and ZF/Grupo ZF currently have no resolvable logo in this
- * environment's data (neither renders at all — see PENDING_CONTENT.md),
- * so this list is forward-looking for them; it takes effect automatically
- * once a real logo exists, with no further code change.
+ * Client decision (Mauro): the trajectory marquee must communicate the
+ * real VOLUME of companies/brands MM Editorial has worked with — current
+ * clients must NOT read as visually more important than historical
+ * relationships. This supersedes the earlier "pre-deploy polish" decision
+ * (Marcel) that gave a curated set of current/main brands a taller
+ * `emphasize` treatment here; that decision is now outdated, so this
+ * composition no longer sets `emphasize` on any item — current and
+ * historical logos render at the same size, through the same
+ * `LogoMarqueeItem` shape. The generic `emphasize` capability itself
+ * stays on `LogoMarqueeItem`/`LogoMarquee` (see LogoMarquee.tsx) in case
+ * a future, different caller needs it — only this Home composition stops
+ * using it.
  */
-const EMPHASIZED_BRAND_NAMES = new Set(
-  ["ACAV", "Foton", "ZF", "Grupo ZF", "Librelato", "SVD", "Grupo SVD"].map((name) =>
-    name.toLowerCase(),
-  ),
-);
-
-function isEmphasizedBrand(name: string) {
-  return EMPHASIZED_BRAND_NAMES.has(name.toLowerCase());
-}
-
 function organizationLogoAsset(item: PublicOrganizationItem) {
   if (!item.logo || !item.servingOrigin) return null;
   const resolved = createNativeMediaResolver(item.servingOrigin)({
@@ -157,10 +147,11 @@ function Home() {
   // primeiro (com link real para `item.path`, só quando existe uma logo
   // nativa resolvível), seguidos pelas marcas históricas — nunca
   // duplicando uma marca que já apareceu como cliente atual (comparação
-  // por nome, case-insensitive). Iveco/Toyota/Assobens: Iveco já está no
-  // início do array histórico (ver historical-brands.ts); Toyota/Assobens
-  // ainda não têm asset real em repositório — nunca inventados, ver
-  // PENDING_CONTENT.md.
+  // por nome, case-insensitive). Iveco/Toyota/Assobens já têm asset real
+  // no array histórico (ver historical-brands.ts) — nenhuma marca aqui é
+  // inventada, ver PENDING_CONTENT.md. Nenhum item recebe `emphasize`
+  // nesta composição — decisão do cliente (Mauro), ver o comentário logo
+  // acima de `organizationLogoAsset`.
   const currentBrandItems: LogoMarqueeItem[] = currentOrganizations.flatMap((item) => {
     const logo = organizationLogoAsset(item);
     return logo
@@ -170,7 +161,6 @@ function Home() {
             name: item.name,
             logo,
             path: item.path,
-            ...(isEmphasizedBrand(item.name) ? { emphasize: true } : {}),
           },
         ]
       : [];
@@ -183,7 +173,6 @@ function Home() {
       name: brand.name,
       logo: brand.logo,
       ...(brand.invertLogo ? { invert: brand.invertLogo } : {}),
-      ...(isEmphasizedBrand(brand.name) ? { emphasize: true } : {}),
     }));
   const trajectoryItems = [...currentBrandItems, ...historicalBrandItems];
 

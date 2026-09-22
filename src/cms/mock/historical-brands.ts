@@ -242,4 +242,292 @@ export const mockHistoricalBrands: HistoricalBrand[] = [
     order: 14,
     logo: { src: "/logos/acav.png", alt: "ACAV", width: 200, height: 100 },
   },
+  // GALERIA DE CLIENTES ATENDIDOS — Mauro explicitly wants the trajectory
+  // proof to communicate the real VOLUME of companies/brands MM Editorial
+  // has worked with, not just the small current-client roster (see
+  // routes/index.tsx's Home Cases chapter for the earlier, separate
+  // decision that made the same point about Cases). These 25 entries are
+  // exact embedded image assets extracted from a client-provided MM
+  // Editorial presentation's own "Galeria de clientes atendidos" slide —
+  // copied/renamed only into `public/logos/`, never redrawn, recolored,
+  // upscaled or otherwise altered (see public/logos/README.txt and
+  // manifest.csv for the full presentation_source provenance of every
+  // file). Dimensions below are the files' real, measured pixel
+  // dimensions (`file <asset>`), never guessed.
+  //
+  // Brand names are deliberately conservative — exactly what the asset/
+  // client material establishes, never expanded into a guessed legal
+  // name or inferred corporate relationship (e.g. "ALL" stays "ALL",
+  // "CBC" stays "CBC", "WABCO" stays "WABCO").
+  //
+  // None of these 25 names collide with an existing entry above or with
+  // any currently persisted Organization (ACAV, FOTON, Grupo ZF,
+  // Librelato, Grupo SVD) — the existing exact-name deduplication in
+  // routes/index.tsx (`currentBrandNames.has(...)`) still protects
+  // against a future collision automatically, with no change needed here.
+  //
+  // BMComm / Real Alliance: the source presentation embeds both brands
+  // together in a single image (`bmcomm-real-alliance.jpeg`) — treated as
+  // ONE marquee item with a combined display name, never split/cropped
+  // into two fabricated logo files.
+  {
+    id: "brand-autodata",
+    name: "Autodata",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 15,
+    logo: { src: "/logos/autodata.png", alt: "Autodata", width: 127, height: 25 },
+  },
+  {
+    id: "brand-volkswagen",
+    name: "Volkswagen",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 16,
+    logo: { src: "/logos/volkswagen.png", alt: "Volkswagen", width: 56, height: 56 },
+  },
+  {
+    id: "brand-noma",
+    name: "Noma",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 17,
+    logo: { src: "/logos/noma.png", alt: "Noma", width: 109, height: 31 },
+  },
+  {
+    id: "brand-mercedes-benz",
+    name: "Mercedes-Benz",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 18,
+    logo: { src: "/logos/mercedes-benz.png", alt: "Mercedes-Benz", width: 108, height: 72 },
+  },
+  {
+    id: "brand-scania",
+    name: "Scania",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 19,
+    logo: { src: "/logos/scania.png", alt: "Scania", width: 97, height: 55 },
+  },
+  {
+    id: "brand-america",
+    name: "America",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 20,
+    logo: { src: "/logos/america.png", alt: "America", width: 260, height: 78 },
+  },
+  {
+    id: "brand-ibero",
+    name: "Ibero",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 21,
+    logo: { src: "/logos/ibero.png", alt: "Ibero", width: 271, height: 62 },
+  },
+  {
+    id: "brand-corghi-brasil",
+    name: "Corghi Brasil",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 22,
+    logo: { src: "/logos/corghi-brasil.png", alt: "Corghi Brasil", width: 134, height: 81 },
+  },
+  {
+    id: "brand-cbc",
+    name: "CBC",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 23,
+    logo: { src: "/logos/cbc.png", alt: "CBC", width: 190, height: 166 },
+  },
+  // Assobens: previously pending without a real asset (see the IVECO note
+  // above at the top of this file) — this presentation extraction
+  // finally supplies one, so it enters as a real historical brand now.
+  {
+    id: "brand-assobens",
+    name: "Assobens",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 24,
+    logo: { src: "/logos/assobens.jpeg", alt: "Assobens", width: 214, height: 93 },
+  },
+  {
+    id: "brand-caravana-siga-bem",
+    name: "Caravana Siga Bem",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 25,
+    logo: {
+      src: "/logos/caravana-siga-bem.png",
+      alt: "Caravana Siga Bem",
+      width: 197,
+      height: 104,
+    },
+  },
+  {
+    id: "brand-medicina-nacional",
+    name: "Medicina Nacional",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 26,
+    logo: {
+      src: "/logos/medicina-nacional.png",
+      alt: "Medicina Nacional",
+      width: 257,
+      height: 131,
+    },
+  },
+  {
+    id: "brand-wabco",
+    name: "WABCO",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 27,
+    logo: { src: "/logos/wabco.png", alt: "WABCO", width: 113, height: 38 },
+  },
+  {
+    id: "brand-grupo-cometa",
+    name: "Grupo Cometa",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 28,
+    logo: { src: "/logos/grupo-cometa.png", alt: "Grupo Cometa", width: 103, height: 37 },
+  },
+  {
+    id: "brand-brazil-road-expo-2012",
+    name: "Brazil Road Expo 2012",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 29,
+    logo: {
+      src: "/logos/brazil-road-expo-2012.png",
+      alt: "Brazil Road Expo 2012",
+      width: 92,
+      height: 42,
+    },
+  },
+  {
+    id: "brand-dotta-atelie",
+    name: "Dotta Ateliê",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 30,
+    logo: { src: "/logos/dotta-atelie.png", alt: "Dotta Ateliê", width: 63, height: 42 },
+  },
+  {
+    id: "brand-petra-engenharia",
+    name: "Petra Engenharia",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 31,
+    logo: { src: "/logos/petra-engenharia.png", alt: "Petra Engenharia", width: 104, height: 34 },
+  },
+  {
+    id: "brand-rodomodal",
+    name: "Rodomodal",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 32,
+    logo: { src: "/logos/rodomodal.png", alt: "Rodomodal", width: 112, height: 25 },
+  },
+  {
+    id: "brand-clarion-events",
+    name: "Clarion Events",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 33,
+    logo: { src: "/logos/clarion-events.png", alt: "Clarion Events", width: 223, height: 138 },
+  },
+  {
+    id: "brand-fontaine-international-brasil",
+    name: "Fontaine International do Brasil",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 34,
+    logo: {
+      src: "/logos/fontaine-international-brasil.png",
+      alt: "Fontaine International do Brasil",
+      width: 205,
+      height: 131,
+    },
+  },
+  // Combined source image — see the "BMComm / Real Alliance" note above
+  // this batch's comment block: ONE marquee item, never split into two.
+  {
+    id: "brand-bmcomm-real-alliance",
+    name: "BMComm / Real Alliance",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 35,
+    logo: {
+      src: "/logos/bmcomm-real-alliance.jpeg",
+      alt: "BMComm / Real Alliance",
+      width: 635,
+      height: 195,
+    },
+  },
+  {
+    id: "brand-lustres-projeto",
+    name: "Lustres Projeto",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 36,
+    logo: { src: "/logos/lustres-projeto.png", alt: "Lustres Projeto", width: 329, height: 56 },
+  },
+  {
+    id: "brand-all",
+    name: "ALL",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 37,
+    logo: { src: "/logos/all.png", alt: "ALL", width: 214, height: 214 },
+  },
+  {
+    id: "brand-brasil-fretes",
+    name: "Brasil Fretes",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 38,
+    logo: { src: "/logos/brasil-fretes.png", alt: "Brasil Fretes", width: 274, height: 120 },
+  },
+  {
+    id: "brand-sociedade-brasileira-dermatologia",
+    name: "Sociedade Brasileira de Dermatologia",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 39,
+    logo: {
+      src: "/logos/sociedade-brasileira-dermatologia.png",
+      alt: "Sociedade Brasileira de Dermatologia",
+      width: 152,
+      height: 158,
+    },
+  },
 ];

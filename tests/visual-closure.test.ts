@@ -655,15 +655,18 @@ test("Trajectory logo audit: existing eight brands remain, and Iveco is reintrod
   assert.match(data, /logos\/cl_iveco_01\.jpg/);
   // Toyota/Grupo Malabar/UOL landed later, once their real assets arrived
   // in the repo ("NEW LOGOS" commit) — 9 -> 12 entries. Grupo ZF/ACAV
-  // landed after that (Marcel-supplied assets) — 12 -> 14.
-  assert.equal((data.match(/id: "brand-/g) ?? []).length, 14);
+  // landed after that (Marcel-supplied assets) — 12 -> 14. Client decision
+  // (Mauro): 25 brands from the "Galeria de clientes atendidos"
+  // presentation slide were added — 14 -> 39 (see the dedicated trajectory
+  // expansion test below for full coverage of that batch).
+  assert.equal((data.match(/id: "brand-/g) ?? []).length, 39);
   for (const name of ["Toyota", "Grupo Malabar", "UOL", "Grupo ZF", "ACAV"]) {
     assert.match(data, new RegExp(`name: "${name}"`));
   }
   // Every entry keeps the same presentation-only gate as before — neither
   // Iveco's reintroduction nor any of the later-added brands loosened
   // isSampleContent/publicationApproved.
-  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 14);
+  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 39);
   assert.doesNotMatch(data, /isSampleContent: true/);
   assert.doesNotMatch(data, /publicationApproved: true/);
 });

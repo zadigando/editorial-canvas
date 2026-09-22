@@ -60,17 +60,21 @@ test("Chapter 04 preserves section position, terracotta background, image, numbe
   assert.match(chapter, /editorial-grid/);
 });
 
-test("mockPeople contains five real, approved people in Mauro, Marcel, Mirela, Sérgio, Marco Antônio order, with Marco Antônio last via Person.order", () => {
+test("mockPeople contains seven real, approved people in Marta, Mauro, Marcel, Gabriela, Mirela, Sérgio, Marco Antônio order via Person.order (Marta/Gabriela follow-up)", () => {
   const mock = source("src/cms/mock/index.ts");
 
-  const ids = ["person-mauro-cassane", "person-marcel-vincenti"];
+  const ids = [
+    "person-marta-de-souza",
+    "person-mauro-cassane",
+    "person-marcel-vincenti",
+    "person-gabriela-cassane",
+    "person-mirela-luiz",
+    "person-sergio-dias",
+    "person-marco-antonio-soares",
+  ];
   for (const id of ids) {
-    assert.match(mock, new RegExp(`id:\\s*"${id}"`));
+    assert.equal((mock.match(new RegExp(`id:\\s*"${id}"`, "g")) ?? []).length, 1, id);
   }
-
-  assert.match(mock, /id:\s*"person-mirela-luiz"/);
-  assert.match(mock, /id:\s*"person-sergio-dias"/);
-  assert.match(mock, /id:\s*"person-marco-antonio-soares"/);
 
   const orderOf = (id: string) => {
     const block = mock.slice(mock.indexOf(`id: "${id}"`));
@@ -79,16 +83,57 @@ test("mockPeople contains five real, approved people in Mauro, Marcel, Mirela, S
     return Number(match![1]);
   };
 
+  const marta = orderOf("person-marta-de-souza");
   const mauro = orderOf("person-mauro-cassane");
   const marcel = orderOf("person-marcel-vincenti");
+  const gabriela = orderOf("person-gabriela-cassane");
   const mirela = orderOf("person-mirela-luiz");
   const sergio = orderOf("person-sergio-dias");
   const marco = orderOf("person-marco-antonio-soares");
 
+  assert.deepEqual(
+    { marta, mauro, marcel, gabriela, mirela, sergio, marco },
+    { marta: 1, mauro: 2, marcel: 3, gabriela: 4, mirela: 5, sergio: 6, marco: 7 },
+  );
+  assert.ok(marta < mauro);
   assert.ok(mauro < marcel);
-  assert.ok(marcel < mirela);
+  assert.ok(marcel < gabriela);
+  assert.ok(gabriela < mirela);
   assert.ok(mirela < sergio);
   assert.ok(sergio < marco, "Marco Antônio must sort last per Marcel's explicit request");
+});
+
+test("existing five people (Mauro, Marcel, Mirela, Sérgio, Marco Antônio) keep their exact bios/portraits — only order changed by the Marta/Gabriela follow-up", () => {
+  const mock = source("src/cms/mock/index.ts");
+  // Same verbatim bio substrings the pre-existing suite already asserted —
+  // proves the Marta/Gabriela follow-up never touched this text.
+  assert.match(
+    mock,
+    /Jornalista e profissional de comunicação com 24 anos de experiência, Marcel Vincenti é Gerente de Conteúdo da MM Editorial\./,
+  );
+  assert.match(
+    mock,
+    /Mauro Cassane é jornalista graduado pela Fundação Cásper Líbero com pós-graduação em Comunicação Corporativa\./,
+  );
+  assert.match(
+    mock,
+    /Jornalista com 24 anos de experiência em reportagem, edição, redação e produção de conteúdo\./,
+  );
+  assert.match(
+    mock,
+    /Profissional de comunicação com mais de duas décadas de experiência, com trabalhos nos setores automotivo, industrial e de tecnologia\./,
+  );
+  assert.match(
+    mock,
+    /Profissional com mais de 20 anos de trajetória e ampla experiência na produção de vídeos e fotografias para diferentes segmentos de mercado\./,
+  );
+  // Portrait src/dimensions for all five are byte-for-byte the same as
+  // before this follow-up.
+  assert.match(mock, /src: "\/fotos-quem-somos\/marcel-vicentini\.jpg"/);
+  assert.match(mock, /src: "\/fotos-quem-somos\/mauro-cassane\.jpg"/);
+  assert.match(mock, /src: "\/fotos-quem-somos\/mirela-luiz\.jpg"/);
+  assert.match(mock, /src: "\/fotos-quem-somos\/sergio-dias\.jpg"/);
+  assert.match(mock, /src: "\/fotos-quem-somos\/marco-antonio\.jpg"/);
 });
 
 test("new Person bios (Mirela, Sérgio, Marco Antônio) are present verbatim and approved for publication", () => {
@@ -138,6 +183,84 @@ test("new portraits use real dimensions and safe, factual alt text — never inv
   assert.match(marco, /alt:\s*"Retrato de Marco Antônio Soares\."/);
   assert.match(marco, /width:\s*1179/);
   assert.match(marco, /height:\s*1443/);
+});
+
+// ---------------------------------------------------------------------------
+// MARTA DE SOUZA / GABRIELA CASSANE — follow-up round (client-approved copy)
+// ---------------------------------------------------------------------------
+
+test("Marta de Souza exists as real, approved, enabled Person content with no portrait", () => {
+  const mock = source("src/cms/mock/index.ts");
+  assert.equal((mock.match(/id:\s*"person-marta-de-souza"/g) ?? []).length, 1);
+  const block = mock.slice(
+    mock.indexOf('id: "person-marta-de-souza"'),
+    mock.indexOf('id: "person-marta-de-souza"') + 1600,
+  );
+  assert.match(block, /name:\s*"Marta de Souza"/);
+  assert.match(block, /role:\s*"Jornalista, empresária e fundadora"/);
+  assert.match(block, /publicationApproved:\s*true/);
+  assert.match(block, /enabled:\s*true/);
+  assert.doesNotMatch(block, /isSampleContent/);
+  // No portrait field at all — never a generic placeholder/another MM
+  // photo/AI-generated image standing in for a real, not-yet-approved one.
+  assert.doesNotMatch(block, /portrait:/);
+});
+
+test("Marta's exact supplied biography is preserved verbatim, never summarized/rewritten/normalized", () => {
+  const mock = source("src/cms/mock/index.ts");
+  const block = mock.slice(
+    mock.indexOf('id: "person-marta-de-souza"'),
+    mock.indexOf('id: "person-gabriela-cassane"'),
+  );
+  assert.match(
+    block,
+    /Marta de Souza é jornalista, empresária e fundadora da MM Editorial, agência de comunicação corporativa que há mais de 30 anos desenvolve estratégias para empresas nacionais e multinacionais\./,
+  );
+  assert.match(
+    block,
+    /Com sólida trajetória em assessoria de imprensa, posicionamento de marcas, produção de conteúdo, eventos e media training, construiu forte atuação nos setores automotivo, de mobilidade, transportes e indústria, liderando projetos de comunicação para marcas e executivos de destaque\./,
+  );
+  assert.match(
+    block,
+    /À frente da MM Editorial, Marta combina experiência, relacionamento com a imprensa e visão estratégica para transformar temas corporativos em histórias relevantes, aproximando empresas, jornalistas, formadores de opinião e diferentes públicos\./,
+  );
+});
+
+test("Gabriela Cassane exists as real, approved, enabled Person content", () => {
+  const mock = source("src/cms/mock/index.ts");
+  assert.equal((mock.match(/id:\s*"person-gabriela-cassane"/g) ?? []).length, 1);
+  const block = mock.slice(mock.indexOf('id: "person-gabriela-cassane"'));
+  assert.match(block, /name:\s*"Gabriela Cassane"/);
+  assert.match(block, /role:\s*"Gestão de Redes Sociais"/);
+  assert.match(block, /publicationApproved:\s*true/);
+  assert.match(block, /enabled:\s*true/);
+  assert.doesNotMatch(block, /isSampleContent/);
+  assert.doesNotMatch(block, /linkedin/);
+});
+
+test("Gabriela's exact supplied biography is preserved verbatim", () => {
+  const mock = source("src/cms/mock/index.ts");
+  const block = mock.slice(mock.indexOf('id: "person-gabriela-cassane"'));
+  assert.match(
+    block,
+    /Gabriela Cassane é comunicadora, produtora de conteúdo, estrategista de redes sociais, criadora da GC Social Media e parceira direta da MM Editorial\. Apaixonada por criatividade e storytelling, acredita que boas ideias nascem de um olhar curioso para o mundo, das histórias que vivemos e das conexões que fazemos pelo caminho\. Seu lema\? Criatividade se cria\./,
+  );
+});
+
+test("Gabriela's portrait uses the real supplied asset path and its actual measured pixel dimensions, with conservative factual alt text", () => {
+  const mock = source("src/cms/mock/index.ts");
+  const block = mock.slice(mock.indexOf('id: "person-gabriela-cassane"'));
+  assert.match(block, /src:\s*"\/fotos-quem-somos\/gabriela-cassane\.jpg"/);
+  // Real file is 854x1280 (measured via `file`, never guessed).
+  assert.match(block, /width:\s*854/);
+  assert.match(block, /height:\s*1280/);
+  assert.match(block, /alt:\s*"Retrato de Gabriela Cassane\."/);
+  // Conservative alt: no inferred age/ethnicity/personality/location.
+  assert.doesNotMatch(block, /anos|loira|morena|sorridente|jovem|São Paulo/i);
+  const asset = readFileSync(
+    new URL("../public/fotos-quem-somos/gabriela-cassane.jpg", import.meta.url),
+  );
+  assert.ok(asset.byteLength > 0, "Gabriela's portrait file must exist and be non-empty");
 });
 
 test("quem-somos opening intro is centered and constrained, keeping the exact h1/lead copy and type scales", () => {

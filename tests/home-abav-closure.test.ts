@@ -318,7 +318,7 @@ test("Iveco: reintroduced into historical-brands.ts, reusing the existing asset,
   assert.doesNotMatch(ivecoEntry, /isSampleContent: true/);
 });
 
-test('Toyota: real asset landed later ("NEW LOGOS" commit) and is now wired; Assobens remains unaddressed — never fabricated', () => {
+test('Toyota: real asset landed later ("NEW LOGOS" commit) and is now wired; Assobens later gained a real asset too (client presentation extraction) and is now wired as well', () => {
   const full = source("src/cms/mock/historical-brands.ts");
   const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
   const toyotaEntry = data.slice(
@@ -329,9 +329,11 @@ test('Toyota: real asset landed later ("NEW LOGOS" commit) and is now wired; Ass
   assert.match(toyotaEntry, /src: "\/logos\/toyota\.png"/);
   assert.match(toyotaEntry, /isPresentationContent: true/);
   assert.doesNotMatch(toyotaEntry, /isSampleContent: true/);
-  // Assobens still has no real asset anywhere in the repository — still
-  // never fabricated.
-  assert.doesNotMatch(data, /name: "Assobens"/);
+  // Client decision (Mauro): Assobens now has a real asset, extracted from
+  // the "Galeria de clientes atendidos" presentation slide — never
+  // fabricated, and appears exactly once.
+  assert.equal((data.match(/name: "Assobens"/g) ?? []).length, 1);
+  assert.match(data, /src: "\/logos\/assobens\.jpeg"/);
 });
 
 test('Grupo Malabar/UOL: real assets landed alongside Toyota in the same "NEW LOGOS" commit and are wired, never fabricated', () => {
@@ -354,42 +356,32 @@ test('Grupo Malabar/UOL: real assets landed alongside Toyota in the same "NEW LO
   assert.equal((data.match(/name: "UOL"/g) ?? []).length, 1);
 });
 
-test("Pre-deploy polish (Marcel): current/main-client logos (ACAV, Foton, ZF/Grupo ZF, Librelato, SVD/Grupo SVD) render larger via a name-matched `emphasize` flag, never hardcoded inside LogoMarquee itself", () => {
+test("Client decision (Mauro): the Home trajectory marquee no longer emphasizes current/main-client logos over historical ones — `emphasize` is not set by this composition, though the generic capability remains on LogoMarquee itself", () => {
+  // Supersedes the earlier "Pre-deploy polish" (Marcel) decision that gave
+  // ACAV/Foton/ZF/Grupo ZF/Librelato/SVD/Grupo SVD a taller `emphasize`
+  // treatment here — Mauro explicitly does not want current clients to
+  // read as visually more important than historical relationships in this
+  // trajectory proof.
   const component = source("src/components/editorial/LogoMarquee.tsx");
-  // LogoMarquee stays generic: only a boolean prop, no brand names/
-  // filenames baked into the component.
+  // LogoMarquee's generic emphasize capability is untouched — a caller
+  // could still use it, this Home composition simply stops doing so.
   assert.match(component, /emphasize\?:\s*boolean/);
-  assert.doesNotMatch(component, /"ACAV"|"Foton"|"Librelato"|"SVD"/);
   assert.match(component, /item\.emphasize \? "h-14 md:h-16" : "h-10 md:h-12"/);
-  // Height-only sizing (w-auto + object-contain untouched) — aspect ratio
-  // is always preserved, no logo is ever stretched to hit a fixed width.
   assert.match(component, /w-auto object-contain/);
 
   const home = source("src/routes/index.tsx");
-  // The name list — the actual "which brands" decision — lives at the one
-  // call site that already does name-based matching (the dedup logic),
-  // never inside LogoMarquee.
-  const emphasisBlock = home.slice(
-    home.indexOf("EMPHASIZED_BRAND_NAMES"),
-    home.indexOf("function isEmphasizedBrand"),
-  );
-  for (const name of ["ACAV", "Foton", "ZF", "Grupo ZF", "Librelato", "SVD", "Grupo SVD"]) {
-    assert.match(emphasisBlock, new RegExp(`"${name}"`));
-  }
-  // Applied to both data paths that can feed the marquee: a persisted
-  // current Organization (has a real logo) and, absent that, the
-  // historical-brand mock entry — so it works whichever one actually
-  // renders a given brand in production.
+  assert.doesNotMatch(home, /EMPHASIZED_BRAND_NAMES/);
+  assert.doesNotMatch(home, /isEmphasizedBrand/);
   const currentBlock = home.slice(
     home.indexOf("const currentBrandItems"),
     home.indexOf("const currentBrandNames"),
   );
-  assert.match(currentBlock, /isEmphasizedBrand\(item\.name\)/);
+  assert.doesNotMatch(currentBlock, /emphasize/);
   const historicalBlock = home.slice(
     home.indexOf("const historicalBrandItems"),
     home.indexOf("const trajectoryItems"),
   );
-  assert.match(historicalBlock, /isEmphasizedBrand\(brand\.name\)/);
+  assert.doesNotMatch(historicalBlock, /emphasize/);
 });
 
 test("ACAV/Grupo ZF: real assets landed later (Marcel-supplied files) and are now wired as historical-brand entries, never fabricated", () => {
@@ -562,4 +554,127 @@ test("regression: Home loader stops loading data the new Home genuinely doesn't 
   // still deeply covered by tests/editorial-public-home.test.ts.
   const compose = source("src/public-home/compose.ts");
   assert.match(compose, /export async function recoverPublicHome/);
+});
+
+// ---------------------------------------------------------------------------
+// TRAJECTORY EXPANSION — client decision (Mauro): the "Marcas na
+// trajetória da MM Editorial" marquee must communicate the real VOLUME of
+// companies/brands MM Editorial has worked with, via 25 real logo assets
+// extracted from the client's own presentation ("Galeria de clientes
+// atendidos") — not a second logo wall, not current-client emphasis.
+// ---------------------------------------------------------------------------
+
+const NEW_TRAJECTORY_BRANDS = [
+  ["Autodata", "/logos/autodata.png"],
+  ["Volkswagen", "/logos/volkswagen.png"],
+  ["Noma", "/logos/noma.png"],
+  ["Mercedes-Benz", "/logos/mercedes-benz.png"],
+  ["Scania", "/logos/scania.png"],
+  ["America", "/logos/america.png"],
+  ["Ibero", "/logos/ibero.png"],
+  ["Corghi Brasil", "/logos/corghi-brasil.png"],
+  ["CBC", "/logos/cbc.png"],
+  ["Assobens", "/logos/assobens.jpeg"],
+  ["Caravana Siga Bem", "/logos/caravana-siga-bem.png"],
+  ["Medicina Nacional", "/logos/medicina-nacional.png"],
+  ["WABCO", "/logos/wabco.png"],
+  ["Grupo Cometa", "/logos/grupo-cometa.png"],
+  ["Brazil Road Expo 2012", "/logos/brazil-road-expo-2012.png"],
+  ["Dotta Ateliê", "/logos/dotta-atelie.png"],
+  ["Petra Engenharia", "/logos/petra-engenharia.png"],
+  ["Rodomodal", "/logos/rodomodal.png"],
+  ["Clarion Events", "/logos/clarion-events.png"],
+  ["Fontaine International do Brasil", "/logos/fontaine-international-brasil.png"],
+  ["BMComm / Real Alliance", "/logos/bmcomm-real-alliance.jpeg"],
+  ["Lustres Projeto", "/logos/lustres-projeto.png"],
+  ["ALL", "/logos/all.png"],
+  ["Brasil Fretes", "/logos/brasil-fretes.png"],
+  ["Sociedade Brasileira de Dermatologia", "/logos/sociedade-brasileira-dermatologia.png"],
+] as const;
+
+test("Trajectory expansion (Mauro): all 25 newly supplied brands are present in historical-brands.ts, each with a unique id/real repo asset/real measured dimensions/existing presentation-content flags", () => {
+  const full = source("src/cms/mock/historical-brands.ts");
+  const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
+  assert.equal(NEW_TRAJECTORY_BRANDS.length, 25);
+  for (const [name, assetPath] of NEW_TRAJECTORY_BRANDS) {
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escapedPath = assetPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.equal(
+      (data.match(new RegExp(`name: "${escapedName}"`, "g")) ?? []).length,
+      1,
+      `${name} must appear exactly once`,
+    );
+    assert.match(data, new RegExp(`src: "${escapedPath}"`), `${name} must use its real asset`);
+    // Every real asset file backing a new entry actually exists on disk.
+    assert.doesNotThrow(() => source(`public${assetPath}`), `${assetPath} must exist on disk`);
+  }
+  // Every entry in this file (old and new) keeps the same presentation-only
+  // gate — no new entry loosened isSampleContent/publicationApproved.
+  const entryCount = (data.match(/id: "brand-/g) ?? []).length;
+  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, entryCount);
+  assert.doesNotMatch(data, /isSampleContent: true/);
+  assert.doesNotMatch(data, /publicationApproved: true/);
+});
+
+test("Trajectory expansion: BMComm/Real Alliance is ONE combined marquee item (never split into two fabricated logo files)", () => {
+  const full = source("src/cms/mock/historical-brands.ts");
+  const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
+  assert.equal((data.match(/id: "brand-bmcomm-real-alliance"/g) ?? []).length, 1);
+  assert.match(data, /name: "BMComm \/ Real Alliance"/);
+  assert.doesNotMatch(data, /name: "BMComm"/);
+  assert.doesNotMatch(data, /name: "Real Alliance"/);
+});
+
+test("Trajectory expansion: every pre-existing historical brand remains present after the new batch was added", () => {
+  const full = source("src/cms/mock/historical-brands.ts");
+  const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
+  for (const name of [
+    "Iveco",
+    "TRW",
+    "Foton",
+    "Librelato",
+    "Becomex",
+    "FPT",
+    "MA8",
+    "SVD",
+    "TE Connectivity",
+    "Toyota",
+    "Grupo Malabar",
+    "UOL",
+    "Grupo ZF",
+    "ACAV",
+  ]) {
+    assert.equal((data.match(new RegExp(`name: "${name}"`, "g")) ?? []).length, 1, name);
+  }
+});
+
+test("Trajectory expansion: current-Organization + historical-fallback exact-name deduplication is untouched by the new batch", () => {
+  assert.match(
+    home,
+    /currentBrandNames = new Set\(currentOrganizations\.map\(\(item\) => item\.name\.toLowerCase\(\)\)\);/,
+  );
+  assert.match(
+    home,
+    /historicalBrands\s*\n\s*\.filter\(\(brand\) => !currentBrandNames\.has\(brand\.name\.toLowerCase\(\)\)\)/,
+  );
+  // Still exact-name matching — never a fuzzy/partial matcher — so a known
+  // sensitive case like "Grupo ZF" (current Organization name) vs a
+  // differently-named historical entry can never silently collapse two
+  // genuinely distinct brands.
+  assert.doesNotMatch(home, /\.includes\(|\.startsWith\(|\.endsWith\(|Levenshtein|fuzzy/i);
+});
+
+test("Trajectory expansion: the expanded list still renders through the single existing LogoMarquee — no second logo wall/client gallery introduced", () => {
+  // Exactly one <LogoMarquee ...label="Marcas na trajetória...instance in
+  // the Home route, fed by the same trajectoryItems the dedup logic above
+  // produces — never a second, separate gallery component/section.
+  const matches = home.match(/<LogoMarquee\b/g) ?? [];
+  // Exactly one LogoMarquee call on Home today (trajectory brands) — no
+  // second logo wall/client gallery was introduced by this expansion.
+  assert.equal(matches.length, 1);
+  assert.match(
+    home,
+    /<LogoMarquee label="Marcas na trajetória da MM Editorial" items=\{trajectoryItems\} \/>/,
+  );
+  assert.doesNotMatch(home, /ClientGallery|LogoWall|BrandGallery/);
 });

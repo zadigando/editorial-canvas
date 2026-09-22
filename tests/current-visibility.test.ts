@@ -113,11 +113,12 @@ for (const [index, channel] of channels.entries()) {
       channel === "development" ? 4 : channel === "presentation" ? 3 : 0,
     );
     assert.equal((await provider.getHomeProofModules()).length, channel === "public" ? 0 : 1);
-    // Mauro Cassane, Marcel Vincenti, Mirela Luiz, Sérgio Dias and Marco
-    // Antônio Soares are real, enabled, publication-approved Person records
-    // (never isSampleContent/isPresentationContent) — visible across every
-    // channel, same as any other approved real content.
-    assert.equal((await provider.getPeople()).length, 5);
+    // Marta de Souza, Mauro Cassane, Marcel Vincenti, Gabriela Cassane,
+    // Mirela Luiz, Sérgio Dias and Marco Antônio Soares are real, enabled,
+    // publication-approved Person records (never isSampleContent/
+    // isPresentationContent) — visible across every channel, same as any
+    // other approved real content. Marta/Gabriela follow-up: 5 -> 7.
+    assert.equal((await provider.getPeople()).length, 7);
     const stream = await cms.buildHomeStream();
     assert.equal(stream.length, channel === "public" ? 0 : 3);
     assert.ok(stream.every((item) => !item.isSampleContent));
@@ -217,8 +218,11 @@ for (const channel of channels) {
     // Grupo Malabar and UOL landed later once their real assets arrived
     // in the repo ("NEW LOGOS" commit) — 9 -> 12 (Iveco + 8 pre-existing
     // + 3 new). Grupo ZF and ACAV landed after that (Marcel-supplied
-    // assets) — 12 -> 14.
-    assert.equal(brands.length, channel === "public" ? 0 : 14);
+    // assets) — 12 -> 14. Client decision (Mauro): 25 brands from the
+    // "Galeria de clientes atendidos" presentation slide were added to
+    // communicate the real volume of companies MM Editorial has worked
+    // with — 14 -> 39.
+    assert.equal(brands.length, channel === "public" ? 0 : 39);
     assert.ok(brands.every((brand) => brand.isPresentationContent === true));
     assert.ok(brands.every((brand) => !brand.isSampleContent));
   });
