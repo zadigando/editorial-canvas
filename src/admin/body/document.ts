@@ -309,7 +309,7 @@ export function youtubeInput(value: string): { resourceId: string; originalUrl: 
             ].includes(url.hostname)
           ? url.pathname === "/watch"
             ? url.searchParams.get("v")
-            : /^\/(?:embed|shorts)\/([^/]+)\/?$/.exec(url.pathname)?.[1]
+            : /^\/(?:embed|shorts|live)\/([^/]+)\/?$/.exec(url.pathname)?.[1]
           : null;
     return id && /^[A-Za-z0-9_-]{11}$/.test(id)
       ? { resourceId: id, originalUrl: `https://www.youtube.com/embed/${id}` }

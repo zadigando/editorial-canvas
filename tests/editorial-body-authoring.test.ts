@@ -100,6 +100,104 @@ test("caption/alt edits preserve the media family, source identity and all impor
   }
 });
 
+test("a safe clickable-image link survives authoring/document conversion, validates, and can be cleared again", () => {
+  for (const source of [authoringDocument, legacyDocument]) {
+    const doc = toEditorDocument(source);
+    let position = 0;
+    doc.forEach((node, pos) => {
+      if (node.type.name === "image") position = pos;
+    });
+    const state = EditorState.create({ doc });
+    const node = doc.nodeAt(position)!;
+    // Add a safe link — same shape BodyEditor's dialog would produce.
+    const linked = state.apply(
+      state.tr.setNodeMarkup(position, undefined, {
+        ...node.attrs,
+        media: { ...node.attrs["media"], link: "https://example.test/saiba-mais" },
+      }),
+    );
+    const withLink = fromEditorDocument(linked.doc, source.version);
+    const linkedImage = withLink.blocks.find((block) => block.type === "image")!;
+    assert.equal(linkedImage.media.link, "https://example.test/saiba-mais");
+    editorialDocumentSchema.parse(withLink);
+    // All other identity/evidence fields stay exactly as they were.
+    const original = source.blocks.find((block) => block.type === "image")!;
+    const { alt: _alt, caption: _caption, link: _link, ...evidence } = linkedImage.media;
+    const { alt: _oldAlt, caption: _oldCaption, link: _oldLink, ...oldEvidence } = original.media;
+    assert.deepEqual(evidence, oldEvidence);
+    // Clearing the link removes media.link entirely (not merely sets it empty).
+    const clearedNode = linked.doc.nodeAt(position)!;
+    const { link: _removed, ...mediaWithoutLink } = clearedNode.attrs["media"];
+    const cleared = linked.apply(
+      linked.tr.setNodeMarkup(position, undefined, {
+        ...clearedNode.attrs,
+        media: mediaWithoutLink,
+      }),
+    );
+    const withoutLink = fromEditorDocument(cleared.doc, source.version);
+    const unlinkedImage = withoutLink.blocks.find((block) => block.type === "image")!;
+    assert.ok(!("link" in unlinkedImage.media) || unlinkedImage.media.link === undefined);
+    editorialDocumentSchema.parse(withoutLink);
+  }
+});
+
+test("removing an image block deletes only that block — no adjacent text/captions lost, works first/last/only/mid-body", () => {
+  const paragraph = (text: string) => bodySchema.node("paragraph", null, bodySchema.text(text));
+  const imageNode = () =>
+    bodySchema.node("image", {
+      media: {
+        role: "body",
+        source: "native",
+        mediaId: "removable",
+        alt: "Imagem removível",
+        caption: [],
+        sourceDimensions: { width: 10, height: 10 },
+      },
+    });
+
+  function removeFirstImage(doc: ReturnType<typeof bodySchema.node>) {
+    let state = EditorState.create({ doc });
+    let position: number | null = null;
+    state.doc.forEach((node, pos) => {
+      if (position === null && node.type.name === "image") position = pos;
+    });
+    const node = state.doc.nodeAt(position!)!;
+    state = state.apply(state.tr.delete(position!, position! + node.nodeSize));
+    return fromEditorDocument(state.doc, 2);
+  }
+
+  // Only block in the document — becomes a genuinely empty document, not a
+  // fake paragraph (see fromEditorDocument's own "pristine" comment).
+  assert.deepEqual(removeFirstImage(bodySchema.node("doc", null, [imageNode()])), {
+    version: 2,
+    blocks: [],
+  });
+
+  // Between two paragraphs — both survive untouched, no blank block left behind.
+  const between = removeFirstImage(
+    bodySchema.node("doc", null, [paragraph("Antes"), imageNode(), paragraph("Depois")]),
+  );
+  assert.deepEqual(
+    between.blocks.map((block) => block.type),
+    ["paragraph", "paragraph"],
+  );
+  editorialDocumentSchema.parse(between);
+
+  // First position in the body.
+  const first = removeFirstImage(bodySchema.node("doc", null, [imageNode(), paragraph("Depois")]));
+  assert.deepEqual(
+    first.blocks.map((block) => block.type),
+    ["paragraph"],
+  );
+
+  // Last position in the body.
+  const last = removeFirstImage(bodySchema.node("doc", null, [paragraph("Antes"), imageNode()]));
+  assert.deepEqual(
+    last.blocks.map((block) => block.type),
+    ["paragraph"],
+  );
+});
+
 test("Word/Docs paste preserves supported meaning and removes fonts, colors, unsafe links and active HTML", () => {
   const dom = new JSDOM();
   const document = dom.window.document;
@@ -183,6 +281,37 @@ test("YouTube authoring accepts normal watch/share links but persists only suppo
     "http://youtu.be/Abcdef12345",
     "https://youtube.com.evil.test/watch?v=Abcdef12345",
     "javascript:alert(1)",
+  ])
+    assert.equal(youtubeInput(url), null);
+});
+
+test("YouTube shorts and /live/<id> links normalize to the same canonical embed representation as watch/embed", () => {
+  for (const url of [
+    "https://www.youtube.com/shorts/Abcdef12345",
+    "https://www.youtube.com/live/Abcdef12345",
+    "https://www.youtube.com/live/Abcdef12345/",
+  ]) {
+    const embed = youtubeInput(url);
+    assert.deepEqual(embed, {
+      resourceId: "Abcdef12345",
+      originalUrl: "https://www.youtube.com/embed/Abcdef12345",
+    });
+    editorialDocumentSchema.parse({
+      version: 2,
+      blocks: [{ type: "embed", provider: "youtube", ...embed }],
+    });
+  }
+  // Malformed live URL: wrong-length/missing resource id.
+  for (const url of [
+    "https://www.youtube.com/live/tooshort",
+    "https://www.youtube.com/live/",
+    "https://www.youtube.com/live",
+  ])
+    assert.equal(youtubeInput(url), null);
+  // Wrong host: a valid-looking /live/<id> path on a non-YouTube host.
+  for (const url of [
+    "https://vimeo.com/live/Abcdef12345",
+    "https://www.youtube.com.evil.test/live/Abcdef12345",
   ])
     assert.equal(youtubeInput(url), null);
 });

@@ -92,6 +92,7 @@ export function BodyEditor({
   const selection = useRef<Selection | null>(null);
   const [image, setImage] = useState<ImageSelection | null>(null);
   const [alt, setAlt] = useState("");
+  const [imageLink, setImageLink] = useState("");
   const [decorative, setDecorative] = useState(false);
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [accessibilityConfirmed, setAccessibilityConfirmed] = useState(false);
@@ -165,7 +166,7 @@ export function BodyEditor({
           button.type = "button";
           button.contentEditable = "false";
           button.className = "body-image-control";
-          button.textContent = "Imagem existente · Editar descrição";
+          button.textContent = "Imagem existente · Editar configurações";
           let current = node;
           button.onclick = () => {
             if (!view.editable) return;
@@ -174,6 +175,7 @@ export function BodyEditor({
             const media = current.attrs["media"] as AnyEditorialMediaReference;
             setImage({ pos, media });
             setAlt(media.alt ?? "");
+            setImageLink(media.link ?? "");
             setDecorative(media.alt === "" && !media.link);
             const savedReview = reviewRef.current.find(
               (item) => item.target === targetAt(view.state.doc, pos),
@@ -239,6 +241,15 @@ export function BodyEditor({
     setDialogError("");
     setDialog(kind);
   }
+  function removeImage() {
+    const view = editor.current;
+    if (!view || disabled || uploadInFlight.current || !image || image.pos === null) return;
+    const node = view.state.doc.nodeAt(image.pos);
+    if (!node || node.type.name !== "image") return;
+    view.dispatch(view.state.tr.delete(image.pos, image.pos + node.nodeSize).scrollIntoView());
+    setDialog(null);
+    view.focus();
+  }
   function applyDialog(remove = false) {
     const view = editor.current;
     if (!view || disabled || uploadInFlight.current) return;
@@ -248,12 +259,24 @@ export function BodyEditor({
         setDialogError("Descreva o que esta imagem informa ao leitor.");
         return;
       }
+      const trimmedLink = imageLink.trim();
+      if (trimmedLink && !isDocumentLinkUrl(trimmedLink)) {
+        setDialogError(
+          "Informe um endereço completo https:// para o link da imagem, ou deixe em branco.",
+        );
+        return;
+      }
       const native = "mediaId" in image.media;
       if (native && (!rightsConfirmed || !accessibilityConfirmed)) {
         setDialogError("Confirme a descrição acessível e o direito de uso antes de continuar.");
         return;
       }
-      const updatedMedia = { ...image.media, alt: decorative ? "" : alt.trim() };
+      const { link: _existingLink, ...mediaWithoutLink } = image.media;
+      const updatedMedia = {
+        ...mediaWithoutLink,
+        alt: decorative ? "" : alt.trim(),
+        ...(trimmedLink ? { link: trimmedLink } : {}),
+      };
       let target: string;
       if (image.pos === null) {
         if (selection.current) {
@@ -350,6 +373,7 @@ export function BodyEditor({
                 },
               });
               setAlt("");
+              setImageLink("");
               setDecorative(false);
               setRightsConfirmed(false);
               setAccessibilityConfirmed(false);
@@ -511,7 +535,7 @@ export function BodyEditor({
               {dialog === "link"
                 ? "Editar link"
                 : dialog === "image"
-                  ? "Descrição da imagem"
+                  ? "Configurações da imagem"
                   : "Inserir YouTube"}
             </DialogTitle>
             <DialogDescription>
@@ -537,7 +561,23 @@ export function BodyEditor({
                   className="mt-2 min-h-24 w-full border border-rule p-3"
                 />
               </label>
-              {!image?.media.link && (
+              <label className="text-sm">
+                Link ao clicar na imagem (opcional)
+                <input
+                  aria-label="Link ao clicar na imagem"
+                  value={imageLink}
+                  disabled={editingDisabled}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setImageLink(value);
+                    if (value.trim()) setDecorative(false);
+                    setAccessibilityConfirmed(false);
+                  }}
+                  className="mt-2 w-full border border-rule p-3"
+                  placeholder="https://"
+                />
+              </label>
+              {!imageLink.trim() && (
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -605,6 +645,16 @@ export function BodyEditor({
                 onClick={() => applyDialog(true)}
               >
                 Remover link
+              </AdminButton>
+            )}
+            {dialog === "image" && image?.pos !== null && (
+              <AdminButton
+                type="button"
+                className="text-destructive"
+                disabled={editingDisabled}
+                onClick={removeImage}
+              >
+                Remover imagem
               </AdminButton>
             )}
             <AdminButton
