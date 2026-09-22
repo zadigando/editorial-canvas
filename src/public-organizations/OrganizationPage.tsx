@@ -134,12 +134,29 @@ function Group({ title, items }: { title: string; items: PublicOrganizationItem[
   );
 }
 
+/**
+ * Client decision (Mauro/Marta, review round): the archive previously split
+ * the same client list into three relationship-based groups ("Relações
+ * atuais" / "Trajetória" / "Arquivo"), which felt fragmented and visually
+ * emphasized current clients over historical ones. All published
+ * Organizations now render together in ONE unified collection — the
+ * relationship STATUS itself is untouched and still factual on each card
+ * (see `relationshipLabel`/`OrganizationCard` above) and on the detail page;
+ * only the GROUPING is removed. Never sort by relationship status here —
+ * that would silently reproduce the same current → historical → neutral
+ * hierarchy this round explicitly removes. `listPublicOrganizations`
+ * (server/editorial/persistence/organizations.ts) still orders by
+ * relationship status first for its own reasons unrelated to this UI, so
+ * items are re-sorted here, alphabetically by name (case-insensitive,
+ * locale-aware) — a simple, neutral, fully deterministic archive order,
+ * exactly as this round calls for. This never touches the server query,
+ * the public API contract, or Organization data itself.
+ */
+function unifiedOrder(items: PublicOrganizationItem[]) {
+  return [...items].sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
+}
+
 export function PublicOrganizationList({ items }: { items: PublicOrganizationItem[] }) {
-  const current = items.filter((item) => item.mmRelationship?.status === "current");
-  const historical = items.filter((item) => item.mmRelationship?.status === "historical");
-  const neutral = items.filter(
-    (item) => !item.mmRelationship || item.mmRelationship.status === "unclassified",
-  );
   return (
     <main className="shell pb-20 pt-12 md:pb-28 md:pt-20">
       <ThreadRule index="01" label="Realizações" />
@@ -157,11 +174,7 @@ export function PublicOrganizationList({ items }: { items: PublicOrganizationIte
           </p>
         </section>
       ) : (
-        <>
-          <Group title="Relações atuais" items={current} />
-          <Group title="Trajetória" items={historical} />
-          <Group title="Arquivo" items={neutral} />
-        </>
+        <Group title="Relações construídas" items={unifiedOrder(items)} />
       )}
     </main>
   );

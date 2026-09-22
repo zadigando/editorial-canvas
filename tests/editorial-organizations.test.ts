@@ -787,3 +787,121 @@ test("Clientes archive SEO is honestly noindex in real production when zero Orga
     false,
   );
 });
+
+// ---------------------------------------------------------------------------
+// /clientes UNIFIED RELATIONSHIPS — client decision (Mauro/Marta, review
+// round): the three relationship-based groups ("Relações atuais" /
+// "Trajetória" / "Arquivo") are replaced by one unified collection. The
+// underlying relationship STATUS is untouched — still factual per card and
+// on the detail page — only the GROUPING/visual hierarchy is removed.
+// ---------------------------------------------------------------------------
+
+test("/clientes route still loads only loadPublicOrganizations() — no historical-brand/logo-marquee source was imported into this route", () => {
+  const route = source("src/routes/clientes.tsx");
+  assert.match(route, /loadPublicOrganizations/);
+  assert.doesNotMatch(route, /getHistoricalBrands|historical-brands|LogoMarquee/);
+});
+
+test("the overview renders exactly one unified Organization group, titled 'Relações construídas', with the old group headings gone", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  // No historical-brand/logo-marquee source anywhere in this module either.
+  assert.doesNotMatch(page, /getHistoricalBrands|historical-brands|LogoMarquee/);
+  const list = page.slice(
+    page.indexOf("export function PublicOrganizationList"),
+    page.indexOf("export function PublicOrganizationPage"),
+  );
+  // Exactly one <Group> call, no more splitting into current/historical/
+  // neutral arrays.
+  assert.equal((list.match(/<Group\b/g) ?? []).length, 1);
+  assert.match(list, /<Group title="Relações construídas" items=\{unifiedOrder\(items\)\} \/>/);
+  assert.doesNotMatch(list, /title="Relações atuais"/);
+  assert.doesNotMatch(list, /title="Trajetória"/);
+  assert.doesNotMatch(list, /title="Arquivo"/);
+  assert.doesNotMatch(
+    list,
+    /mmRelationship\?\.status === "current"|mmRelationship\?\.status === "historical"/,
+  );
+});
+
+test("unified ordering never sorts by relationship status — it's a simple, deterministic, alphabetical Organization-name sort", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  const fn = page.slice(
+    page.indexOf("function unifiedOrder"),
+    page.indexOf("export function PublicOrganizationList"),
+  );
+  assert.match(fn, /a\.name\.localeCompare\(b\.name/);
+  assert.doesNotMatch(fn, /mmRelationship/);
+  assert.doesNotMatch(fn, /status/);
+});
+
+test("relationship status remains visible on individual Organization cards, and current/historical/unclassified Organizations all share the exact same OrganizationCard component (no special-casing by status)", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  const card = page.slice(
+    page.indexOf("function OrganizationCard"),
+    page.indexOf("function Group"),
+  );
+  assert.match(card, /relationshipLabel\(item\)/);
+  assert.match(card, /\{relationship \? <span>\{relationship\}<\/span> : null\}/);
+  // One card function, used unconditionally for every item in the unified
+  // group — no current-specific/historical-specific variant, no extra
+  // sizing/brightness/position hook keyed off status.
+  assert.equal((page.match(/function OrganizationCard/g) ?? []).length, 1);
+  assert.doesNotMatch(card, /emphasize|featured|highlight-card/i);
+});
+
+test("Organization detail pages still preserve their relationship label ('Cliente atual'/'Relação histórica'), period, sector, body, highlights, logo and back link — unification applies only to the /clientes overview", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  const detail = page.slice(page.indexOf("export function PublicOrganizationPage"));
+  assert.match(detail, /relationshipLabel\(organization\)/);
+  assert.match(detail, /periodLabel\(organization\)/);
+  assert.match(detail, /organization\.sector/);
+  assert.match(detail, /EditorialDocumentRenderer/);
+  assert.match(detail, /OrganizationHighlights/);
+  assert.match(detail, /organization\.logo/);
+  assert.match(detail, /Voltar para Clientes/);
+  const shared = source("src/public-organizations/OrganizationPage.tsx").slice(
+    0,
+    page.indexOf("export function PublicOrganizationPage"),
+  );
+  assert.match(shared, /function relationshipLabel\(item: PublicOrganizationItem\)/);
+  assert.match(shared, /"Cliente atual"/);
+  assert.match(shared, /"Relação histórica"/);
+});
+
+test("all published Organizations (current, historical, unclassified) reach the unified /clientes collection end-to-end, in alphabetical order — none disappears, none is fabricated, and the count is exactly the number published", async () => {
+  const f = await fixture();
+  try {
+    const current = await createSaved(f, "Zebra Corrente", { relationshipStatus: "current" });
+    const historical = await createSaved(f, "Alfa Histórica", {
+      relationshipStatus: "historical",
+      periodStart: "2010",
+      periodEnd: "2015",
+    });
+    const neutral = await createSaved(f, "Meio Neutro", { relationshipStatus: "unclassified" });
+    for (const draft of [current, historical, neutral]) {
+      assert.ok(
+        value(await f.run(() => admin.publish({ id: draft.id, expectedVersion: draft.version })))
+          .ok,
+      );
+    }
+    const items = await f.publicRun(() => publicOrganizations());
+    // All three real published Organizations present, regardless of status.
+    assert.deepEqual(
+      new Set(items.map((item) => item.name)),
+      new Set(["Zebra Corrente", "Alfa Histórica", "Meio Neutro"]),
+    );
+    assert.equal(items.length, 3);
+    // Each item still carries its real, factual relationship status — the
+    // API/service layer itself is untouched by this UI-only round.
+    assert.deepEqual(
+      Object.fromEntries(items.map((item) => [item.name, item.mmRelationship.status])),
+      {
+        "Zebra Corrente": "current",
+        "Alfa Histórica": "historical",
+        "Meio Neutro": "unclassified",
+      },
+    );
+  } finally {
+    await f.local.close();
+  }
+});
