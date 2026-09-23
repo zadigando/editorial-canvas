@@ -12,6 +12,8 @@ import {
   remainingPreviewCategories,
 } from "@/components/editorial/metrics-preview";
 import { Reveal } from "@/components/editorial/Reveal";
+import { SectorIndex } from "@/components/editorial/SectorIndex";
+import { servedSectors } from "@/config/served-sectors";
 import { ThreadRule, ThreadSpine } from "@/components/editorial/EditorialThread";
 import { ContactAddress, ContactLinks, SocialLinks } from "@/components/layout/ContactLinks";
 import { siteConfig } from "@/config/site";
@@ -431,6 +433,22 @@ function Home() {
           seguidos por marcas históricas, uma única prova, sem duplicar uma
           marca que já apareceu como cliente atual. */}
       <LogoMarquee label="Marcas na trajetória da MM Editorial" items={trajectoryItems} />
+
+      {/* SETORES ATENDIDOS — complemento direto das marcas acima: das
+          marcas aos mercados. Sem número de capítulo, como as demais faixas
+          de prova entre capítulos (frentes, números, marcas) — nenhuma
+          renumeração da Home. Lista oficial da cliente (13 setores, ordem
+          editorial a partir do território histórico automotivo/transporte)
+          em config/served-sectors.ts — conteúdo estático, sem dependência
+          de CMS/clientes atuais e sem condição de ambiente: aparece igual
+          em desenvolvimento, apresentação e produção. */}
+      <SectorIndex
+        id="setores"
+        label="Setores atendidos"
+        heading="Experiência que atravessa mercados"
+        support="Da indústria automotiva e do transporte, onde a MM Editorial construiu sua história, a mercados como tecnologia, saúde, turismo e gastronomia."
+        sectors={servedSectors}
+      />
 
       {/* 03 — CASES SELECIONADOS: client decision (Marta, review round)
           replaces "O Que Estamos Fazendo Agora" (the current-client list)
