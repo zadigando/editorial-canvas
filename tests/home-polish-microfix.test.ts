@@ -181,7 +181,13 @@ test("regression: the four supplied Home photo assignments are unchanged (Hero/0
 
 test("regression: Hero responsive safeguards (min-height panel, right-gutter inset, viewport-aware scale) remain untouched", () => {
   const heroCover = source("src/components/editorial/HeroCover.tsx");
-  assert.match(heroCover, /lg:min-h-\[max\(80vh,560px\)\]/);
+  // Home responsive polish round(s) bounded the min-height with a ceiling,
+  // then (after real-monitor review) replaced `80vh` itself as the main
+  // growth curve (`max(80vh,560px)` → `clamp(560px,80vh,860px)` →
+  // `clamp(560px,62vh,700px)`) so tall/large monitors no longer get an
+  // oversized media field — see tests/hero-responsive.test.ts. The rest of
+  // the architecture is untouched.
+  assert.match(heroCover, /lg:min-h-\[clamp\(560px,62vh,700px\)\]/);
   assert.match(heroCover, /lg:mr-\[var\(--grid-margin\)\]/);
   assert.match(heroCover, /display-hero/);
 });

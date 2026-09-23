@@ -251,24 +251,40 @@ function Home() {
           >
             {/* Balanceamento de polish (Marcel): top alignment com o texto
                 já era correto — o desbalanceamento era no FIM das duas
-                colunas em desktop largo (a foto, presa a aspect-[8/5],
-                terminava bem antes/depois do texto). lg:aspect-auto +
-                lg:h-full deixam a imagem esticar até a altura da própria
-                linha do grid (editorial-grid já estica os itens por
-                padrão — align-items:stretch nunca sobrescrito aqui), a
-                mesma altura que a coluna de texto já define — solução
-                CSS-grid nativa, sem altura fixa nem recorte agressivo.
-                Abaixo de lg (empilhado, sem linha compartilhada),
-                aspect-[8/5] volta a valer normalmente. */}
-            <img
-              src="/fotos/30-anos-de-historia.jpg"
-              alt="Palestra em evento profissional, com apresentadora no palco diante do público."
-              width={3543}
-              height={2362}
-              loading="lazy"
-              decoding="async"
-              className="aspect-[8/5] w-full object-cover lg:aspect-auto lg:h-full"
-            />
+                colunas em desktop largo.
+                MICROFIX de altura (foto dominando o texto em telas
+                largas/altas) — a tentativa anterior (`lg:aspect-auto
+                lg:h-full` direto no elemento de imagem) pedia para o
+                PRÓPRIO elemento substituído esticar via porcentagem
+                contra uma linha de grid cuja altura ainda está sendo
+                calculada: como um elemento de imagem é substituído,
+                alguns motores de layout usam a proporção intrínseca do
+                arquivo (3543×2362) como estimativa nessa conta, deixando
+                a foto influenciar — às vezes dominar — a própria altura
+                que deveria só seguir. A troca é estrutural, não
+                cosmética: um wrapper comum (não substituído) sem
+                `aspect-ratio` nem conteúdo em fluxo normal em `lg:`
+                contribui altura ZERO na 1ª passagem de auto-sizing do
+                grid — só a coluna de TEXTO decide a altura da linha. Só
+                depois, já com a altura da linha resolvida, o wrapper
+                estica (`lg:h-full`) e a imagem, agora posicionada em
+                `lg:absolute lg:inset-0` (fora do fluxo, sem contribuir
+                para o cálculo acima), preenche exatamente essa altura via
+                `object-cover`. Abaixo de `lg` (empilhado, sem linha
+                compartilhada), nada disso entra em jogo: o wrapper mantém
+                `aspect-[8/5]` e a imagem continua em fluxo normal,
+                idêntico ao comportamento anterior. */}
+            <div className="relative w-full overflow-hidden aspect-[8/5] lg:aspect-auto lg:h-full">
+              <img
+                src="/fotos/30-anos-de-historia.jpg"
+                alt="Palestra em evento profissional, com apresentadora no palco diante do público."
+                width={3543}
+                height={2362}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover lg:absolute lg:inset-0"
+              />
+            </div>
           </Reveal>
         </div>
       </section>

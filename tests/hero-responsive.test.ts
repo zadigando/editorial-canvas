@@ -86,13 +86,85 @@ test("the Hero desktop panel no longer uses a fixed-height + vertically-centered
   // below its center — on this panel, "above" meant under the Header.
   assert.doesNotMatch(hero, /lg:h-\[80vh\]/);
   // A min-height lets the panel grow downward instead of clipping/leaking
-  // upward when the headline genuinely needs more room.
-  assert.match(hero, /lg:min-h-\[max\(80vh,\s*560px\)\]/);
+  // upward when the headline genuinely needs more room. Home responsive
+  // polish rounds: the previously-unbounded `max(80vh,560px)` first gained
+  // a ceiling (`clamp(560px,80vh,860px)`), then — after real-monitor
+  // review found the Hero still read as an oversized vertical block —
+  // `80vh` itself was replaced as the main growth curve by the shallower
+  // `62vh`, with the ceiling lowered to `700px` (see tests below).
+  assert.match(hero, /lg:min-h-\[clamp\(560px,\s*62vh,\s*700px\)\]/);
+  assert.doesNotMatch(hero, /lg:min-h-\[clamp\(560px,\s*80vh/);
   // Top-aligned with intentional padding, not centered: growth can only
   // extend the box downward, never bleed content above the panel's top
   // edge (which sits directly under the sticky site Header).
   assert.match(hero, /lg:justify-start/);
   assert.match(hero, /lg:py-16/);
+});
+
+test("Home responsive polish (revision): the Hero media field stretches with the row again — no independent desktop height", () => {
+  const hero = source("src/components/editorial/HeroCover.tsx");
+  // Real-monitor review round: giving the media panel its own bounded
+  // `lg:h-[clamp(...)]` height decoupled it from the row's actual resolved
+  // height. The orange divider between text and media has no height of
+  // its own and keeps stretching via `align-items: stretch` to the row's
+  // real height — so whenever the row grew past the media's own cap (text
+  // taller than the ceiling), the divider kept going while the photo
+  // stopped, leaving a bare orange tail below the image (seen on both a
+  // large external monitor and a MacBook). `lg:h-auto` restores the
+  // stretch coupling, so the photo and the divider always end together,
+  // at whatever height the row actually resolves to.
+  assert.doesNotMatch(hero, /lg:h-\[clamp\(/);
+  const mediaStart = hero.indexOf("delay={120}");
+  const mediaReveal = hero.slice(mediaStart, hero.indexOf("{media}", mediaStart));
+  assert.match(mediaReveal, /lg:h-auto/);
+});
+
+test("Final structural fix: the supplied image's own 5260×5774 intrinsic ratio can no longer inflate the desktop row height", () => {
+  const hero = source("src/components/editorial/HeroCover.tsx");
+  // Root cause: even with `lg:h-auto` (no imposed height) and no aspect-
+  // ratio class, the <img> passed as `media` is still a REPLACED element in
+  // normal flow — its own intrinsic ratio can participate in the flex
+  // item's hypothetical cross-size during row auto-sizing, independent of
+  // min-height or the text column. Real-monitor measurement showed this
+  // alone inflating the row to ~950px / ~820px. The fix removes the image
+  // from normal flow entirely: `{media}` is wrapped in `absolute inset-0`,
+  // so it contributes nothing to the media field's own height — the same
+  // structural principle already approved for the "30 anos de história"
+  // photo (src/routes/index.tsx).
+  const mediaStart = hero.indexOf("delay={120}");
+  const mediaReveal = hero.slice(mediaStart, hero.indexOf("</Reveal>", mediaStart));
+  assert.match(mediaReveal, /<div className="absolute inset-0">\{media\}<\/div>/);
+  // The Reveal itself stays a real, relatively-positioned flex item (its
+  // own `transform` from the `reveal` CSS class already establishes the
+  // containing block for the absolute child, so the photo still moves with
+  // the fade-in) — never given its own independent height or max-height.
+  assert.match(mediaReveal, /className="relative h-\[280px\] w-full overflow-hidden/);
+  assert.doesNotMatch(mediaReveal, /lg:max-h-/);
+  // The <img>'s own className is untouched by this fix — it was never the
+  // thing that needed to change, only what wraps it.
+  const heroBlock = source("src/routes/index.tsx").slice(
+    source("src/routes/index.tsx").indexOf("<HeroCover"),
+    source("src/routes/index.tsx").indexOf(
+      "/>",
+      source("src/routes/index.tsx").indexOf("<HeroCover"),
+    ) + 2,
+  );
+  assert.match(heroBlock, /className="h-full w-full object-cover"/);
+});
+
+test("Final structural fix: photo and orange divider are still driven by the same flex-row height", () => {
+  const hero = source("src/components/editorial/HeroCover.tsx");
+  // The divider has no height of its own (still stretches via
+  // `align-items: stretch`, the row's default); the media field's OWN
+  // height source is now purely `lg:h-auto` (auto/stretch, zero own
+  // content contribution thanks to the absolute wrapper) — never an
+  // independent height. Both therefore still resolve to exactly the same
+  // row height, whatever that turns out to be.
+  assert.match(hero, /<span aria-hidden className="hidden lg:block lg:w-px lg:bg-brand" \/>/);
+  const mediaStart = hero.indexOf("delay={120}");
+  const mediaReveal = hero.slice(mediaStart, hero.indexOf("</Reveal>", mediaStart));
+  assert.match(mediaReveal, /lg:h-auto/);
+  assert.doesNotMatch(mediaReveal, /lg:h-\[/);
 });
 
 test("Marcel's approved Hero headline is unchanged by the responsive fix (supportingStatement copy is owned by the ABAV Home closure round — see tests/home-abav-closure.test.ts)", () => {

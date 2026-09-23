@@ -73,7 +73,14 @@ test("Hero: no extra Hero media section appears — HeroCover is still called ex
 
 test("Hero: responsive architecture (min-height panel, right-gutter inset, viewport-aware headline scale) is untouched", () => {
   const heroCover = source("src/components/editorial/HeroCover.tsx");
-  assert.match(heroCover, /lg:min-h-\[max\(80vh,560px\)\]/);
+  // Home responsive polish round(s): min-height gained an explicit ceiling
+  // and, after real-monitor review, dropped `80vh` as its main growth
+  // curve too (was `max(80vh,560px)`, then `clamp(560px,80vh,860px)`, now
+  // `clamp(560px,62vh,700px)` — see tests/hero-responsive.test.ts for the
+  // dedicated coverage) so a tall/large monitor no longer renders an
+  // oversized media field; the architecture itself (growable min-height,
+  // right gutter, viewport-aware headline scale) is otherwise untouched.
+  assert.match(heroCover, /lg:min-h-\[clamp\(560px,62vh,700px\)\]/);
   assert.match(heroCover, /lg:mr-\[var\(--grid-margin\)\]/);
   assert.match(heroCover, /display-hero/);
 });
