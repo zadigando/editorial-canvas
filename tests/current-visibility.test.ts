@@ -221,8 +221,9 @@ for (const channel of channels) {
     // assets) — 12 -> 14. Client decision (Mauro): 25 brands from the
     // "Galeria de clientes atendidos" presentation slide were added to
     // communicate the real volume of companies MM Editorial has worked
-    // with — 14 -> 39.
-    assert.equal(brands.length, channel === "public" ? 0 : 39);
+    // with — 14 -> 39. Hotel Don Raúl and Horizonte Turismo (real
+    // client-provided assets) landed after that — 39 -> 41.
+    assert.equal(brands.length, channel === "public" ? 0 : 41);
     assert.ok(brands.every((brand) => brand.isPresentationContent === true));
     assert.ok(brands.every((brand) => !brand.isSampleContent));
   });

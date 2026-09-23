@@ -530,4 +530,32 @@ export const mockHistoricalBrands: HistoricalBrand[] = [
       height: 158,
     },
   },
+  // Hotel Don Raúl / Horizonte Turismo — real client-provided assets added
+  // to `public/logos/`, never redrawn/recolored. Dimensions are the files'
+  // real, measured pixel dimensions (`file <asset>`), never guessed. Same
+  // isPresentationContent/publicationApproved semantics as the rest of this
+  // trajectory batch; not current clients, no Organization records touched.
+  {
+    id: "brand-hotel-don-raul",
+    name: "Hotel Don Raúl",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 40,
+    logo: { src: "/logos/FAV-HDonRaul.png", alt: "Hotel Don Raúl", width: 512, height: 512 },
+  },
+  {
+    id: "brand-horizonte-turismo",
+    name: "Horizonte Turismo",
+    status: "published",
+    publicationApproved: false,
+    isPresentationContent: true,
+    order: 41,
+    logo: {
+      src: "/logos/horizonte-turismo.png",
+      alt: "Horizonte Turismo",
+      width: 736,
+      height: 164,
+    },
+  },
 ];

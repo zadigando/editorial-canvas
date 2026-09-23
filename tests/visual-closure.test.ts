@@ -658,17 +658,48 @@ test("Trajectory logo audit: existing eight brands remain, and Iveco is reintrod
   // landed after that (Marcel-supplied assets) — 12 -> 14. Client decision
   // (Mauro): 25 brands from the "Galeria de clientes atendidos"
   // presentation slide were added — 14 -> 39 (see the dedicated trajectory
-  // expansion test below for full coverage of that batch).
-  assert.equal((data.match(/id: "brand-/g) ?? []).length, 39);
+  // expansion test below for full coverage of that batch). Hotel Don Raúl
+  // and Horizonte Turismo (real client-provided assets) landed after that
+  // — 39 -> 41.
+  assert.equal((data.match(/id: "brand-/g) ?? []).length, 41);
   for (const name of ["Toyota", "Grupo Malabar", "UOL", "Grupo ZF", "ACAV"]) {
     assert.match(data, new RegExp(`name: "${name}"`));
   }
   // Every entry keeps the same presentation-only gate as before — neither
   // Iveco's reintroduction nor any of the later-added brands loosened
   // isSampleContent/publicationApproved.
-  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 39);
+  assert.equal((data.match(/isPresentationContent: true/g) ?? []).length, 41);
   assert.doesNotMatch(data, /isSampleContent: true/);
   assert.doesNotMatch(data, /publicationApproved: true/);
+});
+
+test("Hotel Don Raúl and Horizonte Turismo: real client-provided brands added to the trajectory marquee with correct real assets/dimensions, no special emphasis", () => {
+  const full = source("src/cms/mock/historical-brands.ts");
+  const data = full.slice(full.indexOf("export const mockHistoricalBrands"));
+
+  assert.equal((data.match(/id: "brand-hotel-don-raul"/g) ?? []).length, 1);
+  assert.equal((data.match(/name: "Hotel Don Raúl"/g) ?? []).length, 1);
+  assert.match(data, /src: "\/logos\/FAV-HDonRaul\.png"/);
+  const donRaulEntry = data.slice(data.indexOf('id: "brand-hotel-don-raul"'));
+  assert.match(donRaulEntry.slice(0, donRaulEntry.indexOf("},")), /width: 512,\s*height: 512/);
+
+  assert.equal((data.match(/id: "brand-horizonte-turismo"/g) ?? []).length, 1);
+  assert.equal((data.match(/name: "Horizonte Turismo"/g) ?? []).length, 1);
+  assert.match(data, /src: "\/logos\/horizonte-turismo\.png"/);
+  const horizonteEntry = data.slice(data.indexOf('id: "brand-horizonte-turismo"'));
+  assert.match(horizonteEntry.slice(0, horizonteEntry.indexOf("},")), /width: 736,\s*height: 164/);
+
+  // Same trajectory-batch semantics as every other entry — not a current
+  // client, no special emphasize treatment, no link.
+  for (const id of ["brand-hotel-don-raul", "brand-horizonte-turismo"]) {
+    const entry = data.slice(data.indexOf(`id: "${id}"`));
+    const block = entry.slice(0, entry.indexOf("},") + 2);
+    assert.match(block, /status: "published"/);
+    assert.match(block, /publicationApproved: false/);
+    assert.match(block, /isPresentationContent: true/);
+    assert.doesNotMatch(block, /emphasize/);
+    assert.doesNotMatch(block, /link:/);
+  }
 });
 
 test("Newly normalized logo source files exist and are distinct from the excluded/ambiguous raw assets", () => {
