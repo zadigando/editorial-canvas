@@ -1,0 +1,32 @@
+{
+  // TEMPORARY, disposable Worker config — NOT the real mm-editorial app.
+  // Organizations bulk migration, Phase 2A (drafts only, no publication).
+  // Deploy/delete lifecycle is entirely manual and operator-driven; nothing
+  // in this repo deploys or deletes this Worker. See README.md.
+  // config.ts's productionConfigProblems() pins every value below; the local
+  // client refuses to run if this file drifts from it.
+  "name": "mm-editorial-organization-import-once",
+  "main": "worker.ts",
+  "account_id": "7c8a4be2dabda94421a2b5c324182209",
+  // Same runtime conventions as tools/release-import/one-shot/wrangler.jsonc.
+  "compatibility_date": "2026-09-13",
+  "compatibility_flags": ["nodejs_compat"],
+  // workers.dev only — no custom domain/zone, ever.
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "EDITORIAL_DB",
+      "database_name": "mm-editorial-production",
+      "database_id": "2b7740a3-4e23-478c-bedb-e59b66ee186e",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "EDITORIAL_MEDIA",
+      "bucket_name": "mm-editorial-production-media",
+    },
+  ],
+  // No routes, no triggers, no cron, no migrations, no vars here —
+  // ORGANIZATION_IMPORT_TOKEN / ORGANIZATION_IMPORT_MANIFEST_SHA are set with
+  // `wrangler secret put` at deploy time, never tracked.
+}

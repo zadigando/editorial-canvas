@@ -36,6 +36,10 @@ mm-cms-snapshot.json
 release-import-apply-plan*.json
 release-import-ledger*.json
 
+# Organizations bulk migration Phase 2A (tools/organization-import/): local
+# ledger + pre-apply baseline snapshot. Local-only bookkeeping, never committed.
+.content-organization-import/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

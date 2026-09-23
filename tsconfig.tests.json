@@ -5,7 +5,8 @@
     "src/content/**/*.ts",
     "src/vite-env.d.ts",
     "tools/wordpress-probe/**/*.ts",
-    "tools/release-import/**/*.ts"
+    "tools/release-import/**/*.ts",
+    "tools/organization-import/**/*.ts"
   ],
   "compilerOptions": {
     "types": ["node", "vite/client"]

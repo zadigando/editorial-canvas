@@ -21,6 +21,9 @@
     "releases:import:one-shot:apply": "node --experimental-strip-types tools/release-import/one-shot/client-cli.ts apply",
     "releases:import:one-shot:postflight": "node --experimental-strip-types tools/release-import/one-shot/client-cli.ts postflight",
     "releases:import:repair-tel-links": "node --experimental-strip-types tools/release-import/repair-tel-links-cli.ts",
+    "organizations:import:preflight": "node --experimental-strip-types tools/organization-import/client-cli.ts preflight",
+    "organizations:import:apply": "node --experimental-strip-types tools/organization-import/client-cli.ts apply",
+    "organizations:import:postflight": "node --experimental-strip-types tools/organization-import/client-cli.ts postflight",
     "db:migrate:local": "node --experimental-strip-types tools/editorial-db/migrate-local.ts",
     "db:reset:local": "node -e \"require('node:fs').rmSync('.wrangler/mm-editorial-d1-local',{recursive:true,force:true})\""
   },
