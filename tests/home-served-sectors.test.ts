@@ -81,9 +81,11 @@ test("sectors: deliberate editorial order from the historical core outward — n
 test("sectors: static institutional data — no CMS, Organization or current-client dependency", () => {
   // The data module imports nothing at all.
   assert.doesNotMatch(stripComments(data), /\bimport\b/);
-  // The component only composes existing editorial primitives.
+  // The component only composes existing editorial primitives plus the
+  // already-installed icon library (no new dependency — see the icon test
+  // below) — never a CMS/data source.
   const imports = [...stripComments(component).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports.sort(), ["./EditorialThread", "./Reveal"]);
+  assert.deepEqual(imports.sort(), ["./EditorialThread", "./Reveal", "lucide-react"]);
   // Home passes the static list, never loader/CMS data; the loader itself
   // gained no sector source.
   assert.match(home, /sectors=\{servedSectors\}/);
@@ -147,17 +149,57 @@ test("Home: present in every build mode — never gated by presentation/dev/stag
   assert.doesNotMatch(data, /import\.meta\.env/);
 });
 
-test("SectorIndex: semantic, accessible typographic index — no icons, cards or hover-only meaning", () => {
+test("SectorIndex: semantic, accessible index — icon + typography, no hover-only meaning", () => {
   const code = stripComments(component);
   assert.match(code, /<section[\s\S]*aria-labelledby=\{headingId\}/);
   assert.match(code, /<h2 id=\{headingId\}/);
   assert.match(code, /<ol\s+role="list"/);
-  // Decorative index numbers are hidden from assistive tech.
-  assert.match(code, /<span\s+aria-hidden[\s\S]*padStart\(2, "0"\)/);
-  // No icon sets/SVG glyphs, no links, no hover-dependent content.
-  assert.doesNotMatch(code, /lucide-react|<svg|<Link|<a\s|hover:/);
-  // Motion only through the existing Reveal (reduced-motion aware).
-  assert.match(code, /<Reveal/);
+  // Icons come from the already-installed lucide-react library, never a
+  // hand-rolled/inline SVG set or a new dependency.
+  assert.match(code, /from "lucide-react"/);
+  // No links, no hover-dependent content — same discipline as before.
+  assert.doesNotMatch(code, /<Link|<a\s|hover:/);
+  // No heavy-card visual language: no rounded corners, shadows or filled
+  // backgrounds on the items (the project's own --radius is 0 everywhere,
+  // but this guards against a card-style class creeping in here too).
+  assert.doesNotMatch(code, /rounded|shadow|bg-brand\b|bg-muted/);
+  // Motion only through the existing Reveal (reduced-motion aware),
+  // wrapping every list item individually for the staggered appearance.
+  assert.match(code, /<Reveal[\s\S]*as="li"[\s\S]*delay=\{index \* SECTOR_REVEAL_STEP_MS\}/);
+});
+
+test("SectorIndex: every sector has exactly one mapped icon, decorative and non-duplicative", () => {
+  const code = stripComments(component);
+  const mapBlock = code.slice(
+    code.indexOf("= {", code.indexOf("SECTOR_ICONS")) + 3,
+    code.indexOf("};", code.indexOf("SECTOR_ICONS")),
+  );
+  for (const sector of servedSectors) {
+    assert.match(
+      mapBlock,
+      new RegExp(`\\b${sector}:\\s*\\w+`),
+      `${sector} must have a mapped icon`,
+    );
+  }
+  // The map has exactly 13 entries — one per sector, nothing extra/unmapped.
+  assert.equal((mapBlock.match(/:\s*\w+,?/g) ?? []).length, 13);
+  // The rendered icon is decorative — aria-hidden, no accessible name of
+  // its own (never duplicating the sector label for screen readers).
+  assert.match(code, /<Icon\s+aria-hidden/);
+  // All icons share the same stroke weight/sizing — one visual language.
+  assert.match(code, /strokeWidth=\{1\.5\}/);
+  assert.equal((code.match(/h-5 w-5 shrink-0/g) ?? []).length, 1);
+});
+
+test("SectorIndex: responsive grid — 2 columns on mobile, 3 on tablet/laptop, 4 on large desktop", () => {
+  const code = stripComments(component);
+  const list = code.slice(code.indexOf("<ol"), code.indexOf(">", code.indexOf("<ol")) + 1);
+  assert.match(list, /\bgrid-cols-2\b/);
+  assert.match(list, /\bmd:grid-cols-3\b/);
+  assert.match(list, /\b2xl:grid-cols-4\b/);
+  // Never a single-column-only layout — the client explicitly asked for at
+  // least 2 columns "when safely possible" on mobile.
+  assert.doesNotMatch(list, /\bgrid-cols-1\b/);
 });
 
 test("existing Home chapters still render (01, 02, 03 Cases, 04 Novos capítulos, 05 Contato)", () => {

@@ -189,7 +189,7 @@ test("new portraits use real dimensions and safe, factual alt text — never inv
 // MARTA DE SOUZA / GABRIELA CASSANE — follow-up round (client-approved copy)
 // ---------------------------------------------------------------------------
 
-test("Marta de Souza exists as real, approved, enabled Person content with no portrait", () => {
+test("Marta de Souza exists as real, approved, enabled Person content", () => {
   const mock = source("src/cms/mock/index.ts");
   assert.equal((mock.match(/id:\s*"person-marta-de-souza"/g) ?? []).length, 1);
   const block = mock.slice(
@@ -201,9 +201,26 @@ test("Marta de Souza exists as real, approved, enabled Person content with no po
   assert.match(block, /publicationApproved:\s*true/);
   assert.match(block, /enabled:\s*true/);
   assert.doesNotMatch(block, /isSampleContent/);
-  // No portrait field at all — never a generic placeholder/another MM
-  // photo/AI-generated image standing in for a real, not-yet-approved one.
-  assert.doesNotMatch(block, /portrait:/);
+});
+
+test("Marta's portrait uses the real supplied asset path and its actual measured pixel dimensions, with conservative factual alt text", () => {
+  const mock = source("src/cms/mock/index.ts");
+  const block = mock.slice(
+    mock.indexOf('id: "person-marta-de-souza"'),
+    mock.indexOf('id: "person-gabriela-cassane"'),
+  );
+  assert.match(block, /src:\s*"\/fotos-quem-somos\/marta-de-souza\.jpg"/);
+  // Real file is 314x354 (measured via PIL, never guessed).
+  assert.match(block, /width:\s*314/);
+  assert.match(block, /height:\s*354/);
+  const altMatch = /alt:\s*"([^"]*)"/.exec(block);
+  assert.match(altMatch?.[1] ?? "", /^Retrato de Marta de Souza\.$/);
+  // Conservative alt: no inferred age/ethnicity/personality/location.
+  assert.doesNotMatch(altMatch?.[1] ?? "", /anos|loira|morena|sorridente|jovem|São Paulo/i);
+  const asset = readFileSync(
+    new URL("../public/fotos-quem-somos/marta-de-souza.jpg", import.meta.url),
+  );
+  assert.ok(asset.byteLength > 0, "Marta's portrait file must exist and be non-empty");
 });
 
 test("Marta's exact supplied biography is preserved verbatim, never summarized/rewritten/normalized", () => {

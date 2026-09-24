@@ -16,16 +16,17 @@ function stripComments(src: string) {
 // HOME RESPONSIVE POLISH — three focused visual/responsive fixes, revised
 // twice after real-monitor review (large external display + MacBook, then
 // real screenshots from the owner's large monitor):
-//   1. SectorIndex's line-wrapping is deterministic (breakpoint-driven), not
-//      emergent from natural flex-wrap — composed as 3/3/3/4 at normal
-//      desktop (lg…2xl) and 4/4/5 at large desktop (2xl+). Two earlier
-//      attempts were rejected on real screens: a 3/3/2/3/2 composition
-//      (never orphaned, but visibly fragmented), then a natural-width
-//      3/3/3/4 / 4/4/5 that left a large blank block on the right of each
-//      row. `lg:justify-between` now distributes each row across the full
-//      width, and the local font size is back up near display-lg's own
-//      ceiling (a client-requested slight reduction, not the much smaller
-//      size an earlier round used).
+//   1. SectorIndex's line-wrapping was originally deterministic
+//      (breakpoint-driven flex-wrap with forced row breaks). SUPERSEDED by
+//      the "setores atendidos" visual-polish round (client feedback: Marta/
+//      Mauro asked for icons + a staggered reveal, not a wall of giant
+//      text on mobile) — the flex-wrap/forced-break mechanism this file
+//      used to assert on is gone, replaced by a plain responsive CSS grid
+//      with per-sector icons; see tests/home-served-sectors.test.ts for the
+//      full current-behavior coverage (grid columns, icon mapping,
+//      accessibility, staggered Reveal). The tests below only check that
+//      the OLD mechanism is gone, not the new one's every detail, to avoid
+//      duplicating that other file's coverage.
 //   2. HeroCover's desktop min-height dropped `80vh` itself as its main
 //      growth driver — a ceiling alone (`clamp(560px,80vh,860px)`) still
 //      read as an oversized vertical block on a real large monitor. The
@@ -44,88 +45,24 @@ const component = source("src/components/editorial/SectorIndex.tsx");
 const hero = source("src/components/editorial/HeroCover.tsx");
 const home = source("src/routes/index.tsx");
 
-test("SectorIndex: no longer a bare natural-width flex-wrap — layout is breakpoint-controlled", () => {
-  // The old implementation wrapped wherever width happened to run out
-  // (`flex flex-wrap` with no other layout control). The new one switches
-  // display strategy by breakpoint instead of leaving it to chance.
-  assert.doesNotMatch(component, /className="mt-10 flex flex-wrap/);
-  assert.match(component, /grid-cols-1/);
-  assert.match(component, /sm:grid-cols-2/);
-  assert.match(component, /lg:flex lg:flex-wrap/);
+test("SectorIndex: the old deterministic flex-wrap/forced-break mechanism is gone, superseded by a responsive grid", () => {
+  const code = stripComments(component);
+  assert.doesNotMatch(code, /NORMAL_DESKTOP_BREAK_AFTER/);
+  assert.doesNotMatch(code, /LARGE_DESKTOP_BREAK_AFTER/);
+  assert.doesNotMatch(code, /lg:flex lg:flex-wrap/);
+  assert.doesNotMatch(code, /basis-full/);
+  assert.doesNotMatch(code, /justify-between/);
+  // Replaced by a plain CSS grid — see tests/home-served-sectors.test.ts
+  // for the full column-behavior/icon/accessibility coverage.
+  assert.match(code, /\bgrid grid-cols-2\b/);
 });
 
-test("SectorIndex: desktop row breaks encode 3/3/3/4 at normal desktop and 4/4/5 at large desktop — not width-emergent", () => {
-  assert.match(component, /NORMAL_DESKTOP_BREAK_AFTER = new Set\(\[2, 5, 8\]\)/);
-  assert.match(component, /LARGE_DESKTOP_BREAK_AFTER = new Set\(\[3, 7\]\)/);
-  // The 3/3/3/4 marker is visible only between lg and 2xl; the 4/4/5 marker
-  // takes over from 2xl up — never both active for the same viewport.
-  assert.match(component, /className="hidden basis-full lg:block 2xl:hidden"/);
-  assert.match(component, /className="hidden basis-full 2xl:block"/);
-  // The earlier 3/3/2/3/2 composition is gone.
-  assert.doesNotMatch(component, /FORCED_BREAK_AFTER_INDEX/);
-  assert.doesNotMatch(component, /new Set\(\[2, 5, 7, 10\]\)/);
-});
-
-test("SectorIndex (revision): each desktop row distributes across the full width instead of packing left with a blank block on the right", () => {
-  // justify-content with flex-wrap distributes independently per wrapped
-  // line — each forced-break row gets its own space-between treatment, so
-  // the first item anchors the left edge, the last reaches the right edge,
-  // and the leftover space spreads through the internal gaps. No separate
-  // row wrapper elements were introduced — the flat <ol><li> list (and its
-  // list semantics) is unchanged; only the flex distribution strategy is.
-  assert.match(component, /lg:flex lg:flex-wrap lg:justify-between/);
-  // The 2xl (4/4/5) row uses a tighter gap than the 3/3/3/4 row so the
-  // wider rows still fit with real slack at the tightest point of that
-  // tier's own range (1536px) — not a card grid, still a plain gap tune.
-  assert.match(component, /2xl:gap-x-6/);
-  // Still no cards: no rounded corners, no shadows, no equal-width bordered
-  // cells (the existing `border-t border-rule` is the pre-existing thin
-  // top rule of the whole list, not a per-item card treatment).
-  assert.doesNotMatch(stripComments(component), /rounded|shadow/);
-});
-
-test("SectorIndex: still exactly 13 real sector <li>s, in the original order, index numbers intact", () => {
+test("SectorIndex: still exactly 13 real sector items, in the original order", () => {
   // Source-string technique (established in tests/home-served-sectors.test.ts
   // — no component-rendering harness exists here).
-  const liOpens = [...component.matchAll(/<li key=\{sector\}/g)];
-  assert.equal(liOpens.length, 1); // one template site in the map body
-  assert.match(component, /padStart\(2, "0"\)/);
-  assert.match(component, /sectors\.flatMap\(\(sector, index\) => \{/);
+  assert.match(component, /sectors\.map\(\(sector, index\) => \{/);
   assert.equal(servedSectors.length, 13);
-});
-
-test("SectorIndex: sector label font size is a local override, never a change to the shared display-lg utility", () => {
-  const styles = source("src/styles.css");
-  // display-lg itself is byte-for-byte unchanged — Quem Somos and any
-  // other consumer keep the original 4.5rem ceiling.
-  assert.match(
-    styles,
-    /@utility display-lg \{\s*\n\s*font-family: var\(--font-family-display\);\s*\n\s*font-weight: 400;\s*\n\s*font-size: clamp\(2rem, 5\.2vw, 4\.5rem\);/,
-  );
-  // The override lives only in SectorIndex, as an inline style (the only
-  // reliable way to win the cascade over the display-lg class without
-  // duplicating it), still responsive via clamp() — never a fixed pixel
-  // value. Revision: the ceiling is back up near display-lg's own 4.5rem
-  // (Marcel asked for only a SLIGHT reduction; an earlier round's 3.25rem
-  // ceiling read too small on real-monitor review) — still smaller than
-  // display-lg, never equal to or larger than it.
-  assert.match(component, /const SECTOR_FONT_SIZE = "clamp\(2rem, 4\.8vw, 3\.9rem\)";/);
-  // Comments legitimately name the rejected 3.25rem value as an audit
-  // trail; only the live constant declaration is checked above.
-  assert.doesNotMatch(stripComments(component), /3\.25rem/);
-  assert.match(component, /style=\{\{ fontSize: SECTOR_FONT_SIZE \}\}/);
-  assert.match(component, /className="display-lg whitespace-nowrap"/);
-});
-
-test("SectorIndex: no cards, icons, pills, links were introduced", () => {
-  // Comments legitimately discuss the old faixa-laranja hover semantics in
-  // prose ("sem hover"), so this checks live code only.
-  assert.doesNotMatch(stripComments(component), /lucide-react|<svg|<Link|<a\s|shadow|rounded/);
-});
-
-test("SectorIndex: component still only imports the same two editorial primitives (no new dependency for the layout fix)", () => {
-  const imports = [...component.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports.sort(), ["./EditorialThread", "./Reveal"]);
+  assert.equal((component.match(/key=\{sector\}/g) ?? []).length, 1);
 });
 
 test("HeroCover (revision): desktop min-height no longer uses 80vh as its main growth driver", () => {

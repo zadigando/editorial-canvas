@@ -197,9 +197,11 @@ test("13. DM Serif Display is the display family", () => {
 
 test("14. Inter is the body family", () => {
   const styles = source("src/styles.css");
+  // Whitespace after the colon is prettier's call (printWidth 100 collapses
+  // this declaration onto one line) — the assertion only pins the content.
   assert.match(
     styles,
-    /--font-family-body:\s*\n\s*Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;/,
+    /--font-family-body:\s*Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;/,
   );
   assert.match(styles, /@import "@fontsource\/inter\/400\.css";/);
 });
@@ -208,7 +210,7 @@ test("15. public meta family no longer introduces a separate monospace visual fa
   const styles = source("src/styles.css");
   assert.match(
     styles,
-    /--font-family-meta:\s*\n\s*Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;/,
+    /--font-family-meta:\s*Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;/,
   );
   assert.doesNotMatch(styles, /--font-family-meta:[^;]*monospace/);
 });

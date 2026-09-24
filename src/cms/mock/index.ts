@@ -192,13 +192,12 @@ export const mockPosts: Post[] = [
  * Rodada "Quem Somos — Marta/Gabriela" (follow-up após a expansão do
  * trilho de logos): Marta de Souza (fundadora) e Gabriela Cassane (Gestão
  * de Redes Sociais) entram como Person reais aprovadas, mesma disciplina —
- * biografia exata da cliente, nunca resumida/reescrita. Marta ainda não
- * tem retrato aprovado: `portrait` fica ausente (nunca um placeholder
- * genérico/foto de outra pessoa/imagem gerada) — PeopleGrid (ver
- * routes/quem-somos.tsx) já lida com isso graciosamente, sem imagem
- * quebrada. Gabriela usa o retrato real fornecido pela cliente
- * (`gabriela-cassane.jpg`), com dimensões reais lidas do arquivo
- * (854×1280).
+ * biografia exata da cliente, nunca resumida/reescrita. Gabriela usa o
+ * retrato real fornecido pela cliente (`gabriela-cassane.jpg`), com
+ * dimensões reais lidas do arquivo (854×1280). Marta inicialmente ficou
+ * sem `portrait` (retrato ainda não aprovado); retrato real da cliente
+ * chegou em rodada seguinte (`marta-de-souza.jpg`), dimensões reais lidas
+ * do arquivo (314×354).
  *
  * Ordem pública final pedida por Marcel: Marta, Mauro, Marcel, Gabriela,
  * Mirela, Sérgio, Marco Antônio — inteiramente resolvida por `order` (a
@@ -298,10 +297,12 @@ export const mockPeople: Person[] = [
     role: "Jornalista, empresária e fundadora",
     fullBio:
       "Marta de Souza é jornalista, empresária e fundadora da MM Editorial, agência de comunicação corporativa que há mais de 30 anos desenvolve estratégias para empresas nacionais e multinacionais.\n\nCom sólida trajetória em assessoria de imprensa, posicionamento de marcas, produção de conteúdo, eventos e media training, construiu forte atuação nos setores automotivo, de mobilidade, transportes e indústria, liderando projetos de comunicação para marcas e executivos de destaque.\n\nÀ frente da MM Editorial, Marta combina experiência, relacionamento com a imprensa e visão estratégica para transformar temas corporativos em histórias relevantes, aproximando empresas, jornalistas, formadores de opinião e diferentes públicos.",
-    // Sem retrato aprovado ainda — nunca um placeholder genérico/outra
-    // foto da MM/imagem gerada em seu lugar. PeopleGrid (routes/
-    // quem-somos.tsx) já renderiza uma Person sem `portrait` normalmente,
-    // sem imagem quebrada.
+    portrait: {
+      src: "/fotos-quem-somos/marta-de-souza.jpg",
+      alt: "Retrato de Marta de Souza.",
+      width: 314,
+      height: 354,
+    },
     order: 1,
     publicationApproved: true,
     enabled: true,

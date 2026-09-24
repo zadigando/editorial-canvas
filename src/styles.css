@@ -36,6 +36,12 @@
  *   --brand-accent    → laranja escurecido, com contraste AA garantido
  *                       sobre o fundo claro. Uso em texto/numeração e em
  *                       estados de hover/foco de elementos reais de UI.
+ *                       Ajuste (pedido: aproximar do laranja do logo):
+ *                       clareado ao longo do mesmo matiz/saturação de
+ *                       --brand-primary (só a luminosidade HSL muda,
+ *                       ~32%→34%) — de #A35400 para #AD5900, mantendo
+ *                       ~4.98:1 de contraste contra o fundo claro (ainda
+ *                       acima do mínimo AA de 4.5:1 para texto normal).
  *
  * TERRACOTA — rodada de feedback ABAV: Marta pediu para combinar terracota
  * com o laranja/preto cromático oficiais ("gostei da ideia de combinar a
@@ -113,7 +119,7 @@
   /* ---------- PALETA OFICIAL — ver nota acima ---------- */
   --brand-primary: #ff8300;
   --brand-secondary: oklch(0.42 0 0);
-  --brand-accent: #a35400;
+  --brand-accent: #ad5900;
   --brand-background: oklch(0.985 0 0);
   --brand-surface: oklch(0.955 0 0);
   --brand-ink: #000000;
@@ -135,10 +141,8 @@
      diferenciados por tamanho/peso/caixa/tracking, nunca por família —
      ver o comentário de importação no topo do arquivo. */
   --font-family-display: "DM Serif Display", Georgia, "Times New Roman", serif;
-  --font-family-body:
-    Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
-  --font-family-meta:
-    Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-family-body: Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-family-meta: Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
 
   --radius: 0px;
 
