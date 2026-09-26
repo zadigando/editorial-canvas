@@ -353,7 +353,7 @@ test("17: Home and /quem-somos remain untouched by this slice", () => {
 // guard below is updated to that new legitimate boundary rather than
 // weakened, so it still catches any migration this slice's own work might
 // accidentally introduce.
-test("18: no migration files were added or modified — still exactly 0001-0011", () => {
+test("18: no migration files were added or modified — still exactly 0001-0012", () => {
   const dir = new URL("../src/server/editorial/db/migrations/", import.meta.url);
   const files = readdirSync(dir)
     .filter((file) => file.endsWith(".sql"))
@@ -370,5 +370,6 @@ test("18: no migration files were added or modified — still exactly 0001-0011"
     "0009_events.sql",
     "0010_organization_body.sql",
     "0011_article_editorial_date.sql",
+    "0012_wordpress_public_archive.sql",
   ]);
 });

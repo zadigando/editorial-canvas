@@ -21,7 +21,9 @@ const migrationsDir = new URL("../../src/server/editorial/db/migrations", import
  * own rationale/shape exactly, extended with an R2 bucket for Slice 4A.
  * Ephemeral: a fresh, isolated pair per call, deleted on close().
  */
-export async function withLocalMedia(): Promise<LocalMediaContext> {
+export async function withLocalMedia(
+  options: { migrationFilter?: (filename: string) => boolean } = {},
+): Promise<LocalMediaContext> {
   const persistDir = mkdtempSync(path.join(tmpdir(), "mm-editorial-media-"));
   const mf = new Miniflare({
     modules: true,
@@ -34,7 +36,8 @@ export async function withLocalMedia(): Promise<LocalMediaContext> {
   });
   const db = (await mf.getD1Database("DB")) as unknown as D1Database;
   const bucket = (await mf.getR2Bucket("MEDIA")) as unknown as R2Bucket;
-  await applyMigrations(db, loadMigrationsFromDisk(migrationsDir));
+  await applyMigrations(db, loadMigrationsFromDisk(migrationsDir)
+    .filter((m) => options.migrationFilter?.(m.filename) ?? true));
   return {
     db,
     bucket,

@@ -25,6 +25,9 @@ export const provenanceSchema = z
         originalPublishedAt: timestampSchema.optional(),
         originalModifiedAt: timestampSchema.optional(),
         extractedAt: timestampSchema,
+        originalSlug: z.string().min(1).optional(),
+        sourceFingerprintSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+        snapshotFingerprintSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
       })
       .strict(),
     z

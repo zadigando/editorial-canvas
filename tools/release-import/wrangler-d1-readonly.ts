@@ -76,11 +76,50 @@ export type ProcessRunner = (
   options: { readonly timeoutMs: number; readonly env: NodeJS.ProcessEnv },
 ) => Promise<{ readonly stdout: string; readonly stderr: string }>;
 
-function safeStderrSummary(stderr: string): string {
-  const trimmed = stderr.trim();
-  if (!trimmed) return "";
-  const firstLine = trimmed.split("\n")[0] ?? "";
-  return firstLine.slice(0, 300);
+const DIAGNOSTIC_TAIL_MAX_CHARS = 500;
+
+/** Last N characters of `text`, trimmed — never the head, since the useful
+ * part of a Wrangler/Cloudflare error is typically at the end. Marked with a
+ * leading ellipsis when truncated so a reader can tell it's partial. */
+function boundedTail(text: string, maxChars: number = DIAGNOSTIC_TAIL_MAX_CHARS): string {
+  const trimmed = text.trim();
+  if (trimmed.length <= maxChars) return trimmed;
+  return `…${trimmed.slice(-maxChars)}`;
+}
+
+/**
+ * A real production incident (D3A.6) hit a bare "Wrangler subprocess
+ * failed: " with no stderr at all — Cloudflare's D1 API error (in that case,
+ * a daily row-read quota message) was written to Wrangler's STDOUT as a JSON
+ * error object, not stderr, so the old stderr-only summary was blind to it.
+ * This always produces SOME actionable text: stderr's tail when non-empty,
+ * else stdout's tail, else an explicit "nothing captured" marker — never a
+ * silent blank.
+ */
+function processFailureDiagnostic(stdout: string, stderr: string): string {
+  const stderrTail = boundedTail(stderr);
+  if (stderrTail) return `stderr: ${stderrTail}`;
+  const stdoutTail = boundedTail(stdout);
+  if (stdoutTail) return `stdout (stderr empty): ${stdoutTail}`;
+  return "(no stdout or stderr captured)";
+}
+
+/**
+ * The argv actually passed to Wrangler, with the SQL text (the `--command`
+ * value — the only argument that can be arbitrarily large or contain row
+ * content) replaced by its length. Every other argument (subcommand flags,
+ * database name, config path) is safe to show as-is and is never a secret;
+ * OAuth/API tokens are passed via environment variables, never argv, and are
+ * never included here.
+ */
+function redactedArgvForDiagnostics(args: readonly string[]): string[] {
+  const out = [...args];
+  const commandFlagIndex = out.indexOf("--command");
+  const sqlIndex = commandFlagIndex + 1;
+  if (commandFlagIndex !== -1 && sqlIndex < out.length) {
+    out[sqlIndex] = `<sql: ${out[sqlIndex]!.length} chars>`;
+  }
+  return out;
 }
 
 /** The minimal subset of a Node `ChildProcess` this runner needs — kept
@@ -131,8 +170,15 @@ export function createExecFileProcessRunner(
       let timedOut = false;
       let sigkillSent = false;
       let outputExceeded = false;
-      const stdoutChunks: string[] = [];
-      const stderrChunks: string[] = [];
+      // Accumulated as raw bytes and decoded as UTF-8 exactly once, after the
+      // stream ends (see `resolvePromise` below) — never per chunk. A
+      // multi-byte UTF-8 character (e.g. an em dash or an accented
+      // Portuguese letter) can land across two separate `data` events;
+      // decoding each chunk independently (the previous `String(chunk)`
+      // approach) corrupts any character split that way into U+FFFD
+      // replacement characters, silently changing the JSON payload.
+      const stdoutBuffers: Buffer[] = [];
+      const stderrBuffers: Buffer[] = [];
       let stdoutBytes = 0;
 
       let timeoutTimer: NodeJS.Timeout | undefined;
@@ -156,17 +202,17 @@ export function createExecFileProcessRunner(
 
       child.stdout?.on("data", (chunk: Buffer | string) => {
         if (outputExceeded) return;
-        const text = String(chunk);
-        stdoutBytes += Buffer.byteLength(text);
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        stdoutBytes += buf.byteLength;
         if (stdoutBytes > MAX_OUTPUT_BYTES) {
           outputExceeded = true;
           child.kill("SIGKILL");
           return;
         }
-        stdoutChunks.push(text);
+        stdoutBuffers.push(buf);
       });
       child.stderr?.on("data", (chunk: Buffer | string) => {
-        stderrChunks.push(String(chunk));
+        stderrBuffers.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
       });
 
       timeoutTimer = setTimeout(() => {
@@ -179,19 +225,32 @@ export function createExecFileProcessRunner(
         }, killGraceMs);
       }, timeoutMs);
 
+      const argvSummary = () => JSON.stringify(redactedArgvForDiagnostics(args));
+
       child.once("error", (error) => {
         settle(() => {
-          reject(new WranglerProcessError(`Wrangler subprocess failed to start: ${error.message}`));
+          const code = (error as NodeJS.ErrnoException).code;
+          reject(
+            new WranglerProcessError(
+              `Wrangler subprocess failed to start (spawn error${code ? ` ${code}` : ""}: ${error.message}); argv: ${argvSummary()}`,
+            ),
+          );
         });
       });
 
       child.once("exit", (code, signal) => {
         settle(() => {
+          const stdoutText = Buffer.concat(stdoutBuffers).toString("utf8");
+          const stderrText = Buffer.concat(stderrBuffers).toString("utf8");
+          const context =
+            `argv: ${argvSummary()}, stdout: ${Buffer.byteLength(stdoutText)} bytes, ` +
+            `stderr: ${Buffer.byteLength(stderrText)} bytes`;
           if (timedOut) {
             reject(
               new WranglerProcessError(
                 `Wrangler process timed out after ${timeoutMs}ms` +
-                  (sigkillSent ? " and required SIGKILL." : " (terminated via SIGTERM)."),
+                  (sigkillSent ? " and required SIGKILL." : " (terminated via SIGTERM).") +
+                  ` (${context})`,
               ),
             );
             return;
@@ -199,26 +258,31 @@ export function createExecFileProcessRunner(
           if (outputExceeded) {
             reject(
               new WranglerProcessError(
-                `Wrangler subprocess output exceeded ${MAX_OUTPUT_BYTES} bytes and was terminated.`,
+                `Wrangler subprocess output exceeded ${MAX_OUTPUT_BYTES} bytes and was terminated. (${context})`,
               ),
             );
             return;
           }
           if (signal) {
             reject(
-              new WranglerProcessError(`Wrangler subprocess was terminated by signal ${signal}.`),
+              new WranglerProcessError(
+                `Wrangler subprocess was terminated by signal ${signal}. (${context})`,
+              ),
             );
             return;
           }
           if (code !== 0) {
             reject(
               new WranglerProcessError(
-                `Wrangler subprocess failed: ${safeStderrSummary(stderrChunks.join(""))}`,
+                `Wrangler subprocess exited with code ${code}: ${processFailureDiagnostic(stdoutText, stderrText)} (${context})`,
               ),
             );
             return;
           }
-          resolvePromise({ stdout: stdoutChunks.join(""), stderr: stderrChunks.join("") });
+          resolvePromise({
+            stdout: Buffer.concat(stdoutBuffers).toString("utf8"),
+            stderr: Buffer.concat(stderrBuffers).toString("utf8"),
+          });
         });
       });
     });

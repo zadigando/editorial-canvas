@@ -12,6 +12,10 @@ export type Provenance =
       originalPublishedAt?: string | undefined;
       originalModifiedAt?: string | undefined;
       extractedAt: string;
+      /** Importer-only source evidence. Normal CMS revision creation stays native. */
+      originalSlug?: string | undefined;
+      sourceFingerprintSha256?: string | undefined;
+      snapshotFingerprintSha256?: string | undefined;
     }
   | {
       system: "external";
