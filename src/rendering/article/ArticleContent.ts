@@ -8,6 +8,25 @@ import {
   type EditorialDocumentRendererProps,
 } from "../editorial-document/EditorialDocumentRenderer.ts";
 
+/**
+ * A cover this tall relative to its width would otherwise dominate the page
+ * vertically at the article's normal full-width presentation (real
+ * production example: a 2953×3859 photo, ratio 1.307, rendered ~1150px
+ * tall at the figure's 880px width). 1.3 is the smallest ratio a full
+ * corpus audit found any genuinely dominating case at — it also matches the
+ * standard 3:4 portrait-photography convention, so it isn't an arbitrary
+ * per-post number. Purely a function of the cover's own intrinsic
+ * dimensions (already always available — every cover carries
+ * `sourceDimensions`), so this is generic presentation logic, not
+ * WordPress-specific: it applies identically to any Release's cover,
+ * imported or natively authored (production already has native portrait
+ * covers, e.g. 6336×9504, that benefit from this exact same fix).
+ */
+export const STRONGLY_PORTRAIT_RATIO = 1.3;
+export function isStronglyPortraitCover(dimensions: { width: number; height: number }): boolean {
+  return dimensions.height / dimensions.width >= STRONGLY_PORTRAIT_RATIO;
+}
+
 /** Reusable article presentation. No draft, preview, auth or publication logic.
  * Both saved preview and future public delivery use the canonical renderer here. */
 export function ArticleContent({
@@ -95,7 +114,16 @@ export function ArticleContent({
                 alt: cover.alt,
                 width: cover.sourceDimensions.width,
                 height: cover.sourceDimensions.height,
-                className: "h-auto w-full object-cover",
+                // Landscape/near-square covers keep the original full-width
+                // presentation untouched. A strongly portrait cover instead
+                // scales down to fit within a viewport-relative max height —
+                // width/height both stay "auto" (never independently fixed),
+                // so the browser can only ever shrink the whole image
+                // proportionally: no crop is possible, the full photo is
+                // always shown, and it centers within the (wider) figure.
+                className: isStronglyPortraitCover(cover.sourceDimensions)
+                  ? "mx-auto block h-auto max-h-[70vh] w-auto max-w-full"
+                  : "h-auto w-full object-cover",
                 decoding: "async",
               })
             : body.renderUnavailableMedia({
