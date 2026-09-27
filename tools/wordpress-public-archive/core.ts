@@ -63,7 +63,13 @@ export type ArchivePlan = {
   new_source_fingerprint_sha256: string;
   destination_snapshot_sha256: string;
   target_identity: string;
-  plan_kind?: "PORTFOLIO_SUPPLEMENT";
+  /** "PORTFOLIO_SUPPLEMENT" carries its own Portfolio-shaped final-count
+   * reporting in summarizeArchive; "SUPPLEMENT" is the general-purpose kind
+   * for any other narrowly-scoped plan (e.g. a single held-item resolution)
+   * that supersedes a prior completed plan — see apply-driver.ts's gate-
+   * continuation logic, which accepts either as long as `supersedes_plan_sha256`
+   * and `superseded_phase_counts` are also present and verified. */
+  plan_kind?: "PORTFOLIO_SUPPLEMENT" | "SUPPLEMENT";
   supersedes_plan_sha256?: string;
   superseded_phase_counts?: Record<string, number>;
   reviewed_full_plan_sha256?: string;

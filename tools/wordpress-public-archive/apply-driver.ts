@@ -655,7 +655,7 @@ export async function installArchiveGate(
     };
 
   const supplement =
-    state.plan.plan_kind === "PORTFOLIO_SUPPLEMENT" &&
+    (state.plan.plan_kind === "PORTFOLIO_SUPPLEMENT" || state.plan.plan_kind === "SUPPLEMENT") &&
     typeof state.plan.supersedes_plan_sha256 === "string" &&
     !!state.plan.superseded_phase_counts;
 

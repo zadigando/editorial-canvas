@@ -438,3 +438,75 @@ test("tampered checkpoint or an unverified partial unit refuses before any furth
     assert.equal(s.writes.batches, before);
   } finally { await s.close(); }
 });
+
+test("a general-purpose (non-Portfolio) SUPPLEMENT plan can continue the gate from a prior completed plan and apply exactly one additional held item", async () => {
+  const s = await setup();
+  try {
+    await s.installGate();
+    const full = await runArchiveApply(s.applyInputs());
+    assert.equal(full.status, "ok");
+    if (full.status !== "ok") return;
+    assert.equal(full.summary.fullyComplete, true);
+
+    // A second, unrelated published CMS Release the new item's exact-match resolves against.
+    const run = (sql: string, ...v: unknown[]) => s.ctx.db.prepare(sql).bind(...v).run();
+    await run("INSERT INTO articles (content_id,kind,created_at) VALUES ('release-import:second','release',?)", NOW);
+    await run(`INSERT INTO article_drafts (content_id,version,kind,metadata_json,document_json,created_at,updated_at)
+      VALUES ('release-import:second',1,'release','{"title":"Second CMS title"}','{"version":2,"blocks":[]}',?,?)`, NOW, NOW);
+    await run(`INSERT INTO article_revisions (revision_id,content_id,article_json,document_json,trace_json,binding_json,
+      normalization_status,metadata_fingerprint,body_fingerprint,created_at)
+      VALUES ('rev-second','release-import:second','{}','{}','{}','{}','complete',?,?,?)`, SRC, SRC, NOW);
+    await run("INSERT INTO canonical_urls (canonical_path,content_id,is_primary,reserved_at) VALUES ('/releases/second-release','release-import:second',1,?)", NOW);
+    await run(`INSERT INTO article_publication_head (content_id,revision_id,assembly_id,published_at,editorial_date)
+      VALUES ('release-import:second','rev-second','asm',?,'2026-09-01')`, NOW);
+
+    const postC = post(34, "held-item-resolved", [], []);
+    const resolve = op("wordpress:post:34", "RECONCILE_EXACT", postC, { phase: "DOCUMENT", entity: "release",
+      target_id: "release-import:second", target_path: "/releases/second-release", expected_head_revision_id: "rev-second",
+      expected_draft_version: 1, source_url: postC.link, slug: postC.slug,
+      referenced_media_urls: [], referenced_asset_source_keys: [], failed_asset_source_keys: [],
+      unresolved_media_urls: [], source_access_pending_featured_media_id: null, extracted_at: NOW });
+    const supplementPlan: ArchivePlan = { schema: PLAN_SCHEMA, plan_kind: "SUPPLEMENT",
+      supersedes_plan_sha256: s.sha, superseded_phase_counts: { MEDIA: 2, TAXONOMY: 2, DOCUMENT: 2, HISTORICAL: 1 },
+      source_snapshot_manifest_sha256: SRC, new_source_fingerprint_sha256: NEW_SRC,
+      destination_snapshot_sha256: (await readDestinationSnapshot(s.readDb)).sha256,
+      target_identity: TARGET, operations: [resolve] };
+    const supplementBytes = Buffer.from(JSON.stringify(supplementPlan, null, 2) + "\n");
+    const supplementSha = sha256(supplementBytes);
+    const supplementInputs = (over: Record<string, unknown> = {}) => ({ planBytes: supplementBytes as Uint8Array,
+      confirmPlanSha256: supplementSha, verifyTargetIdentity: async () => TARGET, readDb: s.readDb,
+      sourceManifestSha256: SRC, newSourceFingerprintSha256: NEW_SRC,
+      sourcePayload: (k: string) => (k === resolve.source_key ? { payload: postC, fingerprint: resolve.source_fingerprint_sha256 } : undefined),
+      expectedMigrations: MIGRATIONS, maxOperations: 10, ...over });
+
+    const gateResult = await installArchiveGate({ ...supplementInputs(), writeDb: s.writeDb, now: () => NOW });
+    assert.equal(gateResult.status, "ok");
+
+    const dry = await dryRunArchiveApply(supplementInputs());
+    assert.equal(dry.wouldExecute, true);
+    assert.equal(dry.selected.length, 1);
+    assert.equal(dry.selected[0]?.sourceKey, "wordpress:post:34");
+
+    const applied = await runArchiveApply({ ...supplementInputs(), writeDb: s.writeDb, r2: s.ctx.bucket as R2Bucket,
+      assetBytes: () => { throw new Error("unexpected media request"); }, now: () => NOW, resumeCommand: "supplement apply" });
+    assert.equal(applied.status, "ok");
+    if (applied.status !== "ok") return;
+    assert.equal(applied.completedThisRun.length, 1);
+    assert.equal(applied.summary.publicationSideEffects, 0);
+
+    const ledgerRow = await s.ctx.db.prepare(
+      "SELECT plan_position, result, target_id FROM wordpress_archive_ledger WHERE plan_sha256 = ?",
+    ).bind(supplementSha).first<{ plan_position: number; result: string; target_id: string }>();
+    assert.deepEqual(ledgerRow, { plan_position: 0, result: "reconciled", target_id: "release-import:second" });
+
+    // The second Release itself remains completely untouched.
+    assert.equal(await s.count("article_revisions", "content_id = 'release-import:second'"), 1);
+    assert.equal(await s.count("article_publication_head", "content_id = 'release-import:second'"), 1);
+    const draft = await s.ctx.db.prepare("SELECT version FROM article_drafts WHERE content_id = 'release-import:second'")
+      .first<{ version: number }>();
+    assert.equal(draft?.version, 1);
+
+    // The prior (base) plan's own ledger/checkpoint remain exactly as they were.
+    assert.equal(await s.count("wordpress_archive_ledger", `plan_sha256 = '${s.sha}'`), 7);
+  } finally { await s.close(); }
+});
