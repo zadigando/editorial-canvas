@@ -15,7 +15,10 @@ import {
 
 export type AssemblyPolicy = { supportedNormalizationVersions: readonly string[] };
 export const defaultAssemblyPolicy: AssemblyPolicy = {
-  supportedNormalizationVersions: ["mm-body-v1", "editorial-document-v1"],
+  // "mm-body-v1" stays supported forever for already-assembled historical
+  // content normalized before the legacy-HTML table-support bump; "mm-body-v2"
+  // is the current normalization version stamped by that pipeline now.
+  supportedNormalizationVersions: ["mm-body-v1", "mm-body-v2", "editorial-document-v1"],
 };
 
 /** Compare against an existing expected binding. Never mint/relabel one during assembly. */

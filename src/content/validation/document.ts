@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { EditorialDocument, EditorialInline } from "../domain/document.ts";
-import { isDocumentLinkUrl, isDocumentWebUrl, youtubeResource } from "../domain/document-urls.ts";
+import {
+  isDocumentLinkUrl,
+  isDocumentWebUrl,
+  soundcloudResource,
+  youtubeResource,
+} from "../domain/document-urls.ts";
 
 const webUrl = z.string().refine(isDocumentWebUrl, "Expected credential-free HTTP(S) URL");
 const inlineSchema: z.ZodType<EditorialInline> = z.lazy(() =>
@@ -58,6 +63,23 @@ const media = z
         message: "Logical media identity requires an explicit staged source match",
       });
   });
+const tableCell = z
+  .object({
+    kind: z.union([z.literal("data"), z.literal("header")]),
+    rowSpan: z.number().int().positive().safe(),
+    colSpan: z.number().int().positive().safe(),
+    paragraphs: z.array(content),
+  })
+  .strict();
+const tableRow = z.object({ cells: z.array(tableCell).min(1) }).strict();
+const table = z.object({ type: z.literal("table"), rows: z.array(tableRow).min(1) }).strict();
+const nestedUnorderedListItem = z.object({ content, children: z.array(content) }).strict();
+const nestedUnorderedList = z
+  .object({
+    type: z.literal("nested-unordered-list"),
+    items: z.array(nestedUnorderedListItem).min(1),
+  })
+  .strict();
 /** Every non-image block, shared verbatim between document versions 1 and 2. */
 const nonImageBlocks = [
   z.object({ type: z.literal("paragraph"), content }).strict(),
@@ -77,15 +99,27 @@ const nonImageBlocks = [
     })
     .strict(),
   z.object({ type: z.literal("blockquote"), paragraphs: z.array(content).min(1) }).strict(),
+  /**
+   * `provider` stays a plain (non-nested-discriminated) union so this whole
+   * object remains a single `ZodObject` the OUTER `z.discriminatedUnion`
+   * (keyed on `type`) can introspect. Exact per-provider resourceId shape is
+   * enforced below, in the document-level `superRefine`, by requiring
+   * `resourceId` to equal what the provider's own resource parser
+   * (`youtubeResource`/`soundcloudResource`) independently extracts from
+   * `originalUrl` — a malformed/mismatched/wrong-provider resourceId can
+   * never merely "look right" here and slip through.
+   */
   z
     .object({
       type: z.literal("embed"),
-      provider: z.literal("youtube"),
-      resourceId: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+      provider: z.union([z.literal("youtube"), z.literal("soundcloud")]),
+      resourceId: z.string().min(1),
       originalUrl: webUrl,
     })
     .strict(),
   z.object({ type: z.literal("horizontal-rule") }).strict(),
+  table,
+  nestedUnorderedList,
 ] as const;
 const block = z.discriminatedUnion("type", [
   ...nonImageBlocks,
@@ -161,10 +195,24 @@ export const editorialDocumentSchema = budget
     }
     document.blocks.forEach((item, index) => {
       if ("content" in item) check(item.content);
-      if ("items" in item) item.items.forEach((nodes) => check(nodes));
+      if ("items" in item && item.type !== "nested-unordered-list")
+        item.items.forEach((nodes) => check(nodes));
       if (item.type === "blockquote") item.paragraphs.forEach((nodes) => check(nodes));
+      if (item.type === "table")
+        item.rows.forEach((row) =>
+          row.cells.forEach((cell) => cell.paragraphs.forEach((nodes) => check(nodes))),
+        );
+      if (item.type === "nested-unordered-list")
+        item.items.forEach((listItem) => {
+          check(listItem.content);
+          listItem.children.forEach((nodes) => check(nodes));
+        });
       if (item.type === "image") check(item.media.caption);
-      if (item.type === "embed" && youtubeResource(item.originalUrl) !== item.resourceId)
+      if (
+        item.type === "embed" &&
+        (item.provider === "youtube" ? youtubeResource : soundcloudResource)(item.originalUrl) !==
+          item.resourceId
+      )
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["blocks", index],

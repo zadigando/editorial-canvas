@@ -5,17 +5,68 @@ import type {
   EditorialDocument,
   EditorialInline,
   EditorialMediaReference,
+  EditorialTableRow,
 } from "../../src/content/domain/document.ts";
 import {
   isDocumentLinkUrl,
   isDocumentWebUrl,
+  soundcloudResource,
   youtubeResource,
 } from "../../src/content/domain/document-urls.ts";
 import { editorialDocumentSchema } from "../../src/content/validation/document.ts";
 import { mediaSchema, type LegacyMedia } from "./contracts.ts";
 import { fingerprint } from "./staging.ts";
 
-export const BODY_NORMALIZATION_VERSION = "mm-body-v1";
+const YOUTUBE_EMBED_HOSTNAMES = [
+  "youtube.com",
+  "www.youtube.com",
+  "youtube-nocookie.com",
+  "www.youtube-nocookie.com",
+];
+/**
+ * Legacy WordPress embeds often serialize iframe `src` as protocol-relative
+ * (`//www.youtube.com/embed/<id>`), which `isDocumentWebUrl`/`youtubeResource`
+ * correctly reject as not-absolute. This narrowly upgrades ONLY a safe
+ * protocol-relative YouTube host to an absolute `https://` URL so the
+ * existing, unmodified `youtubeResource()` policy can evaluate it — it never
+ * accepts protocol-relative URLs in general, never changes generic document-
+ * link policy, and duplicates none of `youtubeResource()`'s own path/resource
+ * parsing: that function remains the sole authority for the resulting URL.
+ */
+function canonicalizeProtocolRelativeYoutubeEmbedSrc(src: string): string | null {
+  if (!src.startsWith("//")) return null;
+  if (src.includes("\\") || [...src].some((c) => c.charCodeAt(0) <= 32 || c.charCodeAt(0) === 127))
+    return null;
+  let url: URL;
+  try {
+    url = new URL(`https:${src}`);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+  if (!YOUTUBE_EMBED_HOSTNAMES.includes(url.hostname)) return null;
+  return url.href;
+}
+
+/**
+ * Bumped from "mm-body-v1": the algorithm now has materially different
+ * semantics for the same source HTML — a `<table>` that was previously
+ * always withheld (UNSUPPORTED_STRUCTURE) can now produce a structured
+ * `table` block. Every consumer of this constant was audited before this
+ * bump:
+ * - tools/wordpress-probe/assemble.ts compares a freshly-computed body's own
+ *   trace against this constant as a same-run consistency check (never
+ *   against a persisted historical value), so it's unaffected by the bump.
+ * - src/content/assemble-article-revision.ts's `defaultAssemblyPolicy`
+ *   allowlists normalization versions by exact string; "mm-body-v2" was
+ *   added there alongside the existing "mm-body-v1"/"editorial-document-v1"
+ *   entries so this bump does not reject newly-assembled content.
+ * - src/presentation/article-review/{foton-fixture,zf-fixtures}.ts hardcode
+ *   "mm-body-v1" as literal historical example data — deliberately left
+ *   untouched (not regenerated): "mm-body-v1" remains a supported version,
+ *   so these frozen fixtures keep validating exactly as before.
+ */
+export const BODY_NORMALIZATION_VERSION = "mm-body-v2";
 export type BodyDiagnostic = {
   code:
     | "INPUT_INVALID"
@@ -33,6 +84,9 @@ export type BodyDiagnostic = {
     | "LEGACY_DIMENSIONS"
     | "CAPTION_AMBIGUOUS"
     | "EMBED_WITHHELD"
+    | "PRE_NORMALIZED"
+    | "REVIEWED_WRAPPER_UNWRAPPED"
+    | "EMPTY_IMAGE_PLACEHOLDER_IGNORED"
     | "PAGE_ARTIFACT"
     | "SHORTCODE_REVIEW"
     | "DOCUMENT_INVALID";
@@ -442,6 +496,25 @@ function normalizeBody(input: unknown): BodyNormalizationResult {
     m.source_url,
     ...Object.values(m.media_details.sizes ?? {}).map((s) => s.source_url ?? ""),
   ];
+  /**
+   * A narrowly-defined legacy `<img>` wrapper accident (proven production
+   * shape: `<img alt="">`) that carries no editorial content and no
+   * recoverable resource: no `src`/`srcset`, no lazy-load/alternate resource
+   * attribute this normalizer would otherwise honor, empty/absent alt, and
+   * no associated caption. This does NOT broaden lazy-load support — it only
+   * recognizes when literally nothing is being discarded. Any image with
+   * meaningful evidence (non-empty alt, srcset, a resource-shaped `data-*`
+   * attribute, or a caption) is excluded and falls through to the ordinary
+   * `safeUrl()` fail-closed path unchanged.
+   */
+  function isEmptyLegacyImagePlaceholder(node: Element): boolean {
+    const a = attrs(node);
+    if (a["src"] !== undefined || a["srcset"] !== undefined) return false;
+    if ((a["alt"] ?? "").trim()) return false;
+    if (captionFor.get(node)) return false;
+    if (Object.keys(a).some((key) => /src|lazy|original/i.test(key))) return false;
+    return true;
+  }
   function image(node: Element, wrappers: Wrapper[]): EditorialBlock | null {
     const a = attrs(node);
     const url = safeUrl(a["src"], node);
@@ -648,16 +721,50 @@ function normalizeBody(input: unknown): BodyNormalizationResult {
       if (["img", "iframe", "embed", "object", "hr"].includes(tag)) {
         flush();
         if (tag === "img") {
-          const block = image(node, wrappers);
-          if (block) emit(block, node);
+          if (isEmptyLegacyImagePlaceholder(node)) {
+            say(
+              "EMPTY_IMAGE_PLACEHOLDER_IGNORED",
+              node,
+              "Empty legacy image placeholder with no src, alt or caption ignored",
+              "info",
+              "normalized",
+            );
+          } else {
+            const block = image(node, wrappers);
+            if (block) emit(block, node);
+          }
         } else if (tag === "hr") emit({ type: "horizontal-rule" }, node);
         else {
           const a = attrs(node);
           const url = a["src"];
-          const resourceId =
-            tag === "iframe" && !("srcdoc" in a) && url ? youtubeResource(url) : null;
-          if (resourceId)
-            emit({ type: "embed", provider: "youtube", resourceId, originalUrl: url! }, node);
+          const isFrame = tag === "iframe" && !("srcdoc" in a) && !!url;
+          const canonicalUrl = isFrame ? canonicalizeProtocolRelativeYoutubeEmbedSrc(url) : null;
+          const effectiveUrl = canonicalUrl ?? url;
+          const youtubeId = isFrame && effectiveUrl ? youtubeResource(effectiveUrl) : null;
+          // SoundCloud is a separate, additive provider: it is only attempted once the
+          // (locked, unmodified) YouTube path has already failed, and never for
+          // protocol-relative sources — no protocol-relative SoundCloud support exists.
+          const soundcloudId = !youtubeId && isFrame && url ? soundcloudResource(url) : null;
+          if (youtubeId)
+            emit(
+              {
+                type: "embed",
+                provider: "youtube",
+                resourceId: youtubeId,
+                originalUrl: effectiveUrl!,
+              },
+              node,
+            );
+          else if (soundcloudId)
+            emit(
+              {
+                type: "embed",
+                provider: "soundcloud",
+                resourceId: soundcloudId,
+                originalUrl: url!,
+              },
+              node,
+            );
           else
             say(
               "EMBED_WITHHELD",
@@ -681,14 +788,13 @@ function normalizeBody(input: unknown): BodyNormalizationResult {
             wrappers,
           ),
         );
-      } else if (tag === "ul" || tag === "ol") {
+      } else if (tag === "ol") {
         const a = attrs(node);
         const start = a["start"] === undefined ? 1 : Number(a["start"]);
         if (
-          tag === "ol" &&
-          ("reversed" in a ||
-            !Number.isSafeInteger(start) ||
-            children(node).some((child) => isElement(child) && attrs(child)["value"] !== undefined))
+          "reversed" in a ||
+          !Number.isSafeInteger(start) ||
+          children(node).some((child) => isElement(child) && attrs(child)["value"] !== undefined)
         ) {
           say(
             "LIST_STRUCTURE",
@@ -703,6 +809,10 @@ function normalizeBody(input: unknown): BodyNormalizationResult {
         for (const child of children(node)) {
           if (isElement(child) && child.tagName === "li") {
             inspect(child);
+            // Nested <ul>/<ol> content inside an ordered-list item is
+            // rejected by inlineOnly's own unsupported-tag list, exactly as
+            // before this slice — ordered-list nesting is deliberately out
+            // of scope (see this file's <ul> nested-list support below).
             const item = pack(inlineOnly(children(child)));
             if (item.length) items.push(item);
             if (attrs(child)["value"] !== undefined)
@@ -717,13 +827,10 @@ function normalizeBody(input: unknown): BodyNormalizationResult {
             continue;
           else say("LIST_STRUCTURE", child, "Non-item list content withheld", "error", "withheld");
         }
-        if (items.length)
-          emit(
-            tag === "ul"
-              ? { type: "unordered-list", items }
-              : { type: "ordered-list", start, items },
-            node,
-          );
+        if (items.length) emit({ type: "ordered-list", start, items }, node);
+      } else if (tag === "ul") {
+        const list = parseUnorderedList(node);
+        if (list) emit(list, node);
       } else if (tag === "blockquote") {
         const parts = flow(children(node));
         const paragraphs: EditorialInline[][] = [];
@@ -738,9 +845,31 @@ function normalizeBody(input: unknown): BodyNormalizationResult {
               "withheld",
             );
         if (paragraphs.length) emit({ type: "blockquote", paragraphs }, node);
-      } else if (
-        ["table", "pre", "svg", "math", "video", "audio", "form", "input", "canvas"].includes(tag)
-      ) {
+      } else if (tag === "table") {
+        const rows = parseTable(node);
+        if (rows) emit({ type: "table", rows }, node);
+      } else if (tag === "pre") {
+        if (isProseLikePre(node)) {
+          const content = pack(inlineOnly(children(node)));
+          if (content.length) {
+            emit({ type: "paragraph", content }, node);
+            say(
+              "PRE_NORMALIZED",
+              node,
+              "Non-preformatted <pre> content normalized as ordinary prose",
+              "info",
+              "normalized",
+            );
+          }
+        } else
+          say(
+            "UNSUPPORTED_STRUCTURE",
+            node,
+            "Preformatted content cannot be represented safely without meaningful layout loss",
+            "error",
+            "withheld",
+          );
+      } else if (["svg", "math", "video", "audio", "form", "input", "canvas"].includes(tag)) {
         say(
           "UNSUPPORTED_STRUCTURE",
           node,
@@ -763,7 +892,345 @@ function normalizeBody(input: unknown): BodyNormalizationResult {
     flush();
     return blocks;
   }
-  const blocks = flow(children(root));
+  /** Only these carry no fixed-width/preformatting meaning of their own and
+   * are already handled safely by `inlineOnly` — the exact same set ordinary
+   * prose already trusts, never widened for `<pre>` specifically. */
+  const SAFE_PRE_INLINE_TAGS = ["span", "strong", "b", "em", "i", "a", "br"];
+  /**
+   * True only for a raw (NOT whitespace-collapsed) text node value that
+   * shows real evidence of meaningful fixed-width LAYOUT — never merely for
+   * containing a line break. A bare `\n` (including a blank line, i.e.
+   * `\n\n`) is ordinary prose wrapping and is safe to collapse; real
+   * wp-post:11484 archived text nodes genuinely contain interior line
+   * breaks with plain single-space content on each side (e.g.
+   * "INFORMAÇÕES PARA IMPRENSA\nMM Editorial"), and rejecting those was a
+   * real bug in an earlier version of this check.
+   *
+   * The actual signal for "this is preformatted, not prose" is a literal
+   * tab, or two-or-more consecutive plain spaces anywhere in the TRIMMED
+   * text — that single rule covers a line starting with multi-space
+   * indentation, mid-line column/alignment spacing, and any run of spaces
+   * wide enough to matter, without needing a separate line-break-aware
+   * rule at all. Trimming first (only the node's own outer edges) means
+   * incidental HTML-authoring indentation sitting entirely in a text
+   * node's leading/trailing whitespace, or in its own whitespace-only text
+   * node between tags, never trips this — but a genuine multi-space
+   * indent on an INTERIOR line survives the outer trim and still matches.
+   */
+  function hasMeaningfulPreformatting(raw: string): boolean {
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+    if (trimmed.includes("\t")) return true;
+    if (/ {2,}/.test(trimmed)) return true;
+    return false;
+  }
+  /**
+   * Conservative, deterministic acceptance test for a `<pre>` subtree:
+   * every descendant element must be one of `SAFE_PRE_INLINE_TAGS` (so no
+   * image/media/list/table/embed/script/etc — those tags simply aren't in
+   * the allowlist), and every text node's raw value must show no evidence
+   * of meaningful preformatting. Never inspects post ID; never guesses at
+   * "looks like code" beyond these explicit, narrow signals — anything
+   * ambiguous fails closed (returns false).
+   */
+  function isProseLikePre(node: Element): boolean {
+    for (const el of descendants(node))
+      if (!SAFE_PRE_INLINE_TAGS.includes(el.tagName)) return false;
+    const queue: Node[] = [...children(node)];
+    while (queue.length) {
+      const current = queue.pop()!;
+      if (current.nodeName === "#text" && "value" in current) {
+        if (hasMeaningfulPreformatting(current.value)) return false;
+      } else if (isElement(current)) {
+        queue.push(...children(current));
+      }
+    }
+    return true;
+  }
+  type OuterListItemClassification =
+    | { kind: "empty" }
+    | { kind: "flat"; content: EditorialInline[] }
+    | { kind: "nested"; content: EditorialInline[]; children: EditorialInline[][] }
+    | { kind: "invalid" };
+  const isIgnorableListNode = (n: Node): boolean =>
+    n.nodeName === "#text" && "value" in n && !n.value.trim();
+  /**
+   * Classifies exactly ONE outer `<li>` for the one-level `<ul>`-inside-
+   * `<li>` nesting rule. Never guesses: any shape this can't represent
+   * exactly (a nested `<ol>`, more than one nested `<ul>`, meaningful
+   * content after the nested `<ul>`, a nested `<li>` that itself contains
+   * another list, or non-`<li>` content inside the nested `<ul>`) reports
+   * `"invalid"`, which fails the WHOLE outer list closed — never a partial/
+   * best-effort result for that one item.
+   */
+  function classifyOuterListItem(li: Element): OuterListItemClassification {
+    const kids = children(li);
+    if (kids.some((k) => isElement(k) && k.tagName === "ol")) return { kind: "invalid" };
+    const nestedULs = kids.filter((k) => isElement(k) && k.tagName === "ul") as Element[];
+    if (nestedULs.length > 1) return { kind: "invalid" };
+    if (nestedULs.length === 0) {
+      const content = pack(inlineOnly(kids));
+      return content.length ? { kind: "flat", content } : { kind: "empty" };
+    }
+    const nestedUL = nestedULs[0]!;
+    const index = kids.indexOf(nestedUL);
+    const before = kids.slice(0, index);
+    const after = kids.slice(index + 1);
+    // Meaningful prose after the nested <ul> cannot be represented by this
+    // shape (parent content is a single flat run, always rendered before
+    // the nested <ul>) — fail closed rather than reorder or drop it.
+    if (after.some((n) => !isIgnorableListNode(n))) return { kind: "invalid" };
+    const content = pack(inlineOnly(before));
+    if (!content.length) return { kind: "invalid" };
+    const childItems: EditorialInline[][] = [];
+    for (const child of children(nestedUL)) {
+      if (isIgnorableListNode(child)) continue;
+      if (!isElement(child) || child.tagName !== "li") return { kind: "invalid" };
+      // A second nesting level (or an ordered list) inside a nested child
+      // is exactly the "arbitrary recursive nesting" this slice refuses.
+      if (
+        children(child).some((gc) => isElement(gc) && (gc.tagName === "ul" || gc.tagName === "ol"))
+      )
+        return { kind: "invalid" };
+      const childContent = pack(inlineOnly(children(child)));
+      if (childContent.length) childItems.push(childContent);
+    }
+    if (!childItems.length) return { kind: "invalid" };
+    return { kind: "nested", content, children: childItems };
+  }
+  /**
+   * A top-level `<ul>` with no nested list anywhere still produces the
+   * plain, unchanged `unordered-list` block (byte/semantic-identical to
+   * before this slice). Only once at least one outer item genuinely has a
+   * supported one-level nested `<ul>` does this produce the additive
+   * `nested-unordered-list` block instead — and then EVERY outer item
+   * (nested or not) is represented in it, ordinary siblings with an empty
+   * `children` array, preserving outer order exactly.
+   */
+  function parseUnorderedList(node: Element): EditorialBlock | null {
+    const classifications: OuterListItemClassification[] = [];
+    for (const child of children(node)) {
+      if (isElement(child) && child.tagName === "li") {
+        inspect(child);
+        classifications.push(classifyOuterListItem(child));
+      } else if (isIgnorableListNode(child)) continue;
+      else say("LIST_STRUCTURE", node, "Non-item list content withheld", "error", "withheld");
+    }
+    if (classifications.some((c) => c.kind === "invalid")) {
+      say(
+        "UNSUPPORTED_STRUCTURE",
+        node,
+        "Nested list structure exceeds what can be represented safely (one nested <ul> level, ul-only, content only before it)",
+        "error",
+        "withheld",
+      );
+      return null;
+    }
+    const hasNested = classifications.some((c) => c.kind === "nested");
+    if (!hasNested) {
+      const items = classifications
+        .filter(
+          (c): c is Extract<OuterListItemClassification, { kind: "flat" }> => c.kind === "flat",
+        )
+        .map((c) => c.content);
+      return items.length ? { type: "unordered-list", items } : null;
+    }
+    const items = classifications
+      .filter(
+        (c): c is Extract<OuterListItemClassification, { kind: "flat" | "nested" }> =>
+          c.kind === "flat" || c.kind === "nested",
+      )
+      .map((c) => ({ content: c.content, children: c.kind === "nested" ? c.children : [] }));
+    return items.length ? { type: "nested-unordered-list", items } : null;
+  }
+  /** Positive-safe-integer span, defaulting to 1; anything else (missing
+   * digits, zero, negative, non-numeric) is reported to the caller as
+   * malformed so the whole table can fail closed — never guessed or
+   * silently coerced to 1. */
+  function tableSpan(raw: string | undefined): number | null {
+    if (raw === undefined) return 1;
+    const trimmed = raw.trim();
+    if (!/^[0-9]+$/.test(trimmed)) return null;
+    const value = Number(trimmed);
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  }
+  /** A node that carries no structural meaning at the table/section/row
+   * level: whitespace-only text, comments, or any other non-element node —
+   * the same class of node every other part of this file already ignores
+   * silently (see `flow`'s own `if (!isElement(node)) continue`). Never
+   * ignores an element, even an empty one. */
+  function isIgnorableTableNode(n: Node): boolean {
+    if (isElement(n)) return false;
+    return !(n.nodeName === "#text" && "value" in n && n.value.trim());
+  }
+  /**
+   * Returns exactly `parent`'s element children, in source order, IF every
+   * one of them is in `allowedTags` — ignoring only whitespace/comments.
+   * Any other child (an unexpected element like <caption>/<colgroup>, or
+   * meaningful text sitting directly inside <table>/<tr>) fails the whole
+   * table closed with one diagnostic instead of being silently dropped by
+   * a `.filter()` that would otherwise just lose that evidence.
+   */
+  function onlyAllowedChildren(
+    parent: Element,
+    allowedTags: readonly string[],
+    contextLabel: string,
+  ): Element[] | null {
+    const result: Element[] = [];
+    for (const child of children(parent)) {
+      if (isIgnorableTableNode(child)) continue;
+      if (!isElement(child) || !allowedTags.includes(child.tagName)) {
+        say(
+          "UNSUPPORTED_STRUCTURE",
+          isElement(child) ? child : parent,
+          `Unexpected content ${contextLabel}`,
+          "error",
+          "withheld",
+        );
+        return null;
+      }
+      result.push(child);
+    }
+    return result;
+  }
+  /**
+   * Conservative table parser: preserves row/cell order, the real
+   * <td>/<th> distinction, rowspan/colspan, and cell prose (including
+   * multiple <p>s, <br>, safe inline formatting/links) via the same `flow`
+   * used for every other block context — never a bespoke, weaker parser.
+   * Fails the WHOLE table (returns null, one precise diagnostic) rather
+   * than dropping a problematic row/cell and reporting the document as
+   * complete: nested tables, non-row/non-cell structure (including an
+   * unexpected element like <caption>/<colgroup> anywhere in the table/
+   * section/row structure — never silently unwrapped or dropped),
+   * malformed spans, and any non-paragraph content inside a cell (a
+   * nested list, heading, image, blockquote, or table) are all rejected
+   * this way.
+   */
+  function parseTable(node: Element): EditorialTableRow[] | null {
+    if (descendants(node).some((d) => d.tagName === "table")) {
+      say("UNSUPPORTED_STRUCTURE", node, "Nested tables are not supported", "error", "withheld");
+      return null;
+    }
+    const topLevel = onlyAllowedChildren(node, ["thead", "tbody", "tfoot", "tr"], "inside <table>");
+    if (topLevel === null) return null;
+    const hasSections = topLevel.some((c) => c.tagName !== "tr");
+    const hasBareRows = topLevel.some((c) => c.tagName === "tr");
+    if (hasSections && hasBareRows) {
+      say(
+        "UNSUPPORTED_STRUCTURE",
+        node,
+        "Mixed row-section and bare-row table structure is not supported",
+        "error",
+        "withheld",
+      );
+      return null;
+    }
+    let rowSources: Element[];
+    if (hasBareRows) {
+      rowSources = topLevel;
+    } else {
+      rowSources = [];
+      for (const section of topLevel) {
+        const rows = onlyAllowedChildren(section, ["tr"], "inside a table section");
+        if (rows === null) return null;
+        rowSources.push(...rows);
+      }
+    }
+    if (!rowSources.length) {
+      say("UNSUPPORTED_STRUCTURE", node, "Table has no rows", "error", "withheld");
+      return null;
+    }
+    const rows: EditorialTableRow[] = [];
+    for (const tr of rowSources) {
+      inspect(tr);
+      const cellSources = onlyAllowedChildren(tr, ["td", "th"], "inside a table row");
+      if (cellSources === null) return null;
+      if (!cellSources.length) {
+        say("UNSUPPORTED_STRUCTURE", tr, "Table row has no cells", "error", "withheld");
+        return null;
+      }
+      const cells: EditorialTableRow["cells"] = [];
+      for (const cellNode of cellSources) {
+        inspect(cellNode);
+        const a = attrs(cellNode);
+        const rowSpan = tableSpan(a["rowspan"]);
+        const colSpan = tableSpan(a["colspan"]);
+        if (rowSpan === null || colSpan === null) {
+          say("UNSUPPORTED_STRUCTURE", cellNode, "Malformed rowspan/colspan", "error", "withheld");
+          return null;
+        }
+        const parts = flow(children(cellNode));
+        const paragraphs: EditorialInline[][] = [];
+        for (const part of parts) {
+          if (part.type === "paragraph") paragraphs.push(part.content);
+          else {
+            say(
+              "UNSUPPORTED_STRUCTURE",
+              cellNode,
+              "Only prose paragraphs are supported inside table cells",
+              "error",
+              "withheld",
+            );
+            return null;
+          }
+        }
+        cells.push({
+          kind: cellNode.tagName === "th" ? "header" : "data",
+          rowSpan,
+          colSpan,
+          paragraphs,
+        });
+      }
+      rows.push({ cells });
+    }
+    return rows;
+  }
+  /**
+   * A single, explicitly reviewed WordPress source (wp-post:15374) whose
+   * ENTIRE archived body is wrapped in one legacy `<blockquote>` — confirmed
+   * by direct inspection to be a wrapper accident (64 `<p>` + 2 `<ul>`
+   * direct children, no descendant blockquote, no real quotation
+   * semantics), not a genuine whole-document quote. Identity is the EXACT
+   * real archived hydration source identity actually present in
+   * `wordpress_archive_documents` for this post — postId, source key, AND
+   * source URL, all three required — never the visible text/title, and
+   * never a suffix/postId-only match or an old/alternate staging-key
+   * convention. A matching identity alone is NOT sufficient either: every
+   * structural assumption below is re-verified on every call, so if the
+   * archived shape ever changed, this exception would silently stop
+   * applying and the ordinary (fail-closed) blockquote path — unchanged for
+   * every other document — would take over instead.
+   */
+  const REVIEWED_WHOLE_DOCUMENT_BLOCKQUOTE_WRAPPER_IDENTITY = {
+    postId: 15374,
+    key: "wordpress:post:15374",
+    url: "https://mmeditorial.com.br/zf-chega-aos-65-anos-de-atuacao-no-brasil-preparada-para-o-futuro/",
+  } as const;
+  function reviewedWholeDocumentBlockquoteWrapper(rootNode: Node): Element | null {
+    if (
+      source.postId !== REVIEWED_WHOLE_DOCUMENT_BLOCKQUOTE_WRAPPER_IDENTITY.postId ||
+      source.key !== REVIEWED_WHOLE_DOCUMENT_BLOCKQUOTE_WRAPPER_IDENTITY.key ||
+      source.url !== REVIEWED_WHOLE_DOCUMENT_BLOCKQUOTE_WRAPPER_IDENTITY.url
+    )
+      return null;
+    const topElements = children(rootNode).filter((n) => isElement(n));
+    if (topElements.length !== 1) return null;
+    const only = topElements[0]!;
+    if (!isElement(only) || only.tagName !== "blockquote" || only.attrs.length !== 0) return null;
+    if (descendants(only).some((d) => d.tagName === "blockquote")) return null;
+    return only;
+  }
+  const reviewedWrapper = reviewedWholeDocumentBlockquoteWrapper(root);
+  if (reviewedWrapper)
+    say(
+      "REVIEWED_WRAPPER_UNWRAPPED",
+      reviewedWrapper,
+      "Reviewed legacy whole-document <blockquote> wrapper removed; children normalized as ordinary body content",
+      "info",
+      "normalized",
+    );
+  const blocks = flow(children(reviewedWrapper ?? root));
   const document: Extract<EditorialDocument, { version: 1 }> = { version: 1, blocks };
   trace.blockPaths = blocks.map((block) => blockPaths.get(block) ?? "fragment");
   const validated = editorialDocumentSchema.safeParse(document);

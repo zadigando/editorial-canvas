@@ -44,3 +44,49 @@ export function youtubeResource(value: string): string | null {
     return null;
   return /^\/embed\/([A-Za-z0-9_-]{11})\/?$/.exec(url.pathname)?.[1] ?? null;
 }
+/**
+ * Conservative SoundCloud PLAYER-URL resource parser, analogous in
+ * responsibility to `youtubeResource()`: it extracts a decimal track ID as
+ * an opaque string, never coerced to `Number`, and only from the exact
+ * legacy player-embed shape (`https://w.soundcloud.com/player/?url=<encoded
+ * https://api.soundcloud.com/tracks/<id>>`). Both the outer player URL and
+ * the inner encoded track URL are independently validated — protocol,
+ * hostname, absence of credentials/port/fragment, and (for the outer URL)
+ * exactly one `url` query parameter — so this never doubles as a general
+ * SoundCloud URL acceptor. Presentation query parameters on the outer URL
+ * (color, auto_play, etc.) are provenance only and are not inspected here.
+ */
+export function soundcloudResource(value: string): string | null {
+  if (!isDocumentWebUrl(value)) return null;
+  const outer = new URL(value);
+  if (
+    outer.protocol !== "https:" ||
+    outer.username ||
+    outer.password ||
+    outer.port ||
+    outer.hostname !== "w.soundcloud.com" ||
+    outer.hash ||
+    (outer.pathname !== "/player" && outer.pathname !== "/player/")
+  )
+    return null;
+  const urlParams = outer.searchParams.getAll("url");
+  if (urlParams.length !== 1) return null;
+  let inner: URL;
+  try {
+    inner = new URL(urlParams[0]!);
+  } catch {
+    return null;
+  }
+  if (
+    inner.protocol !== "https:" ||
+    inner.username ||
+    inner.password ||
+    inner.port ||
+    inner.hostname !== "api.soundcloud.com" ||
+    inner.search ||
+    inner.hash
+  )
+    return null;
+  const trackId = /^\/tracks\/([1-9][0-9]*)\/?$/.exec(inner.pathname)?.[1];
+  return trackId ?? null;
+}

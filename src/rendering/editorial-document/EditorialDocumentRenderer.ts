@@ -7,6 +7,7 @@ import type {
 import { isDocumentLinkUrl } from "../../content/domain/document-urls.ts";
 import { resolveBodyImage, type EditorialMediaResolver, type RendererDiagnostic } from "./media.ts";
 import { YouTubeEmbed } from "./YouTubeEmbed.ts";
+import { SoundCloudEmbed } from "./SoundCloudEmbed.ts";
 
 /** Only what's already legitimately available at render time — no raw source internals. */
 export type UnavailableMediaContext = {
@@ -75,6 +76,25 @@ function renderBlock(
         { key: index },
         block.items.map((item, i) => h("li", { key: i }, renderInlines(item))),
       );
+    case "nested-unordered-list":
+      return h(
+        "ul",
+        { key: index },
+        block.items.map((item, i) =>
+          h(
+            "li",
+            { key: i },
+            renderInlines(item.content),
+            item.children.length
+              ? h(
+                  "ul",
+                  null,
+                  item.children.map((child, ci) => h("li", { key: ci }, renderInlines(child))),
+                )
+              : null,
+          ),
+        ),
+      );
     case "ordered-list":
       return h(
         "ol",
@@ -89,8 +109,47 @@ function renderBlock(
       );
     case "horizontal-rule":
       return h("hr", { key: index });
+    case "table":
+      return h(
+        "div",
+        { key: index, className: "mm-table-scroll" },
+        h(
+          "table",
+          null,
+          h(
+            "tbody",
+            null,
+            block.rows.map((row, rowIndex) =>
+              h(
+                "tr",
+                { key: rowIndex },
+                row.cells.map((cell, cellIndex) =>
+                  h(
+                    cell.kind === "header" ? "th" : "td",
+                    {
+                      key: cellIndex,
+                      ...(cell.rowSpan > 1 ? { rowSpan: cell.rowSpan } : {}),
+                      ...(cell.colSpan > 1 ? { colSpan: cell.colSpan } : {}),
+                    },
+                    cell.paragraphs.map((paragraph, pIndex) =>
+                      h("p", { key: pIndex }, renderInlines(paragraph)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
     case "embed":
-      return h(YouTubeEmbed, { key: index, embed: block });
+      switch (block.provider) {
+        case "youtube":
+          return h(YouTubeEmbed, { key: index, embed: block });
+        case "soundcloud":
+          return h(SoundCloudEmbed, { key: index, embed: block });
+        default:
+          return unreachable(block);
+      }
     case "image": {
       const resolved = resolveBodyImage(block.media, mediaResolver, `blocks.${index}.media`);
       let image: ReactNode;

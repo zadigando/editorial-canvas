@@ -3,6 +3,8 @@ import type {
   AnyEditorialBlock,
   EditorialDocument,
   EditorialInline,
+  EditorialTable,
+  NestedUnorderedList,
 } from "../../content/domain/document.ts";
 import { isDocumentLinkUrl } from "../../content/domain/document-urls.ts";
 
@@ -81,6 +83,47 @@ export const bodySchema = new Schema({
       atom: true,
       attrs: { ...original, resourceId: {}, originalUrl: {} },
       toDOM: () => ["div", { class: "body-video", contenteditable: "false" }, "Vídeo do YouTube"],
+    },
+    soundcloud: {
+      group: "block",
+      atom: true,
+      attrs: { ...original, resourceId: {}, originalUrl: {} },
+      toDOM: () => [
+        "div",
+        { class: "body-audio", contenteditable: "false" },
+        "Áudio do SoundCloud",
+      ],
+    },
+    // Imported tables are atomic and non-editable in this editor (no table
+    // editing framework in this slice — the structured `table` block itself
+    // is defined in src/content/domain/document.ts and produced by
+    // tools/wordpress-probe/normalize-body.ts's conservative table parser):
+    // the entire structured table lives opaquely in the `table` attr, never
+    // as editable ProseMirror content, so a user can never partially edit a
+    // cell into an inconsistent/lossy shape.
+    table_block: {
+      group: "block",
+      atom: true,
+      attrs: { ...original, table: {} },
+      toDOM: () => [
+        "div",
+        { class: "body-table-placeholder", contenteditable: "false" },
+        "Tabela existente — não editável neste editor",
+      ],
+    },
+    // Same conservative pattern as table_block: no nested-list editing in
+    // this slice, so an imported one-level nested <ul> is an atomic,
+    // non-editable block — the entire structured list lives opaquely in
+    // `nestedList`, never as editable ProseMirror content.
+    nested_unordered_list_block: {
+      group: "block",
+      atom: true,
+      attrs: { ...original, nestedList: {} },
+      toDOM: () => [
+        "div",
+        { class: "body-nested-list-placeholder", contenteditable: "false" },
+        "Lista com subitens existente — não editável neste editor",
+      ],
     },
     text: { group: "inline" },
     hard_break: {
@@ -179,13 +222,19 @@ function blockToNode(block: AnyEditorialBlock): ProseNode {
       node = bodySchema.node("horizontal_rule");
       break;
     case "embed":
-      node = bodySchema.node("youtube", {
+      node = bodySchema.node(block.provider === "youtube" ? "youtube" : "soundcloud", {
         resourceId: block.resourceId,
         originalUrl: block.originalUrl,
       });
       break;
     case "image":
       node = bodySchema.node("image", { media: block.media }, inlinesToNodes(block.media.caption));
+      break;
+    case "table":
+      node = bodySchema.node("table_block", { table: block });
+      break;
+    case "nested-unordered-list":
+      node = bodySchema.node("nested_unordered_list_block", { nestedList: block });
       break;
     default:
       throw new Error("Este conteúdo tem um bloco que este editor não reconhece.");
@@ -253,6 +302,13 @@ function nodeToBlock(node: ProseNode): AnyEditorialBlock {
         resourceId: node.attrs["resourceId"] as string,
         originalUrl: node.attrs["originalUrl"] as string,
       };
+    case "soundcloud":
+      return {
+        type: "embed",
+        provider: "soundcloud",
+        resourceId: node.attrs["resourceId"] as string,
+        originalUrl: node.attrs["originalUrl"] as string,
+      };
     case "image": {
       const original = node.attrs["media"] as Extract<
         AnyEditorialBlock,
@@ -263,6 +319,10 @@ function nodeToBlock(node: ProseNode): AnyEditorialBlock {
         media: { ...original, caption: nodesToInlines(node, false) },
       } as AnyEditorialBlock;
     }
+    case "table_block":
+      return node.attrs["table"] as EditorialTable;
+    case "nested_unordered_list_block":
+      return node.attrs["nestedList"] as NestedUnorderedList;
     default:
       throw new Error("Este conteúdo tem um bloco que este editor não reconhece.");
   }
@@ -280,10 +340,44 @@ export function fromEditorDocument(
   return { version, blocks: empty ? [] : children(doc).map(nodeToBlock) } as EditorialDocument;
 }
 
+function inlineText(nodes: EditorialInline[]): string {
+  return nodes
+    .map((node) =>
+      node.type === "text"
+        ? node.text
+        : node.type === "line-break"
+          ? "\n"
+          : inlineText(node.children),
+    )
+    .join("");
+}
+
+/** Deterministic, row/cell-separated flattening — never merges adjacent
+ * cells' words together, but invents no wording of its own. */
+function tableText(table: EditorialTable): string {
+  return table.rows
+    .map((row) => row.cells.map((cell) => cell.paragraphs.map(inlineText).join("\n")).join(" | "))
+    .join("\n");
+}
+
+/** Deterministic order: each outer item's own text, then (if any) each of
+ * its child items' text, then the next outer item — one line per entry so
+ * adjacent words never merge, and no wording is invented. */
+function nestedUnorderedListText(list: NestedUnorderedList): string {
+  return list.items
+    .map((item) => [inlineText(item.content), ...item.children.map(inlineText)].join("\n"))
+    .join("\n");
+}
+
 export function documentText(document: EditorialDocument): string {
   return document.blocks
     .map((block) => {
-      if (block.type === "embed") return `[YouTube: ${block.originalUrl}]`;
+      if (block.type === "embed")
+        return block.provider === "youtube"
+          ? `[YouTube: ${block.originalUrl}]`
+          : `[SoundCloud: ${block.originalUrl}]`;
+      if (block.type === "table") return tableText(block);
+      if (block.type === "nested-unordered-list") return nestedUnorderedListText(block);
       const node = blockToNode(block);
       const text = node.textBetween(0, node.content.size, "\n", "\n");
       return block.type === "image"

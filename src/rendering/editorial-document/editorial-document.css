@@ -108,9 +108,36 @@
 .mm-document .mm-document-embed {
   aspect-ratio: 16 / 9;
 }
+.mm-document .mm-document-embed--soundcloud {
+  aspect-ratio: auto;
+  height: 300px;
+}
 .mm-document-embed iframe {
   width: 100%;
   height: 100%;
   border: 0;
   display: block;
+}
+.mm-document .mm-table-scroll {
+  overflow-x: auto;
+}
+.mm-document .mm-table-scroll table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95em;
+}
+.mm-document .mm-table-scroll :is(td, th) {
+  border: 1px solid var(--brand-border, #ccc);
+  padding: 0.5em 0.75em;
+  text-align: left;
+  vertical-align: top;
+}
+.mm-document .mm-table-scroll th {
+  font-weight: 700;
+}
+.mm-document .mm-table-scroll p {
+  margin: 0;
+}
+.mm-document .mm-table-scroll p + p {
+  margin-block-start: 0.5em;
 }

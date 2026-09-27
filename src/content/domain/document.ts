@@ -57,6 +57,42 @@ export type NativeEditorialMediaReference = {
 export type AnyEditorialMediaReference = EditorialMediaReference | NativeEditorialMediaReference;
 
 export type EditorialParagraph = { type: "paragraph"; content: EditorialInline[] };
+/**
+ * A structured, non-HTML table cell. `kind` reflects the SOURCE's actual
+ * `<td>`/`<th>` distinction only — never inferred from bold text or any
+ * other formatting. `rowSpan`/`colSpan` default to 1; a source table whose
+ * span attributes aren't safe positive integers is rejected entirely at
+ * normalization time (see tools/wordpress-probe/normalize-body.ts), never
+ * guessed or silently coerced here. `paragraphs` mirrors `blockquote`'s own
+ * shape exactly: zero or more independent prose paragraphs (an empty array
+ * is a legitimate empty cell), each with its own non-empty inline content —
+ * never a single concatenated run that would lose the source's paragraph
+ * boundaries.
+ */
+export type EditorialTableCell = {
+  kind: "data" | "header";
+  rowSpan: number;
+  colSpan: number;
+  paragraphs: EditorialInline[][];
+};
+export type EditorialTableRow = { cells: EditorialTableCell[] };
+/** No caption/title/scope/alignment: nothing in the current corpus proves
+ * any of those are needed, and this is deliberately not a raw-HTML escape
+ * hatch — see this type's own normalizer for what is and isn't preserved. */
+export type EditorialTable = { type: "table"; rows: EditorialTableRow[] };
+/**
+ * ONE level of `<ul>`-inside-`<li>` nesting only — never arbitrary recursive
+ * nesting. `children` is empty for an ordinary sibling item in the SAME
+ * outer list that happens not to have its own nested `<ul>` (see this
+ * type's own normalizer: an outer `<ul>` with no nested list anywhere still
+ * produces the plain, unchanged `unordered-list` block above — this type
+ * only appears once at least one outer item actually has a nested list).
+ */
+export type NestedUnorderedListItem = { content: EditorialInline[]; children: EditorialInline[][] };
+export type NestedUnorderedList = {
+  type: "nested-unordered-list";
+  items: NestedUnorderedListItem[];
+};
 /** Every block type except "image" — identical across document versions. */
 type EditorialNonImageBlock =
   | EditorialParagraph
@@ -65,7 +101,10 @@ type EditorialNonImageBlock =
   | { type: "ordered-list"; start: number; items: EditorialInline[][] }
   | { type: "blockquote"; paragraphs: EditorialInline[][] }
   | { type: "embed"; provider: "youtube"; resourceId: string; originalUrl: string }
-  | { type: "horizontal-rule" };
+  | { type: "embed"; provider: "soundcloud"; resourceId: string; originalUrl: string }
+  | { type: "horizontal-rule" }
+  | EditorialTable
+  | NestedUnorderedList;
 export type EditorialBlock =
   EditorialNonImageBlock | { type: "image"; media: EditorialMediaReference };
 /** Document version 2's block union — same as v1 except native-only image media. */
