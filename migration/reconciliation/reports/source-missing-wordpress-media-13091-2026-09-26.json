@@ -1,0 +1,129 @@
+{
+  "schema": "mm-editorial.wordpress-source-gap-reconciliation.v1",
+  "classification": "SOURCE_MISSING",
+  "observed_at": "2026-09-27T01:18:51.628Z",
+  "source": {
+    "source_key": "wordpress:media:13091",
+    "wordpress_media_id": 13091,
+    "media_type": "image",
+    "mime_type": "image/jpeg",
+    "wordpress_status": "inherit",
+    "wordpress_date": "2019-03-28T17:48:28",
+    "wordpress_modified": "2019-03-28T17:48:28",
+    "slug": "27-03_img_1795-arnaldo-oliveira-abreu-e-alexandre-eduardo-guerrenho-da-oficina-new-comercio-e-varejo-de-pecas-foram-os-ganhadores-da-campanha-oficina-mais-querida-do-brasil",
+    "title_rendered": "27.03_IMG_1795 &#8211; Arnaldo Oliveira Abreu e Alexandre Eduardo Guerrenho, da oficina New Comercio e Varejo de Peças, foram os ganhadores da campanha &#8216;Oficina Mais Querida do Brasil&#8217;",
+    "source_url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil.jpg",
+    "rest_http_status_observed": 200
+  },
+  "consumer": {
+    "content_id": "wp-post:13090",
+    "wordpress_post_id": 13090,
+    "source_url": "https://mmeditorial.com.br/zf-aftermarket-entrega-premio-a-oficina-mais-querida-do-brasil/",
+    "featured_media_id": 13091
+  },
+  "evidence": {
+    "declared_urls_tested": 13,
+    "all_declared_urls_return_404": true,
+    "all_404_responses_are_html": true,
+    "probes": [
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-150x150.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-300x225.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-768x576.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-1024x768.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-550x550.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-800x600.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-600x800.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-1000x500.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-500x1000.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-1000x1000.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-700x525.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      },
+      {
+        "url": "https://mmeditorial.com.br/wp-content/uploads/2019/03/27.03_IMG_1795-Arnaldo-Oliveira-Abreu-e-Alexandre-Eduardo-Guerrenho-da-oficina-New-Comercio-e-Varejo-de-Peças-foram-os-ganhadores-da-campanha-Oficina-Mais-Querida-do-Brasil-1100x500.jpg",
+        "http_status": 404,
+        "content_type": "text/html; charset=UTF-8",
+        "byte_size": 37160,
+        "sha256": "e1d7c6db0155dfd4538a24f6aebe805b483564af00e4b36e1649dd3b3c08bea0"
+      }
+    ]
+  },
+  "resolution": {
+    "archive_asset_created": false,
+    "replacement_asset_created": false,
+    "consumer_modified": false,
+    "classification_reason": "WordPress still exposes attachment metadata, but the source binary and every media variant declared by the public REST payload return HTTP 404 as HTML. No public source bytes remain available to archive.",
+    "action": "Preserve as SOURCE_MISSING. Do not invent, substitute, synthesize, or silently replace the missing featured image."
+  }
+}
