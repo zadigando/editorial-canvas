@@ -47,7 +47,12 @@ import type { HydrationDiagnostic, PromotedMediaAsset } from "./core.ts";
 
 export type ArchiveAssetCandidate = {
   wordpressMediaId: number | null;
-  variantRole: "source" | "full-size" | "direct";
+  /** 'derived' is a locally-generated renderable resize/re-encode of an
+   * already-archived 'source' master (see
+   * tools/wordpress-hydration/oversized-cover-derivative-cli.ts) — never a
+   * WordPress-provided rendition, never something this codebase archived
+   * directly from the source site. */
+  variantRole: "source" | "full-size" | "direct" | "derived";
   sourceUrl: string;
   sha256: string;
   byteSize: number;
@@ -82,7 +87,8 @@ export function buildArchiveAssetIndex(rows: readonly ArchiveAssetCandidate[]): 
   const variantRank: Record<ArchiveAssetCandidate["variantRole"], number> = {
     "full-size": 0,
     source: 1,
-    direct: 2,
+    derived: 2,
+    direct: 3,
   };
   const sorted = (list: ArchiveAssetCandidate[]) =>
     [...list].sort((a, b) => variantRank[a.variantRole] - variantRank[b.variantRole]);

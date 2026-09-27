@@ -111,3 +111,60 @@ test("a modestly small but plausible real photo (661x441, seen reused across sev
   });
   assert.equal(decision.decision, "cover", "a modest ~1.3x stretch is ordinary responsive-image behavior, not the absurd upscaling this rule targets");
 });
+
+test("cover ranking: derived beats direct, but loses to source or full-size when either is renderable", () => {
+  const DERIVED_SHA = sha256("derived-rendition");
+  const DIRECT_SHA = sha256("direct-link");
+  const decisionVsDirect = resolveCover({
+    featuredMediaId: 500, titleFallback: "T",
+    candidates: [
+      candidate({ variantRole: "direct", sha256: DIRECT_SHA }),
+      candidate({ variantRole: "derived", sha256: DERIVED_SHA }),
+    ],
+  });
+  assert.equal((decisionVsDirect as { asset: { contentHash: string } }).asset.contentHash, DERIVED_SHA);
+
+  const decisionVsFullSize = resolveCover({
+    featuredMediaId: 500, titleFallback: "T",
+    candidates: [
+      candidate({ variantRole: "derived", sha256: DERIVED_SHA }),
+      candidate({ variantRole: "full-size", sha256: FULLSIZE_SHA }),
+    ],
+  });
+  assert.equal((decisionVsFullSize as { asset: { contentHash: string } }).asset.contentHash, FULLSIZE_SHA, "a genuinely renderable WordPress full-size rendition beats our own mechanical derivative");
+
+  const decisionVsSource = resolveCover({
+    featuredMediaId: 500, titleFallback: "T",
+    candidates: [
+      candidate({ variantRole: "derived", sha256: DERIVED_SHA }),
+      candidate({ variantRole: "source", sha256: SOURCE_SHA }),
+    ],
+  });
+  assert.equal((decisionVsSource as { asset: { contentHash: string } }).asset.contentHash, SOURCE_SHA, "the true preservation master always wins when it happens to also be renderable");
+});
+
+test("cover ranking for the real oversized-cover scenario: source is download-only (never renderable), so derived is the ONLY candidate and is correctly selected — proven, not assumed", () => {
+  const DERIVED_SHA = sha256("derived-rendition-real-case");
+  const decision = resolveCover({
+    featuredMediaId: 16662, titleFallback: "T",
+    candidates: [
+      // The true 19.5MB master: present, but disposition=download-only, so
+      // resolveCover's own renderable-only filter excludes it BEFORE ranking
+      // ever runs — this is what actually makes 'derived' win, not a rank
+      // trick.
+      candidate({ variantRole: "source", sha256: SOURCE_SHA, disposition: "download-only", width: 4032, height: 3024 }),
+      candidate({ variantRole: "derived", sha256: DERIVED_SHA, disposition: "renderable", width: 2360, height: 1770 }),
+    ],
+  });
+  assert.equal(decision.decision, "cover");
+  assert.equal((decision as { asset: { contentHash: string } }).asset.contentHash, DERIVED_SHA);
+});
+
+test("adding 'derived' to the rank map cannot change cover selection for unrelated existing media where a renderable source already exists", () => {
+  const decision = resolveCover({
+    featuredMediaId: 500, titleFallback: "T",
+    candidates: [candidate({ variantRole: "source", sha256: SOURCE_SHA, disposition: "renderable" })],
+  });
+  assert.equal(decision.decision, "cover");
+  assert.equal((decision as { asset: { contentHash: string } }).asset.contentHash, SOURCE_SHA, "an ordinary already-renderable source Release must resolve exactly as it always did — no 'derived' candidate is even present here");
+});

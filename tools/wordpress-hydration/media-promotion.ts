@@ -75,7 +75,14 @@ export function resolveCover(input: {
   // ("source") before any WordPress-side downscaling, then the registered
   // "full-size" rendition, and only then a directly-linked (non-attachment)
   // image — the opposite ranking body-transform.ts uses for inline images.
-  const rank: Record<ArchiveAssetCandidate["variantRole"], number> = { source: 0, "full-size": 1, direct: 2 };
+  // 'derived' (a locally re-encoded, resized rendition of an oversized
+  // 'source' master — see oversized-cover-derivative-cli.ts) ranks after
+  // the two genuinely-archived renditions and before a bare external
+  // 'direct' link: it exists ONLY because 'source' itself wasn't
+  // renderable, so a real WordPress-provided 'full-size' rendition (if one
+  // also happens to be renderable) is preferred over our own mechanical
+  // resize.
+  const rank: Record<ArchiveAssetCandidate["variantRole"], number> = { source: 0, "full-size": 1, derived: 2, direct: 3 };
   const ordered = [...renderable].sort((a, b) => rank[a.variantRole] - rank[b.variantRole]);
   const best = ordered.find(
     (c) => isPromotableMime(c.mimeType) && c.width !== null && c.height !== null && c.width > 0 && c.height > 0,

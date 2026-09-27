@@ -65,7 +65,7 @@ export type DeriveHydrationPlanResult = {
 type LedgerRow = { target_id: string; source_key: string };
 type AssetRow = {
   wordpress_media_id: number | null;
-  variant_role: "source" | "full-size" | "direct";
+  variant_role: "source" | "full-size" | "direct" | "derived";
   source_url: string;
   sha256: string;
   byte_size: number;

@@ -6,6 +6,10 @@
  *              plan file.
  *   plan       ZERO-WRITE: derives a plan and writes it (+ its SHA-256) to
  *              --out. Review the plan file before approving it for dry-run/apply.
+ *              Execution plans are immutable audit artifacts: if --out
+ *              already exists, this refuses rather than overwriting it (no
+ *              --force escape hatch) — generate a new, uniquely-named plan
+ *              instead of regenerating into an existing path.
  *   dry-run    ZERO-WRITE: loads an approved plan and re-checks every item's
  *              drift condition against the CURRENT state — exactly what an
  *              apply with the same --max-operations would (not) do.
@@ -23,8 +27,16 @@
  * (Cloudflare read-only info calls), reads through the guarded read-only D1
  * transport, writes through the same Wrangler D1 transport. No R2 access at
  * all — hydration's media promotion is zero-copy (see media-promotion.ts).
+ *
+ * NAMING A NEW PLAN: --out should be unique per generation, not a fixed
+ * filename reused across runs (that's exactly how a prior plan's frozen
+ * bytes got silently overwritten). Prefer
+ * `.content-wordpress-hydration/<purpose>-<timestamp-or-source-sha-prefix>.json`,
+ * e.g. `main-plan-20260925T181800Z-1145f38e.json` — purpose, a stable
+ * timestamp or source identifier, and (once known) the resulting plan's own
+ * SHA-256 prefix all help a later reader tell two plans apart at a glance.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -34,7 +46,7 @@ import { createWranglerD1 } from "../organization-portfolio-2026-09-24/wrangler-
 import { PRODUCTION_WORKER_CONFIG_PATH, targetIdentityString, verifyProductionTargetIdentity } from "../wordpress-public-archive/target-identity.ts";
 import { deriveHydrationPlan } from "./derive-plan.ts";
 import { hydrateOne } from "./hydrate-one.ts";
-import { readApprovedHydrationPlan, type HydrationPlan } from "./core.ts";
+import { readApprovedHydrationPlan, sha256, type HydrationPlan } from "./core.ts";
 import { appendLocalLedger, loadLocalLedger } from "./local-ledger.ts";
 import type { D1Database } from "../../src/server/editorial/db/d1-types.ts";
 
@@ -191,6 +203,22 @@ type ItemStatus = { contentId: string; status: "hydrated" | "pending" | "drifted
  * is what actually guarantees a `--only` canary apply can never touch a
  * second Release, independent of `--max-operations`.
  */
+/**
+ * Refuses to let `plan` mode silently overwrite an existing --out path.
+ * Execution plans are immutable audit artifacts — a prior incident lost the
+ * exact frozen target several historical applies were run against when a
+ * plan got regenerated into the same filename (see this file's top comment).
+ * No --force escape hatch by design: pick a new, uniquely-named path
+ * instead. Pure and D1-independent so it's directly unit-testable.
+ */
+export function refuseIfPlanPathExists(outPath: string): void {
+  if (!existsSync(outPath)) return;
+  const existingSha256 = sha256(readFileSync(outPath));
+  throw new Error(
+    `refusing to overwrite existing plan at ${outPath} (existing SHA-256: ${existingSha256}) — execution plans are immutable; choose a new --out path`,
+  );
+}
+
 export function scopeToOnly(perItem: readonly ItemStatus[], only: string | null, planItemIds: readonly string[]): ItemStatus[] {
   if (!only) return [...perItem];
   if (!planItemIds.includes(only)) throw new Error(`--only ${only} is not part of this plan`);
@@ -229,6 +257,7 @@ async function main(argv: readonly string[]): Promise<number> {
       allowAlreadyHydrated: args.allowAlreadyHydrated, correctionOnly: args.correctionOnly,
     });
     if (args.mode === "plan") {
+      refuseIfPlanPathExists(args.out!);
       writeFileSync(args.out!, result.bytes);
       writeFileSync(`${args.out}.sha256`, `${result.sha256}  ${path.basename(args.out!)}\n`);
     }

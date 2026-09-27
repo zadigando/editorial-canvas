@@ -270,3 +270,53 @@ test("end-to-end: a legitimate repeated image separated by real content (bullet 
   const imageBlocks = result.document.blocks.filter((b) => b.type === "image");
   assert.equal(imageBlocks.length, 3, "no automatic dedup: every occurrence separated by real content is preserved, matching the conservative policy proven against real data");
 });
+
+test("buildArchiveAssetIndex inline ranking: full-size > source > derived > direct", () => {
+  const base = {
+    wordpressMediaId: 700,
+    sourceUrl: "https://mmeditorial.com.br/wp-content/uploads/2020/01/x.jpg",
+    byteSize: 100,
+    mimeType: "image/jpeg",
+    width: 100,
+    height: 100,
+    disposition: "renderable" as const,
+    metadataAlt: null,
+  };
+  const index = buildArchiveAssetIndex([
+    { ...base, variantRole: "direct", sha256: sha256("direct") },
+    { ...base, variantRole: "derived", sha256: sha256("derived") },
+    { ...base, variantRole: "source", sha256: sha256("source") },
+    { ...base, variantRole: "full-size", sha256: sha256("full-size") },
+  ]);
+  const ordered = index.byWordpressMediaId(700);
+  assert.deepEqual(
+    ordered.map((c) => c.variantRole),
+    ["full-size", "source", "derived", "direct"],
+  );
+});
+
+test("adding 'derived' to the inline rank map cannot change resolution for unrelated existing media with no 'derived' candidate present", () => {
+  const candidates: ArchiveAssetCandidate[] = [
+    {
+      wordpressMediaId: 501,
+      variantRole: "full-size",
+      sourceUrl: "https://mmeditorial.com.br/wp-content/uploads/2020/01/inline.png",
+      sha256: INLINE_SHA,
+      byteSize: 12345,
+      mimeType: "image/png",
+      width: 800,
+      height: 600,
+      disposition: "renderable",
+      metadataAlt: null,
+    },
+  ];
+  const index = buildArchiveAssetIndex(candidates);
+  const resolution = resolveLegacyImage(
+    {
+      role: "body", logicalId: null, originalUrl: candidates[0]!.sourceUrl, alt: null, caption: [],
+      sourceDimensions: null, legacy: { wordpressId: 501, stagedMediaKey: null, htmlDimensions: { width: null, height: null }, variants: [] },
+    },
+    index,
+  );
+  assert.equal(resolution.outcome, "promoted");
+});
