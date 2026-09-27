@@ -13,7 +13,9 @@ import path from "node:path";
 import type { ArchivePlan } from "./core.ts";
 
 /** Operations whose apply needs the exact source payload. */
-export const PAYLOAD_OPERATIONS: ReadonlySet<string> = new Set(["CREATE", "HISTORICAL_PAGE_IMPORT", "RECONCILE_EXACT"]);
+export const PAYLOAD_OPERATIONS: ReadonlySet<string> = new Set([
+  "CREATE", "HISTORICAL_PAGE_IMPORT", "RECONCILE_EXACT", "CREATE_CASE", "RECONCILE_CASE",
+]);
 
 const sha = (x: string | Uint8Array) => createHash("sha256").update(x).digest("hex");
 const canonical = (value: unknown): string =>
@@ -30,11 +32,19 @@ const SOURCES: readonly [file: string, keyPrefix: string][] = [
   ["source/wordpress-tags.json", "wordpress:tag:"],
 ];
 
-export type SourcePayload = { id: number } & Record<string, unknown>;
+export type SourcePayload = Record<string, unknown>;
+export type SourcePayloadEntry = {
+  payload: SourcePayload;
+  fingerprint: string;
+  sourceHtml?: string;
+  sourceHtmlSha256?: string;
+};
 
-/** Loads every post/page/term payload after checking each manifest-listed
- * source file's SHA-256. `root` is the directory that CONTAINS `migration/`
- * (tar paths are `migration/source/...`). */
+/** Loads every post/page/term/Portfolio payload after checking each
+ * manifest-listed source file's SHA-256. Portfolio additionally carries the
+ * exact recovered HTML whose SHA-256 is pinned by wordpress-portfolio.json.
+ * `root` is the directory that CONTAINS `migration/` (tar paths are
+ * `migration/source/...`). */
 export function loadSourcePayloads(root: string) {
   const migration = path.join(root, "migration");
   const manifestBytes = readFileSync(path.join(migration, "SOURCE_SNAPSHOT_MANIFEST.json"));
@@ -45,12 +55,40 @@ export function loadSourcePayloads(root: string) {
     if (!existsSync(file)) fileErrors.push(`MISSING:${f.path}`);
     else if (sha(readFileSync(file)) !== f.sha256) fileErrors.push(`SHA_MISMATCH:${f.path}`);
   }
-  const payloads = new Map<string, { payload: SourcePayload; fingerprint: string }>();
+  const payloads = new Map<string, SourcePayloadEntry>();
   for (const [file, prefix] of SOURCES) {
     const full = path.join(migration, file);
     if (!existsSync(full)) continue;
-    for (const row of JSON.parse(readFileSync(full, "utf8")) as SourcePayload[])
+    for (const row of JSON.parse(readFileSync(full, "utf8")) as (SourcePayload & { id: number })[])
       payloads.set(`${prefix}${row.id}`, { payload: row, fingerprint: sha(canonical(row)) });
+  }
+
+  const portfolioFile = path.join(migration, "source/wordpress-portfolio.json");
+  if (existsSync(portfolioFile)) {
+    const rows = JSON.parse(readFileSync(portfolioFile, "utf8")) as (SourcePayload & {
+      legacy_url: string;
+      html_path: string;
+      html_sha256: string;
+    })[];
+    for (const row of rows) {
+      const htmlFile = path.join(migration, row.html_path);
+      let sourceHtml: string | undefined;
+      if (!existsSync(htmlFile)) fileErrors.push(`MISSING:${row.html_path}`);
+      else {
+        const htmlBytes = readFileSync(htmlFile);
+        const actualHtmlSha = sha(htmlBytes);
+        if (actualHtmlSha !== row.html_sha256) fileErrors.push(`SHA_MISMATCH:${row.html_path}`);
+        else sourceHtml = htmlBytes.toString("utf8");
+      }
+      payloads.set(`wordpress:portfolio:${row.legacy_url}`, {
+        payload: row,
+        fingerprint: sha(canonical(row)),
+        ...(sourceHtml === undefined ? {} : {
+          sourceHtml,
+          sourceHtmlSha256: row.html_sha256,
+        }),
+      });
+    }
   }
   return { manifestSha256: sha(manifestBytes), fileErrors, payloads };
 }
@@ -61,7 +99,12 @@ export function verifySourcePayloads(root: string, plan: ArchivePlan) {
   const unverified: string[] = [];
   for (const op of plan.operations) {
     if (!PAYLOAD_OPERATIONS.has(op.operation)) continue;
-    if (payloads.get(op.source_key)?.fingerprint === op.source_fingerprint_sha256 && !fileErrors.length)
+    const found = payloads.get(op.source_key);
+    const portfolioHtmlOk = !op.source_key.startsWith("wordpress:portfolio:") ||
+      (typeof op.original_html_sha256 === "string" &&
+       found?.sourceHtmlSha256 === op.original_html_sha256 &&
+       typeof found.sourceHtml === "string");
+    if (found?.fingerprint === op.source_fingerprint_sha256 && portfolioHtmlOk && !fileErrors.length)
       verifiedSourceKeys.push(op.source_key);
     else unverified.push(op.source_key);
   }

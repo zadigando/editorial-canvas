@@ -34,10 +34,16 @@ import { PRODUCTION_WORKER_CONFIG_PATH, targetIdentityString, verifyProductionTa
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const MODES = ["dry-run", "install-gate", "apply", "postflight"] as const;
 type Mode = (typeof MODES)[number];
-const FLAGS = ["--plan", "--confirm-plan", "--migration-dir", "--checkpoint-root", "--media-dir", "--max-operations", "--report"] as const;
+const FLAGS = ["--plan", "--confirm-plan", "--migration-dir", "--checkpoint-root", "--media-dir", "--max-operations", "--report",
+  "--legacy-destination-baseline"] as const;
 
 export type CliArgs = { mode: Mode; plan: string; confirmPlan: string; migrationDir: string;
-  checkpointRoot: string; mediaDir: string; maxOperations: number; report: string | null };
+  checkpointRoot: string; mediaDir: string; maxOperations: number; report: string | null;
+  /** Path to a frozen `DestinationSnapshot` JSON artifact, supplied only when
+   * the approved plan's `destination_snapshot_sha256` predates the current
+   * (Case-table-excluding) snapshot algorithm — see destination-snapshot.ts's
+   * `verifyLegacyDestinationBaseline` for exactly what this must satisfy. */
+  legacyDestinationBaseline: string | null };
 
 export function parseArgs(argv: readonly string[]): CliArgs {
   const [mode, ...rest] = argv;
@@ -57,7 +63,8 @@ export function parseArgs(argv: readonly string[]): CliArgs {
   if (mode === "apply" && rawMax === undefined) throw new Error("apply requires an explicit --max-operations");
   return { mode: mode as Mode, plan: need("--plan"), confirmPlan, migrationDir: need("--migration-dir"),
     checkpointRoot: need("--checkpoint-root"), mediaDir: need("--media-dir"),
-    maxOperations: validateMaxOperations(rawMax === undefined ? 10 : Number(rawMax)), report: values.get("--report") ?? null };
+    maxOperations: validateMaxOperations(rawMax === undefined ? 10 : Number(rawMax)), report: values.get("--report") ?? null,
+    legacyDestinationBaseline: values.get("--legacy-destination-baseline") ?? null };
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -77,6 +84,8 @@ async function main(argv: readonly string[]): Promise<number> {
     assetBytes: createArchiveMediaSource(args.mediaDir, exportManifest),
     expectedMigrations: readdirSync(path.join(REPO_ROOT, "src/server/editorial/db/migrations")).filter((f) => f.endsWith(".sql")).sort(),
     maxOperations: args.maxOperations,
+    ...(args.legacyDestinationBaseline
+      ? { legacyDestinationBaselineBytes: readFileSync(args.legacyDestinationBaseline) } : {}),
   };
   const target = (configPath: string) => ({ wranglerBinPath: path.join(REPO_ROOT, "node_modules", ".bin", "wrangler"),
     configPath: path.join(REPO_ROOT, configPath), accountId: PRODUCTION_ACCOUNT_ID, databaseName: PRODUCTION_DATABASE_NAME,

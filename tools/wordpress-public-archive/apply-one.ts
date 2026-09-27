@@ -13,10 +13,16 @@ export type TrustedApplyInput = {
   approvedPlanSha256: string;
   sourceSnapshotSha256: string;
   currentDestinationSnapshotSha256: string;
+  /** See core.ts's `preflightPlan` for exactly what this requires — set only
+   * by a caller (apply-driver.ts) that independently verified a
+   * cryptographically-authentic legacy destination-snapshot baseline. */
+  destinationBaselineVerified?: boolean;
   targetIdentity: string;
   operation: ArchiveOperation;
   /** Exactly one local source item (or asset) per invocation. */
   sourcePayload?: WordPressPost | Record<string, unknown>;
+  sourceHtml?: string;
+  sourceHtmlSha256?: string;
   assetBytes?: Uint8Array;
   expectedCheckpointIndex: number;
   expectedCheckpointVersion: number;
@@ -45,6 +51,73 @@ function verifySource(op: ArchiveOperation, payload: unknown): string {
   if (digest !== op.source_fingerprint_sha256)
     throw new Error("Source payload differs from approved operation fingerprint");
   return digest;
+}
+
+type PortfolioPayload = Record<string, unknown> & {
+  html_path: string;
+  html_sha256: string;
+  legacy_url: string;
+  source_type: string;
+};
+
+const titleEntities: Readonly<Record<string, string>> = {
+  amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ",
+  ndash: "–", mdash: "—",
+};
+
+function portfolioTitleFromHtml(html: string): string {
+  const match = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  if (!match) throw new Error("Portfolio HTML has no title element");
+  const title = match[1]!
+    .replace(/&#x([0-9a-f]+);/gi, (_m, value: string) =>
+      String.fromCodePoint(Number.parseInt(value, 16)))
+    .replace(/&#([0-9]+);/g, (_m, value: string) =>
+      String.fromCodePoint(Number.parseInt(value, 10)))
+    .replace(/&([a-z]+);/gi, (entity, name: string) =>
+      titleEntities[name.toLowerCase()] ?? entity)
+    .replace(/<[^>]*>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return title.replace(/\s+[–—-]\s+MM Editorial\s*$/i, "").trim();
+}
+
+function verifyPortfolioSource(input: TrustedApplyInput, op: ArchiveOperation) {
+  const payload = input.sourcePayload as PortfolioPayload | undefined;
+  if (!payload ||
+      payload.source_type !== "sitemap-html" ||
+      typeof payload.legacy_url !== "string" ||
+      typeof payload.html_sha256 !== "string" ||
+      typeof payload.html_path !== "string")
+    throw new Error("Portfolio source payload missing");
+
+  verifySource(op, payload);
+
+  if (payload.legacy_url !== op.source_url)
+    throw new Error("Portfolio source URL differs from approved operation");
+
+  const match = payload.legacy_url.match(
+    /^https:\/\/mmeditorial\.com\.br\/portfolio_page\/([a-z0-9]+(?:-[a-z0-9]+)*)\/$/,
+  );
+  if (!match) throw new Error("Portfolio legacy URL has unexpected shape");
+
+  const slug = match[1]!;
+  if (typeof op.portfolio_slug === "string" && op.portfolio_slug !== slug)
+    throw new Error("Portfolio slug differs from approved operation");
+
+  const html = input.sourceHtml;
+  const expectedHtmlSha = String(op.original_html_sha256 ?? "");
+
+  if (!html ||
+      !/^[a-f0-9]{64}$/.test(expectedHtmlSha) ||
+      payload.html_sha256 !== expectedHtmlSha ||
+      input.sourceHtmlSha256 !== expectedHtmlSha ||
+      sha256(new TextEncoder().encode(html)) !== expectedHtmlSha)
+    throw new Error("Portfolio HTML differs from frozen source bytes");
+
+  if (typeof op.title === "string" && portfolioTitleFromHtml(html) !== op.title)
+    throw new Error("Portfolio HTML title differs from reviewed title");
+
+  return { payload, html, slug, sourceUrl: payload.legacy_url };
 }
 
 function expectedResultFingerprint(op: ArchiveOperation): string {
@@ -165,6 +238,8 @@ export async function applyOne(input: TrustedApplyInput): Promise<{status:"appli
     approvedSha256: input.approvedPlanSha256,
     sourceSnapshotSha256: input.sourceSnapshotSha256,
     currentDestinationSnapshotSha256: input.currentDestinationSnapshotSha256,
+    ...(input.destinationBaselineVerified !== undefined
+      ? { destinationBaselineVerified: input.destinationBaselineVerified } : {}),
     targetIdentity: input.targetIdentity,
     assets: new Set(input.assetBytes ? [op.source_key] : [])});
   if (check.blockers.some(b => !b.sourceKey || b.sourceKey === op.source_key))
@@ -175,7 +250,7 @@ export async function applyOne(input: TrustedApplyInput): Promise<{status:"appli
     x.source_key === op.source_key && x.source_fingerprint_sha256 === op.source_fingerprint_sha256))
     throw new Error("Operation absent from approved plan");
   if (!["MEDIA_UPLOAD", "ASSET_ARCHIVE", "HISTORICAL_PAGE_IMPORT", "CREATE",
-        "RECONCILE_EXACT"].includes(op.operation))
+        "RECONCILE_EXACT", "CREATE_CASE", "RECONCILE_CASE"].includes(op.operation))
     throw new Error("Operation requires human review or separate phase");
   // The checkpoint is a position, not a counter: resume always continues at
   // the next executable operation of the phase, in plan order.
@@ -206,15 +281,53 @@ export async function applyOne(input: TrustedApplyInput): Promise<{status:"appli
   // A reconcile attaches provenance to the CURRENT approved CMS identity only
   // while that identity is exactly what the plan froze: same primary path
   // owner, same published head revision, same draft version, not trashed.
-  const statements = [op.operation === "RECONCILE_EXACT"
-    ? ledgerInsert(input, targetId, "reconciled", {sql: `EXISTS (SELECT 1
-        FROM article_publication_head h
-        JOIN article_drafts d ON d.content_id = h.content_id
-        JOIN canonical_urls u ON u.content_id = h.content_id
-        WHERE h.content_id = ? AND h.revision_id = ? AND d.version = ?
-          AND d.trashed_at IS NULL AND u.canonical_path = ? AND u.is_primary = 1)`,
-      values: [targetId, op.expected_head_revision_id, op.expected_draft_version, op.target_path]})
-    : ledgerInsert(input, targetId)];
+  // RECONCILE_CASE is provenance-only in a different, looser sense: it never
+  // requires the existing Case's content/draft-version/head-revision to
+  // match anything frozen at plan time — only that the target Case is still
+  // published, not trashed, and still owns the approved primary path. See
+  // apply-driver.ts's reconcileCaseTargetChange for the equivalent
+  // pre-apply live guard.
+  const statements = [
+    op.operation === "RECONCILE_EXACT"
+      ? ledgerInsert(input, targetId, "reconciled", {sql: `EXISTS (SELECT 1
+          FROM article_publication_head h
+          JOIN article_drafts d ON d.content_id = h.content_id
+          JOIN canonical_urls u ON u.content_id = h.content_id
+          WHERE h.content_id = ? AND h.revision_id = ? AND d.version = ?
+            AND d.trashed_at IS NULL AND u.canonical_path = ? AND u.is_primary = 1)`,
+        values: [targetId, op.expected_head_revision_id, op.expected_draft_version, op.target_path]})
+      : op.operation === "RECONCILE_CASE"
+        ? ledgerInsert(input, targetId, "reconciled", {sql: `EXISTS (SELECT 1
+            FROM case_publication_head h
+            JOIN case_drafts d ON d.content_id = h.content_id
+            JOIN case_canonical_urls u
+              ON u.content_id = h.content_id AND u.is_primary = 1
+            WHERE h.content_id = ?
+              AND d.trashed_at IS NULL
+              AND u.canonical_path = ?)`,
+          values: [targetId, op.target_path]})
+        : op.operation === "CREATE_CASE"
+          ? ledgerInsert(input, targetId, "staged", {sql: `NOT EXISTS (
+              SELECT 1 FROM cases WHERE content_id = ?
+            ) AND NOT EXISTS (
+              SELECT 1 FROM canonical_urls WHERE canonical_path IN (?, ?)
+            ) AND NOT EXISTS (
+              SELECT 1 FROM organization_canonical_urls WHERE canonical_path IN (?, ?)
+            ) AND NOT EXISTS (
+              SELECT 1 FROM case_canonical_urls WHERE canonical_path IN (?, ?)
+            ) AND NOT EXISTS (
+              SELECT 1 FROM event_canonical_urls WHERE canonical_path IN (?, ?)
+            ) AND NOT EXISTS (
+              SELECT 1 FROM wordpress_historical_pages WHERE proposed_archive_path IN (?, ?)
+            )`,
+            values: [targetId,
+              op.target_path, `${String(op.target_path)}/`,
+              op.target_path, `${String(op.target_path)}/`,
+              op.target_path, `${String(op.target_path)}/`,
+              op.target_path, `${String(op.target_path)}/`,
+              op.target_path, `${String(op.target_path)}/`]})
+          : ledgerInsert(input, targetId),
+  ];
   if (op.operation === "MEDIA_UPLOAD" || op.operation === "ASSET_ARCHIVE") {
     const asset = await ensureAsset(input);
     statements.push(input.db.prepare(`INSERT INTO wordpress_archive_assets
@@ -228,31 +341,109 @@ export async function applyOne(input: TrustedApplyInput): Promise<{status:"appli
         asset.width, asset.height, asset.disposition,
         JSON.stringify(op.metadata ?? {}), input.now, op.operation_id));
   } else if (op.operation === "HISTORICAL_PAGE_IMPORT") {
-    const page = input.sourcePayload as (Record<string,unknown> & {id:number;type:string;link:string;
-      slug:string;date_gmt:string;modified_gmt:string;content:{rendered:string}}) | undefined;
-    if (!page || page.type!=="page") throw new Error("Historical Page source missing");
-    verifySource(op, page);
-    const sourceUrl = String(page.link);
-    const relationships = relationshipsJson(op);
+    if (op.source_key.startsWith("wordpress:portfolio:")) {
+      const portfolio = verifyPortfolioSource(input, op);
+      statements.push(input.db.prepare(`INSERT INTO wordpress_archive_documents
+        (source_key, source_type, wordpress_id, source_url, original_slug,
+         original_published_at, original_modified_at, extracted_at,
+         source_fingerprint_sha256, snapshot_fingerprint_sha256,
+         raw_rest_json, rendered_html, media_relationships_json,
+         target_kind, target_id, imported_at)
+        SELECT ?, 'portfolio_page', NULL, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?,
+          'historical-page', ?, ? WHERE ${guard}`)
+        .bind(op.source_key,portfolio.sourceUrl,portfolio.slug,op.extracted_at,
+          op.source_fingerprint_sha256,input.plan.new_source_fingerprint_sha256,
+          JSON.stringify(portfolio.payload),portfolio.html,relationshipsJson(op),
+          op.target_id,input.now,op.operation_id));
+      statements.push(input.db.prepare(`INSERT INTO wordpress_historical_pages
+        (source_key, legacy_url, title, proposed_archive_path, created_at)
+        SELECT ?, ?, ?, ?, ? WHERE ${guard}`)
+        .bind(op.source_key,portfolio.sourceUrl,op.title,op.target_path,
+          input.now,op.operation_id));
+      statements.push(input.db.prepare(`INSERT INTO wordpress_archive_url_sources
+        (legacy_url, source_key, target_kind, target_id, imported_at)
+        SELECT ?, ?, 'historical-page', ?, ? WHERE ${guard}`)
+        .bind(portfolio.sourceUrl,op.source_key,op.target_id,input.now,
+          op.operation_id));
+    } else {
+      const page = input.sourcePayload as (Record<string,unknown> & {
+        id:number;type:string;link:string;slug:string;date_gmt:string;
+        modified_gmt:string;content:{rendered:string}
+      }) | undefined;
+      if (!page || page.type!=="page")
+        throw new Error("Historical Page source missing");
+      verifySource(op, page);
+      const sourceUrl = String(page.link);
+      statements.push(input.db.prepare(`INSERT INTO wordpress_archive_documents
+        (source_key, source_type, wordpress_id, source_url, original_slug,
+         original_published_at, original_modified_at, extracted_at,
+         source_fingerprint_sha256, snapshot_fingerprint_sha256,
+         raw_rest_json, rendered_html, media_relationships_json,
+         target_kind, target_id, imported_at)
+        SELECT ?, 'page', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+          'historical-page', ?, ? WHERE ${guard}`)
+        .bind(op.source_key,page.id,sourceUrl,page.slug,page.date_gmt,
+          page.modified_gmt,op.extracted_at,op.source_fingerprint_sha256,
+          input.plan.new_source_fingerprint_sha256,JSON.stringify(page),
+          page.content.rendered,relationshipsJson(op),op.target_id,
+          input.now,op.operation_id));
+      statements.push(input.db.prepare(`INSERT INTO wordpress_historical_pages
+        (source_key, legacy_url, title, proposed_archive_path, created_at)
+        SELECT ?, ?, ?, ?, ? WHERE ${guard}`)
+        .bind(op.source_key,sourceUrl,op.title,op.target_path,input.now,
+          op.operation_id));
+      statements.push(input.db.prepare(`INSERT INTO wordpress_archive_url_sources
+        (legacy_url, source_key, target_kind, target_id, imported_at)
+        SELECT ?, ?, 'historical-page', ?, ? WHERE ${guard}`)
+        .bind(sourceUrl,op.source_key,op.target_id,input.now,op.operation_id));
+    }
+  } else if (op.operation === "CREATE_CASE") {
+    const portfolio = verifyPortfolioSource(input, op);
+    const slug = String(op.case_slug);
+    const title = String(op.title);
+    if (portfolio.slug !== slug ||
+        op.target_path !== `/cases/${slug}` ||
+        targetId !== `wp-portfolio-case:${slug}`)
+      throw new Error("Portfolio Case identity differs from approved plan");
+
+    const metadata = {
+      title,
+      slug,
+      organizationRefs: [],
+      eventIds: [],
+    };
+    const document = { version: 2, blocks: [] };
+
+    statements.push(input.db.prepare(`INSERT INTO cases
+      (content_id, created_at)
+      SELECT ?, ? WHERE ${guard}`)
+      .bind(targetId,input.now,op.operation_id));
+    statements.push(input.db.prepare(`INSERT INTO case_drafts
+      (content_id, version, metadata_json, document_json, created_at, updated_at)
+      SELECT ?, 1, ?, ?, ?, ? WHERE ${guard}`)
+      .bind(targetId,JSON.stringify(metadata),JSON.stringify(document),
+        input.now,input.now,op.operation_id));
+    statements.push(input.db.prepare(`INSERT INTO case_canonical_urls
+      (canonical_path, content_id, is_primary, reserved_at)
+      SELECT ?, ?, 1, ? WHERE ${guard}`)
+      .bind(op.target_path,targetId,input.now,op.operation_id));
     statements.push(input.db.prepare(`INSERT INTO wordpress_archive_documents
       (source_key, source_type, wordpress_id, source_url, original_slug,
        original_published_at, original_modified_at, extracted_at,
        source_fingerprint_sha256, snapshot_fingerprint_sha256,
-       raw_rest_json, rendered_html, media_relationships_json, target_kind, target_id, imported_at)
-      SELECT ?, 'page', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'historical-page', ?, ?
-      WHERE ${guard}`).bind(op.source_key,page.id,sourceUrl,page.slug,page.date_gmt,
-       page.modified_gmt, op.extracted_at, op.source_fingerprint_sha256,
-       input.plan.new_source_fingerprint_sha256, JSON.stringify(page),
-       (page.content as {rendered:string}).rendered,relationships,op.target_id,input.now,
-       op.operation_id));
-    statements.push(input.db.prepare(`INSERT INTO wordpress_historical_pages
-      (source_key, legacy_url, title, proposed_archive_path, created_at)
-      SELECT ?, ?, ?, ?, ? WHERE ${guard}`)
-      .bind(op.source_key,sourceUrl,op.title,op.target_path,input.now,op.operation_id));
+       raw_rest_json, rendered_html, media_relationships_json,
+       target_kind, target_id, imported_at)
+      SELECT ?, 'portfolio_page', NULL, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?,
+        'case', ?, ? WHERE ${guard}`)
+      .bind(op.source_key,portfolio.sourceUrl,portfolio.slug,op.extracted_at,
+        op.source_fingerprint_sha256,input.plan.new_source_fingerprint_sha256,
+        JSON.stringify(portfolio.payload),portfolio.html,relationshipsJson(op),
+        targetId,input.now,op.operation_id));
     statements.push(input.db.prepare(`INSERT INTO wordpress_archive_url_sources
       (legacy_url, source_key, target_kind, target_id, imported_at)
-      SELECT ?, ?, 'historical-page', ?, ? WHERE ${guard}`)
-      .bind(sourceUrl,op.source_key,op.target_id,input.now,op.operation_id));
+      SELECT ?, ?, 'case', ?, ? WHERE ${guard}`)
+      .bind(portfolio.sourceUrl,op.source_key,targetId,input.now,
+        op.operation_id));
   } else if (op.operation === "CREATE" && op.entity === "taxonomy") {
     const term = input.sourcePayload as (Record<string,unknown> & {id:number;
       name:string;slug:string;link:string;count:number}) | undefined;
@@ -351,6 +542,25 @@ export async function applyOne(input: TrustedApplyInput): Promise<{status:"appli
           (source_key,taxonomy,wordpress_term_id)
           SELECT ?, ?, ? WHERE ${guard}`)
           .bind(op.source_key,taxonomy,id,op.operation_id));
+  } else if (op.operation === "RECONCILE_CASE") {
+    const portfolio = verifyPortfolioSource(input, op);
+    statements.push(input.db.prepare(`INSERT INTO wordpress_archive_documents
+      (source_key, source_type, wordpress_id, source_url, original_slug,
+       original_published_at, original_modified_at, extracted_at,
+       source_fingerprint_sha256, snapshot_fingerprint_sha256,
+       raw_rest_json, rendered_html, media_relationships_json,
+       target_kind, target_id, imported_at)
+      SELECT ?, 'portfolio_page', NULL, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?,
+        'case', ?, ? WHERE ${guard}`)
+      .bind(op.source_key,portfolio.sourceUrl,portfolio.slug,op.extracted_at,
+        op.source_fingerprint_sha256,input.plan.new_source_fingerprint_sha256,
+        JSON.stringify(portfolio.payload),portfolio.html,relationshipsJson(op),
+        targetId,input.now,op.operation_id));
+    statements.push(input.db.prepare(`INSERT INTO wordpress_archive_url_sources
+      (legacy_url, source_key, target_kind, target_id, imported_at)
+      SELECT ?, ?, 'case', ?, ? WHERE ${guard}`)
+      .bind(portfolio.sourceUrl,op.source_key,targetId,input.now,
+        op.operation_id));
   } else throw new Error("Unsupported import operation");
   statements.push(checkpointAdvance(input));
   await input.db.batch(statements);

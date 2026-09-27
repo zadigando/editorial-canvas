@@ -15,7 +15,8 @@ type Decisions = {
   likely_release: { source_key: string; candidate_content_id: string; candidate_path: string;
     recommendation: "SAME_CONTENT" | "DISTINCT_CONTENT"; evidence: string[]; approved: boolean };
   portfolio: { source_url: string; proposed_disposition: string; proposed_target_id: string | null;
-    candidate_disposition?: string; confidence: string; evidence: string; approved: boolean }[];
+    candidate_disposition?: string; proposed_title?: string;
+    confidence: string; evidence: string; approved: boolean }[];
 };
 
 export const canonicalJson = (value: unknown, indent?: number): string =>
@@ -41,13 +42,30 @@ export function derivePlan(input: {
   const decisions = JSON.parse(new TextDecoder().decode(input.decisionsBytes)) as Decisions;
   if (decisions.schema !== "mm-editorial.wordpress-review-decisions.v1") throw new Error("Unknown decisions schema");
 
+  const recoveredExtractedAtValues = new Set(
+    v1.operations
+      .filter((op) => op.source_key.startsWith("wordpress:post:") ||
+                      op.source_key.startsWith("wordpress:page:"))
+      .map((op) => op.extracted_at)
+      .filter((value): value is string => typeof value === "string" && value.length > 0),
+  );
+  if (recoveredExtractedAtValues.size !== 1)
+    throw new Error("Recovered v1 plan does not expose one unique source extraction timestamp");
+  const recoveredExtractedAt = [...recoveredExtractedAtValues][0]!;
+
   const rows = <T,>(table: string) => snapshotRows<T>(input.destination, table);
   const heads = new Map(rows<HeadRow>("article_publication_head").map((r) => [r.content_id, r]));
   const drafts = new Map(rows<DraftRow>("article_drafts").map((r) => [r.content_id, r]));
-  const cases = new Map(rows<DraftRow>("case_drafts").map((r) => [r.content_id, r]));
   const revisions = new Map(rows<RevisionRow>("article_revisions").map((r) => [r.revision_id, r]));
   const primaryOwner = new Map(rows<UrlRow>("canonical_urls").filter((u) => u.is_primary === 1)
     .map((u) => [u.canonical_path, u.content_id]));
+
+  const caseDrafts = new Map(rows<DraftRow>("case_drafts").map((r) => [r.content_id, r]));
+  const caseHeads = new Map(rows<HeadRow>("case_publication_head").map((r) => [r.content_id, r]));
+  const caseRevisions = new Map(rows<{ revision_id: string; content_id: string;
+    content_fingerprint: string; created_at: string }>("case_revisions").map((r) => [r.revision_id, r]));
+  const casePrimaryPaths = new Map(rows<UrlRow>("case_canonical_urls").filter((u) => u.is_primary === 1)
+    .map((u) => [u.content_id, u.canonical_path]));
 
   /** Freezes the exact internal state a provenance-only reconcile may touch. */
   const freeze = (path: string, expectedOwner?: string) => {
@@ -66,6 +84,47 @@ export function derivePlan(input: {
       expected_head_editorial_date: head.editorial_date ?? null,
       expected_destination_revision_fingerprint_sha256: sha256(canonicalJson(frozen)),
       reconcile_mode: "PROVENANCE_ONLY_NO_CMS_OVERWRITE" };
+  };
+
+  // KNOWN FOLLOW-UP (out of scope for the current resume-at-position-3
+  // repair, which never regenerates a plan): destination-snapshot.ts's
+  // DESTINATION_SNAPSHOT_QUERIES deliberately no longer includes Case
+  // tables, so `caseDrafts`/`caseHeads`/`caseRevisions`/`casePrimaryPaths`
+  // above will always be empty and this function will always throw once a
+  // Portfolio decision is actually approved. A future plan-derivation pass
+  // needs its own separate, live (non-drift-fingerprinted) read of Case
+  // tables to freeze `expected_case_*` provenance metadata — the frozen
+  // values are recorded for audit only; RECONCILE_CASE's apply-time guard
+  // (apply-driver.ts's reconcileCaseTargetChange) never re-checks them.
+  const freezeCase = (contentId: string) => {
+    const draft = caseDrafts.get(contentId);
+    const head = caseHeads.get(contentId);
+    const revision = head ? caseRevisions.get(head.revision_id) : undefined;
+    const targetPath = casePrimaryPaths.get(contentId);
+    if (!draft || !head || !revision || !targetPath || draft.trashed_at !== null)
+      throw new Error(`Current Case ${contentId} is not a live published revision`);
+    const frozen = {
+      content_id: contentId,
+      head_revision_id: head.revision_id,
+      draft_version: draft.version,
+      content_fingerprint: revision.content_fingerprint,
+      target_path: targetPath,
+    };
+    return {
+      target_id: contentId,
+      target_path: targetPath,
+      expected_case_head_revision_id: head.revision_id,
+      expected_case_draft_version: draft.version,
+      expected_case_content_fingerprint: frozen.content_fingerprint,
+      expected_case_revision_fingerprint_sha256: sha256(canonicalJson(frozen)),
+      reconcile_mode: "PORTFOLIO_PROVENANCE_ONLY_NO_CASE_OVERWRITE",
+    };
+  };
+
+  const portfolioSlug = (sourceUrl: string) => {
+    const match = /^https:\/\/mmeditorial\.com\.br\/portfolio_page\/([a-z0-9]+(?:-[a-z0-9]+)*)\/$/.exec(sourceUrl);
+    if (!match) throw new Error(`Invalid Portfolio source URL: ${sourceUrl}`);
+    return match[1]!;
   };
 
   const portfolioDecisions = new Map(decisions.portfolio.map((d) => [d.source_url, d]));
@@ -99,14 +158,56 @@ export function derivePlan(input: {
     if (op.operation === "REVIEW_AMBIGUOUS") {
       const d = portfolioDecisions.get(String(op.source_url));
       if (!d) throw new Error(`No Portfolio decision for ${String(op.source_url)}`);
-      if (d.proposed_target_id && cases.get(d.proposed_target_id)?.trashed_at !== null)
-        throw new Error(`Proposed Case ${d.proposed_target_id} is missing or trashed`);
-      if (d.approved) throw new Error("Approved Portfolio mappings have no importer path yet; keep them held");
-      return { ...op, proposed_disposition: d.proposed_disposition,
+      const review = {
+        proposed_disposition: d.proposed_disposition,
         proposed_target_id: d.proposed_target_id,
         ...(d.candidate_disposition ? { candidate_disposition: d.candidate_disposition } : {}),
-        review_confidence: d.confidence, review_evidence: d.evidence,
-        review_status: "PROPOSED_PENDING_OPERATOR_APPROVAL" };
+        ...(d.proposed_title ? { proposed_title: d.proposed_title } : {}),
+        review_confidence: d.confidence,
+        review_evidence: d.evidence,
+      };
+      if (!d.approved)
+        return { ...op, ...review, review_status: "PROPOSED_PENDING_OPERATOR_APPROVAL" };
+
+      const sourceUrl = String(op.source_url);
+      const slug = portfolioSlug(sourceUrl);
+
+      if (d.proposed_disposition === "RECONCILE_EXISTING_CASE") {
+        if (!d.proposed_target_id) throw new Error(`Approved Portfolio reconcile lacks Case target: ${sourceUrl}`);
+        const frozen = freezeCase(d.proposed_target_id);
+        const reconciled = { ...op, ...review, ...frozen, entity: "case",
+          operation: "RECONCILE_CASE", portfolio_slug: slug,
+          extracted_at: recoveredExtractedAt, review_status: "APPROVED" };
+        return { ...reconciled, operation_id: operationId(reconciled) };
+      }
+
+      if (d.proposed_disposition === "CREATE_NEW_CASE") {
+        if (d.proposed_target_id !== null)
+          throw new Error(`CREATE_NEW_CASE must not name an existing target: ${sourceUrl}`);
+        if (!d.proposed_title?.trim())
+          throw new Error(`CREATE_NEW_CASE lacks reviewed source title: ${sourceUrl}`);
+        const created = { ...op, ...review, entity: "case", operation: "CREATE_CASE",
+          target_id: `wp-portfolio-case:${slug}`, target_path: `/cases/${slug}`,
+          case_slug: slug, title: d.proposed_title.trim(),
+          extracted_at: recoveredExtractedAt, review_status: "APPROVED" };
+        return { ...created, operation_id: operationId(created) };
+      }
+
+      if (d.proposed_disposition === "HISTORICAL_PAGE_IMPORT") {
+        if (d.proposed_target_id !== null)
+          throw new Error(`HISTORICAL_PAGE_IMPORT must not name an existing target: ${sourceUrl}`);
+        if (!d.proposed_title?.trim())
+          throw new Error(`HISTORICAL_PAGE_IMPORT lacks reviewed source title: ${sourceUrl}`);
+        const historical = { ...op, ...review, entity: "historical-page",
+          operation: "HISTORICAL_PAGE_IMPORT",
+          target_id: `wp-portfolio:${slug}`,
+          target_path: `/arquivo/wordpress/portfolio/${slug}`,
+          portfolio_slug: slug, title: d.proposed_title.trim(),
+          extracted_at: recoveredExtractedAt, review_status: "APPROVED" };
+        return { ...historical, operation_id: operationId(historical) };
+      }
+
+      throw new Error(`Unsupported approved Portfolio disposition ${d.proposed_disposition}: ${sourceUrl}`);
     }
     return op;
   });

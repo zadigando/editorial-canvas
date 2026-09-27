@@ -16,7 +16,7 @@ import { compileD1Sql } from "../release-import/wrangler-d1-readonly.ts";
 import { applyOne } from "./apply-one.ts";
 import { EXECUTABLE_OPERATIONS, executableIndex, readApprovedPlan, sha256,
   type ArchiveOperation, type ArchivePlan } from "./core.ts";
-import { readDestinationSnapshot } from "./destination-snapshot.ts";
+import { readDestinationSnapshot, verifyLegacyDestinationBaseline } from "./destination-snapshot.ts";
 import { reconcilePostflight } from "./postflight.ts";
 import { ARCHIVE_MIGRATION } from "./preflight.ts";
 import { PAYLOAD_OPERATIONS } from "./source-payloads.ts";
@@ -28,13 +28,18 @@ import { fileSha256, indexTarMembers, readTarMember, type MemberLocation } from 
  * their plan positions (and so the checkpoint) are pinned to that order.
  * PORTFOLIO (held), PROVENANCE (NO_OP) and ACCESS (source gap) have no
  * executable operations and never enter the queue. */
-export const PHASE_ORDER = ["MEDIA", "TAXONOMY", "DOCUMENT", "HISTORICAL"] as const;
+export const PHASE_ORDER = ["MEDIA", "TAXONOMY", "DOCUMENT", "HISTORICAL", "PORTFOLIO"] as const;
 export const MAX_OPERATIONS_PER_RUN = 500;
 export const D1_MAX_STATEMENT_BYTES = 100_000;
 export const MAX_COMMAND_BYTES = 900_000;
 
 export type Check = { code: string; ok: boolean; detail: string };
-export type SourcePayloadLookup = (sourceKey: string) => { payload: unknown; fingerprint: string } | undefined;
+export type SourcePayloadLookup = (sourceKey: string) => {
+  payload: unknown;
+  fingerprint: string;
+  sourceHtml?: string;
+  sourceHtmlSha256?: string;
+} | undefined;
 
 export type DriverInputs = {
   planBytes: Uint8Array;
@@ -52,6 +57,13 @@ export type DriverInputs = {
   /** Repository migration filenames, in order (must include 0012). */
   expectedMigrations: readonly string[];
   maxOperations: number;
+  /** Raw bytes of a frozen `DestinationSnapshot` artifact, provided only when
+   * the approved plan's `destination_snapshot_sha256` was captured under an
+   * older snapshot algorithm (one that still fingerprinted Case tables).
+   * Independently verified by `verifyLegacyDestinationBaseline` — see there
+   * for exactly what "verified" requires — never trusted merely because it
+   * was supplied. */
+  legacyDestinationBaselineBytes?: Uint8Array;
 };
 
 type LedgerRow = { operation_id: string; source_key: string; plan_sha256: string;
@@ -93,7 +105,8 @@ export async function inspectArchiveApply(input: DriverInputs) {
   const refused = (plan: ArchivePlan | null = null) => ({ ok: false, checks, plan, planSha256: actualSha,
     identity: null as string | null, destinationSha256: null as string | null, queue: [] as ArchiveOperation[],
     completed: new Set<string>(), remaining: [] as ArchiveOperation[], selection: [] as ArchiveOperation[],
-    checkpoints: new Map<string, CheckpointRow>(), ledger: [] as LedgerRow[], gate: null as GateRow | null });
+    checkpoints: new Map<string, CheckpointRow>(), ledger: [] as LedgerRow[], gate: null as GateRow | null,
+    destinationBaselineVerified: false });
   if (!tokenOk) return refused();
   let plan: ArchivePlan;
   try { plan = readApprovedPlan(input.planBytes, input.confirmPlanSha256); check("PLAN_SCHEMA_V2", true, plan.schema); }
@@ -122,7 +135,8 @@ export async function inspectArchiveApply(input: DriverInputs) {
       FROM wordpress_archive_gate WHERE singleton = 1`).first<GateRow>();
     ledger = (await input.readDb.prepare(`SELECT operation_id, source_key, plan_sha256, source_fingerprint_sha256,
       result_fingerprint_sha256, target_identity, phase, plan_position, result, target_id, revision_id
-      FROM wordpress_archive_ledger ORDER BY sequence`).all<LedgerRow>()).results;
+      FROM wordpress_archive_ledger WHERE plan_sha256 = ? ORDER BY sequence`)
+      .bind(actualSha).all<LedgerRow>()).results;
     for (const row of (await input.readDb.prepare(`SELECT phase, next_index, version FROM wordpress_archive_checkpoint
       WHERE plan_sha256 = ?`).bind(actualSha).all<CheckpointRow>()).results) checkpoints.set(row.phase, row);
   }
@@ -133,9 +147,17 @@ export async function inspectArchiveApply(input: DriverInputs) {
   // Importer-owned rows are outside the fingerprint scope, so this baseline
   // stays valid throughout the import yet catches any edit to existing content.
   const destination = await readDestinationSnapshot(input.readDb);
-  check("DESTINATION_BASELINE", destination.sha256 === plan.destination_snapshot_sha256,
-    destination.sha256 === plan.destination_snapshot_sha256 ? destination.sha256
-      : `live ${destination.sha256} differs from plan baseline ${plan.destination_snapshot_sha256}`);
+  const exactBaselineMatch = destination.sha256 === plan.destination_snapshot_sha256;
+  const legacyBaseline = !exactBaselineMatch && input.legacyDestinationBaselineBytes
+    ? verifyLegacyDestinationBaseline({ frozenSnapshotBytes: input.legacyDestinationBaselineBytes,
+        expectedPlanBaselineSha256: plan.destination_snapshot_sha256, liveSnapshot: destination })
+    : null;
+  const destinationBaselineVerified = exactBaselineMatch || !!legacyBaseline?.ok;
+  check("DESTINATION_BASELINE", destinationBaselineVerified,
+    exactBaselineMatch ? destination.sha256
+      : legacyBaseline?.ok ? `legacy-compatible: ${legacyBaseline.reason}`
+        : `live ${destination.sha256} differs from plan baseline ${plan.destination_snapshot_sha256}` +
+          (legacyBaseline ? ` (${legacyBaseline.reason})` : ""));
 
   // Ledger ↔ plan ↔ checkpoint: completed work must be exactly a prefix of
   // each phase, every row pinned to this plan, target and position.
@@ -170,7 +192,12 @@ export async function inspectArchiveApply(input: DriverInputs) {
   for (const op of selection) {
     if (PAYLOAD_OPERATIONS.has(op.operation)) {
       const found = input.sourcePayload(op.source_key);
-      if (!found || found.fingerprint !== op.source_fingerprint_sha256) inputProblems.push(`SOURCE_PAYLOAD:${op.source_key}`);
+      if (!found || found.fingerprint !== op.source_fingerprint_sha256)
+        inputProblems.push(`SOURCE_PAYLOAD:${op.source_key}`);
+      else if (op.source_key.startsWith("wordpress:portfolio:") &&
+          (typeof found.sourceHtml !== "string" ||
+           found.sourceHtmlSha256 !== op.original_html_sha256))
+        inputProblems.push(`SOURCE_HTML:${op.source_key}`);
     }
     if ((op.operation === "MEDIA_UPLOAD" || op.operation === "ASSET_ARCHIVE")) {
       if (!input.assetBytes) inputProblems.push(`MEDIA_SOURCE_UNAVAILABLE:${op.source_key}`);
@@ -180,7 +207,8 @@ export async function inspectArchiveApply(input: DriverInputs) {
   check("SELECTION_INPUTS_VERIFIED", inputProblems.length === 0,
     inputProblems.length ? inputProblems.slice(0, 20).join(", ") : `${selection.length} selected operations have verified inputs`);
   return { ok: checks.every((c) => c.ok), checks, plan, planSha256: actualSha, identity,
-    destinationSha256: destination.sha256, queue, completed, remaining, selection, checkpoints, ledger, gate };
+    destinationSha256: destination.sha256, queue, completed, remaining, selection, checkpoints, ledger, gate,
+    destinationBaselineVerified };
 }
 
 export type Inspection = Awaited<ReturnType<typeof inspectArchiveApply>>;
@@ -250,7 +278,10 @@ export function createArchiveMediaSource(tarDir: string, manifest: { parts: { fi
 /** One guarded SELECT per operation proving its expected end state. */
 export async function verifyOperationResult(db: D1Database, planSha: string, identity: string,
   op: ArchiveOperation, position: number, payload: unknown): Promise<string[]> {
-  const result = op.operation === "RECONCILE_EXACT" ? "reconciled" : "staged";
+  const result =
+    op.operation === "RECONCILE_EXACT" || op.operation === "RECONCILE_CASE"
+      ? "reconciled"
+      : "staged";
   const links = payload as { categories?: unknown[]; tags?: unknown[] } | undefined;
   const terms = (links?.categories?.length ?? 0) + (links?.tags?.length ?? 0);
   const expectations: [string, string, unknown[], number][] = [
@@ -282,6 +313,44 @@ export async function verifyOperationResult(db: D1Database, planSha: string, ide
     add("terms", "SELECT COUNT(*) FROM wordpress_archive_document_terms WHERE source_key = ?", [op.source_key], terms);
     add("cms-untouched", `SELECT COUNT(*) FROM article_publication_head h JOIN article_drafts d ON d.content_id = h.content_id
       WHERE h.content_id = ? AND h.revision_id = ? AND d.version = ?`, [id, op.expected_head_revision_id, op.expected_draft_version], 1);
+  } else if (op.operation === "CREATE_CASE") {
+    const id = String(op.target_id);
+    add("case", "SELECT COUNT(*) FROM cases WHERE content_id = ?", [id], 1);
+    add("case-draft", `SELECT COUNT(*) FROM case_drafts
+      WHERE content_id = ? AND version = 1 AND trashed_at IS NULL
+        AND json_extract(metadata_json, '$.title') = ?
+        AND json_extract(metadata_json, '$.slug') = ?`,
+      [id, op.title, op.case_slug], 1);
+    add("case-url", `SELECT COUNT(*) FROM case_canonical_urls
+      WHERE canonical_path = ? AND content_id = ? AND is_primary = 1`,
+      [op.target_path, id], 1);
+    add("document", `SELECT COUNT(*) FROM wordpress_archive_documents
+      WHERE source_key = ? AND source_type = 'portfolio_page'
+        AND target_kind = 'case' AND target_id = ?`,
+      [op.source_key, id], 1);
+    add("legacy-url", `SELECT COUNT(*) FROM wordpress_archive_url_sources
+      WHERE source_key = ? AND target_kind = 'case' AND target_id = ?`,
+      [op.source_key, id], 1);
+    add("case-revisions", "SELECT COUNT(*) FROM case_revisions WHERE content_id = ?", [id], 0);
+    add("case-head", "SELECT COUNT(*) FROM case_publication_head WHERE content_id = ?", [id], 0);
+    add("case-events", "SELECT COUNT(*) FROM case_publication_events WHERE content_id = ?", [id], 0);
+  } else if (op.operation === "RECONCILE_CASE") {
+    const id = String(op.target_id);
+    add("document", `SELECT COUNT(*) FROM wordpress_archive_documents
+      WHERE source_key = ? AND source_type = 'portfolio_page'
+        AND target_kind = 'case' AND target_id = ?`,
+      [op.source_key, id], 1);
+    add("legacy-url", `SELECT COUNT(*) FROM wordpress_archive_url_sources
+      WHERE source_key = ? AND target_kind = 'case' AND target_id = ?`,
+      [op.source_key, id], 1);
+    add("case-untouched", `SELECT COUNT(*) FROM case_publication_head h
+      JOIN case_drafts d ON d.content_id = h.content_id
+      JOIN case_canonical_urls u
+        ON u.content_id = h.content_id AND u.is_primary = 1
+      WHERE h.content_id = ?
+        AND d.trashed_at IS NULL
+        AND u.canonical_path = ?`,
+      [id, op.target_path], 1);
   } else if (op.operation === "HISTORICAL_PAGE_IMPORT") {
     add("document", "SELECT COUNT(*) FROM wordpress_archive_documents WHERE source_key = ? AND target_kind = 'historical-page'", [op.source_key], 1);
     add("page", "SELECT COUNT(*) FROM wordpress_historical_pages WHERE source_key = ? AND proposed_archive_path = ? AND publication_state = 'staged'", [op.source_key, op.target_path], 1);
@@ -299,42 +368,125 @@ export async function verifyOperationResult(db: D1Database, planSha: string, ide
 export async function summarizeArchive(db: D1Database, plan: ArchivePlan, planSha: string, sourcePayload: SourcePayloadLookup) {
   const ledger = (await db.prepare(`SELECT operation_id, source_key, plan_sha256, source_fingerprint_sha256,
     result_fingerprint_sha256, target_identity, phase, plan_position, result, target_id, revision_id
-    FROM wordpress_archive_ledger`).all<LedgerRow>()).results;
+    FROM wordpress_archive_ledger WHERE plan_sha256 = ?`)
+    .bind(planSha).all<LedgerRow>()).results;
   const post = reconcilePostflight(plan, planSha, ledger);
   const executable = post.entries.filter((e) => EXECUTABLE_OPERATIONS.has(e.operation));
-  const done = executable.filter((e) => e.result === (e.operation === "RECONCILE_EXACT" ? "reconciled" : "staged")).length;
+  const done = executable.filter((e) => e.result ===
+    (e.operation === "RECONCILE_EXACT" || e.operation === "RECONCILE_CASE"
+      ? "reconciled" : "staged")).length;
   const side = await db.prepare(`SELECT (SELECT COUNT(*) FROM article_publication_head WHERE content_id LIKE 'wp-post:%') AS heads,
     (SELECT COUNT(*) FROM publication_events WHERE content_id LIKE 'wp-post:%') AS events,
     (SELECT COUNT(*) FROM wordpress_historical_pages WHERE publication_state <> 'staged') AS pages`)
     .first<{ heads: number; events: number; pages: number }>();
-  const publicationSideEffects = (side?.heads ?? 0) + (side?.events ?? 0) + (side?.pages ?? 0);
+  const portfolioSide = await db.prepare(`SELECT
+    (SELECT COUNT(*) FROM case_publication_head
+      WHERE content_id LIKE 'wp-portfolio-case:%') AS heads,
+    (SELECT COUNT(*) FROM case_publication_events
+      WHERE content_id LIKE 'wp-portfolio-case:%') AS events`)
+    .first<{ heads: number; events: number }>();
+  const publicationSideEffects =
+    (side?.heads ?? 0) + (side?.events ?? 0) + (side?.pages ?? 0) +
+    (portfolioSide?.heads ?? 0) + (portfolioSide?.events ?? 0);
   let finalCounts: { ok: boolean; mismatches: string[] } | null = null;
   if (done === executable.length) {
-    const ops = plan.operations.filter((o) => EXECUTABLE_OPERATIONS.has(o.operation));
-    const count = (pred: (o: ArchiveOperation) => boolean) => ops.filter(pred).length;
-    const creates = count((o) => o.operation === "CREATE" && o.entity !== "taxonomy");
-    const docs = ops.filter((o) => (o.operation === "CREATE" && o.entity !== "taxonomy") || o.operation === "RECONCILE_EXACT");
-    const termLinks = docs.reduce((n, o) => { const p = sourcePayload(o.source_key)?.payload as { categories?: unknown[]; tags?: unknown[] } | undefined;
-      return n + (p?.categories?.length ?? 0) + (p?.tags?.length ?? 0); }, 0);
-    const expected: Record<string, number> = {
-      assets: count((o) => o.operation === "MEDIA_UPLOAD" || o.operation === "ASSET_ARCHIVE"),
-      terms: count((o) => o.operation === "CREATE" && o.entity === "taxonomy"),
-      documents: docs.length + count((o) => o.operation === "HISTORICAL_PAGE_IMPORT"),
-      pages: count((o) => o.operation === "HISTORICAL_PAGE_IMPORT"),
-      legacy_urls: docs.length + count((o) => o.operation === "HISTORICAL_PAGE_IMPORT"),
-      term_links: termLinks, articles: creates, drafts: creates, revisions: creates, urls: creates,
-    };
-    const actual = await db.prepare(`SELECT (SELECT COUNT(*) FROM wordpress_archive_assets) AS assets,
-      (SELECT COUNT(*) FROM wordpress_archive_terms) AS terms, (SELECT COUNT(*) FROM wordpress_archive_documents) AS documents,
-      (SELECT COUNT(*) FROM wordpress_historical_pages) AS pages, (SELECT COUNT(*) FROM wordpress_archive_url_sources) AS legacy_urls,
-      (SELECT COUNT(*) FROM wordpress_archive_document_terms) AS term_links,
-      (SELECT COUNT(*) FROM articles WHERE content_id LIKE 'wp-post:%') AS articles,
-      (SELECT COUNT(*) FROM article_drafts WHERE content_id LIKE 'wp-post:%') AS drafts,
-      (SELECT COUNT(*) FROM article_revisions WHERE content_id LIKE 'wp-post:%') AS revisions,
-      (SELECT COUNT(*) FROM canonical_urls WHERE content_id LIKE 'wp-post:%') AS urls`).first<Record<string, number>>();
-    const mismatches = Object.entries(expected).filter(([k, v]) => actual?.[k] !== v)
-      .map(([k, v]) => `${k}: expected ${v}, found ${String(actual?.[k])}`);
-    finalCounts = { ok: mismatches.length === 0, mismatches };
+    if (plan.plan_kind === "PORTFOLIO_SUPPLEMENT") {
+      const portfolioOps = plan.operations.filter((op) =>
+        op.phase === "PORTFOLIO" && EXECUTABLE_OPERATIONS.has(op.operation));
+      const expected = {
+        documents: portfolioOps.length,
+        pages: portfolioOps.filter((op) =>
+          op.operation === "HISTORICAL_PAGE_IMPORT").length,
+        legacy_urls: portfolioOps.length,
+        cases: portfolioOps.filter((op) =>
+          op.operation === "CREATE_CASE").length,
+        case_drafts: portfolioOps.filter((op) =>
+          op.operation === "CREATE_CASE").length,
+        case_revisions: 0,
+        case_urls: portfolioOps.filter((op) =>
+          op.operation === "CREATE_CASE").length,
+        case_heads: 0,
+        case_events: 0,
+      };
+      const actual = await db.prepare(`SELECT
+        (SELECT COUNT(*) FROM wordpress_archive_documents
+          WHERE source_type = 'portfolio_page') AS documents,
+        (SELECT COUNT(*) FROM wordpress_historical_pages
+          WHERE source_key LIKE 'wordpress:portfolio:%') AS pages,
+        (SELECT COUNT(*) FROM wordpress_archive_url_sources
+          WHERE source_key LIKE 'wordpress:portfolio:%') AS legacy_urls,
+        (SELECT COUNT(*) FROM cases
+          WHERE content_id LIKE 'wp-portfolio-case:%') AS cases,
+        (SELECT COUNT(*) FROM case_drafts
+          WHERE content_id LIKE 'wp-portfolio-case:%') AS case_drafts,
+        (SELECT COUNT(*) FROM case_revisions
+          WHERE content_id LIKE 'wp-portfolio-case:%') AS case_revisions,
+        (SELECT COUNT(*) FROM case_canonical_urls
+          WHERE content_id LIKE 'wp-portfolio-case:%') AS case_urls,
+        (SELECT COUNT(*) FROM case_publication_head
+          WHERE content_id LIKE 'wp-portfolio-case:%') AS case_heads,
+        (SELECT COUNT(*) FROM case_publication_events
+          WHERE content_id LIKE 'wp-portfolio-case:%') AS case_events`)
+        .first<Record<string, number>>();
+      const mismatches = Object.entries(expected)
+        .filter(([key, value]) => actual?.[key] !== value)
+        .map(([key, value]) =>
+          `${key}: expected ${value}, found ${String(actual?.[key])}`);
+      finalCounts = { ok: mismatches.length === 0, mismatches };
+    } else {
+      const ops = plan.operations.filter((o) =>
+        EXECUTABLE_OPERATIONS.has(o.operation));
+      const count = (pred: (o: ArchiveOperation) => boolean) =>
+        ops.filter(pred).length;
+      const creates = count((o) =>
+        o.operation === "CREATE" && o.entity !== "taxonomy");
+      const docs = ops.filter((o) =>
+        (o.operation === "CREATE" && o.entity !== "taxonomy") ||
+        o.operation === "RECONCILE_EXACT");
+      const termLinks = docs.reduce((n, o) => {
+        const payload = sourcePayload(o.source_key)?.payload as
+          { categories?: unknown[]; tags?: unknown[] } | undefined;
+        return n + (payload?.categories?.length ?? 0) +
+          (payload?.tags?.length ?? 0);
+      }, 0);
+      const expected: Record<string, number> = {
+        assets: count((o) =>
+          o.operation === "MEDIA_UPLOAD" || o.operation === "ASSET_ARCHIVE"),
+        terms: count((o) =>
+          o.operation === "CREATE" && o.entity === "taxonomy"),
+        documents: docs.length +
+          count((o) => o.operation === "HISTORICAL_PAGE_IMPORT"),
+        pages: count((o) => o.operation === "HISTORICAL_PAGE_IMPORT"),
+        legacy_urls: docs.length +
+          count((o) => o.operation === "HISTORICAL_PAGE_IMPORT"),
+        term_links: termLinks,
+        articles: creates,
+        drafts: creates,
+        revisions: creates,
+        urls: creates,
+      };
+      const actual = await db.prepare(`SELECT
+        (SELECT COUNT(*) FROM wordpress_archive_assets) AS assets,
+        (SELECT COUNT(*) FROM wordpress_archive_terms) AS terms,
+        (SELECT COUNT(*) FROM wordpress_archive_documents) AS documents,
+        (SELECT COUNT(*) FROM wordpress_historical_pages) AS pages,
+        (SELECT COUNT(*) FROM wordpress_archive_url_sources) AS legacy_urls,
+        (SELECT COUNT(*) FROM wordpress_archive_document_terms) AS term_links,
+        (SELECT COUNT(*) FROM articles
+          WHERE content_id LIKE 'wp-post:%') AS articles,
+        (SELECT COUNT(*) FROM article_drafts
+          WHERE content_id LIKE 'wp-post:%') AS drafts,
+        (SELECT COUNT(*) FROM article_revisions
+          WHERE content_id LIKE 'wp-post:%') AS revisions,
+        (SELECT COUNT(*) FROM canonical_urls
+          WHERE content_id LIKE 'wp-post:%') AS urls`)
+        .first<Record<string, number>>();
+      const mismatches = Object.entries(expected)
+        .filter(([key, value]) => actual?.[key] !== value)
+        .map(([key, value]) =>
+          `${key}: expected ${value}, found ${String(actual?.[key])}`);
+      finalCounts = { ok: mismatches.length === 0, mismatches };
+    }
   }
   return { executableTotal: executable.length, executableCompleted: done, remainingExecutable: executable.length - done,
     heldForReview: post.heldForReview, preservedSourceGaps: post.preservedSourceGaps,
@@ -354,6 +506,35 @@ export type ApplyInputs = DriverInputs & {
   /** Test seam only: runs right before each operation. */
   onBeforeOperation?: (op: ArchiveOperation) => Promise<void>;
 };
+
+async function reconcileCaseTargetChange(
+  db: D1Database,
+  op: ArchiveOperation,
+): Promise<string | null> {
+  const row = await db.prepare(`SELECT
+      d.trashed_at AS trashed_at,
+      (SELECT content_id
+       FROM case_canonical_urls
+       WHERE canonical_path = ? AND is_primary = 1) AS owner
+    FROM case_publication_head h
+    JOIN case_drafts d ON d.content_id = h.content_id
+    WHERE h.content_id = ?`)
+    .bind(op.target_path, op.target_id)
+    .first<{
+      trashed_at: string | null;
+      owner: string | null;
+    }>();
+
+  if (!row)
+    return `${String(op.target_id)} is no longer a published Case`;
+
+  const changes = [
+    row.trashed_at !== null && "trashed",
+    row.owner !== op.target_id && `path owner ${String(row.owner)}`,
+  ].filter(Boolean);
+
+  return changes.length ? changes.join(", ") : null;
+}
 
 async function reconcileTargetChange(db: D1Database, op: ArchiveOperation): Promise<string | null> {
   const row = await db.prepare(`SELECT h.revision_id AS revision_id, d.version AS version, d.trashed_at AS trashed_at,
@@ -397,12 +578,23 @@ export async function runArchiveApply(input: ApplyInputs) {
     try {
       await input.onBeforeOperation?.(op);
       if (i > 0 && i % recheck === 0) {
-        const live = (await readDestinationSnapshot(input.readDb)).sha256;
-        if (live !== plan.destination_snapshot_sha256) throw new Error(`DESTINATION_DRIFT: ${live}`);
+        const liveSnapshot = await readDestinationSnapshot(input.readDb);
+        const exactMatch = liveSnapshot.sha256 === plan.destination_snapshot_sha256;
+        const legacyOk = !exactMatch && input.legacyDestinationBaselineBytes
+          ? verifyLegacyDestinationBaseline({ frozenSnapshotBytes: input.legacyDestinationBaselineBytes,
+              expectedPlanBaselineSha256: plan.destination_snapshot_sha256, liveSnapshot }).ok
+          : false;
+        if (!exactMatch && !legacyOk) throw new Error(`DESTINATION_DRIFT: ${liveSnapshot.sha256}`);
       }
       if (op.operation === "RECONCILE_EXACT") {
         const change = await reconcileTargetChange(input.readDb, op);
-        if (change) throw new Error(`EXISTING_CONTENT_CHANGED: ${change}; not touched`);
+        if (change)
+          throw new Error(`EXISTING_CONTENT_CHANGED: ${change}; not touched`);
+      }
+      if (op.operation === "RECONCILE_CASE") {
+        const change = await reconcileCaseTargetChange(input.readDb, op);
+        if (change)
+          throw new Error(`EXISTING_CASE_CHANGED: ${change}; not touched`);
       }
       const source = PAYLOAD_OPERATIONS.has(op.operation) ? input.sourcePayload(op.source_key) : undefined;
       if (PAYLOAD_OPERATIONS.has(op.operation) && source?.fingerprint !== op.source_fingerprint_sha256)
@@ -410,8 +602,18 @@ export async function runArchiveApply(input: ApplyInputs) {
       const bytes = op.operation === "MEDIA_UPLOAD" || op.operation === "ASSET_ARCHIVE" ? input.assetBytes(op) : undefined;
       const outcome = await applyOne({ db: input.writeDb, r2: input.r2, plan, rawPlan: input.planBytes,
         approvedPlanSha256: planSha256, sourceSnapshotSha256: plan.source_snapshot_manifest_sha256,
-        currentDestinationSnapshotSha256: state.destinationSha256, targetIdentity: identity, operation: op,
-        ...(source ? { sourcePayload: source.payload as Record<string, unknown> } : {}),
+        currentDestinationSnapshotSha256: state.destinationSha256,
+        destinationBaselineVerified: state.destinationBaselineVerified,
+        targetIdentity: identity, operation: op,
+        ...(source ? {
+          sourcePayload: source.payload as Record<string, unknown>,
+          ...(typeof source.sourceHtml === "string"
+            ? { sourceHtml: source.sourceHtml }
+            : {}),
+          ...(typeof source.sourceHtmlSha256 === "string"
+            ? { sourceHtmlSha256: source.sourceHtmlSha256 }
+            : {}),
+        } : {}),
         ...(bytes ? { assetBytes: bytes } : {}),
         expectedCheckpointIndex: position, expectedCheckpointVersion: position + 1, now: input.now() });
       const problems = await verifyOperationResult(input.readDb, planSha256, identity, op, position, source?.payload);
@@ -436,27 +638,160 @@ export async function runArchiveApply(input: ApplyInputs) {
 /** Installs the plan gate and zeroed phase checkpoints. Separate, explicit
  * operator step; refuses unless everything except the gate itself checks out
  * and nothing has been imported yet. */
-export async function installArchiveGate(input: DriverInputs & { writeDb: D1Database; now: () => string }) {
+export async function installArchiveGate(
+  input: DriverInputs & { writeDb: D1Database; now: () => string },
+) {
   const state = await inspectArchiveApply({ ...input, maxOperations: 1 });
-  const required = state.checks.filter((c) => !["IMPORT_GATE", "LEDGER_CHECKPOINT_CONSISTENT", "SELECTION_INPUTS_VERIFIED"].includes(c.code));
-  const blockers = required.filter((c) => !c.ok);
-  if (state.gate) blockers.push({ code: "GATE_ALREADY_PRESENT", ok: false, detail: `plan=${state.gate.approved_plan_sha256}` });
-  if (state.ledger.length || state.checkpoints.size) blockers.push({ code: "IMPORT_ALREADY_STARTED", ok: false, detail: `${state.ledger.length} ledger rows` });
-  if (blockers.length || !state.plan || !state.identity) return { mode: "install-gate" as const, status: "refused" as const, checks: [...state.checks, ...blockers] };
+  const required = state.checks.filter((check) =>
+    !["IMPORT_GATE", "LEDGER_CHECKPOINT_CONSISTENT", "SELECTION_INPUTS_VERIFIED"]
+      .includes(check.code));
+  const blockers = required.filter((check) => !check.ok);
+
+  if (!state.plan || !state.identity)
+    return {
+      mode: "install-gate" as const,
+      status: "refused" as const,
+      checks: [...state.checks, ...blockers],
+    };
+
+  const supplement =
+    state.plan.plan_kind === "PORTFOLIO_SUPPLEMENT" &&
+    typeof state.plan.supersedes_plan_sha256 === "string" &&
+    !!state.plan.superseded_phase_counts;
+
+  const continuation =
+    supplement &&
+    !!state.gate &&
+    state.gate.state === "enabled" &&
+    state.gate.approved_plan_sha256 === state.plan.supersedes_plan_sha256 &&
+    state.gate.target_identity === state.identity &&
+    state.gate.source_snapshot_sha256 ===
+      state.plan.source_snapshot_manifest_sha256;
+
+  if (state.gate && !continuation)
+    blockers.push({
+      code: "GATE_ALREADY_PRESENT",
+      ok: false,
+      detail: `plan=${state.gate.approved_plan_sha256}`,
+    });
+
+  if (state.ledger.length || state.checkpoints.size)
+    blockers.push({
+      code: "IMPORT_ALREADY_STARTED",
+      ok: false,
+      detail: `${state.ledger.length} current-plan ledger rows`,
+    });
+
+  if (continuation) {
+    const previous = state.plan.supersedes_plan_sha256!;
+    const expected = state.plan.superseded_phase_counts!;
+    const ledgerByPhase = new Map(
+      (await input.readDb.prepare(`SELECT phase, COUNT(*) AS n
+        FROM wordpress_archive_ledger WHERE plan_sha256 = ?
+        GROUP BY phase`).bind(previous)
+        .all<{ phase: string; n: number }>()).results
+        .map((row) => [row.phase, row.n]),
+    );
+    const checkpoints = new Map(
+      (await input.readDb.prepare(`SELECT phase, next_index, version
+        FROM wordpress_archive_checkpoint WHERE plan_sha256 = ?`)
+        .bind(previous).all<CheckpointRow>()).results
+        .map((row) => [row.phase, row]),
+    );
+
+    for (const [phase, expectedCount] of Object.entries(expected)) {
+      const ledgerCount = ledgerByPhase.get(phase) ?? 0;
+      const checkpoint = checkpoints.get(phase);
+      if (ledgerCount !== expectedCount ||
+          checkpoint?.next_index !== expectedCount ||
+          checkpoint?.version !== expectedCount + 1)
+        blockers.push({
+          code: "SUPERSEDED_PLAN_INCOMPLETE",
+          ok: false,
+          detail:
+            `${phase}: ledger=${ledgerCount}, checkpoint=` +
+            `${checkpoint?.next_index ?? "missing"}/${checkpoint?.version ?? "missing"}, ` +
+            `expected=${expectedCount}/${expectedCount + 1}`,
+        });
+    }
+
+    for (const phase of ledgerByPhase.keys())
+      if (!(phase in expected))
+        blockers.push({
+          code: "SUPERSEDED_PLAN_UNEXPECTED_PHASE",
+          ok: false,
+          detail: phase,
+        });
+  }
+
+  if (blockers.length)
+    return {
+      mode: "install-gate" as const,
+      status: "refused" as const,
+      checks: [...state.checks, ...blockers],
+    };
+
   const now = input.now();
-  const phases = PHASE_ORDER.filter((p) => state.queue.some((o) => o.phase === p));
+  const phases = PHASE_ORDER.filter((phase) =>
+    state.queue.some((op) => op.phase === phase));
+
+  const gateStatement = continuation
+    ? input.writeDb.prepare(`UPDATE wordpress_archive_gate
+        SET target_identity = ?, source_snapshot_sha256 = ?,
+          approved_plan_sha256 = ?, state = 'enabled', installed_at = ?
+        WHERE singleton = 1 AND approved_plan_sha256 = ? AND state = 'enabled'`)
+      .bind(
+        state.identity,
+        state.plan.source_snapshot_manifest_sha256,
+        state.planSha256,
+        now,
+        state.plan.supersedes_plan_sha256,
+      )
+    : input.writeDb.prepare(`INSERT INTO wordpress_archive_gate
+        (singleton, target_identity, source_snapshot_sha256,
+         approved_plan_sha256, state, installed_at)
+        SELECT 1, ?, ?, ?, 'enabled', ?
+        WHERE NOT EXISTS (SELECT 1 FROM wordpress_archive_gate)`)
+      .bind(
+        state.identity,
+        state.plan.source_snapshot_manifest_sha256,
+        state.planSha256,
+        now,
+      );
+
   await input.writeDb.batch([
-    input.writeDb.prepare(`INSERT INTO wordpress_archive_gate (singleton, target_identity, source_snapshot_sha256,
-      approved_plan_sha256, state, installed_at) SELECT 1, ?, ?, ?, 'enabled', ?
-      WHERE NOT EXISTS (SELECT 1 FROM wordpress_archive_gate)`)
-      .bind(state.identity, state.plan.source_snapshot_manifest_sha256, state.planSha256, now),
-    ...phases.map((phase) => input.writeDb.prepare(`INSERT INTO wordpress_archive_checkpoint
-      (plan_sha256, phase, next_index, version, updated_at) SELECT ?, ?, 0, 1, ?
-      WHERE NOT EXISTS (SELECT 1 FROM wordpress_archive_checkpoint WHERE plan_sha256 = ? AND phase = ?)`)
-      .bind(state.planSha256, phase, now, state.planSha256, phase)),
+    gateStatement,
+    ...phases.map((phase) =>
+      input.writeDb.prepare(`INSERT INTO wordpress_archive_checkpoint
+        (plan_sha256, phase, next_index, version, updated_at)
+        SELECT ?, ?, 0, 1, ?
+        WHERE EXISTS (
+          SELECT 1 FROM wordpress_archive_gate
+          WHERE singleton = 1 AND approved_plan_sha256 = ?
+            AND target_identity = ? AND state = 'enabled'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM wordpress_archive_checkpoint
+          WHERE plan_sha256 = ? AND phase = ?
+        )`)
+        .bind(
+          state.planSha256,
+          phase,
+          now,
+          state.planSha256,
+          state.identity,
+          state.planSha256,
+          phase,
+        )),
   ]);
+
   const after = await inspectArchiveApply({ ...input, maxOperations: 1 });
-  const gateCheck = after.checks.find((c) => c.code === "IMPORT_GATE");
-  return { mode: "install-gate" as const, status: gateCheck?.ok ? "ok" as const : "refused" as const,
-    phases, checks: after.checks };
+  const gateCheck = after.checks.find((check) => check.code === "IMPORT_GATE");
+
+  return {
+    mode: "install-gate" as const,
+    status: gateCheck?.ok ? "ok" as const : "refused" as const,
+    phases,
+    checks: after.checks,
+  };
 }

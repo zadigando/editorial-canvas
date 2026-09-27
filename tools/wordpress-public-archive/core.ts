@@ -40,6 +40,13 @@ export type ArchiveOperation = {
   /** RECONCILE_EXACT: frozen from the internal production snapshot. */
   expected_head_revision_id?: string;
   expected_draft_version?: number;
+  expected_case_head_revision_id?: string;
+  expected_case_draft_version?: number;
+  expected_case_content_fingerprint?: string;
+  expected_case_revision_fingerprint_sha256?: string;
+  original_html_sha256?: string;
+  portfolio_slug?: string;
+  case_slug?: string;
   source_url?: string;
   slug?: string;
   path?: string | null;
@@ -56,6 +63,10 @@ export type ArchivePlan = {
   new_source_fingerprint_sha256: string;
   destination_snapshot_sha256: string;
   target_identity: string;
+  plan_kind?: "PORTFOLIO_SUPPLEMENT";
+  supersedes_plan_sha256?: string;
+  superseded_phase_counts?: Record<string, number>;
+  reviewed_full_plan_sha256?: string;
   operations: ArchiveOperation[];
 };
 export type ArchiveFinding = { code: string; sourceKey?: string; detail: string };
@@ -80,6 +91,7 @@ export type ArchivePreflight = {
 export const PLAN_SCHEMA = "mm-editorial.wordpress-applicable-plan.v2";
 export const EXECUTABLE_OPERATIONS: ReadonlySet<string> = new Set([
   "MEDIA_UPLOAD", "ASSET_ARCHIVE", "HISTORICAL_PAGE_IMPORT", "CREATE", "RECONCILE_EXACT",
+  "CREATE_CASE", "RECONCILE_CASE",
 ]);
 export const HELD_OPERATIONS: ReadonlySet<string> = new Set(["REVIEW_LIKELY", "REVIEW_AMBIGUOUS"]);
 export const SOURCE_GAP_OPERATIONS: ReadonlySet<string> = new Set(["SOURCE_MISSING", "SOURCE_ACCESS_PENDING"]);
@@ -116,6 +128,17 @@ export function preflightPlan(input: {
   rawPlan: Uint8Array;
   sourceSnapshotSha256: string;
   currentDestinationSnapshotSha256?: string;
+  /** Set only by a caller that has independently verified (via
+   * destination-snapshot.ts's `verifyLegacyDestinationBaseline`) that a
+   * cryptographically-authentic frozen legacy snapshot — one whose own
+   * SHA-256 equals this exact plan's `destination_snapshot_sha256` — has a
+   * non-Case-table projection matching the current live snapshot's
+   * projection. Never true merely because the caller decided to trust the
+   * live hash; it requires an artifact that hashes to the plan's own frozen
+   * value. Lets an approved plan captured under an older destination-
+   * snapshot algorithm (one that still fingerprinted Case content) pass this
+   * check without weakening drift detection for anything else. */
+  destinationBaselineVerified?: boolean;
   targetIdentity: string;
   assets: ReadonlySet<string>;
 }): ArchivePreflight {
@@ -138,7 +161,8 @@ export function preflightPlan(input: {
   if (plan.source_snapshot_manifest_sha256 !== input.sourceSnapshotSha256)
     fail("SOURCE_DRIFT", "Frozen WordPress snapshot SHA differs");
   if (!input.currentDestinationSnapshotSha256 ||
-      plan.destination_snapshot_sha256 !== input.currentDestinationSnapshotSha256)
+      (plan.destination_snapshot_sha256 !== input.currentDestinationSnapshotSha256 &&
+        !input.destinationBaselineVerified))
     fail("DESTINATION_DRIFT", "Current read-only CMS fingerprint must match");
   if (plan.target_identity !== input.targetIdentity)
     fail("TARGET_MISMATCH", "Expected target Worker/D1 identity differs");
@@ -160,6 +184,23 @@ export function preflightPlan(input: {
          typeof op.expected_draft_version !== "number" || typeof op.target_path !== "string"))
       fail("EXACT_INTERNAL_FINGERPRINT_UNKNOWN",
         "Exact match lacks frozen D1 owner/head revision/draft version", op.source_key);
+    if (op.operation === "CREATE_CASE" &&
+        (typeof op.target_id !== "string" ||
+         !op.target_id.startsWith("wp-portfolio-case:") ||
+         typeof op.case_slug !== "string" ||
+         typeof op.title !== "string" ||
+         op.target_path !== `/cases/${String(op.case_slug)}`))
+      fail("CASE_CREATE_IDENTITY_INVALID",
+        "Portfolio Case create lacks exact importer-owned identity/path/title", op.source_key);
+    // Provenance-only: unlike RECONCILE_EXACT, no frozen head revision/draft
+    // version/content fingerprint is required here — the live apply guard
+    // (apply-driver.ts's reconcileCaseTargetChange) only re-checks published/
+    // not-trashed/primary-path-owner at apply time, so a legitimate edit to
+    // the existing Case after this plan was approved never blocks reconcile.
+    if (op.operation === "RECONCILE_CASE" &&
+        (typeof op.target_id !== "string" || typeof op.target_path !== "string"))
+      fail("CASE_RECONCILE_IDENTITY_INVALID",
+        "Portfolio Case reconcile lacks approved target Case id/path", op.source_key);
   }
   return { ok: blockers.length === 0, planSha256: input.approvedSha256,
            sourceSnapshotSha256: input.sourceSnapshotSha256, blockers, holds, findings,

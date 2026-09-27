@@ -37,7 +37,7 @@ const page={id:41,type:"page",slug:"historia",
 const category={id:76,name:"Cliente",slug:"cliente",link:"https://mmeditorial.com.br/category/cliente/",count:1};
 const tag={id:5,name:"Antiga",slug:"antiga",link:"https://mmeditorial.com.br/tag/antiga/",count:1};
 const PNG=new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL4/gAAAABJRU5ErkJggg==","base64"));
-const PRE_0012=(f:string)=>f!=="0012_wordpress_public_archive.sql";
+const PRE_0012=(f:string)=>f<"0012_wordpress_public_archive.sql";
 
 function canonical(value:unknown):string {
   return JSON.stringify(value,(_k,v:unknown)=>v && typeof v==="object" && !Array.isArray(v)
@@ -406,8 +406,9 @@ test("derived v2 plan freezes current D1 state, encodes reviews, and is determin
       VALUES ('case-1',1,'{}','{}',?,?)`).bind(NOW,NOW).run();
     const destination=await readDestinationSnapshot(ctx.db);
     const exact=op("wordpress:post:1","RECONCILE_EXACT",{id:1},{phase:"DOCUMENT",target_path:"/releases/exact",
-      target_id:null,original_published_date:"2015-05-13"});
-    const likely=op("wordpress:post:2","REVIEW_LIKELY",{id:2},{phase:"DOCUMENT",target_path:"/releases/likely-wp"});
+      target_id:null,original_published_date:"2015-05-13",extracted_at:NOW});
+    const likely=op("wordpress:post:2","REVIEW_LIKELY",{id:2},{phase:"DOCUMENT",target_path:"/releases/likely-wp",
+      extracted_at:NOW});
     const folio=op("wordpress:portfolio:https://mmeditorial.com.br/portfolio_page/kart/","REVIEW_AMBIGUOUS",
       {u:1},{phase:"PORTFOLIO",source_url:"https://mmeditorial.com.br/portfolio_page/kart/"});
     const v1=testPlan([exact,likely,folio],D,"mm-editorial.wordpress-applicable-plan.v1");
@@ -442,7 +443,11 @@ test("derived v2 plan freezes current D1 state, encodes reviews, and is determin
     assert.equal(reconciled.expected_draft_version,5);
     assert.notEqual(reconciled.operation_id,likely.operation_id);
     assert.throws(()=>derive(decisions(false),"0".repeat(64)),/pinned input SHA-256/);
-    assert.throws(()=>derive(decisions(false,"case-missing")),/missing or trashed/);
+    const heldMissing=derive(decisions(false,"case-missing"));
+    const heldMissingPlan=readApprovedPlan(heldMissing.bytes,heldMissing.sha256);
+    const heldPortfolio=heldMissingPlan.operations.find(o=>o.phase==="PORTFOLIO")!;
+    assert.equal(heldPortfolio["proposed_target_id"],"case-missing");
+    assert.equal(heldPortfolio["review_status"],"PROPOSED_PENDING_OPERATOR_APPROVAL");
   } finally {await ctx.close();}
 });
 

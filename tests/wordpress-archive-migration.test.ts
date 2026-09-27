@@ -91,8 +91,8 @@ test("0001-0011 are byte-identical to the applied production chain; 0012 only cr
 });
 
 test("upgrading a populated 0001-0011 database preserves every row and object and equals a fresh 0012 schema", async () => {
-  const upgraded = await withLocalMedia({ migrationFilter: (f) => f !== ARCHIVE });
-  const fresh = await withLocalMedia();
+  const upgraded = await withLocalMedia({ migrationFilter: (f) => f < ARCHIVE });
+  const fresh = await withLocalMedia({ migrationFilter: (f) => f <= ARCHIVE });
   try {
     await seedExistingContent(upgraded.db);
     const beforeMaster = await master(upgraded.db);

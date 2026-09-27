@@ -25,7 +25,9 @@ export function reconcilePostflight(plan:ArchivePlan,approvedPlanSha256:string,
         row.source_fingerprint_sha256!==op.source_fingerprint_sha256 ||
         row.result_fingerprint_sha256!==expected))
       errors.push(`LEDGER_DRIFT:${op.source_key}`);
-    if (row && row.result!==(op.operation==="RECONCILE_EXACT"?"reconciled":"staged"))
+    if (row && row.result!==(
+      op.operation==="RECONCILE_EXACT" || op.operation==="RECONCILE_CASE"
+        ? "reconciled" : "staged"))
       errors.push(`LEDGER_RESULT_DRIFT:${op.source_key}`);
     const disposition=row?.result??(
       op.operation==="SOURCE_MISSING" || op.operation==="SOURCE_ACCESS_PENDING" ? op.operation :
@@ -48,7 +50,9 @@ export function reconcilePostflight(plan:ArchivePlan,approvedPlanSha256:string,
   // accounted for but reported separately — they are not silently "done".
   return {schema:"mm-editorial.wordpress-postflight.v2",complete:errors.length===0 &&
     entries.every(e=>!EXECUTABLE_OPERATIONS.has(e.operation) ||
-      e.result===(e.operation==="RECONCILE_EXACT"?"reconciled":"staged")),
+      e.result===(
+        e.operation==="RECONCILE_EXACT" || e.operation==="RECONCILE_CASE"
+          ? "reconciled" : "staged")),
     heldForReview:entries.filter(e=>e.result==="AWAITING_REVIEW").length,
     preservedSourceGaps:entries.filter(e=>e.result==="SOURCE_MISSING"||e.result==="SOURCE_ACCESS_PENDING").length,
     planSha256:approvedPlanSha256,planOperations:plan.operations.length,
