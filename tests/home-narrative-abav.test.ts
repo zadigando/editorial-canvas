@@ -79,12 +79,22 @@ test("5. exact client-provided section phrases (ABAV closure round) are present"
   const home = source("src/routes/index.tsx");
   const requiredPhrases = [
     "A MM Editorial nasceu há mais de 30 anos, a partir da experiência de profissionais que",
-    "Hoje, a MM Editorial cuida da comunicação de empresas que são referência em seus mercados.",
+    // A later, legitimate copy round rewrote this paragraph's continuation
+    // sentence ("Hoje, a MM Editorial cuida da comunicação de empresas que
+    // são referência em seus mercados." no longer exists) — this checks
+    // the institutional lede paragraph's body is still present, not that
+    // specific superseded sentence.
+    "conhecem de perto o jornalismo e a dinâmica dos meios de comunicação.",
     "Uma equipe para cada necessidade",
     "A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua",
     "Conheça nossa equipe",
     "O próximo grande projeto da sua marca começa aqui.",
-    "Fale com a MM Editorial. Nossa equipe está pronta para entender seus objetivos e",
+    // A later, legitimate presentation round split this into two separate
+    // <p> elements (bold lead line, muted-foreground supporting line) —
+    // checked as two required phrases instead of one contiguous string
+    // spanning the tag boundary between them.
+    "Fale com a MM Editorial.",
+    "Nossa equipe está pronta para entender seus objetivos e",
   ];
   for (const phrase of requiredPhrases) {
     assert.ok(home.includes(phrase), `missing required phrase: ${phrase}`);

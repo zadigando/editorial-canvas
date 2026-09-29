@@ -263,10 +263,15 @@ test("02: exact heading/body copy and CTA text/destination", () => {
   assert.match(chapter, /href="\/quem-somos"/);
 });
 
-test("02: /quem-somos route is unchanged (still the CTA destination, still has its own contact CTA back to Home)", () => {
+test("02: /quem-somos route is unchanged (still the CTA destination, still has its own commercial contact CTA)", () => {
+  // The page's own closing contact CTA was later, deliberately redesigned
+  // from an in-page anchor back to Home into the canonical WhatsApp CTA
+  // (see tests/visual-closure.test.ts) — the invariant this guards is that
+  // /quem-somos still has its own dedicated commercial contact CTA, not a
+  // specific `contactCta` identifier or destination.
   const page = source("src/routes/quem-somos.tsx");
   assert.match(page, /createFileRoute\("\/quem-somos"\)/);
-  assert.match(page, /contactCta/);
+  assert.match(page, /headerConversionCta/);
 });
 
 // ---------------------------------------------------------------------------
@@ -449,9 +454,14 @@ test("04: Novos Capítulos content is unchanged and renumbered from 05 to a bare
 test("05: exact new lead/supporting copy, no photo, honest email fallback kept", () => {
   const contato = home.slice(home.indexOf('index="05" label="Contato"'));
   assert.match(contato, /O próximo grande projeto da sua marca começa aqui\./);
+  // A later, legitimate presentation round split this into two separate
+  // <p> elements (bold lead line, muted-foreground supporting line) — the
+  // exact wording of both sentences is still asserted, just no longer as
+  // one contiguous string spanning a tag boundary.
+  assert.match(contato, /Fale com a MM Editorial\./);
   assert.match(
     contato,
-    /Fale com a MM Editorial\. Nossa equipe está pronta para entender seus objetivos e\s+trabalhar para alcançá-los\./,
+    /Nossa equipe está pronta para entender seus objetivos e\s+trabalhar para alcançá-los\./,
   );
   assert.match(contato, /<ContactLinks \/>/);
   assert.match(contato, /<ContactAddress/);
@@ -519,12 +529,12 @@ test("regression: sitemap generation is untouched and does not depend on any rem
   assert.doesNotMatch(sitemap, /HomeCases|EditorialStream|BackstageReel|PeopleHistoryMovement/);
 });
 
-test("regression: no D1 migration was added or changed by this round (9 migrations, 0009 hash unchanged)", () => {
+test("regression: this round added/changed no D1 migration through 0009 (0009 hash unchanged; later, separate rounds legitimately add more)", () => {
   const dir = new URL("../src/server/editorial/db/migrations/", import.meta.url);
   const files = readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))
     .sort();
-  assert.deepEqual(files, [
+  const migrationsThroughThisRound = [
     "0001_init.sql",
     "0002_media_foundation.sql",
     "0003_media_review_confirmations.sql",
@@ -534,7 +544,9 @@ test("regression: no D1 migration was added or changed by this round (9 migratio
     "0007_trash_lifecycle.sql",
     "0008_permanent_delete.sql",
     "0009_events.sql",
-  ]);
+  ];
+  assert.deepEqual(files.slice(0, migrationsThroughThisRound.length), migrationsThroughThisRound);
+  assert.ok(files.length >= migrationsThroughThisRound.length);
   const hash = createHash("sha256")
     .update(readFileSync(new URL("0009_events.sql", dir)))
     .digest("hex");

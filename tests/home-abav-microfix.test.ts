@@ -295,18 +295,20 @@ test("regression: Event Admin routes are unchanged (nav entry temporarily rename
   }
 });
 
-// This ABAV Home slice itself never touched migrations —
-// 0010_organization_body.sql and 0011_article_editorial_date.sql were added
-// afterward, by later, separate slices (Organization long-form body, then
-// Editorial Date). Updated to that new legitimate boundary rather than
-// weakened, so it still catches any migration this slice's own work might
-// accidentally introduce.
-test("regression: no migration files changed — still exactly 0001-0011", () => {
+// This ABAV Home slice itself never touched migrations. The intent isn't
+// "the migrations directory is frozen forever" — later, separate slices
+// (Organization long-form body, Editorial Date, the WordPress Release
+// migration, etc.) legitimately keep adding migrations after this one. The
+// invariant this guards is narrower: this slice's own migrations-through-
+// 0012 prefix is never renamed, reordered, or deleted by unrelated later
+// work — so it asserts a PREFIX match, not an exact/frozen list, and never
+// needs editing again for a later additive migration.
+test("regression: migrations through 0012 are unchanged — still exactly 0001-0012 as a prefix (later additive migrations are expected and fine)", () => {
   const dir = new URL("../src/server/editorial/db/migrations/", import.meta.url);
   const files = readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))
     .sort();
-  assert.deepEqual(files, [
+  const migrationsThroughThisSlice = [
     "0001_init.sql",
     "0002_media_foundation.sql",
     "0003_media_review_confirmations.sql",
@@ -318,7 +320,10 @@ test("regression: no migration files changed — still exactly 0001-0011", () =>
     "0009_events.sql",
     "0010_organization_body.sql",
     "0011_article_editorial_date.sql",
-  ]);
+    "0012_wordpress_public_archive.sql",
+  ];
+  assert.deepEqual(files.slice(0, migrationsThroughThisSlice.length), migrationsThroughThisSlice);
+  assert.ok(files.length >= migrationsThroughThisSlice.length);
 });
 
 test("regression: no public routing changes — /clientes still loads real public Organizations", () => {

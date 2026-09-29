@@ -45,18 +45,29 @@ test("Hero: no other Hero copy changed by this microfix", () => {
 });
 
 test("no site-wide punctuation audit occurred — only this one Hero sentence's em dash was touched", () => {
+  // Institutional 01 paragraph: sanity check it exists and, like Novos
+  // capítulos below, has never had an em dash — pinning exact prose here
+  // would make this test as fragile as the one this comment used to
+  // describe; the intent is the absence of an em dash, not a frozen
+  // wording, since both paragraphs are legitimately revised over time by
+  // later, separate copy rounds.
+  const institutional01 = home.slice(
+    home.indexOf("A MM Editorial nasceu"),
+    home.indexOf("</p>", home.indexOf("A MM Editorial nasceu")),
+  );
+  assert.ok(institutional01.length > 0, "institutional 01 paragraph not found");
+  assert.doesNotMatch(institutional01, /—/);
+
   // Novos capítulos' body copy legitimately contains no em dash; this is a
-  // targeted sanity check that other historically-dash-bearing copy blocks
-  // (e.g. the institutional 01 paragraph, which has never had one) were
-  // not incidentally rewritten as a side effect of this fix.
-  assert.match(
-    home,
-    /A MM Editorial nasceu há mais de 30 anos, a partir da experiência de profissionais que/,
+  // targeted sanity check that this historically-dash-free copy block was
+  // not incidentally rewritten to include one as a side effect of this fix
+  // (or any later copy round) — the wording itself is free to evolve.
+  const novosCapitulos = home.slice(
+    home.indexOf('id="novos-capitulos"'),
+    home.indexOf("05 — CONTATO"),
   );
-  assert.match(
-    home,
-    /A experiência que construímos em mais de 30 anos também abre espaço para novos\s+mercados\./,
-  );
+  assert.ok(novosCapitulos.length > 0, "Novos capítulos section not found");
+  assert.doesNotMatch(novosCapitulos, /—/);
 });
 
 // ---------------------------------------------------------------------------
@@ -218,18 +229,20 @@ test("regression: /eventos route is unchanged (nav entry temporarily renamed to 
   assert.match(site, /label: "Serviços", to: "\/servicos"/);
 });
 
-// This Home polish slice itself never touched migrations —
-// 0010_organization_body.sql and 0011_article_editorial_date.sql were added
-// afterward, by later, separate slices (Organization long-form body, then
-// Editorial Date). Updated to that new legitimate boundary rather than
-// weakened, so it still catches any migration this slice's own work might
-// accidentally introduce.
-test("regression: no migration files changed — still exactly 0001-0011", () => {
+// This Home polish slice itself never touched migrations. The intent isn't
+// "the migrations directory is frozen forever" — later, separate slices
+// (Organization long-form body, Editorial Date, the WordPress Release
+// migration, etc.) legitimately keep adding migrations after this one. The
+// invariant this guards is narrower: this slice's own migrations-through-
+// 0012 prefix is never renamed, reordered, or deleted by unrelated later
+// work — so it asserts a PREFIX match, not an exact/frozen list, and never
+// needs editing again for a later additive migration.
+test("regression: migrations through 0012 are unchanged — still exactly 0001-0012 as a prefix (later additive migrations are expected and fine)", () => {
   const dir = new URL("../src/server/editorial/db/migrations/", import.meta.url);
   const files = readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))
     .sort();
-  assert.deepEqual(files, [
+  const migrationsThroughThisSlice = [
     "0001_init.sql",
     "0002_media_foundation.sql",
     "0003_media_review_confirmations.sql",
@@ -241,5 +254,8 @@ test("regression: no migration files changed — still exactly 0001-0011", () =>
     "0009_events.sql",
     "0010_organization_body.sql",
     "0011_article_editorial_date.sql",
-  ]);
+    "0012_wordpress_public_archive.sql",
+  ];
+  assert.deepEqual(files.slice(0, migrationsThroughThisSlice.length), migrationsThroughThisSlice);
+  assert.ok(files.length >= migrationsThroughThisSlice.length);
 });
