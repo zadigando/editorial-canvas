@@ -45,24 +45,25 @@ const component = source("src/components/editorial/SectorIndex.tsx");
 const hero = source("src/components/editorial/HeroCover.tsx");
 const home = source("src/routes/index.tsx");
 
-test("SectorIndex: the old deterministic flex-wrap/forced-break mechanism is gone, superseded by a responsive grid", () => {
+test("SectorIndex: the old deterministic flex-wrap/forced-break mechanism is gone, superseded by a responsive layout", () => {
   const code = stripComments(component);
   assert.doesNotMatch(code, /NORMAL_DESKTOP_BREAK_AFTER/);
   assert.doesNotMatch(code, /LARGE_DESKTOP_BREAK_AFTER/);
   assert.doesNotMatch(code, /lg:flex lg:flex-wrap/);
   assert.doesNotMatch(code, /basis-full/);
   assert.doesNotMatch(code, /justify-between/);
-  // Replaced by a plain CSS grid — see tests/home-served-sectors.test.ts
-  // for the full column-behavior/icon/accessibility coverage.
-  assert.match(code, /\bgrid grid-cols-2\b/);
+  // Superseded by the kinetic typographic constellations — see
+  // tests/home-served-sectors.test.ts for the full coverage.
+  assert.match(code, /const CONSTELLATIONS: Constellation\[\]/);
+  assert.match(code, /\blg:grid-cols-3\b/);
 });
 
 test("SectorIndex: still exactly 13 real sector items, in the original order", () => {
   // Source-string technique (established in tests/home-served-sectors.test.ts
   // — no component-rendering harness exists here).
-  assert.match(component, /sectors\.map\(\(sector, index\) => \{/);
+  assert.match(component, /constellation\.words\.map\(\(word\) =>/);
   assert.equal(servedSectors.length, 13);
-  assert.equal((component.match(/key=\{sector\}/g) ?? []).length, 1);
+  assert.equal((component.match(/key=\{word\.name\}/g) ?? []).length, 1);
 });
 
 test("HeroCover (revision): desktop min-height no longer uses 80vh as its main growth driver", () => {

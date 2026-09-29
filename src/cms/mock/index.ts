@@ -228,7 +228,7 @@ export const mockPeople: Person[] = [
     name: "Mauro Cassane",
     role: "Sócio",
     fullBio:
-      "Mauro Cassane é jornalista graduado pela Fundação Cásper Líbero com pós-graduação em Comunicação Corporativa. Iniciou sua carreira em 1984 na Rádio Jovem Pan, atuou como repórter na Revista O Carreteiro e trabalhou por 13 anos como Assessor de Imprensa da Scania, responsável pela comunicação em empresa em toda América do Sul. Foi editor de publicações customizadas na AutoData e gerente de Comunicação da Toyota do Brasil. Desde 2004, está à frente da MM Editorial, onde aplica sua ampla experiência no setor automotivo e na comunicação estratégica para produzir conteúdos especializados de alto impacto, liderando projetos editoriais e corporativos de referência.",
+      "Mauro Cassane é jornalista graduado pela Fundação Cásper Líbero com pós-graduação em Comunicação Corporativa. Iniciou sua carreira em 1984 na Rádio Jovem Pan, atuou como repórter na Revista O Carreteiro e trabalhou por 13 anos como Assessor de Imprensa da Scania, responsável pela comunicação da empresa em toda América do Sul. Foi editor de publicações customizadas na AutoData e gerente de Comunicação da Toyota do Brasil. Desde 2004, está à frente da MM Editorial, onde aplica sua ampla experiência no setor automotivo e na comunicação estratégica para produzir conteúdos especializados de alto impacto, liderando projetos editoriais e corporativos de referência.",
     portrait: {
       src: "/fotos-quem-somos/mauro-cassane.jpg",
       alt: "Retrato de Mauro Cassane, homem calvo com barba grisalha, vestindo camisa xadrez preta e branca, fotografado com fundo escuro.",

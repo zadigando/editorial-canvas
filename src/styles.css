@@ -724,6 +724,179 @@
   }
 }
 
+/*
+ * Setores atendidos — constelações tipográficas cinéticas (SectorIndex).
+ * Posições, direções de entrada, atrasos e deriva de cada palavra vêm de
+ * CSS custom properties definidas pelo componente (metadados fixos, nunca
+ * aleatórios). Só transform/opacity/cor — sem mudança de layout. Deriva
+ * ambiente contínua: exceção deliberada (pedido do dono) à regra "sem
+ * loops" de config/motion.ts, restrita a este bloco e desligada com
+ * prefers-reduced-motion (ver o fim do bloco).
+ */
+.sector-field {
+  --field-delay: 0ms;
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 100 / 84;
+
+  @media (min-width: 1024px) {
+    --field-delay: var(--field-delay-lg, 0ms);
+    aspect-ratio: 100 / 72;
+  }
+}
+
+.sector-orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sector-orbit-line {
+  fill: none;
+  stroke: var(--brand-border);
+  stroke-width: 0.3;
+  stroke-linecap: round;
+  stroke-dasharray: 84 200;
+  stroke-dashoffset: 84;
+  transition: stroke-dashoffset 2200ms cubic-bezier(0.65, 0, 0.35, 1) var(--field-delay);
+}
+
+.sector-orbit-accent {
+  fill: none;
+  stroke: var(--brand-primary);
+  stroke-width: 0.45;
+  stroke-linecap: round;
+  stroke-dasharray: 7 200;
+  stroke-dashoffset: calc(var(--accent-at) * -1 + 14);
+  opacity: 0;
+  transition:
+    stroke-dashoffset 1600ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--field-delay) + 700ms),
+    opacity 900ms ease calc(var(--field-delay) + 700ms);
+}
+
+.sector-field-in .sector-orbit-line {
+  stroke-dashoffset: 0;
+}
+
+.sector-field-in .sector-orbit-accent {
+  stroke-dashoffset: calc(var(--accent-at) * -1);
+  opacity: 1;
+}
+
+.sector-slot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+
+  @media (min-width: 1024px) {
+    left: var(--x-lg);
+    top: var(--y-lg);
+  }
+}
+
+/* Entrada: cada palavra chega da sua direção, 0.96 → 1, e passa pelo
+   laranja antes de assentar na cor final (--word-color). */
+.sector-enter {
+  display: block;
+  opacity: 0;
+  color: var(--brand-accent);
+  transform: translate(var(--enter-x), var(--enter-y)) scale(0.96);
+  transition:
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1400ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 1400ms ease;
+  transition-delay:
+    calc(var(--field-delay) + var(--enter-delay)), calc(var(--field-delay) + var(--enter-delay)),
+    calc(var(--field-delay) + var(--enter-delay) + 600ms);
+}
+
+.sector-field-in .sector-enter {
+  opacity: 1;
+  color: var(--word-color);
+  transform: none;
+}
+
+/* Ambiente: deriva de poucos px, ciclo longo e próprio por palavra,
+   começando só depois que a entrada assentou. */
+.sector-drift {
+  display: block;
+}
+
+.sector-field-in .sector-drift {
+  animation: sector-drift var(--drift-duration) ease-in-out
+    calc(var(--field-delay) + var(--enter-delay) + 1400ms) infinite;
+}
+
+@keyframes sector-drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(var(--drift-x), calc(var(--drift-y) * 0.5));
+  }
+  66% {
+    transform: translate(calc(var(--drift-x) * 0.3), var(--drift-y));
+  }
+}
+
+.sector-word {
+  display: block;
+  font-family: var(--font-family-display);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  /* Halo na cor do fundo: a órbita passa "atrás" das letras, sem cortá-las. */
+  text-shadow:
+    0 0 0.18em var(--background),
+    0 0 0.18em var(--background);
+  transition:
+    transform 500ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 400ms ease;
+}
+
+/* Hover só em ponteiro fino — nunca um "hover preso" no toque. */
+@media (hover: hover) and (pointer: fine) {
+  .sector-word:hover {
+    color: var(--brand-accent);
+    transform: translateY(-2px) scale(1.05);
+  }
+
+  .sector-field-in:has(.sector-word:hover) .sector-orbit-accent {
+    stroke-dashoffset: calc(var(--accent-at) * -1 - 10);
+    transition:
+      stroke-dashoffset 900ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 900ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sector-enter {
+    transform: none !important;
+  }
+
+  .sector-drift {
+    animation: none !important;
+  }
+
+  .sector-orbit-line {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .sector-orbit-accent {
+    stroke-dashoffset: calc(var(--accent-at) * -1) !important;
+  }
+
+  .sector-word:hover {
+    transform: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

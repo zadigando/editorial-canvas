@@ -5,6 +5,7 @@ import { createNativeMediaResolver } from "../rendering/editorial-document/resol
 import { formatDate, publicArticleDate } from "../lib/format";
 import { cn } from "../lib/utils";
 import { RelatedCases } from "./RelatedCases";
+import { paginationRange } from "./pagination-range";
 
 const archiveCopy = {
   release: {
@@ -176,48 +177,94 @@ function ReleaseArchive({ items, startIndex }: { items: PublicArticleItem[]; sta
  * distinguished the same way the header's active nav item already is (an
  * orange underline, not a filled/rounded SaaS pill — see Header.tsx's own
  * activeProps comment). Page 1 always links to the clean `/releases`, never
- * `/releases?page=1`. Absent entirely when there is only one page. */
+ * `/releases?page=1`. Absent entirely when there is only one page.
+ *
+ * Compact by construction: paginationRange() collapses everything beyond a
+ * small window around the current page (plus page 1 and the last page)
+ * into non-interactive ellipses, so this never renders one <li> per page —
+ * with ~1281 Releases that would otherwise be dozens of buttons wide enough
+ * to break layout. Two ranges are computed — a wider one for desktop, a
+ * tighter one (no siblings, just first/current/last) for narrow viewports —
+ * and CSS visibility switches between them at the `sm` breakpoint; both are
+ * still real server-rendered links either way, never a client-side reflow. */
+function ReleasesPaginationList({
+  page,
+  totalPages,
+  href,
+  siblingCount,
+  className,
+}: {
+  page: number;
+  totalPages: number;
+  href: (n: number) => string;
+  siblingCount: number;
+  className: string;
+}) {
+  const items = paginationRange(page, totalPages, siblingCount);
+  return (
+    <ol className={className}>
+      {items.map((item, i) =>
+        item === "ellipsis" ? (
+          <li key={`ellipsis-${i}`} aria-hidden className="meta inline-flex h-8 min-w-8 items-end justify-center px-1 text-muted-foreground">
+            …
+          </li>
+        ) : (
+          <li key={item}>
+            <a
+              href={href(item)}
+              aria-current={item === page ? "page" : undefined}
+              className={cn(
+                "meta inline-flex h-8 min-w-8 items-center justify-center border-b-2 border-transparent px-2 transition-colors",
+                item === page ? "text-foreground" : "text-muted-foreground hover:text-brand-accent",
+              )}
+              style={item === page ? { borderBottomColor: "var(--brand-accent)" } : undefined}
+            >
+              {item}
+            </a>
+          </li>
+        ),
+      )}
+    </ol>
+  );
+}
+
 function ReleasesPagination({ page, totalPages }: { page: number; totalPages: number }) {
   if (totalPages <= 1) return null;
   const href = (n: number) => (n === 1 ? "/releases" : `/releases?page=${n}`);
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
   return (
     <nav
       aria-label="Paginação do arquivo de releases"
-      className="mt-16 flex flex-wrap items-center justify-between gap-6 border-t border-foreground pt-8 md:mt-24"
+      className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-foreground pt-8 md:mt-24 md:gap-6"
     >
       {page > 1 ? (
-        <a href={href(page - 1)} className="thread-hover-row text-sm font-semibold">
+        <a href={href(page - 1)} className="thread-hover-row shrink-0 text-sm font-semibold">
           ← Anterior
         </a>
       ) : (
-        <span aria-hidden className="text-sm font-semibold text-muted-foreground/40">
+        <span aria-hidden className="shrink-0 text-sm font-semibold text-muted-foreground/40">
           ← Anterior
         </span>
       )}
-      <ol className="flex flex-wrap items-center gap-1">
-        {pages.map((n) => (
-          <li key={n}>
-            <a
-              href={href(n)}
-              aria-current={n === page ? "page" : undefined}
-              className={cn(
-                "meta inline-flex h-8 min-w-8 items-center justify-center border-b-2 border-transparent px-2 transition-colors",
-                n === page ? "text-foreground" : "text-muted-foreground hover:text-brand-accent",
-              )}
-              style={n === page ? { borderBottomColor: "var(--brand-accent)" } : undefined}
-            >
-              {n}
-            </a>
-          </li>
-        ))}
-      </ol>
+      <ReleasesPaginationList
+        page={page}
+        totalPages={totalPages}
+        href={href}
+        siblingCount={0}
+        className="flex items-center gap-0.5 sm:hidden"
+      />
+      <ReleasesPaginationList
+        page={page}
+        totalPages={totalPages}
+        href={href}
+        siblingCount={1}
+        className="hidden flex-wrap items-center gap-1 sm:flex"
+      />
       {page < totalPages ? (
-        <a href={href(page + 1)} className="thread-hover-row text-sm font-semibold">
+        <a href={href(page + 1)} className="thread-hover-row shrink-0 text-sm font-semibold">
           Próxima →
         </a>
       ) : (
-        <span aria-hidden className="text-sm font-semibold text-muted-foreground/40">
+        <span aria-hidden className="shrink-0 text-sm font-semibold text-muted-foreground/40">
           Próxima →
         </span>
       )}

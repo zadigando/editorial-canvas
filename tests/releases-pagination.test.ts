@@ -262,10 +262,41 @@ test("7. archive numbering continues across pages (page 2 starts at 07, not 01):
 test('11. pagination exposes accessible current-page semantics (aria-current="page") on exactly the active page number', () => {
   const page = source("src/public-editorial/ArticlePage.tsx");
   const pagination = page.slice(
-    page.indexOf("function ReleasesPagination"),
+    page.indexOf("function ReleasesPaginationList"),
     page.indexOf("function BlogStory"),
   );
-  assert.match(pagination, /aria-current=\{n === page \? "page" : undefined\}/);
+  assert.match(pagination, /aria-current=\{item === page \? "page" : undefined\}/);
+});
+
+test("11b. pagination never renders one page number per total page — it's built from paginationRange(), never a bare Array.from({ length: totalPages })", () => {
+  const page = source("src/public-editorial/ArticlePage.tsx");
+  const pagination = page.slice(
+    page.indexOf("function ReleasesPaginationList"),
+    page.indexOf("function BlogStory"),
+  );
+  assert.match(pagination, /paginationRange\(page, totalPages, siblingCount\)/);
+  assert.doesNotMatch(pagination, /Array\.from\(\{ length: totalPages \}/);
+});
+
+test("11c. an ellipsis item is rendered non-interactively (no <a>, aria-hidden), never as a clickable page", () => {
+  const page = source("src/public-editorial/ArticlePage.tsx");
+  const pagination = page.slice(
+    page.indexOf("function ReleasesPaginationList"),
+    page.indexOf("function BlogStory"),
+  );
+  assert.match(pagination, /item === "ellipsis" \? \(/);
+});
+
+test("11d. two pagination windows are rendered (a tighter one hidden above sm, a wider one hidden below sm) so mobile never gets the full desktop button count", () => {
+  const page = source("src/public-editorial/ArticlePage.tsx");
+  const pagination = page.slice(
+    page.indexOf("function ReleasesPagination("),
+    page.length,
+  );
+  assert.match(pagination, /siblingCount=\{0\}/);
+  assert.match(pagination, /siblingCount=\{1\}/);
+  assert.match(pagination, /sm:hidden/);
+  assert.match(pagination, /sm:flex/);
 });
 
 test("9/10. page 1 links use the clean /releases URL, page N > 1 links use ?page=N", () => {
