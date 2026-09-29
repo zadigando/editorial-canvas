@@ -7,7 +7,8 @@
     "tools/wordpress-probe/**/*.ts",
     "tools/release-import/**/*.ts",
     "tools/organization-import/**/*.ts",
-    "tools/wordpress-public-archive/**/*.ts"
+    "tools/wordpress-public-archive/**/*.ts",
+    "tools/publication-batch/**/*.ts"
   ],
   "compilerOptions": {
     "types": ["node", "vite/client"]

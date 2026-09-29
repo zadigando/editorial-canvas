@@ -40,6 +40,16 @@ release-import-ledger*.json
 # ledger + pre-apply baseline snapshot. Local-only bookkeeping, never committed.
 .content-organization-import/
 
+# Client-portfolio one-shot apply (tools/organization-portfolio-2026-09-24/):
+# local ledger of completed operations. Record only, never committed.
+.content-organization-portfolio/
+
+# WordPress Release migration hydration/publication-batch execution logs
+# (tools/publication-batch/one-shot/): ledgers, verify/postflight reports,
+# plans and checkpoints. Preserved externally at
+# $HOME/Downloads/mm-editorial-backup/. Local-only bookkeeping, never committed.
+.content-wordpress-hydration/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

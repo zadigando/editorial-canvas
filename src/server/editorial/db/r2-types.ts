@@ -10,14 +10,29 @@
  * file and either implementation.
  */
 export type R2HttpMetadata = { contentType?: string };
+/** Additive, optional — only the sha256 checksum R2 itself can compute and
+ * verify server-side during a streamed put/get; never populated by
+ * application code. */
+export type R2Checksums = { sha256?: ArrayBuffer };
 export type R2Object = {
   key: string;
   size: number;
   etag: string;
   httpMetadata?: R2HttpMetadata;
+  checksums?: R2Checksums;
 };
 export type R2ObjectBody = R2Object & { body: ReadableStream<Uint8Array> };
-export type R2PutOptions = { httpMetadata?: R2HttpMetadata };
+export type R2PutOptions = {
+  httpMetadata?: R2HttpMetadata;
+  /**
+   * Hex-encoded SHA-256 of the bytes being uploaded. R2 verifies this
+   * server-side against the streamed bytes and rejects the put on
+   * mismatch — this is how a streaming copy proves integrity WITHOUT the
+   * caller ever buffering the object into memory or running
+   * crypto.subtle.digest() over it locally.
+   */
+  sha256?: string;
+};
 export type R2Bucket = {
   put(
     key: string,
