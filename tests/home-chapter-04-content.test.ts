@@ -237,10 +237,21 @@ test("Marta's exact supplied biography is preserved verbatim, never summarized/r
     block,
     /Com sólida trajetória em assessoria de imprensa, posicionamento de marcas, produção de conteúdo, eventos e media training, construiu forte atuação nos setores automotivo, de mobilidade, transportes e indústria, liderando projetos de comunicação para marcas e executivos de destaque\./,
   );
+  // Follow-up client round (Marta, "SITE MM - ALTERAÇÕES" doc): appended
+  // verbatim, client-supplied — never paraphrased/reordered.
+  assert.match(
+    block,
+    /Em seu histórico, destaque para clientes como Iveco, FPT, ZF, Foton, Volkswagen do Brasil, Medicina Nacional, SBD, entre outras\./,
+  );
   assert.match(
     block,
     /À frente da MM Editorial, Marta combina experiência, relacionamento com a imprensa e visão estratégica para transformar temas corporativos em histórias relevantes, aproximando empresas, jornalistas, formadores de opinião e diferentes públicos\./,
   );
+  // The new sentence sits between paragraph 2 and paragraph 3 — same
+  // position as in the client-supplied source text.
+  const clientsIndex = block.indexOf("Em seu histórico, destaque para clientes");
+  const frontIndex = block.indexOf("À frente da MM Editorial, Marta combina");
+  assert.ok(clientsIndex > 0 && clientsIndex < frontIndex);
 });
 
 test("Gabriela Cassane exists as real, approved, enabled Person content", () => {

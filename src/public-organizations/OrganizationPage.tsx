@@ -142,18 +142,52 @@ function Group({ title, items }: { title: string; items: PublicOrganizationItem[
  * Organizations now render together in ONE unified collection — the
  * relationship STATUS itself is untouched and still factual on each card
  * (see `relationshipLabel`/`OrganizationCard` above) and on the detail page;
- * only the GROUPING is removed. Never sort by relationship status here —
- * that would silently reproduce the same current → historical → neutral
- * hierarchy this round explicitly removes. `listPublicOrganizations`
+ * only the GROUPING is removed. `listPublicOrganizations`
  * (server/editorial/persistence/organizations.ts) still orders by
  * relationship status first for its own reasons unrelated to this UI, so
- * items are re-sorted here, alphabetically by name (case-insensitive,
- * locale-aware) — a simple, neutral, fully deterministic archive order,
- * exactly as this round calls for. This never touches the server query,
- * the public API contract, or Organization data itself.
+ * items are re-sorted here. This never touches the server query, the
+ * public API contract, or Organization data itself.
+ *
+ * Follow-up client decision (Marta): current clients now lead the archive,
+ * in this exact client-provided order — eight explicit names, never
+ * inferred from `relationshipStatus` or any other field (that would risk
+ * silently promoting/demoting an organization the client never named).
+ * Everything else — including any OTHER current client not on this list —
+ * keeps the prior neutral alphabetical order, after the eight. Matched by
+ * normalized name (trimmed, case/diacritic-insensitive) against the real
+ * published names confirmed live via /api/public-organizations — several
+ * differ from a naive guess ("Grupo ZF" not "ZF", "Ecolodge Jardim da
+ * Bocaina" with no accent) — never a relationship-status or substring
+ * match, to avoid accidentally catching an unintended organization.
  */
+const CURRENT_CLIENTS_PRIORITY = [
+  "Grupo ZF",
+  "Librelato",
+  "ACAV",
+  "Foton",
+  "Ecolodge Jardim da Bocaina",
+  "Grupo SVD",
+  "Horizonte Turismo",
+  "Hotel Don Raúl",
+] as const;
+
+function normalizeOrganizationName(name: string) {
+  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLocaleLowerCase("pt-BR");
+}
+
+const CURRENT_CLIENTS_RANK = new Map(
+  CURRENT_CLIENTS_PRIORITY.map((name, index) => [normalizeOrganizationName(name), index]),
+);
+
 function unifiedOrder(items: PublicOrganizationItem[]) {
-  return [...items].sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
+  return [...items].sort((a, b) => {
+    const rankA = CURRENT_CLIENTS_RANK.get(normalizeOrganizationName(a.name));
+    const rankB = CURRENT_CLIENTS_RANK.get(normalizeOrganizationName(b.name));
+    if (rankA !== undefined && rankB !== undefined) return rankA - rankB;
+    if (rankA !== undefined) return -1;
+    if (rankB !== undefined) return 1;
+    return a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
+  });
 }
 
 export function PublicOrganizationList({ items }: { items: PublicOrganizationItem[] }) {

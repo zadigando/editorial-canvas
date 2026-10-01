@@ -572,12 +572,42 @@ test("Header conversion CTA opens the official configured WhatsApp, not an in-pa
   assert.equal((header.match(/href=\{headerConversionCta\.href\}/g) ?? []).length, 2);
   assert.doesNotMatch(header, /to=\{contactCta\.to\}/);
   // External destination now — both instances open in a new tab with the
-  // safe rel attribute.
-  assert.equal((header.match(/target="_blank"/g) ?? []).length, 2);
-  assert.equal((header.match(/rel="noopener noreferrer"/g) ?? []).length, 2);
+  // safe rel attribute. A third external link (the header Instagram icon,
+  // a later follow-up round) shares the same safe-external-link discipline
+  // — see the dedicated Instagram test below.
+  assert.equal((header.match(/target="_blank"/g) ?? []).length, 3);
+  assert.equal((header.match(/rel="noopener noreferrer"/g) ?? []).length, 3);
   // Home Contact section itself is untouched — still id="contato" wired
   // from index.tsx (not part of this file, spot-checked in the Home test
   // above), this just proves Header stopped depending on contactCta.
+});
+
+test("Header: Instagram icon link — client request, reuses the official siteConfig.socials URL, visible on every breakpoint, with a real accessible name beyond the icon alone", () => {
+  const header = source("src/components/layout/Header.tsx");
+  const site = source("src/config/site.ts");
+  // Same official URL already used by Home's contact-chapter SocialLinks —
+  // never a second/invented Instagram URL.
+  assert.match(
+    site,
+    /\{ label: "Instagram", href: "https:\/\/www\.instagram\.com\/mmeditorial\/" \}/,
+  );
+  assert.match(header, /siteConfig\.socials\.find\(\(social\) => social\.label === "Instagram"\)/);
+  // Icon-only, same lucide-react Instagram glyph SocialLinks already uses —
+  // no new dependency, no inline SVG.
+  assert.match(header, /import \{ Instagram, Menu \} from "lucide-react";/);
+  assert.match(header, /<Instagram aria-hidden className="size-5" \/>/);
+  // Accessible name never depends on the icon alone (client/accessibility
+  // criterion): a real textual aria-label names the network by name.
+  assert.match(header, /aria-label="Instagram da MM Editorial \(abre em nova aba\)"/);
+  // Absent entirely if not configured — same discipline as ContactLinks —
+  // and never gated behind a `lg:`/`md:` breakpoint class, so it works on
+  // both desktop and mobile identically.
+  assert.match(header, /\{instagram \? \(/);
+  const linkStart = header.indexOf("{instagram ? (");
+  const link = header.slice(linkStart, header.indexOf(") : null}", linkStart));
+  assert.doesNotMatch(link, /\blg:hidden\b|\bmd:hidden\b|\bhidden lg:|\bhidden md:/);
+  assert.match(link, /target="_blank"/);
+  assert.match(link, /rel="noopener noreferrer"/);
 });
 
 test("Header CTA's stuck-underline bug is fixed with a scoped variant, never a global thread-hover-row change", () => {

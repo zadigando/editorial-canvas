@@ -193,17 +193,103 @@ test("MetricCounter's value row never wraps (prefix, number and suffix always st
   assert.match(counterBody, /6vw,4\.5rem\)/);
 });
 
-test("MetricCounter's counter duration is 1800ms (slower, more noticeable per client feedback), still one-time on viewport entry, and now always animates regardless of reduced-motion (product decision, matches LogoMarquee)", () => {
+test("MetricCounter's counter duration is 1800ms (slower, more noticeable per client feedback), still one-time on viewport entry (product decision, matches LogoMarquee's always-animates stance)", () => {
   const strip = source("src/components/editorial/MetricsStrip.tsx");
   const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
   assert.match(counterBody, /const duration = 1800;/);
   assert.doesNotMatch(counterBody, /1200/);
-  // Reduced-motion follow-up (Marcel): the bypass that resolved straight to
-  // the final value is gone — MetricCounter always runs its count-up now,
-  // the same exception already applied to LogoMarquee. The unused
-  // `prefersReducedMotion` import was removed along with it. The effect
-  // remains gated by startedRef so it only ever runs once per mount.
-  assert.doesNotMatch(counterBody, /prefersReducedMotion/);
-  assert.doesNotMatch(strip, /import \{ prefersReducedMotion \}/);
   assert.match(counterBody, /if \(!inView \|\| startedRef\.current\) return;/);
+});
+
+// ---------------------------------------------------------------------------
+// MM EM NÚMEROS — follow-up round (Marta: "no computador os números não
+// estão dinâmicos"). Investigated with real measured scroll (Playwright,
+// not presumed): the counter has no opacity of its own — it's only as
+// visible as the parent <Reveal>'s own ~900ms fade currently is — so an
+// un-delayed count-up was already ~87% done by the time the block reached
+// full opacity, leaving only the slow, nearly-static tail of the ease-out
+// curve visible at full contrast. Fix: delay the start of the count by
+// REVEAL_FADE_MS (900ms) in normal motion, so the whole count plays out
+// against an already fully-visible block. useInView itself is untouched;
+// every other Reveal consumer is unaffected (this lives entirely inside
+// MetricCounter).
+// ---------------------------------------------------------------------------
+
+test("MetricCounter: normal motion delays the count start by REVEAL_FADE_MS (900ms) — matching the parent Reveal's own fade duration in styles.css — rather than starting the instant it enters the viewport", () => {
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  const styles = source("src/styles.css");
+  assert.match(strip, /const REVEAL_FADE_MS = 900;/);
+  // The 900 isn't an arbitrary guess — it matches the real `reveal` utility
+  // transition duration, so the delay is justified by the actual CSS, not a
+  // second, independently-tuned number.
+  assert.match(styles, /@utility reveal \{[\s\S]*?transition:\s*\n\s*opacity 900ms/);
+  const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  assert.match(counterBody, /setTimeout\(startCounting, REVEAL_FADE_MS\)/);
+});
+
+test("MetricCounter: reduced motion counts immediately, with no REVEAL_FADE_MS delay — the parent Reveal's own transition is already globally zeroed, so the block is fully visible the instant this runs; delaying would show a blank/zero number against visible content", () => {
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  assert.match(strip, /import \{ prefersReducedMotion \} from "@\/config\/motion";/);
+  const reducedBranch = counterBody.slice(
+    counterBody.indexOf("if (prefersReducedMotion())"),
+    counterBody.indexOf("const timeout = setTimeout"),
+  );
+  assert.match(reducedBranch, /startCounting\(\);/);
+  assert.doesNotMatch(reducedBranch, /setTimeout/);
+  // Same documented product stance as before this round: reduced motion
+  // still gets the real count (never a frozen/hidden/absent number) — it
+  // just isn't additionally delayed on top of that.
+  assert.doesNotMatch(strip, /prefersReducedMotion\(\)\s*\?\s*0\s*:/);
+});
+
+test("MetricCounter: never a double count — startedRef still gates the whole effect (delay included), and the delayed path only ever calls requestAnimationFrame once per mount", () => {
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  // startedRef is set before either branch (reduced-motion or delayed) runs,
+  // so a re-run of the effect (e.g. StrictMode's extra invoke) can't
+  // schedule a second timeout/rAF chain.
+  const beforeBranches = counterBody.slice(
+    counterBody.indexOf("useEffect"),
+    counterBody.indexOf("if (prefersReducedMotion())"),
+  );
+  assert.match(beforeBranches, /startedRef\.current = true;/);
+  // Exactly one requestAnimationFrame call site (inside startCounting/tick,
+  // shared by both the immediate and delayed paths) — not a duplicated
+  // second animation loop for the delayed branch.
+  assert.equal((counterBody.match(/requestAnimationFrame\(/g) ?? []).length, 2);
+});
+
+test("MetricCounter: cleanup clears both the setTimeout and the pending requestAnimationFrame on unmount, in every branch (reduced-motion and delayed)", () => {
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  // Reduced-motion branch: no timeout was ever scheduled, so cleanup is
+  // just the animation frame.
+  const reducedBranch = counterBody.slice(
+    counterBody.indexOf("if (prefersReducedMotion())"),
+    counterBody.indexOf("const timeout = setTimeout"),
+  );
+  assert.match(reducedBranch, /return \(\) => cancelAnimationFrame\(frame\);/);
+  // Delayed branch: both the timeout AND whatever frame it may have already
+  // scheduled are cleared — covers unmounting either before or after the
+  // delay elapses.
+  const delayedBranch = counterBody.slice(counterBody.indexOf("const timeout = setTimeout"));
+  assert.match(delayedBranch, /clearTimeout\(timeout\);/);
+  assert.match(delayedBranch, /cancelAnimationFrame\(frame\);/);
+});
+
+test("MetricCounter: SSR/hydration stay safe — initial render is always 0 on both server and client, the delay/count only ever runs inside the effect (post-hydration)", () => {
+  const strip = source("src/components/editorial/MetricsStrip.tsx");
+  const counterBody = strip.slice(strip.indexOf("function MetricCounter"));
+  // The lazy-init trap: display must start as a plain 0, never computed
+  // from prefersReducedMotion() (which would differ between the
+  // window-less server render and the client's first hydration pass).
+  assert.match(counterBody, /const \[display, setDisplay\] = useState\(0\);/);
+  assert.doesNotMatch(counterBody, /useState\(\(\) => /);
+  // Both the reduced-motion check and the delayed setTimeout live strictly
+  // inside the effect body (post-hydration), never in the render path.
+  const renderBody = counterBody.slice(
+    counterBody.indexOf("return (", counterBody.indexOf("}, [inView, item.value]);")),
+  );
+  assert.doesNotMatch(renderBody, /prefersReducedMotion|setTimeout|REVEAL_FADE_MS/);
 });

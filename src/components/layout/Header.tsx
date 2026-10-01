@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { Instagram, Menu } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
@@ -12,6 +12,11 @@ import {
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  // Client request (Marta): "colocar a logo do Instagram no cabeçalho" —
+  // same official URL/config already used by the Home contact chapter
+  // (routes/index.tsx), never invented here. Absent entirely if no
+  // Instagram entry is configured, same discipline as ContactLinks.
+  const instagram = siteConfig.socials.find((social) => social.label === "Instagram");
 
   return (
     <header className="sticky top-0 z-50 border-b border-rule bg-background/95 backdrop-blur-[2px]">
@@ -105,6 +110,24 @@ export function Header() {
             >
               →
             </span>
+          </a>
+        ) : null}
+
+        {/* Ícone sozinho, mesma convenção já usada pelo gatilho do menu
+            hambúrguer logo abaixo (SheetTrigger: só ícone + aria-label,
+            sem rótulo visível) — mas o nome acessível real nunca depende
+            só do ícone (ver critério do pedido): o aria-label nomeia a
+            rede por extenso. Visível em qualquer largura (nunca atrás de
+            `lg:`), então funciona em desktop e mobile igualmente. */}
+        {instagram ? (
+          <a
+            href={instagram.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram da MM Editorial (abre em nova aba)"
+            className="inline-flex shrink-0 items-center text-foreground transition-colors hover:text-brand-accent"
+          >
+            <Instagram aria-hidden className="size-5" />
           </a>
         ) : null}
 

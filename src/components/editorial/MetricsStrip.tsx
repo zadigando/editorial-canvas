@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SiteMetric } from "@/cms/types";
+import { prefersReducedMotion } from "@/config/motion";
 import { useInView } from "@/hooks/use-in-view";
 import { Reveal } from "./Reveal";
 
@@ -34,11 +35,21 @@ type MetricsStripProps = {
  * visível (ver mock/metrics.ts). A contagem sobe uma única vez, ao
  * entrar na viewport (useInView — o mesmo hook do Fio Editorial).
  *
+ * Follow-up (relato da Marta: "no computador os números não estão
+ * dinâmicos" — investigado com medição real de scroll, não presumido):
+ * em motion normal, `MetricCounter` só começa a contar depois de um
+ * atraso de `REVEAL_FADE_MS` (ver constante abaixo), não no mesmo
+ * instante em que entra na viewport — ver o comentário da constante para
+ * o motivo medido. `useInView` em si é intocado; a mudança vive inteira
+ * dentro de `MetricCounter`.
+ *
  * Reduced-motion follow-up (Marcel): decisão explícita de manter a
  * contagem rodando mesmo sob `prefers-reduced-motion: reduce` — mesma
  * exceção de produto já aplicada ao LogoMarquee. O resto do site
  * continua respeitando a preferência normalmente (Reveal, transições,
- * etc.) — esta exceção é só o contador numérico.
+ * etc.) — esta exceção é só o contador numérico. O atraso de
+ * `REVEAL_FADE_MS` NÃO se aplica sob reduced-motion — ver o comentário em
+ * `MetricCounter` para o motivo.
  *
  * Superfície laranja preenchida deliberada — um dos poucos momentos
  * assim no site inteiro (ver styles.css/brand.ts: uso pequeno,
@@ -89,6 +100,21 @@ export function MetricsStrip({ label, items, extraSlots = [] }: MetricsStripProp
   );
 }
 
+/**
+ * The parent `<Reveal>` (MetricsStrip, above) owns the block's own fade —
+ * this counter has no opacity of its own, so while that fade runs it's
+ * only as visible as the Reveal wrapper currently is. Measured against a
+ * real scroll: by the time the wrapper reaches full opacity (~900ms, the
+ * `reveal` utility's own transition duration in styles.css), an
+ * un-delayed count-up is already ~87% of the way to its final value — the
+ * fast, eased-out early part of the count (the part that actually reads
+ * as "counting") happens while mostly translucent, and only the slow,
+ * nearly-static tail of the ease-out curve is ever seen at full contrast.
+ * Delaying the start by that same ~900ms means the whole count plays out
+ * against an already fully-visible block instead.
+ */
+const REVEAL_FADE_MS = 900;
+
 function MetricCounter({ item }: { item: SiteMetric }) {
   const { ref, inView } = useInView<HTMLDivElement>();
   const [display, setDisplay] = useState(0);
@@ -99,16 +125,34 @@ function MetricCounter({ item }: { item: SiteMetric }) {
     startedRef.current = true;
 
     const duration = 1800;
-    const start = performance.now();
     let frame = 0;
-    function tick(now: number) {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(item.value * eased));
-      if (progress < 1) frame = requestAnimationFrame(tick);
+    function startCounting() {
+      const start = performance.now();
+      function tick(now: number) {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setDisplay(Math.round(item.value * eased));
+        if (progress < 1) frame = requestAnimationFrame(tick);
+      }
+      frame = requestAnimationFrame(tick);
     }
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+
+    // Reduced motion: useInView sets `inView` true immediately (no
+    // IntersectionObserver wait) and the parent Reveal's own transition is
+    // globally zeroed by the site's `prefers-reduced-motion` CSS rule — so
+    // the block is already fully visible the instant this effect runs.
+    // Delaying here would show a blank/zero number against already-visible
+    // content, so count immediately, same as before this fix.
+    if (prefersReducedMotion()) {
+      startCounting();
+      return () => cancelAnimationFrame(frame);
+    }
+
+    const timeout = setTimeout(startCounting, REVEAL_FADE_MS);
+    return () => {
+      clearTimeout(timeout);
+      cancelAnimationFrame(frame);
+    };
   }, [inView, item.value]);
 
   return (

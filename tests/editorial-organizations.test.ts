@@ -823,15 +823,45 @@ test("the overview renders exactly one unified Organization group, titled 'Rela�
   );
 });
 
-test("unified ordering never sorts by relationship status — it's a simple, deterministic, alphabetical Organization-name sort", () => {
+test("unified ordering never sorts by relationship status — the priority list is explicit names, the fallback is a simple alphabetical Organization-name sort", () => {
   const page = source("src/public-organizations/OrganizationPage.tsx");
   const fn = page.slice(
-    page.indexOf("function unifiedOrder"),
+    page.indexOf("const CURRENT_CLIENTS_PRIORITY"),
     page.indexOf("export function PublicOrganizationList"),
   );
   assert.match(fn, /a\.name\.localeCompare\(b\.name/);
   assert.doesNotMatch(fn, /mmRelationship/);
-  assert.doesNotMatch(fn, /status/);
+  assert.doesNotMatch(fn, /\.status\b/);
+});
+
+test("current-clients priority order: follow-up client decision (Marta) — eight explicit names lead the archive, in this exact order, matched against the real published names (not a naive guess)", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  const priorityBlock = page.slice(
+    page.indexOf("const CURRENT_CLIENTS_PRIORITY"),
+    page.indexOf("] as const;") + "] as const;".length,
+  );
+  assert.deepEqual(
+    [...priorityBlock.matchAll(/"([^"]+)"/g)].map((m) => m[1]),
+    [
+      "Grupo ZF",
+      "Librelato",
+      "ACAV",
+      "Foton",
+      "Ecolodge Jardim da Bocaina",
+      "Grupo SVD",
+      "Horizonte Turismo",
+      "Hotel Don Raúl",
+    ],
+  );
+  // Normalized (diacritic/case-insensitive) matching, never a substring
+  // match — avoids accidentally promoting an unrelated organization.
+  assert.match(page, /normalizeOrganizationName/);
+  assert.match(page, /\.normalize\("NFD"\)/);
+  const fn = page.slice(
+    page.indexOf("function unifiedOrder"),
+    page.indexOf("export function PublicOrganizationList"),
+  );
+  assert.doesNotMatch(fn, /\.includes\(|\.startsWith\(|\.endsWith\(/);
 });
 
 test("relationship status remains visible on individual Organization cards, and current/historical/unclassified Organizations all share the exact same OrganizationCard component (no special-casing by status)", () => {
