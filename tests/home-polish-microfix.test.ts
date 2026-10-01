@@ -90,6 +90,11 @@ test("03: exact approved headline/body copy is unchanged (only presentation, not
   assert.match(chapter03, /E o melhor: os sócios acompanham cada projeto de perto\./);
 });
 
+test("03: follow-up word swap (client request) — 'diferentes frentes', not 'diferentes desafios'; rest of the paragraph untouched", () => {
+  assert.match(chapter03, /capazes de atuar de forma integrada em\s*\n?\s*diferentes frentes\./);
+  assert.doesNotMatch(chapter03, /diferentes desafios/);
+});
+
 test("03: CTA text and destination are unchanged", () => {
   assert.match(chapter03, />\s*Conheça nossa equipe\s*</);
   assert.match(chapter03, /href="\/quem-somos"/);

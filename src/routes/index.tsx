@@ -412,7 +412,7 @@ function Home() {
               A força da MM Editorial está na experiência e na diversidade de conhecimentos de sua
               equipe. Reunimos especialistas em assessoria de imprensa, relações públicas, redes
               sociais, audiovisual e organização de eventos, capazes de atuar de forma integrada em
-              diferentes desafios. O cliente encontra, dentro da MM Editorial, o profissional certo
+              diferentes frentes. O cliente encontra, dentro da MM Editorial, o profissional certo
               para cada necessidade. E o melhor: os sócios acompanham cada projeto de perto.
             </p>
             <a
