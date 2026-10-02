@@ -134,19 +134,37 @@ test("HeaderSearch: reuses the shared createNativeMediaResolver for thumbnails �
   assert.match(thumb, /if \(!media \|\| !item\.servingOrigin\) return null;/);
 });
 
-test("Header.tsx: Instagram and the scoped-search trigger share one visually-grouped actions cluster (not loose standalone icons, unlike the earlier Instagram-positioning issue)", () => {
+test("Header.tsx: desktop actions cluster (HeaderSearch, Instagram, CTA) is lg:-only and in that order — never loose on mobile", () => {
   const file = source("src/components/layout/Header.tsx");
-  const cluster = file.slice(
-    file.indexOf('<div className="flex shrink-0 items-center gap-4">'),
-    file.indexOf("<Sheet open={open}"),
-  );
-  assert.match(cluster, /<Instagram\b/);
-  assert.match(cluster, /<HeaderSearch \/>/);
+
+  const clusterStart = file.lastIndexOf("<div", file.indexOf("<HeaderSearch />"));
+  const clusterOpenTag = file.slice(clusterStart, file.indexOf(">", clusterStart) + 1);
+  // Hidden by default, revealed only at the lg breakpoint — the earlier bug
+  // was this same cluster rendering unconditionally (visible on mobile too).
+  assert.match(clusterOpenTag, /\bhidden\b/);
+  assert.match(clusterOpenTag, /\blg:flex\b/);
+
+  const cluster = file.slice(clusterStart, file.indexOf("<Sheet open={open}"));
+  const searchIdx = cluster.indexOf("<HeaderSearch />");
+  const instagramIdx = cluster.indexOf("<Instagram");
+  const ctaIdx = cluster.indexOf("headerConversionCta.label");
+  assert.ok(searchIdx >= 0 && instagramIdx > searchIdx && ctaIdx > instagramIdx);
+
+  // No Instagram markup reachable before the lg:-gated cluster opens.
+  assert.equal(file.indexOf("<Instagram"), instagramIdx + clusterStart);
 });
 
-test("Header.tsx: the mobile drawer includes MobileSearchField — no second, independently-implemented mobile search UI", () => {
+test("Header.tsx: the mobile drawer includes MobileSearchField and Instagram — neither appears loose in the mobile header bar", () => {
   const file = source("src/components/layout/Header.tsx");
   assert.match(file, /<MobileSearchField onSubmit=\{\(\) => setOpen\(false\)\} \/>/);
+
+  const sheetContent = file.slice(file.indexOf("<SheetContent"), file.indexOf("</Sheet>"));
+  assert.match(sheetContent, /<Instagram\b/);
+
+  // Only two Instagram icons in the whole header: the desktop cluster and
+  // this mobile drawer entry — never a third, loose occurrence.
+  const instagramOccurrences = file.split("<Instagram").length - 1;
+  assert.equal(instagramOccurrences, 2);
 });
 
 test("MobileSearchField: renders nothing outside the four approved sections; submits via the same scope/archivePath resolution HeaderSearch uses (shared search-scope module, not a duplicated scope list)", () => {
