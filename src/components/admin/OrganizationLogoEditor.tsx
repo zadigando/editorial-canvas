@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { OrganizationLogoImage } from "../../content/domain/archive";
 import { nativeMediaUrl, uploadNativeImage } from "../../admin/media";
-import { AdminButton } from "./common";
+import { AdminButton, MediaReviewChecks } from "./common";
 
 type Review = { mediaId: string; rightsConfirmed: boolean; accessibilityConfirmed: boolean };
 
@@ -123,7 +123,7 @@ export function OrganizationLogoEditor({
                 className="mt-2 min-h-20 w-full border border-rule p-3"
               />
             </label>
-            <ReviewChecks
+            <MediaReviewChecks
               rights={rights}
               accessibility={accessibility}
               disabled={disabled}
@@ -186,7 +186,7 @@ export function OrganizationLogoEditor({
                 className="mt-2 min-h-20 w-full border border-rule p-3"
               />
             </label>
-            <ReviewChecks
+            <MediaReviewChecks
               rights={review?.rightsConfirmed ?? false}
               accessibility={review?.accessibilityConfirmed ?? false}
               disabled={disabled}
@@ -205,42 +205,5 @@ export function OrganizationLogoEditor({
         </div>
       ) : null}
     </section>
-  );
-}
-
-function ReviewChecks({
-  rights,
-  accessibility,
-  disabled,
-  setRights,
-  setAccessibility,
-}: {
-  rights: boolean;
-  accessibility: boolean;
-  disabled: boolean;
-  setRights: (value: boolean) => void;
-  setAccessibility: (value: boolean) => void;
-}) {
-  return (
-    <div className="space-y-3 text-sm">
-      <label className="flex gap-3">
-        <input
-          type="checkbox"
-          checked={accessibility}
-          disabled={disabled}
-          onChange={(event) => setAccessibility(event.target.checked)}
-        />
-        Revisei a descrição acessível do logotipo.
-      </label>
-      <label className="flex gap-3">
-        <input
-          type="checkbox"
-          checked={rights}
-          disabled={disabled}
-          onChange={(event) => setRights(event.target.checked)}
-        />
-        A MM Editorial tem direito de usar este arquivo.
-      </label>
-    </div>
   );
 }

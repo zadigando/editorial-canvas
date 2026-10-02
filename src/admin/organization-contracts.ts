@@ -34,6 +34,14 @@ export type OrganizationDraftView = OrganizationListItem & {
   logo: OrganizationLogoImage | null;
   logoReview: { mediaId: string; rightsConfirmed: boolean; accessibilityConfirmed: boolean } | null;
   highlights: OrganizationHighlight[];
+  /** Parallel to `highlights` (same order/length) — each entry is that
+   * highlight's current media-review state, or an unconfirmed default when
+   * it has never been reviewed. See organizationHighlightsReviewWrites. */
+  highlightsReview: {
+    mediaId: string;
+    rightsConfirmed: boolean;
+    accessibilityConfirmed: boolean;
+  }[];
   publicPath: string;
   servingOrigin: string | null;
   history: OrganizationHistoryItem[];

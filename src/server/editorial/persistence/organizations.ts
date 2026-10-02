@@ -264,6 +264,99 @@ export function organizationLogoUsage(metadata: OrganizationDraftMetadata) {
     : null;
 }
 
+/** Intentionally positional, same convention as article-media.ts's
+ * bodyMediaReviewTarget: moving a highlight (OrganizationHighlightsEditor's
+ * "Mover para cima/baixo") changes its target and requires reconfirmation
+ * — accepted, not a bug, matching how reordering a body image block
+ * already behaves elsewhere in this codebase. */
+export const organizationHighlightTarget = (index: number) => `organization.highlights.${index}`;
+
+export function organizationHighlightUsages(metadata: OrganizationDraftMetadata) {
+  return (metadata.highlights ?? []).map((item, index) => ({
+    target: organizationHighlightTarget(index),
+    mediaId: item.thumbnail.mediaId,
+    alt: item.thumbnail.alt,
+    sourceDimensions: item.thumbnail.sourceDimensions,
+  }));
+}
+
+/** Per-highlight counterpart to organizationReviewWrites — same fingerprint
+ * carry-forward logic, generalized to an array the same way
+ * cases.ts's caseReviewWrites generalizes the single-cover case. A
+ * `requested` entry whose target/mediaId doesn't match any current
+ * highlight usage is a client bug, not a legitimate "nothing to review"
+ * state — rejected the same way caseReviewWrites rejects it. An omitted
+ * entry for a real usage is NOT an error: it simply yields an unconfirmed
+ * (null-fingerprint) row for that highlight, the same honest default
+ * every highlight has always had before this capability existed. */
+export async function organizationHighlightsReviewWrites(
+  metadata: OrganizationDraftMetadata,
+  requested: readonly {
+    target: string;
+    mediaId: string;
+    rightsConfirmed: boolean;
+    accessibilityConfirmed: boolean;
+  }[],
+  previous: readonly OrganizationReviewConfirmation[],
+  actor: string,
+  now: string,
+): Promise<OrganizationReviewWrite[]> {
+  const usages = organizationHighlightUsages(metadata);
+  const byTarget = new Map(requested.map((item) => [item.target, item]));
+  if (
+    byTarget.size !== requested.length ||
+    requested.some(
+      (item) =>
+        !usages.some((usage) => usage.target === item.target && usage.mediaId === item.mediaId),
+    )
+  )
+    throw new Error("Invalid Organization highlight media review request");
+  const existing = new Map(previous.map((item) => [item.target, item]));
+  return Promise.all(
+    usages.map(async (usage) => {
+      const intent = byTarget.get(usage.target);
+      const prior = existing.get(usage.target);
+      const fingerprints = await mediaReviewFingerprints(usage);
+      const keepRights =
+        intent?.rightsConfirmed &&
+        prior?.mediaId === usage.mediaId &&
+        prior.rightsFingerprint === fingerprints.rights;
+      const keepAccessibility =
+        intent?.accessibilityConfirmed &&
+        prior?.mediaId === usage.mediaId &&
+        prior.accessibilityFingerprint === fingerprints.accessibility;
+      return {
+        target: usage.target,
+        mediaId: usage.mediaId,
+        rightsFingerprint: intent?.rightsConfirmed ? fingerprints.rights : null,
+        rightsConfirmedBy: intent?.rightsConfirmed
+          ? keepRights
+            ? (prior?.rightsConfirmedBy ?? actor)
+            : actor
+          : null,
+        rightsConfirmedAt: intent?.rightsConfirmed
+          ? keepRights
+            ? (prior?.rightsConfirmedAt ?? now)
+            : now
+          : null,
+        accessibilityFingerprint: intent?.accessibilityConfirmed
+          ? fingerprints.accessibility
+          : null,
+        accessibilityConfirmedBy: intent?.accessibilityConfirmed
+          ? keepAccessibility
+            ? (prior?.accessibilityConfirmedBy ?? actor)
+            : actor
+          : null,
+        accessibilityConfirmedAt: intent?.accessibilityConfirmed
+          ? keepAccessibility
+            ? (prior?.accessibilityConfirmedAt ?? now)
+            : now
+          : null,
+      };
+    }),
+  );
+}
+
 export async function organizationReviewWrites(
   metadata: OrganizationDraftMetadata,
   requested: { rightsConfirmed: boolean; accessibilityConfirmed: boolean } | null,

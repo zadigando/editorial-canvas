@@ -45,6 +45,46 @@ export function Situation({ value }: { value: EditorialSituation }) {
     </span>
   );
 }
+/** Shared "confirm accessibility + usage rights" pair, used anywhere a
+ * native-image upload needs the same two-checkbox review gate (today:
+ * OrganizationLogoEditor and OrganizationHighlightsEditor's per-item
+ * replace flow) — one component, not a second copy of the same markup. */
+export function MediaReviewChecks({
+  rights,
+  accessibility,
+  disabled,
+  setRights,
+  setAccessibility,
+}: {
+  rights: boolean;
+  accessibility: boolean;
+  disabled: boolean;
+  setRights: (value: boolean) => void;
+  setAccessibility: (value: boolean) => void;
+}) {
+  return (
+    <div className="space-y-3 text-sm">
+      <label className="flex gap-3">
+        <input
+          type="checkbox"
+          checked={accessibility}
+          disabled={disabled}
+          onChange={(event) => setAccessibility(event.target.checked)}
+        />
+        Revisei a descrição acessível desta imagem.
+      </label>
+      <label className="flex gap-3">
+        <input
+          type="checkbox"
+          checked={rights}
+          disabled={disabled}
+          onChange={(event) => setRights(event.target.checked)}
+        />
+        A MM Editorial tem direito de usar este arquivo.
+      </label>
+    </div>
+  );
+}
 export function AdminFailure({ message }: { message?: string }) {
   const router = useRouter();
   return (

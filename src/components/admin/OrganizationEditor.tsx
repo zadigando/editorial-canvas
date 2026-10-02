@@ -44,6 +44,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
   const [logo, setLogo] = useState(initial.logo);
   const [logoReview, setLogoReview] = useState(initial.logoReview);
   const [highlights, setHighlights] = useState(initial.highlights);
+  const [highlightsReview, setHighlightsReview] = useState(initial.highlightsReview);
   const [body, setBody] = useState(initial.body);
   const [bodyInitial] = useState(initial.body);
   const [busy, setBusy] = useState(false);
@@ -63,6 +64,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     logo,
     logoReview,
     highlights,
+    highlightsReview,
     body,
   };
   const savedSnapshot = {
@@ -82,6 +84,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     logo: saved.logo,
     logoReview: saved.logoReview,
     highlights: saved.highlights,
+    highlightsReview: saved.highlightsReview,
     body: saved.body,
   };
   const dirty = JSON.stringify(snapshot) !== JSON.stringify(savedSnapshot);
@@ -116,6 +119,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
           logo,
           logoReview,
           highlights,
+          highlightsReview,
           body,
         },
       });
@@ -156,6 +160,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     setLogo(next.logo);
     setLogoReview(next.logoReview);
     setHighlights(next.highlights);
+    setHighlightsReview(next.highlightsReview);
     setBody(next.body);
     setConflict(false);
   }
@@ -441,9 +446,13 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
         />
         <OrganizationHighlightsEditor
           highlights={highlights}
+          highlightsReview={highlightsReview}
           servingOrigin={saved.servingOrigin ?? ""}
           disabled={busy}
-          onChange={setHighlights}
+          onChange={(nextHighlights, nextReview) => {
+            setHighlights(nextHighlights);
+            setHighlightsReview(nextReview);
+          }}
         />
         <div className="mt-8">
           <BodyEditor
