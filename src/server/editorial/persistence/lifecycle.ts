@@ -12,6 +12,10 @@ import { nativeUsagesForRevision } from "../../../content/article-media.ts";
 import { getMediaAssets } from "./media-assets.ts";
 import { listMediaReviewConfirmations } from "./media-review-confirmations.ts";
 import { resolveArticleCaseSnapshot } from "./cases.ts";
+import {
+  articleSearchIndexDeleteStatements,
+  articleSearchIndexUpsertStatements,
+} from "./search-index.ts";
 
 export type LifecycleOutcome =
   | { ok: true; changed: boolean }
@@ -245,6 +249,18 @@ export async function publishSavedDraft(
       SELECT ?, ?, 'publish', ?, ? WHERE EXISTS (SELECT 1 FROM article_revisions WHERE revision_id = ?)`,
       )
       .bind(id, revisionId, actor, now, revisionId),
+    ...articleSearchIndexUpsertStatements(
+      db,
+      {
+        contentId: id,
+        kind: draft.kind,
+        title: content.article.title,
+        summary: content.article.summary,
+        document: content.body.document,
+        updatedAt: now,
+      },
+      revisionId,
+    ),
   ]);
   return Number(batch[0]?.meta["changes"]) === 1 ? { ok: true, changed: true } : conflict();
 }
@@ -273,6 +289,7 @@ export async function withdrawSavedDraft(
       SELECT content_id, revision_id, 'withdraw', ?, ? FROM article_publication_head WHERE ${guard}`,
       )
       .bind(actor, now, id, head.revisionId, id, version),
+    ...articleSearchIndexDeleteStatements(db, id, guard, [id, head.revisionId, id, version]),
     db
       .prepare(`DELETE FROM article_publication_head WHERE ${guard}`)
       .bind(id, head.revisionId, id, version),

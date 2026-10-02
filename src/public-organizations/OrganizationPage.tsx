@@ -4,6 +4,12 @@ import { createNativeMediaResolver } from "../rendering/editorial-document/resol
 import { EditorialDocumentRenderer } from "../rendering/editorial-document/EditorialDocumentRenderer";
 import type { OrganizationHighlight } from "../content/domain/archive";
 import type { PublicOrganization, PublicOrganizationItem } from "./contracts";
+import {
+  ArchivePagination,
+  SearchEmptyState,
+  SearchResultsNotice,
+} from "../components/editorial/SearchResultsNotice";
+import { paginationRange } from "../public-editorial/pagination-range";
 
 /** Organization bodies cannot contain media in this slice (see
  * content/validation/organization-body.ts) — this resolver never has a real
@@ -190,7 +196,21 @@ function unifiedOrder(items: PublicOrganizationItem[]) {
   });
 }
 
-export function PublicOrganizationList({ items }: { items: PublicOrganizationItem[] }) {
+export function PublicOrganizationList({
+  items,
+  query,
+  total,
+  pagination,
+}: {
+  items: PublicOrganizationItem[];
+  /** Scoped-search follow-up: present and non-empty exactly when this
+   * render is a search result, never when browsing the plain archive. */
+  query?: string;
+  /** Total match count across all pages — only meaningful alongside
+   * `query`; defaults to `items.length` by every caller when omitted. */
+  total?: number | undefined;
+  pagination?: { page: number; totalPages: number; startIndex: number } | undefined;
+}) {
   return (
     <main className="shell pb-20 pt-12 md:pb-28 md:pt-20">
       <ThreadRule index="01" label="Realizações" />
@@ -200,15 +220,40 @@ export function PublicOrganizationList({ items }: { items: PublicOrganizationIte
           Relações construídas pela MM Editorial ao longo de sua trajetória.
         </p>
       </div>
+      {query ? (
+        <SearchResultsNotice query={query} total={total ?? items.length} clearHref="/clientes" />
+      ) : null}
       {!items.length ? (
-        <section className="mt-16 border-y border-rule py-14 md:mt-24">
-          <h2 className="display-md">O arquivo de clientes está sendo preparado.</h2>
-          <p className="mt-4 max-w-xl text-muted-foreground">
-            Organizações aparecem aqui somente depois de revisadas e publicadas pela MM Editorial.
-          </p>
-        </section>
+        query ? (
+          <SearchEmptyState query={query} />
+        ) : (
+          <section className="mt-16 border-y border-rule py-14 md:mt-24">
+            <h2 className="display-md">O arquivo de clientes está sendo preparado.</h2>
+            <p className="mt-4 max-w-xl text-muted-foreground">
+              Organizações aparecem aqui somente depois de revisadas e publicadas pela MM Editorial.
+            </p>
+          </section>
+        )
       ) : (
-        <Group title="Relações construídas" items={unifiedOrder(items)} />
+        <>
+          {/* During an active search, relevance (the server's own ranked
+              order) takes precedence over the normal archive order —
+              current-clients-first is a browsing convenience, not a
+              relevance signal, and must not re-sort already-ranked search
+              results. Outside search, unifiedOrder's client-priority
+              ordering is unchanged. */}
+          <Group title="Relações construídas" items={query ? items : unifiedOrder(items)} />
+          {pagination ? (
+            <ArchivePagination
+              basePath="/clientes"
+              query={query ?? ""}
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              paginationRange={paginationRange}
+              label="Paginação dos resultados de busca em clientes"
+            />
+          ) : null}
+        </>
       )}
     </main>
   );

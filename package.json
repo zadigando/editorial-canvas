@@ -25,6 +25,7 @@
     "organizations:import:apply": "node --experimental-strip-types tools/organization-import/client-cli.ts apply",
     "organizations:import:postflight": "node --experimental-strip-types tools/organization-import/client-cli.ts postflight",
     "db:migrate:local": "node --experimental-strip-types tools/editorial-db/migrate-local.ts",
+    "db:backfill-search:local": "node --experimental-strip-types tools/editorial-db/backfill-search-index.ts",
     "db:reset:local": "node -e \"require('node:fs').rmSync('.wrangler/mm-editorial-d1-local',{recursive:true,force:true})\""
   },
   "overrides": {

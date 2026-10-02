@@ -70,6 +70,9 @@ export default {
           const publicCasesEndpoint = pathname === "/api/public-cases";
           const publicEventsEndpoint = pathname === "/api/public-events";
           const publicHomeEndpoint = pathname === "/api/public-home";
+          // Scoped public search (Releases/Blog/Cases/Clientes archives
+          // only) — see server/editorial/public-search.ts.
+          const publicSearchEndpoint = pathname === "/api/public-search";
           // Slice 4A: a raw binary upload/delivery pair, deliberately not
           // createServerFn RPC or SSR — see admin/media-upload.ts's own
           // comment for why. mediaUploadEndpoint is treated as admin-like
@@ -100,19 +103,23 @@ export default {
                     ? await (
                         await import("./server/editorial/public-home.ts")
                       ).publicHomeResponse(request)
-                    : mediaUploadEndpoint
+                    : publicSearchEndpoint
                       ? await (
-                          await import("./server/editorial/admin/media-upload.ts")
-                        ).uploadMediaResponse(request)
-                      : mediaDeliveryEndpoint
+                          await import("./server/editorial/public-search.ts")
+                        ).publicSearchResponse(request)
+                      : mediaUploadEndpoint
                         ? await (
-                            await import("./server/editorial/media-delivery.ts")
-                          ).mediaDeliveryResponse(request)
-                        : sitemapEndpoint
+                            await import("./server/editorial/admin/media-upload.ts")
+                          ).uploadMediaResponse(request)
+                        : mediaDeliveryEndpoint
                           ? await (
-                              await import("./server/editorial/sitemap.ts")
-                            ).sitemapResponse(request)
-                          : await handler.fetch(request, env, ctx);
+                              await import("./server/editorial/media-delivery.ts")
+                            ).mediaDeliveryResponse(request)
+                          : sitemapEndpoint
+                            ? await (
+                                await import("./server/editorial/sitemap.ts")
+                              ).sitemapResponse(request)
+                            : await handler.fetch(request, env, ctx);
           // SEO Slice 4 (legacy URL migration foundation): a real current
           // route/resource always wins first — this only ever runs once
           // every special-cased endpoint above AND the real SSR router
@@ -131,6 +138,7 @@ export default {
             publicCasesEndpoint ||
             publicEventsEndpoint ||
             publicHomeEndpoint ||
+            publicSearchEndpoint ||
             mediaUploadEndpoint ||
             mediaDeliveryEndpoint ||
             sitemapEndpoint;

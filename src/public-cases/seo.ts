@@ -9,9 +9,16 @@ type Environment = { staging: boolean; presentation: boolean; development?: bool
  * only once it is a substantive public area with at least one real,
  * currently-published Case — never merely because the route exists.
  * Staging/presentation/development isolation takes priority over that
- * content-aware rule either way. */
-export function caseArchiveHead(environment: Environment, hasPublicCases: boolean) {
-  const indexable = hasPublicCases && !environment.presentation && !environment.development;
+ * content-aware rule either way. `hasQuery` (scoped search follow-up): a
+ * search-result URL is always PUBLIC_NOINDEX — see public-editorial/seo.ts's
+ * publicArchiveHead for the full rationale, identical here. */
+export function caseArchiveHead(
+  environment: Environment,
+  hasPublicCases: boolean,
+  hasQuery = false,
+) {
+  const indexable =
+    hasPublicCases && !environment.presentation && !environment.development && !hasQuery;
   return buildPageMeta({
     title: "Cases — MM Editorial",
     description: "Repertório de projetos e relações editoriais da MM Editorial.",

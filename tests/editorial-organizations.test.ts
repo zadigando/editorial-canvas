@@ -813,7 +813,14 @@ test("the overview renders exactly one unified Organization group, titled 'Rela�
   // Exactly one <Group> call, no more splitting into current/historical/
   // neutral arrays.
   assert.equal((list.match(/<Group\b/g) ?? []).length, 1);
-  assert.match(list, /<Group title="Relações construídas" items=\{unifiedOrder\(items\)\} \/>/);
+  // Follow-up (scoped public search): during an active search, relevance
+  // (the server's own already-ranked order) must override the normal
+  // current-clients-first archive order — so the call site is now
+  // conditional on `query`, unifiedOrder applying only outside search.
+  assert.match(
+    list,
+    /<Group title="Relações construídas" items=\{query \? items : unifiedOrder\(items\)\} \/>/,
+  );
   assert.doesNotMatch(list, /title="Relações atuais"/);
   assert.doesNotMatch(list, /title="Trajetória"/);
   assert.doesNotMatch(list, /title="Arquivo"/);

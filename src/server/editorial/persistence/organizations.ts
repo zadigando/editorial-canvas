@@ -17,6 +17,10 @@ import {
 import { mediaAssetMatchesUsage, mediaReviewFingerprints } from "../media-review.ts";
 import { CorruptPersistedDataError } from "./errors.ts";
 import { getMediaAsset } from "./media-assets.ts";
+import {
+  organizationSearchIndexDeleteStatements,
+  organizationSearchIndexUpsertStatements,
+} from "./search-index.ts";
 
 export const ORGANIZATION_LIST_LIMIT = 100;
 export const PUBLIC_ORGANIZATION_LIST_LIMIT = 100;
@@ -676,6 +680,17 @@ export async function publishOrganization(
          )`,
       )
       .bind(contentId, revisionId, actor, now, revisionId),
+    ...organizationSearchIndexUpsertStatements(
+      db,
+      {
+        contentId,
+        name: revision.organization.name,
+        summary: revision.organization.summary,
+        document: revision.body,
+        updatedAt: now,
+      },
+      revisionId,
+    ),
   ]);
   return Number(result[0]?.meta["changes"] ?? 0) === 1
     ? { ok: true, changed: true }
@@ -709,6 +724,12 @@ export async function withdrawOrganization(
          FROM organization_publication_head WHERE ${guard}`,
       )
       .bind(actor, now, contentId, head.revisionId, contentId, version),
+    ...organizationSearchIndexDeleteStatements(db, contentId, guard, [
+      contentId,
+      head.revisionId,
+      contentId,
+      version,
+    ]),
     db
       .prepare(`DELETE FROM organization_publication_head WHERE ${guard}`)
       .bind(contentId, head.revisionId, contentId, version),
@@ -823,6 +844,35 @@ async function assertPublicOrganizationIntegrity(db: D1Database) {
       "active public organization",
       new Error("Publication head is missing its immutable revision, URL, or publication evidence"),
     );
+}
+
+/** Bounded `content_id IN (...)` hydration for scoped public search (see
+ * search.ts): the search index/FTS query already did the expensive
+ * filtering/ranking over the full Organization set and returns a small,
+ * already-ranked list of ids — this fetches their real, integrity-checked
+ * public projection so rendering never trusts a second, duplicated copy of
+ * that data. No separate LIMIT: the result is naturally bounded by `ids`'
+ * own (already-capped) size. Returns `{contentId, item}` pairs rather than
+ * a bare item list — PublicOrganizationItem itself carries no id, and the
+ * caller needs it to re-associate each item with the search ranking it
+ * came from. May return fewer entries than `ids` if an id was withdrawn
+ * between the search query and this read. */
+export async function getPublicOrganizationsByIds(
+  db: D1Database,
+  ids: readonly string[],
+): Promise<{ contentId: string; item: PublicOrganizationItem }[]> {
+  if (!ids.length) return [];
+  await assertPublicOrganizationIntegrity(db);
+  const placeholders = ids.map(() => "?").join(", ");
+  const rows = await db
+    .prepare(
+      `SELECT h.content_id, u.canonical_path, r.organization_json, h.published_at, ${publicEventAt}
+       ${publicJoin} AND h.content_id IN (${placeholders})`,
+    )
+    .bind(...ids)
+    .all<PublicRow & { content_id: string }>();
+  if (!rows.success) throw new Error("Unable to resolve public Organizations");
+  return rows.results.map((row) => ({ contentId: row.content_id, item: parsePublic(row) }));
 }
 
 export async function listPublicOrganizations(db: D1Database) {

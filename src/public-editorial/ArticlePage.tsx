@@ -6,6 +6,10 @@ import { formatDate, publicArticleDate } from "../lib/format";
 import { cn } from "../lib/utils";
 import { RelatedCases } from "./RelatedCases";
 import { paginationRange } from "./pagination-range";
+import {
+  ArchivePagination,
+  SearchResultsNotice,
+} from "../components/editorial/SearchResultsNotice";
 
 const archiveCopy = {
   release: {
@@ -99,16 +103,27 @@ function ArchiveHeader({ kind }: { kind: "release" | "editorial" }) {
   );
 }
 
-function EmptyArchive({ kind }: { kind: "release" | "editorial" }) {
+function EmptyArchive({
+  kind,
+  query,
+}: {
+  kind: "release" | "editorial";
+  query?: string | undefined;
+}) {
   const copy = archiveCopy[kind];
+  // A search with zero matches gets its own, distinct copy — never the
+  // "arquivo sendo preparado" message, which would misleadingly suggest
+  // the whole archive is empty rather than just this search term.
+  const heading = query ? "Nenhum resultado encontrado" : copy.empty;
+  const body = query
+    ? `Não encontramos conteúdo correspondente a "${query}". Tente outro termo.`
+    : "Novos conteúdos aparecem aqui depois de publicados pela equipe da MM Editorial.";
   return (
     <div className="editorial-grid mt-16 border-y border-rule py-12 md:mt-24 md:py-16">
       <p className="chapter-marker col-span-4 text-brand-accent md:col-span-2">Arquivo editorial</p>
       <div className="col-span-4 md:col-span-4 lg:col-span-6">
-        <h2 className="display-md">{copy.empty}</h2>
-        <p className="body-text mt-4 max-w-xl text-muted-foreground">
-          Novos conteúdos aparecem aqui depois de publicados pela equipe da MM Editorial.
-        </p>
+        <h2 className="display-md">{heading}</h2>
+        <p className="body-text mt-4 max-w-xl text-muted-foreground">{body}</p>
       </div>
     </div>
   );
@@ -205,7 +220,11 @@ function ReleasesPaginationList({
     <ol className={className}>
       {items.map((item, i) =>
         item === "ellipsis" ? (
-          <li key={`ellipsis-${i}`} aria-hidden className="meta inline-flex h-8 min-w-8 items-end justify-center px-1 text-muted-foreground">
+          <li
+            key={`ellipsis-${i}`}
+            aria-hidden
+            className="meta inline-flex h-8 min-w-8 items-end justify-center px-1 text-muted-foreground"
+          >
             …
           </li>
         ) : (
@@ -357,27 +376,68 @@ export function PublicArticleList({
   items,
   kind,
   pagination,
+  query,
+  total,
 }: {
   items: PublicArticleItem[];
   kind: "release" | "editorial";
-  /** Release-archive-only server-side pagination info. Absent for Blog,
-   * which keeps rendering exactly as before — see routes/blog.tsx. */
-  pagination?: { page: number; totalPages: number; startIndex: number };
+  /** Server-side pagination info. Always present for the Releases archive
+   * (browsing or searching, via the query-aware branch below). For Blog,
+   * present only while a search is active — Blog's normal (unsearched)
+   * browsing stays a single unpaginated list, unchanged — see
+   * routes/blog.tsx. */
+  pagination?: { page: number; totalPages: number; startIndex: number } | undefined;
+  /** Scoped-search follow-up: present and non-empty exactly when this
+   * render is a search result, never when browsing the plain archive. */
+  query?: string;
+  /** Total match count across all pages — only meaningful alongside
+   * `query`; defaults to `items.length` by every caller when omitted. */
+  total?: number;
 }) {
   return (
     <main className="shell pb-20 pt-12 md:pb-28 md:pt-20">
       <ArchiveHeader kind={kind} />
+      {query ? (
+        <SearchResultsNotice
+          query={query}
+          total={total ?? items.length}
+          clearHref={kind === "release" ? "/releases" : "/blog"}
+        />
+      ) : null}
       {!items.length ? (
-        <EmptyArchive kind={kind} />
+        <EmptyArchive kind={kind} query={query} />
       ) : kind === "release" ? (
         <>
           <ReleaseArchive items={items} startIndex={pagination?.startIndex ?? 0} />
           {pagination ? (
-            <ReleasesPagination page={pagination.page} totalPages={pagination.totalPages} />
+            query ? (
+              <ArchivePagination
+                basePath="/releases"
+                query={query}
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                paginationRange={paginationRange}
+                label="Paginação dos resultados de busca em releases"
+              />
+            ) : (
+              <ReleasesPagination page={pagination.page} totalPages={pagination.totalPages} />
+            )
           ) : null}
         </>
       ) : (
-        <BlogArchive items={items} />
+        <>
+          <BlogArchive items={items} />
+          {pagination ? (
+            <ArchivePagination
+              basePath="/blog"
+              query={query ?? ""}
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              paginationRange={paginationRange}
+              label="Paginação dos resultados de busca no blog"
+            />
+          ) : null}
+        </>
       )}
     </main>
   );

@@ -8,9 +8,17 @@ type Environment = { staging: boolean; presentation: boolean; development?: bool
  * only once it is a substantive public area with at least one real,
  * currently-published Organization — never merely because the route
  * exists. Staging/presentation/development isolation takes priority over
- * that content-aware rule either way. */
-export function organizationArchiveHead(environment: Environment, hasPublicOrganizations: boolean) {
-  const indexable = hasPublicOrganizations && !environment.presentation && !environment.development;
+ * that content-aware rule either way. `hasQuery` (scoped search
+ * follow-up): a search-result URL is always PUBLIC_NOINDEX — see
+ * public-editorial/seo.ts's publicArchiveHead for the full rationale,
+ * identical here. */
+export function organizationArchiveHead(
+  environment: Environment,
+  hasPublicOrganizations: boolean,
+  hasQuery = false,
+) {
+  const indexable =
+    hasPublicOrganizations && !environment.presentation && !environment.development && !hasQuery;
   return buildPageMeta({
     title: "Clientes — MM Editorial",
     description: "Arquivo de relações e clientes da MM Editorial.",

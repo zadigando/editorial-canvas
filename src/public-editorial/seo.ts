@@ -32,12 +32,23 @@ const archiveSeo = {
  * the bare archive path, exactly as before. Only page N > 1 (Releases only,
  * in the current slice) gets a distinct canonical (`${path}?page=N`) and a
  * page-specific title suffix; the marketing copy/description never changes
- * per page. */
+ * per page.
+ *
+ * `hasQuery` (scoped search follow-up): a search-result URL (`?q=...`,
+ * with or without `page`) is always `PUBLIC_NOINDEX` — publicly reachable
+ * and shareable, never a crawlable landing page, and structurally
+ * forbidden from carrying a canonical (buildPageMeta's own type union) —
+ * same "thin/transitional but real" treatment indexability.ts already
+ * describes, applied consistently with the raw /api/public-search
+ * endpoint's own noindex,nofollow header. Takes priority over the page-size
+ * canonical above, but never over development/presentation, which already
+ * forbid indexing for an unrelated reason. */
 export function publicArchiveHead(
   kind: "release" | "editorial",
   options: { staging: boolean; presentation: boolean; development: boolean },
   hasPublishedItems: boolean,
   page = 1,
+  hasQuery = false,
 ) {
   const seo = archiveSeo[kind];
   const title = page > 1 ? `${seo.baseTitle} — Página ${page} — MM Editorial` : seo.title;
@@ -49,14 +60,7 @@ export function publicArchiveHead(
       indexability: "REVIEW_NOINDEX",
       staging: options.staging,
     });
-  if (options.presentation)
-    return buildPageMeta({
-      title,
-      description: seo.description,
-      indexability: "PUBLIC_NOINDEX",
-      staging: options.staging,
-    });
-  if (!hasPublishedItems)
+  if (options.presentation || hasQuery || !hasPublishedItems)
     return buildPageMeta({
       title,
       description: seo.description,

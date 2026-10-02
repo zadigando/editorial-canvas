@@ -28,6 +28,10 @@ import {
   type CaseDraftMetadata,
   type CaseDraftRow,
 } from "../validation/case.ts";
+import {
+  caseSearchIndexDeleteStatements,
+  caseSearchIndexUpsertStatements,
+} from "./search-index.ts";
 import { organizationDraftMetadataSchema } from "../validation/organization.ts";
 import { CorruptPersistedDataError } from "./errors.ts";
 import { getMediaAsset, getMediaAssets } from "./media-assets.ts";
@@ -929,6 +933,20 @@ export async function publishCase(
          )`,
       )
       .bind(contentId, revisionId, actor, now, revisionId, contentId),
+    ...caseSearchIndexUpsertStatements(
+      db,
+      {
+        contentId,
+        title: revision.case.title,
+        summary: revision.case.summary,
+        document: revision.document,
+        organizationName:
+          revision.organizations.find((item) => item.role === "operation-client")?.displayName ??
+          null,
+        updatedAt: now,
+      },
+      revisionId,
+    ),
   ]);
   return Number(result[0]?.meta["changes"] ?? 0) === 1
     ? { ok: true, changed: true }
@@ -962,6 +980,12 @@ export async function withdrawCase(
          FROM case_publication_head WHERE ${guard}`,
       )
       .bind(actor, now, contentId, head.revisionId, contentId, version),
+    ...caseSearchIndexDeleteStatements(db, contentId, guard, [
+      contentId,
+      head.revisionId,
+      contentId,
+      version,
+    ]),
     db
       .prepare(`DELETE FROM case_publication_head WHERE ${guard}`)
       .bind(contentId, head.revisionId, contentId, version),
@@ -1349,6 +1373,27 @@ export async function getPublicCasesForArticle(db: D1Database, ids: readonly str
     ]),
   );
   return ids.map((id) => byId.get(id)).filter((item): item is ArticleCaseOption => !!item);
+}
+
+/** Bounded `content_id IN (...)` hydration for scoped public search (see
+ * search.ts): the search index/FTS query already did the expensive
+ * filtering/ranking over the full Case set and returns a small, already-
+ * ranked list of ids — this fetches their real, integrity-checked public
+ * projection (title/summary/organizations/cover) so rendering never trusts
+ * a second, duplicated copy of that data. Returns `{contentId, item}`
+ * pairs rather than a bare item list — PublicCaseItem itself carries no
+ * id, and the caller needs it to re-associate each item with the search
+ * ranking it came from. May return fewer entries than `ids` if an id was
+ * withdrawn between the search query and this read. */
+export async function getPublicCasesByIds(
+  db: D1Database,
+  ids: readonly string[],
+): Promise<{ contentId: string; item: PublicCaseItem }[]> {
+  if (!ids.length) return [];
+  return (await activeCaseRows(db, ids)).map((row) => ({
+    contentId: row.content_id,
+    item: parsePublicCase(row, false) as PublicCaseItem,
+  }));
 }
 
 /** Which of `ids` are CURRENTLY public (have a valid, active publication
