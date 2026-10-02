@@ -237,6 +237,40 @@ export async function listPublicArticlesPage(
   return { items, page, pageSize, total, totalPages };
 }
 
+/** Bounded `content_id IN (...)` hydration for scoped public search (see
+ * search.ts): the search index/FTS query already did the expensive
+ * filtering/ranking over the full Article set and returns a small, already-
+ * ranked list of ids — this fetches their real, integrity-checked summary
+ * projection so rendering never trusts a second, duplicated copy of that
+ * data. No separate LIMIT: the result is naturally bounded by `ids`' own
+ * (already-capped) size. Returns `{contentId, item}` pairs rather than a
+ * bare item list — PublicArticleItem itself carries no id (only its public
+ * `path`), and the caller needs the id to re-associate each item with the
+ * search ranking it came from. May return fewer entries than `ids` if an
+ * id was withdrawn between the search query and this read — never an
+ * error, the caller simply won't render that id. */
+export async function getPublicArticlesByIds(
+  db: D1Database,
+  ids: readonly string[],
+): Promise<{ contentId: string; item: PublicArticleItem }[]> {
+  if (!ids.length) return [];
+  await verifyActiveSelections(db);
+  const placeholders = ids.map(() => "?").join(", ");
+  const rows = await db
+    .prepare(`${selection} SELECT * FROM checked WHERE content_id IN (${placeholders})`)
+    .bind(...ids)
+    .all<Selection>();
+  if (!rows.success) throw new Error("Public list unavailable");
+  return Promise.all(
+    rows.results.map(async (row) => {
+      const { byline: _byline, ...item } = await summary(row);
+      const root = item.kind === "release" ? "releases" : "blog";
+      if (!new RegExp(`^/${root}/[a-z0-9-]+/?$`).test(item.path)) corrupt();
+      return { contentId: row.content_id, item };
+    }),
+  );
+}
+
 /** Combined Home projection: causal order spans Release and Blog because both
  * kinds share publication_events. The caller chooses a small server-owned
  * limit; browser input never reaches this persistence operation. */

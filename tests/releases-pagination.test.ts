@@ -289,10 +289,7 @@ test("11c. an ellipsis item is rendered non-interactively (no <a>, aria-hidden),
 
 test("11d. two pagination windows are rendered (a tighter one hidden above sm, a wider one hidden below sm) so mobile never gets the full desktop button count", () => {
   const page = source("src/public-editorial/ArticlePage.tsx");
-  const pagination = page.slice(
-    page.indexOf("function ReleasesPagination("),
-    page.length,
-  );
+  const pagination = page.slice(page.indexOf("function ReleasesPagination("), page.length);
   assert.match(pagination, /siblingCount=\{0\}/);
   assert.match(pagination, /siblingCount=\{1\}/);
   assert.match(pagination, /sm:hidden/);
@@ -324,16 +321,23 @@ test("12b/12c. no pagination nav renders when there is one page or fewer (covers
   assert.match(list, /!items\.length \? \(\s*<EmptyArchive/);
 });
 
-test("Blog (kind=editorial) never receives a pagination prop; routes/blog.tsx never references paging at all", () => {
+test("Blog (kind=editorial)'s plain browsing (no q) never receives a pagination prop — routes/blog.tsx keeps the unsearched archive a single unpaginated list, byte-for-byte as before. Its search-results path is a different story: a second real-pagination follow-up gave Blog search the same page-by-page semantics as Releases/Cases/Clientes, since a search match set bigger than one page must stay fully reachable, never silently capped", () => {
   const list = source("src/public-editorial/ArticlePage.tsx");
   assert.match(list, /kind === "release" \? \(/);
   assert.match(list, /<BlogArchive items=\{items\} \/>/);
   const route = source("src/routes/blog.tsx");
-  assert.doesNotMatch(route, /pagination/i);
-  assert.doesNotMatch(route, /loadPublicArticlesPage/);
-  assert.doesNotMatch(route, /\?page=/);
-  assert.doesNotMatch(route, /stripSearchParams/);
-  assert.doesNotMatch(route, /validateSearch/);
+  // Plain (unsearched) browsing stays exactly as before: loadPublicArticles
+  // with no page concept, never loadPublicArticlesPage (that generic helper
+  // is Releases-only), never a `?page=` link anywhere in BlogArchive itself.
+  assert.match(route, /loadPublicArticles\(/);
+  assert.doesNotMatch(route, /loadPublicArticlesPage\b/);
+  // But the search-results path now DOES carry real pagination — route state
+  // (never React useState), canonicalized with stripSearchParams exactly
+  // like Releases/Cases/Clientes, and a real per-kind page param.
+  assert.match(route, /validateSearch:.*=>\s*\(\{[\s\S]*?page: normalizePage/);
+  assert.match(route, /stripSearchParams\(\{ page: 1, q: "" \}\)/);
+  assert.doesNotMatch(route, /useState\(/);
+  assert.match(route, /loadPublicArticlesSearchPage\("editorial", query, deps\.page\)/);
 });
 
 // ---------------------------------------------------------------------------
@@ -342,11 +346,13 @@ test("Blog (kind=editorial) never receives a pagination prop; routes/blog.tsx ne
 // mechanism.
 // ---------------------------------------------------------------------------
 
-test("/releases treats the archive page as route/search state: validateSearch normalizes input, no useState, stripSearchParams keeps page 1 clean, out-of-range redirects", () => {
+test("/releases treats the archive page (and, follow-up, its search query) as route/search state: validateSearch normalizes input, no useState, stripSearchParams keeps page 1 (and a blank q) clean, out-of-range redirects", () => {
   const route = source("src/routes/releases.tsx");
   assert.doesNotMatch(route, /useState\(/);
   assert.match(route, /validateSearch:/);
-  assert.match(route, /stripSearchParams\(\{ page: 1 \}\)/);
+  // Follow-up (scoped public search): the same canonical-URL middleware now
+  // also strips a blank `q`, never just `page` alone.
+  assert.match(route, /stripSearchParams\(\{ page: 1, q: "" \}\)/);
   assert.match(route, /Number\.isSafeInteger\(n\) && n >= 1/);
   assert.match(route, /throw redirect\(/);
   assert.match(route, /page\.totalPages > 0 && page\.page > page\.totalPages/);

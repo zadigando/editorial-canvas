@@ -7,6 +7,14 @@ import {
   listRecentPublicArticles,
   listAllPublicArticlePaths,
 } from "../persistence/public-read.ts";
+import {
+  searchPublicArticlesPreview,
+  searchPublicArticlesPage,
+  searchPublicCasesPreview,
+  searchPublicCasesPage,
+  searchPublicOrganizationsPreview,
+  searchPublicOrganizationsPage,
+} from "../persistence/search.ts";
 import type { ArticleProductionResult } from "../../../application/article-production.ts";
 import type { D1Database } from "../db/d1-types.ts";
 import {
@@ -362,6 +370,32 @@ export type EditorialServices = {
     listRecent: (limit: number) => ReturnType<typeof listRecentPublicArticles>;
     listAllPaths: (kind: "release" | "editorial") => ReturnType<typeof listAllPublicArticlePaths>;
   };
+  /** Scoped public search (Releases/Blog/Cases/Clientes archives only) —
+   * see persistence/search.ts for the ranking/bounded-hydration contract. */
+  search: {
+    articlesPreview: (
+      kind: "release" | "editorial",
+      q: string,
+    ) => ReturnType<typeof searchPublicArticlesPreview>;
+    articlesPage: (
+      kind: "release" | "editorial",
+      q: string,
+      page: number,
+      pageSize: number,
+    ) => ReturnType<typeof searchPublicArticlesPage>;
+    casesPreview: (q: string) => ReturnType<typeof searchPublicCasesPreview>;
+    casesPage: (
+      q: string,
+      page: number,
+      pageSize: number,
+    ) => ReturnType<typeof searchPublicCasesPage>;
+    organizationsPreview: (q: string) => ReturnType<typeof searchPublicOrganizationsPreview>;
+    organizationsPage: (
+      q: string,
+      page: number,
+      pageSize: number,
+    ) => ReturnType<typeof searchPublicOrganizationsPage>;
+  };
   drafts: {
     list: () => ReturnType<typeof listArticleDrafts>;
     create: (input: CreateArticleDraftInput) => ReturnType<typeof createArticleDraft>;
@@ -546,6 +580,16 @@ export function createEditorialServices(db: D1Database): EditorialServices {
       listPage: (kind, page, pageSize) => listPublicArticlesPage(db, kind, page, pageSize),
       listRecent: (limit) => listRecentPublicArticles(db, limit),
       listAllPaths: (kind) => listAllPublicArticlePaths(db, kind),
+    },
+    search: {
+      articlesPreview: (kind, q) => searchPublicArticlesPreview(db, kind, q),
+      articlesPage: (kind, q, page, pageSize) =>
+        searchPublicArticlesPage(db, kind, q, page, pageSize),
+      casesPreview: (q) => searchPublicCasesPreview(db, q),
+      casesPage: (q, page, pageSize) => searchPublicCasesPage(db, q, page, pageSize),
+      organizationsPreview: (q) => searchPublicOrganizationsPreview(db, q),
+      organizationsPage: (q, page, pageSize) =>
+        searchPublicOrganizationsPage(db, q, page, pageSize),
     },
     drafts: {
       list: () => listArticleDrafts(db),

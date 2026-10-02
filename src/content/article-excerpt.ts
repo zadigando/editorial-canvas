@@ -17,8 +17,14 @@ function inlineText(inlines: EditorialInline[]): string {
  * Human-readable textual content only, in document order — never synthetic
  * image/video labels, media URLs or implementation/debug text. Images,
  * embeds and horizontal rules carry no textual content here by design.
+ *
+ * Exported for reuse by src/content/search-text.ts (scoped public search's
+ * body-text extraction) — same walker, no second implementation; that
+ * caller applies its own, longer bound instead of this file's
+ * MAX_EXCERPT_LENGTH (meta-description-sized), which would cut body search
+ * coverage down to the first ~160 characters of an article.
  */
-function documentPlainText(document: EditorialDocument): string {
+export function documentPlainText(document: EditorialDocument): string {
   const parts: string[] = [];
   for (const block of document.blocks as AnyEditorialBlock[]) {
     switch (block.type) {

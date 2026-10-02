@@ -16,6 +16,9 @@ import type { EditorialServices } from "../runtime/services.ts";
 import { mediaAssetMatchesUsage, mediaReviewFingerprints } from "../media-review.ts";
 import {
   ORGANIZATION_LOGO_TARGET,
+  organizationHighlightTarget,
+  organizationHighlightUsages,
+  organizationHighlightsReviewWrites,
   organizationLogoUsage,
   organizationReviewWrites,
   proposedOrganizationSlug,
@@ -63,6 +66,22 @@ const saveInput = z
       .strict()
       .nullable(),
     highlights: organizationHighlightsSchema,
+    // Parallel to `highlights` by position (same convention body-image-block
+    // review targets already use — see organizationHighlightTarget). An
+    // entry missing for a given highlight simply means "not reviewed this
+    // save", never an error — see organizationHighlightsReviewWrites.
+    highlightsReview: z
+      .array(
+        z
+          .object({
+            mediaId: z.string().min(1),
+            rightsConfirmed: z.boolean(),
+            accessibilityConfirmed: z.boolean(),
+          })
+          .strict(),
+      )
+      .optional()
+      .default([]),
   })
   .strict();
 
@@ -148,6 +167,25 @@ async function present(draft: OrganizationDraftRow, services: EditorialServices)
         !!current.accessibilityConfirmedAt,
     };
   }
+  const highlightsReview: OrganizationDraftView["highlightsReview"] = await Promise.all(
+    organizationHighlightUsages(draft.metadata).map(async (usage) => {
+      const fingerprints = await mediaReviewFingerprints(usage);
+      const current = confirmations.find((item) => item.target === usage.target);
+      return {
+        mediaId: usage.mediaId,
+        rightsConfirmed:
+          current?.mediaId === usage.mediaId &&
+          current.rightsFingerprint === fingerprints.rights &&
+          !!current.rightsConfirmedBy &&
+          !!current.rightsConfirmedAt,
+        accessibilityConfirmed:
+          current?.mediaId === usage.mediaId &&
+          current.accessibilityFingerprint === fingerprints.accessibility &&
+          !!current.accessibilityConfirmedBy &&
+          !!current.accessibilityConfirmedAt,
+      };
+    }),
+  );
   const lastEvent = events.at(-1)?.occurredAt;
   return {
     id: draft.contentId,
@@ -161,6 +199,7 @@ async function present(draft: OrganizationDraftRow, services: EditorialServices)
     logo: draft.metadata.logo ?? null,
     logoReview,
     highlights: draft.metadata.highlights ?? [],
+    highlightsReview,
     situation,
     lastActivity:
       lastEvent && Date.parse(lastEvent) > Date.parse(draft.updatedAt)
@@ -314,33 +353,62 @@ export function createOrganizationAdminOperations(
             throw new OrganizationMediaError();
           if (values.logoReview?.mediaId !== usage.mediaId) throw new OrganizationMediaError();
         } else if (values.logoReview) throw new OrganizationMediaError();
-        // Highlight thumbnails reuse the same genuine-asset check as the logo
-        // (structural validity only — no rights/accessibility review gate is
-        // introduced for highlights).
+        // Highlight thumbnails always get the same genuine-asset check the
+        // logo gets (structural validity: the referenced upload is real and
+        // matches the declared dimensions). The rights/accessibility review
+        // gate itself stays optional per highlight — `highlightsReview[index]`
+        // is how the image-replace flow (OrganizationHighlightsEditor) asks
+        // for a specific highlight's new image to be reviewed; omitting it
+        // simply leaves that highlight unconfirmed, never an error — see
+        // organizationHighlightsReviewWrites. A *present* entry whose
+        // mediaId disagrees with the current highlight is a client bug
+        // (stale review tied to an image that's no longer there), rejected
+        // the same way a stale logoReview is above.
         for (const [index, highlight] of metadata.highlights?.entries() ?? []) {
           const asset = await services.mediaAssets.get(highlight.thumbnail.mediaId);
           const thumbnailUsage = {
-            target: `organization.highlights.${index}`,
+            target: organizationHighlightTarget(index),
             mediaId: highlight.thumbnail.mediaId,
             alt: highlight.thumbnail.alt,
             sourceDimensions: highlight.thumbnail.sourceDimensions,
           };
           if (!mediaAssetMatchesUsage(asset ?? undefined, thumbnailUsage))
             throw new OrganizationMediaError();
+          const review = values.highlightsReview[index];
+          if (review && review.mediaId !== highlight.thumbnail.mediaId)
+            throw new OrganizationMediaError();
         }
         const now = new Date().toISOString();
+        const previousConfirmations = await services.organizations.reviews.list(values.id);
         const result = await services.organizations.drafts.save({
           contentId: values.id,
           expectedVersion: values.expectedVersion,
           metadata,
           ...(values.body !== undefined ? { body: values.body } : {}),
-          confirmations: await organizationReviewWrites(
-            metadata,
-            values.logoReview,
-            await services.organizations.reviews.list(values.id),
-            actor.id,
-            now,
-          ),
+          confirmations: [
+            ...(await organizationReviewWrites(
+              metadata,
+              values.logoReview,
+              previousConfirmations,
+              actor.id,
+              now,
+            )),
+            ...(await organizationHighlightsReviewWrites(
+              metadata,
+              // Any mismatched entry already threw in the loop above — by
+              // construction, every surviving entry here is for the current
+              // highlight at that same position; a stale extra entry past
+              // the current highlight count is simply dropped.
+              values.highlightsReview.flatMap((review, index) =>
+                metadata.highlights?.[index]
+                  ? [{ target: organizationHighlightTarget(index), ...review }]
+                  : [],
+              ),
+              previousConfirmations,
+              actor.id,
+              now,
+            )),
+          ],
           now,
         });
         if (!result.ok)

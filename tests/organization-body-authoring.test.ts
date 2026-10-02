@@ -847,3 +847,264 @@ test("Destaque 15. the immutable revision round-trips the full highlight shape (
     await f.local.close();
   }
 });
+
+// ---------------------------------------------------------------------------
+// 16-23 — replacing a highlight's thumbnail in place (no delete/recreate).
+// The existing image itself is the trigger: a real <button> (not a bare
+// <img> or a div/span pseudo-button), keyboard- and touch-operable via
+// native semantics, with a static aria-label that never depends on hover
+// to announce the action. A replacement is only ever committed after a
+// fresh accessibility/rights confirmation for the NEW image — never
+// inherited from the image it replaces — and title/url/order survive
+// untouched. OrganizationHighlightsEditor.tsx is real JSX, which this plain
+// node:test runner cannot import/transform (see the established convention
+// at tests 8/9/10 above) — source-string assertions for the UI structure,
+// real admin.save round-trips for the persisted behavior.
+// ---------------------------------------------------------------------------
+
+const highlightsEditorSource = () =>
+  source("src/components/admin/OrganizationHighlightsEditor.tsx");
+const replaceAriaLabel =
+  'aria-label={title ? `Substituir imagem de "${title}"` : "Substituir imagem"}';
+
+test("Destaque 16. the per-item thumbnail trigger is a real <button> wrapping the <img>, carrying a static aria-label (not hover-only) that announces the replace action to assistive technology", () => {
+  const editor = highlightsEditorSource();
+  const ariaIndex = editor.indexOf(replaceAriaLabel);
+  assert.ok(ariaIndex > -1, "a static aria-label must be present on the replace trigger");
+  const buttonOpenIndex = editor.lastIndexOf("<button", ariaIndex);
+  assert.ok(buttonOpenIndex > -1, "the aria-label must belong to a <button> element");
+  const buttonCloseIndex = editor.indexOf("</button>", ariaIndex);
+  const imgIndex = editor.indexOf("<img", ariaIndex);
+  assert.ok(
+    imgIndex > ariaIndex && imgIndex < buttonCloseIndex,
+    "the thumbnail <img> must be nested inside the replace <button>",
+  );
+  // The <img> itself stays decorative — the real accessible name comes from
+  // the wrapping <button>'s own static aria-label above, never from a
+  // hover-only visual overlay.
+  const imgTag = editor.slice(imgIndex, editor.indexOf(">", imgIndex));
+  assert.match(imgTag, /alt=""/);
+});
+
+test('Destaque 17. clicking the existing image targets its OWN highlight for replacement (replaceTarget set to its index) — distinct from "Adicionar destaque", which always targets null (a brand-new highlight)', () => {
+  const editor = highlightsEditorSource();
+  const addIndex = editor.indexOf("Adicionar destaque");
+  assert.ok(addIndex > -1);
+  const addBlock = editor.slice(editor.lastIndexOf("<AdminButton", addIndex), addIndex);
+  assert.match(addBlock, /replaceTarget\.current = null/);
+
+  const ariaIndex = editor.indexOf(replaceAriaLabel);
+  const replaceBlock = editor.slice(ariaIndex, editor.indexOf("</button>", ariaIndex));
+  assert.match(replaceBlock, /replaceTarget\.current = index/);
+  assert.doesNotMatch(replaceBlock, /replaceTarget\.current = null/);
+});
+
+test('Destaque 18. the replace trigger is a native <button type="button"> — Enter/Space activate it via default browser semantics, with no onKeyDown/role="button" div-as-button workaround standing in for real button semantics', () => {
+  const editor = highlightsEditorSource();
+  const ariaIndex = editor.indexOf(replaceAriaLabel);
+  const buttonOpenIndex = editor.lastIndexOf("<button", ariaIndex);
+  const imgIndex = editor.indexOf("<img", ariaIndex);
+  const openingTag = editor.slice(buttonOpenIndex, imgIndex);
+  assert.match(openingTag, /type="button"/);
+  assert.doesNotMatch(openingTag, /onKeyDown/);
+  assert.doesNotMatch(openingTag, /role="button"/);
+});
+
+test("Destaque 19. canceling a pending image replacement calls only setPending(null), never onChange — the highlight is left completely unaltered, and the two new controls ('Usar esta imagem'/'Cancelar') exist only inside that conditional panel, never as a new permanent button alongside Título/Link externo/Mover/Remover", () => {
+  const editor = highlightsEditorSource();
+  const pendingBlockStart = editor.indexOf("{isPending && pending ? (");
+  assert.ok(pendingBlockStart > -1);
+  const pendingBlockEnd = editor.indexOf(") : null}", pendingBlockStart);
+  assert.ok(pendingBlockEnd > pendingBlockStart);
+
+  const usarIndex = editor.indexOf("Usar esta imagem");
+  const cancelarIndex = editor.indexOf("Cancelar");
+  assert.ok(
+    usarIndex > pendingBlockStart && usarIndex < pendingBlockEnd,
+    "'Usar esta imagem' must be nested inside the conditional pending-replacement panel",
+  );
+  assert.ok(
+    cancelarIndex > pendingBlockStart && cancelarIndex < pendingBlockEnd,
+    "'Cancelar' must be nested inside the conditional pending-replacement panel",
+  );
+
+  const cancelBlockStart = editor.lastIndexOf("<AdminButton", cancelarIndex);
+  const cancelBlock = editor.slice(cancelBlockStart, cancelarIndex);
+  assert.match(cancelBlock, /onClick=\{\(\) => !disabled && setPending\(null\)\}/);
+  assert.doesNotMatch(cancelBlock, /onChange\(/);
+
+  // The unconditional per-item controls stay exactly as before — no new
+  // always-visible button was added next to them.
+  const ariaIndex = editor.indexOf(replaceAriaLabel);
+  const unconditionalBlock = editor.slice(
+    editor.indexOf("</button>", ariaIndex),
+    pendingBlockStart,
+  );
+  assert.match(unconditionalBlock, />\s*Mover para cima\s*</);
+  assert.match(unconditionalBlock, />\s*Mover para baixo\s*</);
+  assert.match(unconditionalBlock, />\s*Remover\s*</);
+  assert.doesNotMatch(unconditionalBlock, /Substituir/);
+});
+
+test("Destaque 20. replacing a highlight's thumbnail via save swaps only the mediaId — title and url survive untouched, and the operation never changes how many highlights exist", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    await registerAsset(f, secondManagedId);
+    const created = value(await f.run(() => admin.create({ name: "Troca de imagem" })));
+    const original = highlight(managedId, {
+      title: "Matéria sobre expansão",
+      url: "https://exemplo.com/original",
+    });
+    const first = value(
+      await f.run(() => admin.save(saveInput(created, { highlights: [original] }))),
+    );
+    assert.ok(first.saved);
+    if (!first.saved) return;
+
+    const replacement = highlight(secondManagedId, { title: original.title, url: original.url });
+    const replaced = value(
+      await f.run(() => admin.save(saveInput(first.draft, { highlights: [replacement] }))),
+    );
+    assert.ok(replaced.saved);
+    if (!replaced.saved) return;
+    assert.equal(replaced.draft.highlights.length, 1);
+    assert.equal(replaced.draft.highlights[0]?.title, original.title);
+    assert.equal(replaced.draft.highlights[0]?.url, original.url);
+    assert.equal(replaced.draft.highlights[0]?.thumbnail.mediaId, secondManagedId);
+    assert.notEqual(replaced.draft.highlights[0]?.thumbnail.mediaId, managedId);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 21. the previous image's alt string is never carried over into a replacement — thumbnail.alt is always re-derived from the current title server-side, regardless of what alt the client sends alongside the new mediaId", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    await registerAsset(f, secondManagedId);
+    const created = value(await f.run(() => admin.create({ name: "Teste alt" })));
+    const original = highlight(managedId, { title: "Matéria original" });
+    const first = value(
+      await f.run(() => admin.save(saveInput(created, { highlights: [original] }))),
+    );
+    assert.ok(first.saved);
+    if (!first.saved) return;
+
+    const replaced = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(first.draft, {
+            highlights: [
+              {
+                title: "Matéria original",
+                url: original.url,
+                thumbnail: {
+                  mediaId: secondManagedId,
+                  // Deliberately NOT "Matéria original" — a stale/garbage alt
+                  // that must never survive into the stored highlight.
+                  alt: "texto de uma imagem completamente diferente",
+                  sourceDimensions: { width: 400, height: 200 },
+                },
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    assert.ok(replaced.saved);
+    if (!replaced.saved) return;
+    assert.equal(replaced.draft.highlights[0]?.thumbnail.mediaId, secondManagedId);
+    assert.equal(replaced.draft.highlights[0]?.thumbnail.alt, "Matéria original");
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 22. accessibility/rights confirmation does not carry over across an image replacement — confirming the old image never leaves the new image already confirmed", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    await registerAsset(f, secondManagedId);
+    const created = value(await f.run(() => admin.create({ name: "Teste reconfirmação" })));
+    const original = highlight(managedId);
+    const confirmed = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(created, {
+            highlights: [original],
+            highlightsReview: [
+              { mediaId: managedId, rightsConfirmed: true, accessibilityConfirmed: true },
+            ],
+          }),
+        ),
+      ),
+    );
+    assert.ok(confirmed.saved);
+    if (!confirmed.saved) return;
+    assert.equal(confirmed.draft.highlightsReview[0]?.rightsConfirmed, true);
+    assert.equal(confirmed.draft.highlightsReview[0]?.accessibilityConfirmed, true);
+
+    // Replace the image's mediaId WITHOUT supplying a fresh confirmation for
+    // it — the exact shape of a save made mid-replace, before the "Usar
+    // esta imagem" step completes. The prior highlight's confirmed=true
+    // must never silently apply to the new image.
+    const replaced = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(confirmed.draft, {
+            highlights: [highlight(secondManagedId, { title: original.title, url: original.url })],
+          }),
+        ),
+      ),
+    );
+    assert.ok(replaced.saved);
+    if (!replaced.saved) return;
+    assert.equal(replaced.draft.highlightsReview[0]?.mediaId, secondManagedId);
+    assert.equal(replaced.draft.highlightsReview[0]?.rightsConfirmed, false);
+    assert.equal(replaced.draft.highlightsReview[0]?.accessibilityConfirmed, false);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Destaque 23. completing an image replacement with a fresh confirmation (the real 'Usar esta imagem' shape: new mediaId + rightsConfirmed/accessibilityConfirmed true in the same save) correctly marks the NEW image as reviewed, tied to its own mediaId, while title/url still survive untouched", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    await registerAsset(f, secondManagedId);
+    const created = value(await f.run(() => admin.create({ name: "Teste confirmação completa" })));
+    const original = highlight(managedId, {
+      title: "Reportagem",
+      url: "https://exemplo.com/reportagem",
+    });
+    const first = value(
+      await f.run(() => admin.save(saveInput(created, { highlights: [original] }))),
+    );
+    assert.ok(first.saved);
+    if (!first.saved) return;
+
+    const replaced = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(first.draft, {
+            highlights: [highlight(secondManagedId, { title: original.title, url: original.url })],
+            highlightsReview: [
+              { mediaId: secondManagedId, rightsConfirmed: true, accessibilityConfirmed: true },
+            ],
+          }),
+        ),
+      ),
+    );
+    assert.ok(replaced.saved);
+    if (!replaced.saved) return;
+    assert.equal(replaced.draft.highlights[0]?.title, "Reportagem");
+    assert.equal(replaced.draft.highlights[0]?.url, "https://exemplo.com/reportagem");
+    assert.equal(replaced.draft.highlights[0]?.thumbnail.mediaId, secondManagedId);
+    assert.equal(replaced.draft.highlightsReview[0]?.mediaId, secondManagedId);
+    assert.equal(replaced.draft.highlightsReview[0]?.rightsConfirmed, true);
+    assert.equal(replaced.draft.highlightsReview[0]?.accessibilityConfirmed, true);
+  } finally {
+    await f.local.close();
+  }
+});
