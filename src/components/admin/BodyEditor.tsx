@@ -21,13 +21,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import "prosemirror-view/style/prosemirror.css";
 import "./body-editor.css";
 
-/** The smallest clean generalization needed to share this editor between
- * Article/Case/Event bodies (media-capable) and Organization bodies
- * (text-only for this slice, per content/validation/organization-body.ts) —
- * a capability flag rather than scattered per-caller branches. Server-side
- * validation is always the real gate; this only keeps the UI from offering
- * controls the caller cannot legitimately save. */
-export type BodyEditorCapabilities = { media: boolean };
+/** The smallest clean generalization needed to share this editor across
+ * Article/Case/Event bodies (image- and embed-capable) and Organization
+ * bodies (image-capable, embed-disabled per
+ * content/validation/organization-body.ts) — two capability flags rather
+ * than scattered per-caller branches. Server-side validation is always the
+ * real gate; this only keeps the UI from offering controls the caller
+ * cannot legitimately save. */
+export type BodyEditorCapabilities = { image: boolean; embed: boolean };
 /** Caller-facing copy. Every existing caller (Article/Case/Event) keeps its
  * exact current wording untouched — these are only the defaults, and any
  * caller that omits `copy` gets byte-for-byte the same strings as before
@@ -39,7 +40,7 @@ export type BodyEditorCopy = {
   textboxLabel: string;
   helperText: string;
 };
-const defaultCapabilities: BodyEditorCapabilities = { media: true };
+const defaultCapabilities: BodyEditorCapabilities = { image: true, embed: true };
 const defaultCopy: BodyEditorCopy = {
   sectionLabel: "Escrita do artigo",
   fieldLabel: "Corpo",
@@ -343,7 +344,7 @@ export function BodyEditor({
       <label className="mb-3 block text-sm font-semibold" onClick={() => editor.current?.focus()}>
         {resolvedCopy.fieldLabel}
       </label>
-      {capabilities.media && (
+      {capabilities.image && (
         <input
           ref={fileInput}
           type="file"
@@ -494,12 +495,12 @@ export function BodyEditor({
           <option value="" disabled>
             Inserir
           </option>
-          {capabilities.media && <option value="image">Imagem</option>}
-          {capabilities.media && <option value="youtube">YouTube</option>}
+          {capabilities.image && <option value="image">Imagem</option>}
+          {capabilities.embed && <option value="youtube">YouTube</option>}
           <option value="rule">Separador</option>
         </select>
       </div>
-      {capabilities.media && uploading && (
+      {capabilities.image && uploading && (
         <p role="status" className="border-b border-rule px-4 py-3 text-sm">
           Enviando imagem{uploadProgress === null ? "…" : `… ${uploadProgress}%`}
         </p>

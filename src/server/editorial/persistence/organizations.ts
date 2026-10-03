@@ -1,5 +1,9 @@
 import type { Organization } from "../../../content/domain/archive.ts";
 import type { EditorialDocument } from "../../../content/domain/document.ts";
+import {
+  articleMediaReviewTargetList,
+  articleNativeMediaUsages,
+} from "../../../content/article-media.ts";
 import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
 import { organizationSchema, publicUrlSchema } from "../../../content/validation/archive.ts";
 import {
@@ -16,7 +20,7 @@ import {
 } from "../validation/organization.ts";
 import { mediaAssetMatchesUsage, mediaReviewFingerprints } from "../media-review.ts";
 import { CorruptPersistedDataError } from "./errors.ts";
-import { getMediaAsset } from "./media-assets.ts";
+import { getMediaAsset, getMediaAssets } from "./media-assets.ts";
 import {
   organizationSearchIndexDeleteStatements,
   organizationSearchIndexUpsertStatements,
@@ -355,6 +359,123 @@ export async function organizationHighlightsReviewWrites(
       };
     }),
   );
+}
+
+/** Body-image counterpart to organizationHighlightsReviewWrites — same
+ * fingerprint carry-forward logic, generalized over the body's native image
+ * usages (reusing article-media.ts's articleNativeMediaUsages/
+ * bodyMediaReviewTarget, the same targeting convention Article/Case/Event
+ * body images already use) rather than a parallel Organization-only
+ * targeting scheme. There is no "cover" for an Organization body, so
+ * articleNativeMediaUsages is called with `cover` omitted. */
+export async function organizationBodyReviewWrites(
+  document: EditorialDocument,
+  requested: readonly {
+    target: string;
+    mediaId: string;
+    rightsConfirmed: boolean;
+    accessibilityConfirmed: boolean;
+  }[],
+  previous: readonly OrganizationReviewConfirmation[],
+  actor: string,
+  now: string,
+): Promise<OrganizationReviewWrite[]> {
+  const usages = articleNativeMediaUsages({ document });
+  const byTarget = new Map(requested.map((item) => [item.target, item]));
+  if (
+    byTarget.size !== requested.length ||
+    requested.some(
+      (item) =>
+        !usages.some((usage) => usage.target === item.target && usage.mediaId === item.mediaId),
+    )
+  )
+    throw new Error("Invalid Organization body media review request");
+  const existing = new Map(previous.map((item) => [item.target, item]));
+  return Promise.all(
+    usages.map(async (usage) => {
+      const intent = byTarget.get(usage.target);
+      const prior = existing.get(usage.target);
+      const fingerprints = await mediaReviewFingerprints(usage);
+      const keepRights =
+        intent?.rightsConfirmed &&
+        prior?.mediaId === usage.mediaId &&
+        prior.rightsFingerprint === fingerprints.rights;
+      const keepAccessibility =
+        intent?.accessibilityConfirmed &&
+        prior?.mediaId === usage.mediaId &&
+        prior.accessibilityFingerprint === fingerprints.accessibility;
+      return {
+        target: usage.target,
+        mediaId: usage.mediaId,
+        rightsFingerprint: intent?.rightsConfirmed ? fingerprints.rights : null,
+        rightsConfirmedBy: intent?.rightsConfirmed
+          ? keepRights
+            ? (prior?.rightsConfirmedBy ?? actor)
+            : actor
+          : null,
+        rightsConfirmedAt: intent?.rightsConfirmed
+          ? keepRights
+            ? (prior?.rightsConfirmedAt ?? now)
+            : now
+          : null,
+        accessibilityFingerprint: intent?.accessibilityConfirmed
+          ? fingerprints.accessibility
+          : null,
+        accessibilityConfirmedBy: intent?.accessibilityConfirmed
+          ? keepAccessibility
+            ? (prior?.accessibilityConfirmedBy ?? actor)
+            : actor
+          : null,
+        accessibilityConfirmedAt: intent?.accessibilityConfirmed
+          ? keepAccessibility
+            ? (prior?.accessibilityConfirmedAt ?? now)
+            : now
+          : null,
+      };
+    }),
+  );
+}
+
+/** Publish-time readiness gate for Organization body native images — same
+ * contract as caseMediaIsReady/eventMediaIsReady: every current body-image
+ * usage must have a genuine media_assets row and a confirmation whose
+ * fingerprints match the usage exactly (so any file/alt swap invalidates a
+ * stale confirmation). An Organization body with zero images is vacuously
+ * ready. */
+async function organizationBodyMediaIsReady(db: D1Database, draft: OrganizationDraftRow) {
+  const usages = articleNativeMediaUsages({ document: draft.body });
+  if (articleMediaReviewTargetList({ document: draft.body }).length !== usages.length) return false;
+  if (!usages.length) return true;
+  const assets = new Map(
+    (
+      await getMediaAssets(
+        db,
+        usages.map((usage) => usage.mediaId),
+      )
+    ).map((asset) => [asset.mediaId, asset]),
+  );
+  const confirmations = new Map(
+    (await listOrganizationReviewConfirmations(db, draft.contentId)).map((item) => [
+      item.target,
+      item,
+    ]),
+  );
+  for (const usage of usages) {
+    if (!mediaAssetMatchesUsage(assets.get(usage.mediaId), usage)) return false;
+    const fingerprints = await mediaReviewFingerprints(usage);
+    const confirmation = confirmations.get(usage.target);
+    if (
+      confirmation?.mediaId !== usage.mediaId ||
+      confirmation.rightsFingerprint !== fingerprints.rights ||
+      confirmation.accessibilityFingerprint !== fingerprints.accessibility ||
+      !confirmation.rightsConfirmedBy ||
+      !confirmation.rightsConfirmedAt ||
+      !confirmation.accessibilityConfirmedBy ||
+      !confirmation.accessibilityConfirmedAt
+    )
+      return false;
+  }
+  return true;
 }
 
 export async function organizationReviewWrites(
@@ -721,6 +842,13 @@ export async function publishOrganization(
         message: "Revise o arquivo, a descrição acessível e o direito de uso do logotipo.",
       };
   }
+  if (!(await organizationBodyMediaIsReady(db, draft)))
+    return {
+      ok: false,
+      reason: "blocked",
+      message:
+        "Revise os arquivos, descrições acessíveis e direitos de uso das imagens do conteúdo da página.",
+    };
   const reservation = await reserveOrganizationPath(db, contentId, version, path, now);
   if (reservation === "stale") return lifecycleConflict();
   if (reservation !== "ok")

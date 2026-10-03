@@ -11,17 +11,6 @@ import {
 } from "../components/editorial/SearchResultsNotice";
 import { paginationRange } from "../public-editorial/pagination-range";
 
-/** Organization bodies cannot contain media in this slice (see
- * content/validation/organization-body.ts) — this resolver never has a real
- * asset to look up. If a media node somehow reached this renderer despite
- * that server-side validation, failing closed (never resolving) is exactly
- * the same "unavailable" presentation the renderer already has for any
- * other unresolvable reference — never an invented/usable image path. */
-const noMediaResolver = () => null;
-function renderUnavailableOrganizationMedia() {
-  return null;
-}
-
 function logoUrl(item: PublicOrganizationItem) {
   if (!item.logo || !item.servingOrigin) return null;
   return createNativeMediaResolver(item.servingOrigin)({
@@ -315,6 +304,14 @@ export function PublicOrganizationPage({ organization }: { organization: PublicO
   const logo = logoUrl(organization);
   const relationship = relationshipLabel(organization);
   const period = periodLabel(organization);
+  // Same resolver-selection convention as Case/Event (CasePage.tsx/
+  // EventPage.tsx): body native images resolve through the real
+  // servingOrigin-bound resolver, same as the logo/highlights above —
+  // never a stubbed always-null resolver now that Organization bodies can
+  // genuinely contain native images (see content/validation/organization-body.ts).
+  const bodyMediaResolver = organization.servingOrigin
+    ? createNativeMediaResolver(organization.servingOrigin)
+    : () => null;
   return (
     <main className="shell pb-20 pt-10 md:pb-28 md:pt-16">
       <ThreadRule index="01" label="Realizações" />
@@ -365,8 +362,10 @@ export function PublicOrganizationPage({ organization }: { organization: PublicO
         <div className="mx-auto mt-12 max-w-[760px] md:mt-16">
           <EditorialDocumentRenderer
             document={organization.body}
-            mediaResolver={noMediaResolver}
-            renderUnavailableMedia={renderUnavailableOrganizationMedia}
+            mediaResolver={bodyMediaResolver}
+            renderUnavailableMedia={() => (
+              <p className="border border-rule p-4 text-sm">Imagem indisponível.</p>
+            )}
           />
         </div>
       ) : null}

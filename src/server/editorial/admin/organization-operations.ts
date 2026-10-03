@@ -5,7 +5,9 @@ import type {
   OrganizationHistoryItem,
   OrganizationSaveOutcome,
 } from "../../../admin/organization-contracts.ts";
-import { contentFingerprint } from "../../../content/fingerprint.ts";
+import type { EditorialDocument } from "../../../content/domain/document.ts";
+import { articleNativeMediaUsages } from "../../../content/article-media.ts";
+import { canonicalContentJson, contentFingerprint } from "../../../content/fingerprint.ts";
 import { organizationBodySchema } from "../../../content/validation/organization-body.ts";
 import { opaqueIdSchema } from "../../../content/validation/revision.ts";
 import { requireEditorialContext, EditorialAuthorizationError } from "../auth/index.ts";
@@ -16,6 +18,7 @@ import type { EditorialServices } from "../runtime/services.ts";
 import { mediaAssetMatchesUsage, mediaReviewFingerprints } from "../media-review.ts";
 import {
   ORGANIZATION_LOGO_TARGET,
+  organizationBodyReviewWrites,
   organizationHighlightTarget,
   organizationHighlightUsages,
   organizationHighlightsReviewWrites,
@@ -40,6 +43,14 @@ const lifecycleInput = idInput
 const previewInput = lifecycleInput;
 const name = z.string().trim().min(1, "Informe o nome.").max(500);
 const createInput = z.object({ name }).strict();
+const reviewInput = z
+  .object({
+    target: z.string().min(1),
+    mediaId: z.string().min(1),
+    rightsConfirmed: z.boolean(),
+    accessibilityConfirmed: z.boolean(),
+  })
+  .strict();
 const saveInput = z
   .object({
     id: opaqueIdSchema,
@@ -56,6 +67,11 @@ const saveInput = z
     // Always validated by the real Slice 1A schema here at the admin
     // boundary, never trusted from client-only restrictions in the UI.
     body: organizationBodySchema.optional(),
+    // Review state for the body's native images — same shape/convention as
+    // Case's `mediaReview` (case-operations.ts), keyed by the body-image
+    // target (body.blocks.<index>.media) rather than by position in a
+    // parallel array, since blocks can be inserted/removed anywhere.
+    bodyReview: z.array(reviewInput).optional().default([]),
     logo: organizationLogoSchema.nullable(),
     logoReview: z
       .object({
@@ -129,6 +145,29 @@ function history(
     });
 }
 
+async function presentBodyReview(
+  document: EditorialDocument,
+  confirmations: Awaited<ReturnType<EditorialServices["organizations"]["reviews"]["list"]>>,
+): Promise<OrganizationDraftView["bodyReview"]> {
+  const byTarget = new Map(confirmations.map((item) => [item.target, item]));
+  return Promise.all(
+    articleNativeMediaUsages({ document }).map(async (usage) => {
+      const fingerprints = await mediaReviewFingerprints(usage);
+      const item = byTarget.get(usage.target);
+      return {
+        target: usage.target,
+        mediaId: usage.mediaId,
+        alt: usage.alt,
+        rightsConfirmed:
+          item?.mediaId === usage.mediaId && item.rightsFingerprint === fingerprints.rights,
+        accessibilityConfirmed:
+          item?.mediaId === usage.mediaId &&
+          item.accessibilityFingerprint === fingerprints.accessibility,
+      };
+    }),
+  );
+}
+
 async function present(draft: OrganizationDraftRow, services: EditorialServices) {
   const head = await services.organizations.publication.get(draft.contentId);
   const events = await services.organizations.publication.events(draft.contentId);
@@ -186,6 +225,7 @@ async function present(draft: OrganizationDraftRow, services: EditorialServices)
       };
     }),
   );
+  const bodyReview = await presentBodyReview(draft.body, confirmations);
   const lastEvent = events.at(-1)?.occurredAt;
   return {
     id: draft.contentId,
@@ -196,6 +236,7 @@ async function present(draft: OrganizationDraftRow, services: EditorialServices)
     slugLocked: !!(await services.organizations.urls.get(draft.contentId)),
     mmRelationship: draft.metadata.mmRelationship,
     body: draft.body,
+    bodyReview,
     logo: draft.metadata.logo ?? null,
     logoReview,
     highlights: draft.metadata.highlights ?? [],
@@ -226,6 +267,45 @@ function relationship(
     source: { system: "native" },
     ...(Object.keys(period).length ? { period } : {}),
   };
+}
+
+/** Save-time genuine-asset check for Organization body native images — same
+ * contract as case-operations.ts's preserveMediaReferences: an image whose
+ * identity (mediaId + sourceDimensions, ignoring alt/caption) already
+ * existed in the current body is trusted as-is (it was already validated
+ * when first inserted); a genuinely NEW identity must reference a real
+ * media_assets row, or the save is rejected rather than silently accepted. */
+async function preserveBodyMediaReferences(
+  currentBody: EditorialDocument,
+  nextBody: EditorialDocument,
+  services: EditorialServices,
+) {
+  if (currentBody.version !== nextBody.version) throw new OrganizationMediaError();
+  const identities = (document: EditorialDocument) =>
+    new Set(
+      document.blocks.flatMap((block) => {
+        if (block.type !== "image") return [];
+        const { alt: _alt, caption: _caption, ...identity } = block.media;
+        return [canonicalContentJson(identity)];
+      }),
+    );
+  const current = identities(currentBody);
+  for (const block of nextBody.blocks) {
+    if (block.type !== "image") continue;
+    const { alt: _alt, caption: _caption, ...identity } = block.media;
+    if (current.has(canonicalContentJson(identity))) continue;
+    if (!("mediaId" in block.media)) throw new OrganizationMediaError();
+    const asset = await services.mediaAssets.get(block.media.mediaId);
+    if (
+      !mediaAssetMatchesUsage(asset ?? undefined, {
+        target: "organization.new-body-media",
+        mediaId: block.media.mediaId,
+        alt: block.media.alt,
+        sourceDimensions: block.media.sourceDimensions,
+      })
+    )
+      throw new OrganizationMediaError();
+  }
 }
 
 export function createOrganizationAdminOperations(
@@ -378,6 +458,12 @@ export function createOrganizationAdminOperations(
           if (review && review.mediaId !== highlight.thumbnail.mediaId)
             throw new OrganizationMediaError();
         }
+        // Body native images get the same save-time genuine-asset check as
+        // the logo/highlights above — only a NEW image identity (not already
+        // present in the current body) is checked, matching Case/Event's
+        // established preserveMediaReferences contract.
+        if (values.body !== undefined)
+          await preserveBodyMediaReferences(current.body, values.body, services);
         const now = new Date().toISOString();
         const previousConfirmations = await services.organizations.reviews.list(values.id);
         const result = await services.organizations.drafts.save({
@@ -404,6 +490,13 @@ export function createOrganizationAdminOperations(
                   ? [{ target: organizationHighlightTarget(index), ...review }]
                   : [],
               ),
+              previousConfirmations,
+              actor.id,
+              now,
+            )),
+            ...(await organizationBodyReviewWrites(
+              values.body ?? current.body,
+              values.bodyReview,
               previousConfirmations,
               actor.id,
               now,

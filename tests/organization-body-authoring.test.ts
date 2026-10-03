@@ -6,11 +6,13 @@ import type { OrganizationDraftView } from "../src/admin/organization-contracts.
 import type { EditorialDocument } from "../src/content/domain/document.ts";
 import { createOrganizationAdminOperations } from "../src/server/editorial/admin/organization-operations.ts";
 import { createMediaAsset } from "../src/server/editorial/persistence/media-assets.ts";
+import { listOrganizationReviewConfirmations } from "../src/server/editorial/persistence/organizations.ts";
 import {
   createEditorialServices,
   runWithEditorialRuntimeEnv,
 } from "../src/server/editorial/runtime/index.ts";
 import { publicOrganization } from "../src/server/editorial/public-organizations.ts";
+import { createNativeMediaResolver } from "../src/rendering/editorial-document/resolve-native-media.ts";
 import { withEphemeralLocalD1 } from "./helpers/local-d1.ts";
 import { accessRequest, authEnv, signAccess, testAuth } from "./helpers/access-auth.ts";
 
@@ -102,8 +104,11 @@ function saveInput(draft: OrganizationDraftView, overrides: Record<string, unkno
 }
 
 // ---------------------------------------------------------------------------
-// 1/2/3/4 — admin contract exposes body; save accepts valid text; rejects
-// image/embed server-side (never trusting the client-only UI restriction).
+// 1/2/3/4 — admin contract exposes body; save accepts valid text and native
+// images (reusing the same editorial-document media infrastructure Article/
+// Case/Event bodies already use); rejects embed server-side and a body
+// image whose media asset is not genuine (never trusting the client-only UI
+// restriction, nor a client-asserted mediaId with no matching upload).
 // ---------------------------------------------------------------------------
 
 test("1. OrganizationDraftView exposes body (canonical empty body on a fresh draft)", async () => {
@@ -128,12 +133,47 @@ test("2. Organization save input accepts a valid textual body", async () => {
   }
 });
 
-test("3. an Organization body containing an image block is rejected server-side", async () => {
+test("3. an Organization body image whose media asset is not genuine is rejected server-side, not silently dropped", async () => {
   const f = await fixture();
   try {
     const created = value(await f.run(() => admin.create({ name: "Cliente Teste" })));
+    // imageBody's mediaId is never registered via registerAsset here.
     const result = await f.run(() => admin.save(saveInput(created, { body: imageBody })));
     assert.ok(!result.ok && result.error.code === "invalid", JSON.stringify(result));
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("3b. a genuine native image block is accepted for an Organization body, saves, and round-trips through the draft with its alt/media reference data intact", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Cliente Com Imagem" })));
+    const genuineImageBody: EditorialDocument = {
+      version: 2,
+      blocks: [
+        {
+          type: "image",
+          media: {
+            role: "body",
+            source: "native",
+            mediaId: managedId,
+            alt: "Foto da equipe do cliente",
+            caption: [],
+            sourceDimensions: { width: 400, height: 200 },
+          },
+        },
+      ],
+    };
+    const result = value(
+      await f.run(() => admin.save(saveInput(created, { body: genuineImageBody }))),
+    );
+    assert.ok(result.saved);
+    if (!result.saved) return;
+    assert.deepEqual(result.draft.body, genuineImageBody);
+    const reopened = value(await f.run(() => admin.open({ id: created.id })));
+    assert.deepEqual(reopened.body, genuineImageBody);
   } finally {
     await f.local.close();
   }
@@ -193,27 +233,236 @@ test("7. a body-only save on an already-published Organization returns situation
 });
 
 // ---------------------------------------------------------------------------
-// 8/9/10/11/12 — BodyEditor capability gating: Organization hides
-// Image/YouTube but keeps horizontal rule/text formatting; Article is
-// untouched (still exposes both). BodyEditor.tsx is real JSX, which this
-// plain node:test runner cannot import/transform (see
+// Body-image media review: the same rights/accessibility confirmation
+// contract native media gets elsewhere (logo, highlights, Case/Event body
+// images) applies to Organization body images — unconfirmed blocks publish,
+// and the confirmation is exposed back to the admin editor as `bodyReview`,
+// keyed by the body-image target (body.blocks.<index>.media).
+// ---------------------------------------------------------------------------
+
+const bodyImageBlock = (mediaId: string, alt = "Foto da equipe") => ({
+  type: "image" as const,
+  media: {
+    role: "body" as const,
+    source: "native" as const,
+    mediaId,
+    alt,
+    caption: [],
+    sourceDimensions: { width: 400, height: 200 },
+  },
+});
+
+test("Body-imagem 1. a saved body image starts unconfirmed, and admin.open exposes its bodyReview target/mediaId", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Cliente Imagem" })));
+    const withImage = { version: 2 as const, blocks: [bodyImageBlock(managedId)] };
+    const saved = value(await f.run(() => admin.save(saveInput(created, { body: withImage }))));
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    assert.equal(saved.draft.bodyReview.length, 1);
+    assert.equal(saved.draft.bodyReview[0]?.target, "body.blocks.0.media");
+    assert.equal(saved.draft.bodyReview[0]?.mediaId, managedId);
+    assert.equal(saved.draft.bodyReview[0]?.rightsConfirmed, false);
+    assert.equal(saved.draft.bodyReview[0]?.accessibilityConfirmed, false);
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Body-imagem 2. publishing is blocked while a body image's rights/accessibility review is unconfirmed, and succeeds once confirmed", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Cliente Publica Imagem" })));
+    const withImage = { version: 2 as const, blocks: [bodyImageBlock(managedId)] };
+    const saved = value(await f.run(() => admin.save(saveInput(created, { body: withImage }))));
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+
+    const blocked = value(
+      await f.run(() =>
+        admin.publish({ id: saved.draft.id, expectedVersion: saved.draft.version }),
+      ),
+    );
+    assert.ok(!blocked.ok && blocked.reason === "blocked", JSON.stringify(blocked));
+
+    const confirmed = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(saved.draft, {
+            body: withImage,
+            bodyReview: [
+              {
+                target: "body.blocks.0.media",
+                mediaId: managedId,
+                rightsConfirmed: true,
+                accessibilityConfirmed: true,
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    assert.ok(confirmed.saved);
+    if (!confirmed.saved) return;
+    assert.equal(confirmed.draft.bodyReview[0]?.rightsConfirmed, true);
+    assert.equal(confirmed.draft.bodyReview[0]?.accessibilityConfirmed, true);
+    const confirmations = await listOrganizationReviewConfirmations(f.local.db, created.id);
+    const bodyConfirmation = confirmations.find((item) => item.target === "body.blocks.0.media");
+    assert.ok(bodyConfirmation?.rightsConfirmedBy);
+    assert.ok(bodyConfirmation?.accessibilityConfirmedBy);
+
+    const published = value(
+      await f.run(() =>
+        admin.publish({ id: confirmed.draft.id, expectedVersion: confirmed.draft.version }),
+      ),
+    );
+    assert.ok(published.ok && published.changed, JSON.stringify(published));
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Body-imagem 3. a stale bodyReview entry whose mediaId disagrees with the current body image is rejected, not silently applied", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    await registerAsset(f, secondManagedId);
+    const created = value(await f.run(() => admin.create({ name: "Cliente Imagem Trocada" })));
+    const withImage = { version: 2 as const, blocks: [bodyImageBlock(managedId)] };
+    const saved = value(await f.run(() => admin.save(saveInput(created, { body: withImage }))));
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    const result = await f.run(() =>
+      admin.save(
+        saveInput(saved.draft, {
+          body: withImage,
+          bodyReview: [
+            {
+              target: "body.blocks.0.media",
+              // Disagrees with the current body image's real mediaId.
+              mediaId: secondManagedId,
+              rightsConfirmed: true,
+              accessibilityConfirmed: true,
+            },
+          ],
+        }),
+      ),
+    );
+    assert.ok(!result.ok, JSON.stringify(result));
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Body-imagem 4. the public Organization detail resolves/renders a published body image through the existing EditorialDocumentRenderer path, preserving alt and dimensions", async () => {
+  const f = await fixture();
+  try {
+    await registerAsset(f, managedId);
+    const created = value(await f.run(() => admin.create({ name: "Cliente Público Imagem" })));
+    const withImage = {
+      version: 2 as const,
+      blocks: [bodyImageBlock(managedId, "Foto da equipe do cliente")],
+    };
+    const saved = value(await f.run(() => admin.save(saveInput(created, { body: withImage }))));
+    assert.ok(saved.saved);
+    if (!saved.saved) return;
+    const confirmed = value(
+      await f.run(() =>
+        admin.save(
+          saveInput(saved.draft, {
+            body: withImage,
+            bodyReview: [
+              {
+                target: "body.blocks.0.media",
+                mediaId: managedId,
+                rightsConfirmed: true,
+                accessibilityConfirmed: true,
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    assert.ok(confirmed.saved);
+    if (!confirmed.saved) return;
+    const published = value(
+      await f.run(() =>
+        admin.publish({ id: confirmed.draft.id, expectedVersion: confirmed.draft.version }),
+      ),
+    );
+    assert.ok(published.ok && published.changed);
+    // publicOrganization() (server/editorial/public-organizations.ts) — not
+    // the bare persistence read — is what the real public route
+    // (routes/clientes_.$slug.tsx via public-organizations/load.ts) and admin
+    // preview actually call: it enriches the detail with `servingOrigin`
+    // from the request context, which is exactly what PublicOrganizationPage
+    // needs to build a real media resolver (see OrganizationPage.tsx).
+    const detail = await f.publicRun(() => publicOrganization(confirmed.draft.publicPath));
+    assert.ok(detail);
+    assert.deepEqual(detail?.body, withImage);
+    assert.ok(detail?.servingOrigin, "public detail must carry a servingOrigin");
+
+    // The actual mechanism PublicOrganizationPage/EditorialDocumentRenderer
+    // use to turn the stored native reference into a renderable <img> src —
+    // same resolver Case/Event use (createNativeMediaResolver). This is the
+    // real regression check: a stubbed always-null resolver would still pass
+    // every assertion above (the stored JSON is correct either way) but
+    // would fail here.
+    const block = detail!.body.blocks[0];
+    assert.equal(block?.type, "image");
+    const resolved =
+      block?.type === "image"
+        ? createNativeMediaResolver(detail!.servingOrigin!)(block.media)
+        : null;
+    assert.ok(resolved, "the native media resolver must resolve the published body image");
+    assert.match(resolved!.src, /\/media\//);
+    assert.deepEqual(resolved!.intrinsicDimensions, { width: 400, height: 200 });
+  } finally {
+    await f.local.close();
+  }
+});
+
+test("Body-imagem 5. PublicOrganizationPage wires the body's EditorialDocumentRenderer to a real servingOrigin-bound media resolver, never a stubbed always-null one (regression guard: body images must actually be able to resolve/render, not just round-trip through storage)", () => {
+  const page = source("src/public-organizations/OrganizationPage.tsx");
+  assert.match(page, /import \{ createNativeMediaResolver \} from/);
+  assert.doesNotMatch(page, /noMediaResolver/);
+  assert.match(
+    page,
+    /const bodyMediaResolver = organization\.servingOrigin\s*\n?\s*\?\s*createNativeMediaResolver\(organization\.servingOrigin\)\s*\n?\s*:\s*\(\)\s*=>\s*null;/,
+  );
+  assert.match(page, /mediaResolver=\{bodyMediaResolver\}/);
+  // The fallback must be a visible notice (same convention as
+  // CasePage.tsx/EventPage.tsx), never a silent `null`/nothing-rendered.
+  assert.match(page, /renderUnavailableMedia=\{\(\) => \(/);
+  assert.match(page, /Imagem indisponível\./);
+});
+
+// ---------------------------------------------------------------------------
+// 8/9/10/11/12 — BodyEditor capability gating: Organization exposes Image
+// (reusing the existing native-image insertion capability) but keeps
+// YouTube/embed disabled, horizontal rule and text formatting untouched;
+// Article is untouched (still exposes both). BodyEditor.tsx is real JSX,
+// which this plain node:test runner cannot import/transform (see
 // tests/releases-pagination.test.ts and visual-closure.test.ts for the same
 // established convention in this codebase) — source-string assertions
 // against the reachable component text instead.
 // ---------------------------------------------------------------------------
 
-test("8/9/10. OrganizationEditor wires BodyEditor with capabilities={{ media: false }} — no Image/YouTube, horizontal rule and text formatting remain (BodyEditor never renders Image/YouTube options unless capabilities.media is true)", () => {
+test("5/8/9/10. OrganizationEditor wires BodyEditor with capabilities={{ image: true, embed: false }} — Image is exposed (reusing the existing native-image insertion capability), YouTube/embed stays disabled, and horizontal rule/text formatting remain (BodyEditor only renders the YouTube option when capabilities.embed is true)", () => {
   const organizationEditor = source("src/components/admin/OrganizationEditor.tsx");
-  assert.match(organizationEditor, /capabilities=\{\{ media: false \}\}/);
+  assert.match(organizationEditor, /capabilities=\{\{ image: true, embed: false \}\}/);
 
   const bodyEditor = source("src/components/admin/BodyEditor.tsx");
-  assert.match(bodyEditor, /\{capabilities\.media && <option value="image">Imagem<\/option>\}/);
-  assert.match(bodyEditor, /\{capabilities\.media && <option value="youtube">YouTube<\/option>\}/);
-  // "Separador" (horizontal rule) is never gated behind capabilities.media.
+  assert.match(bodyEditor, /\{capabilities\.image && <option value="image">Imagem<\/option>\}/);
+  assert.match(bodyEditor, /\{capabilities\.embed && <option value="youtube">YouTube<\/option>\}/);
+  // "Separador" (horizontal rule) is never gated behind either capability.
   assert.match(bodyEditor, /<option value="rule">Separador<\/option>/);
-  assert.doesNotMatch(bodyEditor, /capabilities\.media && <option value="rule">/);
+  assert.doesNotMatch(bodyEditor, /capabilities\.(image|embed) && <option value="rule">/);
   // Text formatting controls (bold/italic/link/lists/blockquote) are never
-  // gated behind the media capability either.
+  // gated behind either media capability.
   assert.match(bodyEditor, /aria-label="Negrito"/);
   assert.match(bodyEditor, /aria-label="Itálico"/);
   assert.match(bodyEditor, />\s*Link\s*</);
@@ -221,19 +470,19 @@ test("8/9/10. OrganizationEditor wires BodyEditor with capabilities={{ media: fa
   assert.match(bodyEditor, />\s*Citação\s*</);
 });
 
-test("11/12. Article's DraftEditor still uses BodyEditor with default (media-capable) capabilities — no capabilities override present", () => {
+test("11/12. Article's DraftEditor still uses BodyEditor with default (image- and embed-capable) capabilities — no capabilities override present", () => {
   const draftEditor = source("src/components/admin/DraftEditor.tsx");
   const usage = draftEditor.slice(
     draftEditor.indexOf("<BodyEditor"),
     draftEditor.indexOf("/>", draftEditor.indexOf("<BodyEditor")),
   );
   assert.doesNotMatch(usage, /capabilities=/);
-  // The default capabilities object (media: true) is what BodyEditor falls
-  // back to when no `capabilities` prop is passed.
+  // The default capabilities object (image: true, embed: true) is what
+  // BodyEditor falls back to when no `capabilities` prop is passed.
   const bodyEditor = source("src/components/admin/BodyEditor.tsx");
   assert.match(
     bodyEditor,
-    /const defaultCapabilities: BodyEditorCapabilities = \{ media: true \};/,
+    /const defaultCapabilities: BodyEditorCapabilities = \{ image: true, embed: true \};/,
   );
 });
 

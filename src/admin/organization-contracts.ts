@@ -4,7 +4,7 @@ import type {
   OrganizationLogoImage,
 } from "../content/domain/archive.ts";
 import type { EditorialDocument } from "../content/domain/document.ts";
-import type { AdminResult, EditorialSituation } from "./contracts.ts";
+import type { AdminResult, EditorialSituation, MediaReviewView } from "./contracts.ts";
 
 export type OrganizationListItem = {
   id: string;
@@ -31,6 +31,11 @@ export type OrganizationDraftView = OrganizationListItem & {
   /** Canonical long-form EditorialDocument body — the current SAVED DRAFT,
    * never the published revision. See content/validation/organization-body.ts. */
   body: EditorialDocument;
+  /** Review state for the body's native images, one per current
+   * `body.blocks.<index>.media` usage — same shape/convention as Case's
+   * `mediaReview` (see admin/case-contracts.ts), fed straight into
+   * BodyEditor's `review` prop. */
+  bodyReview: MediaReviewView[];
   logo: OrganizationLogoImage | null;
   logoReview: { mediaId: string; rightsConfirmed: boolean; accessibilityConfirmed: boolean } | null;
   highlights: OrganizationHighlight[];

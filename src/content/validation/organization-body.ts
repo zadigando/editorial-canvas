@@ -17,22 +17,23 @@ export const CANONICAL_EMPTY_ORGANIZATION_BODY: EditorialDocument = {
 };
 
 /**
- * Organization long-form body — TEXTUAL EDITORIAL CONTENT ONLY in this
- * slice. Composes (never forks) the canonical EditorialDocument validator,
- * so every existing structural-budget, link-safety and nested-link
- * guarantee applies unchanged, then additionally rejects image and embed
- * blocks: media/highlights are a later, explicit slice with their own
- * authoring, rights-review and presentation decisions. Do not lift this
- * restriction merely because EditorialDocument can represent media for
- * Articles — Organization bodies must never gain it by accident.
+ * Organization long-form body. Composes (never forks) the canonical
+ * EditorialDocument validator, so every existing structural-budget,
+ * link-safety and nested-link guarantee applies unchanged. Native body
+ * `image` blocks are accepted — reusing the exact same editorial-document
+ * media infrastructure Article/Case/Event bodies already use (authoring,
+ * rights-review and presentation), rather than inventing an Organization-only
+ * media format. `embed` blocks remain rejected: this slice never asked for
+ * embeds, and grouping image+embed together historically was never a reason
+ * to gain one by enabling the other.
  */
 export const organizationBodySchema = editorialDocumentSchema.superRefine((document, ctx) => {
   document.blocks.forEach((block, index) => {
-    if (block.type === "image" || block.type === "embed")
+    if (block.type === "embed")
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["blocks", index],
-        message: "Organization bodies do not support media or embed blocks in this slice",
+        message: "Organization bodies do not support embed blocks",
       });
   });
 }) satisfies z.ZodType<EditorialDocument, z.ZodTypeDef, unknown>;

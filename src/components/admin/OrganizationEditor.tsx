@@ -22,6 +22,7 @@ import {
 import { dateLabel } from "../../admin/format";
 import { defaultFilters } from "../../admin/contracts";
 import { TrashAction } from "./TrashAction";
+import { reconcileMediaReview, type MediaReviewChoice } from "../../admin/media";
 
 export function OrganizationEditor({ initial }: { initial: OrganizationDraftView }) {
   const navigate = useNavigate();
@@ -47,6 +48,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
   const [highlightsReview, setHighlightsReview] = useState(initial.highlightsReview);
   const [body, setBody] = useState(initial.body);
   const [bodyInitial] = useState(initial.body);
+  const [bodyReview, setBodyReview] = useState<MediaReviewChoice[]>(initial.bodyReview);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState("");
@@ -66,6 +68,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     highlights,
     highlightsReview,
     body,
+    bodyReview,
   };
   const savedSnapshot = {
     name: saved.name,
@@ -86,6 +89,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     highlights: saved.highlights,
     highlightsReview: saved.highlightsReview,
     body: saved.body,
+    bodyReview: saved.bodyReview,
   };
   const dirty = JSON.stringify(snapshot) !== JSON.stringify(savedSnapshot);
   const blocker = useBlocker({
@@ -121,6 +125,14 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
           highlights,
           highlightsReview,
           body,
+          bodyReview: bodyReview.map(
+            ({ target, mediaId, rightsConfirmed, accessibilityConfirmed }) => ({
+              target,
+              mediaId,
+              rightsConfirmed,
+              accessibilityConfirmed,
+            }),
+          ),
         },
       });
       if (!result.ok) {
@@ -162,6 +174,7 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
     setHighlights(next.highlights);
     setHighlightsReview(next.highlightsReview);
     setBody(next.body);
+    setBodyReview(next.bodyReview);
     setConflict(false);
   }
 
@@ -459,17 +472,20 @@ export function OrganizationEditor({ initial }: { initial: OrganizationDraftView
             initial={bodyInitial}
             disabled={busy}
             servingOrigin={saved.servingOrigin ?? ""}
-            review={[]}
-            capabilities={{ media: false }}
+            review={bodyReview}
+            capabilities={{ image: true, embed: false }}
             copy={{
               sectionLabel: "Conteúdo da página",
               fieldLabel: "Conteúdo da página",
               toolbarLabel: "Formatação do conteúdo",
               textboxLabel: "Conteúdo da página do cliente",
               helperText:
-                "Cole seu texto mantendo a formatação básica. Este conteúdo pertence somente à página deste cliente.",
+                "Cole seu texto mantendo a formatação básica. Imagens aceitam JPEG, PNG ou WebP de até 10 MB; descrição e legenda pertencem somente a esta página. Este conteúdo pertence somente à página deste cliente.",
             }}
-            onChange={(nextBody) => setBody(nextBody)}
+            onChange={(nextBody, seed) => {
+              setBody(nextBody);
+              setBodyReview((current) => reconcileMediaReview(nextBody, null, current, seed));
+            }}
           />
         </div>
       </form>

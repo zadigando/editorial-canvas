@@ -47,8 +47,9 @@ const otherTextBody: EditorialDocument = {
 };
 
 // ---------------------------------------------------------------------------
-// 6/7/8 — Organization body validation: text/links allowed, image/embed
-// rejected, using the composed (not forked) editorialDocumentSchema.
+// 6/7/8 — Organization body validation: text/links and native images
+// allowed, embed rejected, using the composed (not forked)
+// editorialDocumentSchema.
 // ---------------------------------------------------------------------------
 
 test("5/8. a valid textual EditorialDocument (headings, strong, safe inline links) is accepted by organizationBodySchema", () => {
@@ -56,7 +57,7 @@ test("5/8. a valid textual EditorialDocument (headings, strong, safe inline link
   assert.ok(result.success, JSON.stringify(result));
 });
 
-test("6. image blocks are rejected for Organization body", () => {
+test("6. image blocks are accepted for Organization body (reuses the generic native-media infrastructure)", () => {
   const withImage: EditorialDocument = {
     version: 2,
     blocks: [
@@ -74,7 +75,7 @@ test("6. image blocks are rejected for Organization body", () => {
     ],
   };
   const result = organizationBodySchema.safeParse(withImage);
-  assert.equal(result.success, false);
+  assert.ok(result.success, JSON.stringify(result));
 });
 
 test("7. YouTube/embed blocks are rejected for Organization body, even when the embed itself is otherwise well-formed", () => {
