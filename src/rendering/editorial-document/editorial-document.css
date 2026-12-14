@@ -131,6 +131,12 @@
   padding: 0.5em 0.75em;
   text-align: left;
   vertical-align: top;
+  /* .mm-document's `overflow-wrap: anywhere` also shrinks a cell's
+     min-content width, so auto table layout squeezed columns and split
+     words mid-word. Cells wrap only between words; a table wider than
+     the column scrolls inside .mm-table-scroll instead. */
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .mm-document .mm-table-scroll th {
   font-weight: 700;
